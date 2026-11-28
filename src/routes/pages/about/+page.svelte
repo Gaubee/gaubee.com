@@ -14,7 +14,8 @@
       "@type": "Person",
       name: SITE.author.name,
       url: SITE.author.url,
-      sameAs: [SITE.author.url],
+      email: SITE.author.email,
+      sameAs: [...SITE.author.sameAs],
     },
     isPartOf: { "@type": "WebSite", "@id": `${SITE.origin}/pages#website` },
   });
@@ -61,7 +62,9 @@
     <h2>联系</h2>
     <p>
       GitHub：<a href={SITE.author.url} rel="me">{SITE.author.name}</a> ·
-      <a href={SITE.githubUrl}>gaubee.com 源码与内容仓库</a>
+      <a href={SITE.githubUrl}>gaubee.com 源码与内容仓库</a><br />
+      X（Twitter）：<a href={SITE.author.x} rel="me">@gaubeebangeel</a><br />
+      邮箱：<a href={`mailto:${SITE.author.email}`}>{SITE.author.email}</a>
     </p>
   </div>
 </div>

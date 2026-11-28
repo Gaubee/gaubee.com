@@ -21,6 +21,10 @@ export const SITE = {
     name: "Gaubee",
     /** 作者主页（当前以 GitHub 作为可验证身份） */
     url: "https://github.com/Gaubee",
+    email: "gaubeebangeel@gmail.com",
+    x: "https://x.com/gaubeebangeel",
+    /** 可验证的外部身份（Person.sameAs / rel=me） */
+    sameAs: ["https://github.com/Gaubee", "https://x.com/gaubeebangeel"],
   },
   /** 默认社交分享图（1200×630，static/og-default.jpg） */
   defaultOgImage: "/og-default.jpg",

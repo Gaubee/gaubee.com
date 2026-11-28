@@ -44,7 +44,8 @@ export function personJsonLd(): JsonLdObject {
     "@id": PERSON_ID,
     name: SITE.author.name,
     url: SITE.author.url,
-    sameAs: [SITE.author.url],
+    email: SITE.author.email,
+    sameAs: [...SITE.author.sameAs],
   };
 }
 
