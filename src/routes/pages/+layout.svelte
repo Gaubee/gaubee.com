@@ -37,6 +37,7 @@
         <a href="/pages" class="hover:text-foreground">阅读</a>
         <a href="/pages/archive" class="hover:text-foreground">归档</a>
         <a href="/pages/tags" class="hover:text-foreground">标签</a>
+        <a href="/pages/about" class="hover:text-foreground">关于</a>
         <a href="/" class="hover:text-foreground">编辑器</a>
       </nav>
     </div>
