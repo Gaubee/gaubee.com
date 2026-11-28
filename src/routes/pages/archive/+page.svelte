@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { SITE } from "$lib/site/site";
+
   let { data } = $props();
   const posts = $derived(data.posts);
 
@@ -21,7 +23,12 @@
 
 <svelte:head>
   <title>归档 · Gaubee</title>
+  <link rel="canonical" href={`${SITE.origin}/pages/archive`} />
   <meta name="description" content="按时间归档的所有文章与短评。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="归档 · Gaubee" />
+  <meta property="og:description" content="按时间归档的所有文章与短评。" />
+  <meta property="og:url" content={`${SITE.origin}/pages/archive`} />
 </svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-8">

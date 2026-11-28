@@ -19,6 +19,9 @@ const EXCERPT_MAX = 180;
 /** 从 markdown 正文生成统一摘要。 */
 export function createExcerpt(markdown: string, max = EXCERPT_MAX): string {
   return markdown
+    // HTML 注释/标签不进摘要（文章常用 <!-- 意图 --> 开头，直接当描述会污染 SERP）
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<[^>]*>/g, " ")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/!?(\[[^\]]*\])\([^)]*\)/g, "$1")
     .replace(/[#>*_`~]/g, " ")

@@ -1,3 +1,63 @@
-# allow crawling everything by default
+# 搜索与生成式 AI 抓取均欢迎；SPA 与接口不参与索引。
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+# 生成式搜索 / AI 爬虫（显式声明；内容可被抓取并引用）
+User-agent: GPTBot
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /auth/
+
+Sitemap: https://gaubee.com/sitemap.xml

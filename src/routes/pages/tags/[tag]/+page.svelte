@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { SITE, tagUrl } from "$lib/site/site";
+
   let { data } = $props();
   const tag = $derived(data.tag);
   const posts = $derived(data.posts);
@@ -11,6 +13,11 @@
 <svelte:head>
   <title>标签：{tag} · Gaubee</title>
   <meta name="description" content="标签「{tag}」下的所有文章与短评。" />
+  <link rel="canonical" href={tagUrl(tag)} />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="标签：{tag} · Gaubee" />
+  <meta property="og:description" content="标签「{tag}」下的所有文章与短评。" />
+  <meta property="og:url" content={tagUrl(tag)} />
 </svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-8">

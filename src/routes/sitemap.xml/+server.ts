@@ -1,0 +1,56 @@
+/**
+ * 全站 sitemap.xml（构建期生成）。
+ *
+ * 只收录可索引的 SSG 阅读页：
+ * /pages、/pages/archive、/pages/tags、全部文章/短评、全部标签页。
+ * SPA（/app/*）与 raw markdown 不进 sitemap。
+ */
+import { SITE, contentUrl, tagUrl } from "$lib/site/site";
+import { escapeXml, isoDate, loadSeoPosts } from "$lib/seo/load-content";
+
+export const prerender = true;
+
+function urlNode(loc: string, lastmod?: string): string {
+  return `  <url>\n    <loc>${escapeXml(loc)}</loc>${
+    lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ""
+  }\n  </url>`;
+}
+
+export async function GET(): Promise<Response> {
+  const posts = await loadSeoPosts();
+  const latest = posts[0]?.updated ?? posts[0]?.date;
+
+  const tagLastmod = new Map<string, string>();
+  for (const post of posts) {
+    const lastmod = post.updated ?? post.date;
+    for (const tag of post.tags) {
+      const current = tagLastmod.get(tag);
+      if (!current || lastmod > current) tagLastmod.set(tag, lastmod);
+    }
+  }
+
+  const urls: string[] = [
+    urlNode(`${SITE.origin}/pages`, latest ? isoDate(latest) : undefined),
+    urlNode(`${SITE.origin}/pages/archive`, latest ? isoDate(latest) : undefined),
+    urlNode(`${SITE.origin}/pages/tags`, latest ? isoDate(latest) : undefined),
+  ];
+
+  for (const post of posts) {
+    urls.push(urlNode(contentUrl(post.collection, post.stem), isoDate(post.updated ?? post.date)));
+  }
+
+  for (const [tag, lastmod] of [...tagLastmod.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    urls.push(urlNode(tagUrl(tag), isoDate(lastmod)));
+  }
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join(
+    "\n",
+  )}\n</urlset>\n`;
+
+  return new Response(xml, {
+    headers: {
+      "content-type": "application/xml; charset=utf-8",
+      "cache-control": "public, max-age=3600",
+    },
+  });
+}

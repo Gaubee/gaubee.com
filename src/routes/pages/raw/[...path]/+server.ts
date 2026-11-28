@@ -45,6 +45,8 @@ export async function GET({ params }): Promise<Response> {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
       "Cache-Control": "public, max-age=3600",
+      // raw 是 HTML 页面的同源副本：对搜索引擎去重，但保留给 LLM/AI 抓取直接读取。
+      "X-Robots-Tag": "noindex, follow",
     },
   });
 }

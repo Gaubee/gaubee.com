@@ -45,9 +45,26 @@ export interface ParsedMarkdown {
   rawFrontmatter: string;
 }
 
+/**
+ * 读取 frontmatter 中的 preview（人类摘要）。
+ *
+ * normalizeMetadata 会把 preview/previewHTML 作为运行时字段丢弃（避免写回），
+ * 所以 SEO 描述需要从原始 frontmatter 单独读取。
+ */
+export function parsePreview(raw: string): string | null {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!match) return null;
+  try {
+    const parsed = yamlLoad(match[1]) as Record<string, unknown> | null;
+    const preview = parsed?.preview;
+    return typeof preview === "string" && preview.trim() ? preview.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** 解析 markdown 文本为 frontmatter + body。 */
-export function parseMarkdown(raw: string): ParsedMarkdown {
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+export function parseMarkdown(raw: string): ParsedMarkdown {  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
   if (!match) {
     return { metadata: null, body: raw, rawFrontmatter: "" };
   }

@@ -2,11 +2,29 @@
   import { photoswipe } from "$lib/photoswipe/action";
   import { xvideo } from "$lib/player/x-video";
   import { xhighlight } from "$lib/player/x-highlight";
+  import { blogPostingJsonLd, breadcrumbJsonLd, jsonLdHtml } from "$lib/seo/schema";
+  import { contentUrl, SITE } from "$lib/site/site";
 
   import "$lib/styles/x-archive.css";
 
   let { data } = $props();
   const article = $derived(data);
+  const canonical = $derived(contentUrl(article.collection, article.stem));
+  const section = $derived(article.collection === "articles" ? "文章" : "短评");
+  const structuredData = $derived(
+    jsonLdHtml([
+      blogPostingJsonLd({
+        title: article.title,
+        description: article.description,
+        canonical,
+        datePublished: article.date,
+        dateModified: article.updated ?? article.date,
+        tags: article.tags,
+        section,
+      }),
+      breadcrumbJsonLd({ name: article.title, canonical }),
+    ]),
+  );
 
   function formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" });
@@ -15,18 +33,41 @@
 
 <svelte:head>
   <title>{article.title} · Gaubee</title>
-  <meta name="description" content={article.raw.replace(/[#*>`\[\]()!-]/g, "").replace(/\s+/g, " ").trim().slice(0, 160)} />
+  <meta name="description" content={article.description} />
+  <link rel="canonical" href={canonical} />
   <meta property="og:type" content="article" />
   <meta property="og:title" content={article.title} />
-  <meta property="og:description" content={article.raw.replace(/[#*>`\[\]()!-]/g, "").replace(/\s+/g, " ").trim().slice(0, 160)} />
+  <meta property="og:description" content={article.description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="article:published_time" content={article.date} />
+  {#if article.updated}
+    <meta property="article:modified_time" content={article.updated} />
+  {/if}
+  <meta property="article:author" content={SITE.author.name} />
+  <meta property="article:section" content={section} />
+  {#each article.tags as tag}
+    <meta property="article:tag" content={tag} />
+  {/each}
+  <meta name="twitter:title" content={article.title} />
+  <meta name="twitter:description" content={article.description} />
   <link rel="alternate" type="text/markdown" href={`/pages/raw/${article.collection}/${article.stem}.md`} />
+  {@html structuredData}
 </svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-8">
+  <!-- 面包屑：用户与爬虫共用同一层级语义（对应 BreadcrumbList） -->
+  <nav aria-label="面包屑" class="text-muted-foreground mb-4 text-xs">
+    <a href="/pages" class="hover:text-foreground underline-offset-2 hover:underline">阅读</a>
+    <span class="mx-1.5">/</span>
+    <span>{section}</span>
+  </nav>
+
   <!-- 文章头部 -->
   <header class="mb-8">
     <div class="text-muted-foreground mb-2 flex flex-wrap items-center gap-2 text-xs">
-      <span>{article.collection === "articles" ? "文章" : "短评"}</span>
+      <span>{section}</span>
+      <span>·</span>
+      <a href={SITE.author.url} rel="author" class="hover:text-foreground underline-offset-2 hover:underline">{SITE.author.name}</a>
       <span>·</span>
       <time datetime={article.date}>{formatDate(article.date)}</time>
       {#if article.updated && article.updated !== article.date}
@@ -35,6 +76,9 @@
       {/if}
     </div>
     <h1 class="mb-3 text-3xl font-bold">{article.title}</h1>
+    {#if article.preview}
+      <p class="text-muted-foreground mb-4 text-base leading-relaxed">{article.preview}</p>
+    {/if}
     {#if article.tags.length > 0}
       <div class="flex flex-wrap gap-1.5 text-xs">
         {#each article.tags as tag}

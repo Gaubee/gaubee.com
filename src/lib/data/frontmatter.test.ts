@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { inferCollection, parseArticleId, parseMarkdown, serializeMarkdown } from "./frontmatter";
+import { inferCollection, parseArticleId, parseMarkdown, parsePreview, serializeMarkdown } from "./frontmatter";
 
 describe("parseMarkdown", () => {
   it("解析标准 frontmatter + body", () => {
@@ -153,6 +153,24 @@ describe("parseArticleId", () => {
     const id = parseArticleId("0057.tc39-signals");
     expect(id.seq).toBe("0057");
     expect(id.stem).toBe("0057.tc39-signals");
+  });
+});
+
+describe("parsePreview", () => {
+  it("读取 frontmatter 的 preview（normalizeMetadata 会丢弃它）", () => {
+    const raw = `---
+title: 测试
+date: 2025-04-09T08:13:05.795Z
+preview: 一段人类可读摘要
+---
+
+正文`;
+    expect(parsePreview(raw)).toBe("一段人类可读摘要");
+  });
+
+  it("没有 preview 或没有 frontmatter 时返回 null", () => {
+    expect(parsePreview("# 只有正文")).toBeNull();
+    expect(parsePreview("---\ntitle: 无摘要\n---\nbody")).toBeNull();
   });
 });
 

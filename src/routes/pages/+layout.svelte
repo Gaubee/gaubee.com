@@ -4,9 +4,29 @@
 -->
 <script lang="ts">
   import { SITE } from '$lib/site/site';
+  import { jsonLdHtml, personJsonLd, websiteJsonLd } from '$lib/seo/schema';
 
   let { children } = $props();
+
+  /** 全站身份结构化数据（每页注入一次，详情页通过 @id 引用）。 */
+  const siteJsonLd = jsonLdHtml([websiteJsonLd(), personJsonLd()]);
 </script>
+
+<svelte:head>
+  <meta name="author" content={SITE.author.name} />
+  <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1" />
+  <meta property="og:site_name" content={SITE.name} />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:image" content={`${SITE.origin}${SITE.defaultOgImage}`} />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={SITE.title} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content={`${SITE.origin}${SITE.defaultOgImage}`} />
+  <link rel="alternate" type="application/rss+xml" title={SITE.title} href={`${SITE.origin}/feed.xml`} />
+  {@html siteJsonLd}
+</svelte:head>
 
 <div class="min-h-dvh flex flex-col bg-background text-foreground">
   <!-- 顶栏 -->
@@ -16,6 +36,7 @@
       <nav class="flex items-center gap-4 text-sm text-muted-foreground">
         <a href="/pages" class="hover:text-foreground">阅读</a>
         <a href="/pages/archive" class="hover:text-foreground">归档</a>
+        <a href="/pages/tags" class="hover:text-foreground">标签</a>
         <a href="/" class="hover:text-foreground">编辑器</a>
       </nav>
     </div>
