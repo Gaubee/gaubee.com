@@ -406,6 +406,14 @@ async fn cache_and_mime(req: Request<axum::body::Body>, next: Next) -> Response 
             header::CONTENT_TYPE,
             HeaderValue::from_static("text/markdown; charset=utf-8"),
         );
+        // raw markdown 是 HTML 页面的同源副本：对搜索引擎去重（canonical 在 HTML 页），
+        // 但保留可抓取性给 LLM/AI 爬虫直接读取（2026-11-28 GEO）。
+        if path.starts_with("/pages/raw/") {
+            headers.insert(
+                "x-robots-tag",
+                HeaderValue::from_static("noindex, follow"),
+            );
+        }
     }
     resp
 }
