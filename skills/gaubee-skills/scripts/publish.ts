@@ -54,6 +54,20 @@ function git(cwd: string, cmd: string): string {
   return execSync(`git ${cmd}`, { cwd, encoding: "utf8" }).trim();
 }
 
+/** 网络抖动重试：GitHub TLS 偶发 SSL_ERROR_SYSCALL / Empty reply（本机出口实证）。 */
+function gitWithRetry(cwd: string, cmd: string, attempts = 5): string {
+  let last: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return git(cwd, cmd);
+    } catch (error) {
+      last = error;
+      if (i < attempts - 1) execSync("sleep 4");
+    }
+  }
+  throw last;
+}
+
 /** 护栏检查，返回错误信息或空串 */
 function preflight(): string {
   if (!existsSync(path.join(SITE, ".git"))) return `站点仓库不存在：${SITE}`;
@@ -63,7 +77,7 @@ function preflight(): string {
   const dirtyTracked = status.split("\n").filter((l) => l && !l.startsWith("??"));
   if (dirtyTracked.length)
     return `站点仓库有未提交的跟踪文件改动，中止：\n${dirtyTracked.join("\n")}`;
-  execSync("git fetch origin main", { cwd: SITE, stdio: "pipe" });
+  gitWithRetry(SITE, "fetch origin main", 6);
   const behind = git(SITE, "rev-list HEAD..origin/main --count");
   if (behind !== "0") return `站点 main 落后远端 ${behind} 个提交，请先同步，中止`;
   return "";
@@ -127,7 +141,7 @@ async function main() {
   writeFileAtomic(target, content);
   git(SITE, `add src/content/events/${fileName}`);
   git(SITE, `commit -m "📰 ${fileName} gaubee-skills 自动发布"`);
-  const pushOut = git(SITE, "push origin main");
+  const pushOut = gitWithRetry(SITE, "push origin main", 6);
   const sha = git(SITE, "rev-parse --short HEAD");
   console.log(`published ${fileName} @ commit ${sha}`);
   console.log(pushOut.split("\n").slice(-3).join("\n"));
