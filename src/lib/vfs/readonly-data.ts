@@ -37787,5 +37787,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01939.github-daily-2026-11-28.md",
+    "collection": "events",
+    "filename": "01939.github-daily-2026-11-28.md",
+    "id": {
+      "seq": "01939",
+      "slug": "github-daily-2026-11-28",
+      "stem": "01939.github-daily-2026-11-28"
+    },
+    "title": "GitHub 日报：2026-11-28",
+    "date": "2026-11-28T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 3 个（总数 1832；另有 1 个取消收藏）。 - [t8y2/motty] — 原生 Go 桌面终端：SSH/SFTP、端口转发、VNC/RDP 与 AI 助手、MCP 同窗，无 webview。 - [QwenLM/Qwen3-TTS] — Qwen 开源 TTS 系列：稳定、富有表现力的流式语音生成，支持自由音色设计与音色克隆。 - [S",
+    "metadata": {
+      "title": "GitHub 日报：2026-11-28",
+      "date": "2026-11-28T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01940.x-daily-2026-11-28.md",
+    "collection": "events",
+    "filename": "01940.x-daily-2026-11-28.md",
+    "id": {
+      "seq": "01940",
+      "slug": "x-daily-2026-11-28",
+      "stem": "01940.x-daily-2026-11-28"
+    },
+    "title": "X 日报：2026-11-28",
+    "date": "2026-11-28T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "13 条动态 · 图 0 · 视频 2 @t8y2 dev 12:03 原推文 继 DBX 之后，我的另一个开源项目 Motty 今天也达到了 2k Star ⭐ Motty 是一个原生渲染、高性能的跨平台桌面 SSH 客户端，把终端、SFTP 文件传输、端口转发、远程桌面和 AI 助手集中在同一个窗口里。 如果你想要丝滑的终端体验，不妨试看看 链接在此： ",
+    "metadata": {
+      "title": "X 日报：2026-11-28",
+      "date": "2026-11-28T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];
