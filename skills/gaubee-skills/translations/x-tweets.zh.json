@@ -3407,5 +3407,12 @@
   "2126399656791822658": "你（和 Claude）一直把胶囊按钮的样式写错了。\n\n友情提醒：这条会非常硬核 🤓\n\n圆角末端会侵占文字空间，还会把图标挤离中心。下面这段 CSS 同时解决这两个问题，还用上了一点 π。",
   "2126380659862327541": "由于新发布的华为 Mate X8 折叠手机再次窃取美国技术，并消除了屏幕折痕，你们将继续无法在美国买到它\n……这种窃取行为真是无耻。",
   "2126454666678378887": "这是我从未见过的另一种层次的富有 🙆‍♂️ 🤯",
-  "2126395085491413480": "介绍 kido：一个亚秒级 macOS 微型虚拟机运行时，让你可以把未经修改的 arm64 Darwin 二进制文件当作日常容器来运行，Apple Silicon 与 ARMv8.2+ Linux 都支持！！\n\n基础镜像约 30 MB。每个容器拥有隔离内核。开源\n\n已在 Apple Silicon 和 RK3588 KVM 主机上运行。更多功能明天发布 👀"
+  "2126395085491413480": "介绍 kido：一个亚秒级 macOS 微型虚拟机运行时，让你可以把未经修改的 arm64 Darwin 二进制文件当作日常容器来运行，Apple Silicon 与 ARMv8.2+ Linux 都支持！！\n\n基础镜像约 30 MB。每个容器拥有隔离内核。开源\n\n已在 Apple Silicon 和 RK3588 KVM 主机上运行。更多功能明天发布 👀",
+  "2127367039044272504": "CSS 小技巧：零 JavaScript 的页面过渡动画。\n\n@view-transition {\n  navigation: auto;\n}\n\n两个页面都加上这段，之后每次点链接都会交叉淡入。给两张页面里的同一张图配上相同的 view-transition-name，它就会从一张变形过渡成另一张。",
+  "2127422503018783080": "GPUI Kit v0.12.0 发布了！\n\n编辑器：行装饰、gutter 自定义、间隔行与命中测试。\n输入：拼写检查与纠错。\n无障碍：LiveRegion 与改进的屏幕阅读器支持。\n性能：DataTable 与 K 线图渲染更快。\nWeb：稳定版 Rust 支持无 web-threads 的 WASM。\nWebView：切换到上游 Wry。\nGPUI：更新 gpui-pre 与 GPUI Fast。\n\n含破坏性变更，升级前先看发行说明。\n\nhttps://github.com/longbridge/gpui-kit/releases/tag/v0.12.0",
+  "2127372081738424406": "Hy3D 3.6 全球上线，原生 3D 生成支持到 200 万面网格与 8K PBR 贴图。\n\n几何与贴图现在来自同一套稀疏潜空间：VAE 加 DiT，用多专家 SFT 与 DPO 训练。这样 PBR 贴图能紧贴网格，又不会烤进阴影，资产在你的引擎里重新打光也干净。\n\n网格侧，硬表面更平整，层次分得干净，手和脸这类难点也更稳。面数可在 50K 到 200 万之间调，贴图 2K 到 8K，可导出 GLB、FBX、OBJ 或 STL，做游戏资产或切分打印都行。",
+  "2126701842809995634": "Gemini 4 Neon 用一个提示词、纯 JavaScript 和弹簧物理做的",
+  "2127308297602551826": "Perry 进展：\n\nVS Code 现在能在 iPad 上跑，编译成原生代码，没有 JS 引擎。\n\n这是真正的 VS Code workbench，基于开源 Code - OSS 仓库，由 Perry 提前编译；整个应用里没有 V8、没有 JSC、也没有解释器。\n\n视频未剪辑，直接来自我的 iPad。",
+  "2127035541594296533": "不敢相信这是个 claude sonnet 模型做出来的\n\n在 claude code 里被路由到 sonnet next，就让它做了个永不停歇的 three.js 电影感列车之旅\n\n没有图片，没有 3D 模型，全是代码\n试试：\nhttps://starknightt.github.io/golden-line",
+  "2126951784304484653": "我这个镜像玩法对吗……？#mirrortransition #fittingroomdiaries #4DGS #GaussianSplatting"
 }

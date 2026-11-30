@@ -37841,5 +37841,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01941.github-daily-2026-11-29.md",
+    "collection": "events",
+    "filename": "01941.github-daily-2026-11-29.md",
+    "id": {
+      "seq": "01941",
+      "slug": "github-daily-2026-11-29",
+      "stem": "01941.github-daily-2026-11-29"
+    },
+    "title": "GitHub 日报：2026-11-29",
+    "date": "2026-11-29T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 2 个（总数 1835；另有 1 个重新收藏）。 - [svix/svix-webhooks] — 开源 Webhook 服务：发送、签名、重试与多租户端点管理，Rust 实现。 - [nihui/h3-ncnn-vulkan] — MiniMax-H3 的 ncnn Vulkan 实现：从文本、关键帧或多模态参考生成视频与立体声。 - [Ebo",
+    "metadata": {
+      "title": "GitHub 日报：2026-11-29",
+      "date": "2026-11-29T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01942.signals-weekly-W48.md",
+    "collection": "events",
+    "filename": "01942.signals-weekly-W48.md",
+    "id": {
+      "seq": "01942",
+      "slug": "signals-weekly-W48",
+      "stem": "01942.signals-weekly-W48"
+    },
+    "title": "GitHub 周报：2026-11-23～2026-11-29",
+    "date": "2026-11-29T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "weekly"
+    ],
+    "excerpt": "周报 2026-W48（2026-11-23 2026-11-29） 事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 概览 - 新增： 135 项 - 移除：1 项 - 元数据变化：44 项 逐日 × 源 | 日期 | 源 | 新增 | 移除 | 元数据 | | --- | --- | --- | ---",
+    "metadata": {
+      "title": "GitHub 周报：2026-11-23～2026-11-29",
+      "date": "2026-11-29T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "weekly"
+      ]
+    }
   }
 ];
