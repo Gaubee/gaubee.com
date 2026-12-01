@@ -330,6 +330,9 @@ export class AppManager {
       // 工具集（/app/tools）：工坊产出的 WebApp 出口。老用户的 localStorage 里没有它，
       // 不加这条迁移就永远看不到（skill-graph 当年踩过同一个坑）。
       { id: "tools", tag: "add-tools@2026-11-24" },
+      // 2026-12-01 当天新增的第 16 个迷你应用：整批迁移标记已经写下的老用户不会重跑，
+      // 单独补一条，保证「X 视频下载」也进「全部应用」。
+      { id: "tool-x-video-download", tag: "add-x-video-download@2026-12-01" },
     ];
     let done: string[] = [];
     try {
