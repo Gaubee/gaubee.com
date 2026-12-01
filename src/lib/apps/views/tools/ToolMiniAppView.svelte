@@ -100,6 +100,8 @@
   let downloading = $state<string | null>(null);
   let downloadError = $state("");
   let downloadFallback = $state<{ url: string; name: string } | null>(null);
+  /** 各 MP4 直链的真实字节数（HEAD 的 Content-Length）。 */
+  let formatSizes = $state<Record<string, number>>({});
 
   function extractTweetId(raw: string): string {
     const m = raw.trim().match(/status\/(\d+)/) ?? raw.trim().match(/^(\d{6,})$/);
@@ -111,6 +113,7 @@
     tweetError = "";
     downloadError = "";
     downloadFallback = null;
+    formatSizes = {};
     tweet = null;
     if (!id) {
       tweetError = "请输入 X 帖子链接或数字 ID";
@@ -129,6 +132,9 @@
         return;
       }
       tweet = body.tweet;
+      for (const video of body.tweet.media?.all ?? []) {
+        if (video.type === "video") void loadFormatSizes(mp4Formats(video));
+      }
     } catch {
       tweetError = "网络不可达，解析失败";
     } finally {
@@ -144,6 +150,41 @@
         resolution: f.url.match(/\/vid\/[^/]+\/(\d+x\d+)\//)?.[1] ?? `${video.width ?? "?"}x${video.height ?? "?"}`,
       }))
       .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0));
+  }
+
+  function formatBytes(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "";
+    const mb = bytes / 1024 / 1024;
+    return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`;
+  }
+
+  /** HEAD 每个直链取 Content-Length；失败就保留按码率的估算值。 */
+  async function loadFormatSizes(formats: Array<FxFormat & { resolution: string }>): Promise<void> {
+    await Promise.all(
+      formats.map(async (fmt) => {
+        try {
+          const res = await fetch(fmt.url, {
+            method: "HEAD",
+            referrerPolicy: "no-referrer",
+            credentials: "omit",
+          });
+          const len = Number(res.headers.get("content-length"));
+          if (res.ok && Number.isFinite(len) && len > 0) {
+            formatSizes = { ...formatSizes, [fmt.url]: len };
+          }
+        } catch {
+          // 忽略单档失败；模板里会退回码率估算
+        }
+      }),
+    );
+  }
+
+  function sizeLabel(video: FxVideo, fmt: FxFormat): string {
+    const exact = formatSizes[fmt.url];
+    if (exact) return formatBytes(exact);
+    // 估算：bitrate(bps) × duration(s) / 8；标 ~ 明确是估算
+    if (fmt.bitrate && video.duration) return `~${formatBytes((fmt.bitrate * video.duration) / 8)}`;
+    return "";
   }
 
   async function downloadVideo(video: FxVideo, fmt: FxFormat & { resolution: string }): Promise<void> {
@@ -679,10 +720,13 @@
                   {/if}
                   <ul class="rows">
                     {#each formats as fmt (fmt.url)}
+                      {@const size = sizeLabel(video, fmt)}
                       <li>
                         <div class="variant">
                           <span class="primary">{fmt.resolution}</span>
-                          <span class="meta">{fmt.bitrate ? `${Math.round(fmt.bitrate / 1000)} kbps` : fmt.codec ?? ""}</span>
+                          <span class="meta">
+                            {fmt.bitrate ? `${Math.round(fmt.bitrate / 1000)} kbps` : fmt.codec ?? ""}{size ? ` · ${size}` : ""}
+                          </span>
                         </div>
                         <button class="small" disabled={downloading !== null} onclick={() => downloadVideo(video, fmt)}>
                           {downloading === fmt.url ? "下载中…" : "下载"}

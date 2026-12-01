@@ -29,11 +29,11 @@ https://x.com/prasenx/status/2127035541594296533
 
 ```text
 $ curl -s https://api.fxtwitter.com/status/2127035541594296533
-$ # 视频档位：
-480x270   256 kbps
-640x360   832 kbps
-1280x720  2176 kbps
-1920x1080 10368 kbps
+$ # 视频档位（文件名来自媒体 URL，字节数来自 HEAD Content-Length）：
+480x270   256 kbps    1.1 MB
+640x360   832 kbps    4.2 MB
+1280x720  2176 kbps   12.2 MB
+1920x1080 10368 kbps  63.6 MB
 ```
 
 浏览器里对应显示 4 个 MP4 档位，点「下载」即保存为 `prasenx-<id>-<resolution>.mp4`。
