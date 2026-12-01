@@ -121,7 +121,7 @@
   const languages = $derived([...new Set(stars.map((r) => r.lang).filter(Boolean))].sort());
 
   const starResults = $derived(
-    toolId === "stars-search" && query.trim()
+    toolId === "stars-search" && (query.trim() || lang)
       ? searchStars(stars, query, { lang: lang || undefined }).slice(0, 80)
       : [],
   );
@@ -233,7 +233,7 @@
             {#each languages as l (l)}<option value={l}>{l}</option>{/each}
           </select>
         </div>
-        <p class="muted">{query.trim() ? `命中 ${starResults.length} 条` : "输入关键词开始搜索"}</p>
+        <p class="muted">{query.trim() ? `命中 ${starResults.length} 条` : lang ? `${lang} 收藏（按星数）` : "输入关键词开始搜索"}</p>
         <ul class="rows">
           {#each starResults as r (r.name)}
             <li>
