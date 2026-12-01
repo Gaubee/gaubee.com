@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-24T22:37:52.064Z",
-  "count": 25,
+  "generatedAt": "2026-12-01T07:34:20.519Z",
+  "count": 26,
   "tools": [
     {
       "id": "deps-digest",
@@ -179,6 +179,17 @@
         "x"
       ],
       "dataFile": "/static/tools/data/x.json"
+    },
+    {
+      "id": "x-video-download",
+      "name": "x-video-download",
+      "summary": "X 视频下载：粘贴帖子链接解析 MP4 清晰度档位并直接下载（FxTwitter API，纯浏览器）",
+      "form": "webapp",
+      "version": "0.1",
+      "updatedAt": "2026-12-01",
+      "dataNeeds": [
+        "none"
+      ]
     },
     {
       "id": "auth-server-deploy",

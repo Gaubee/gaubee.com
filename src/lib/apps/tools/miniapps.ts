@@ -14,6 +14,7 @@ import Blocks from "@lucide/svelte/icons/blocks";
 import CalendarRange from "@lucide/svelte/icons/calendar-range";
 import ChartLine from "@lucide/svelte/icons/chart-line";
 import Cpu from "@lucide/svelte/icons/cpu";
+import Download from "@lucide/svelte/icons/download";
 import FileText from "@lucide/svelte/icons/file-text";
 import FolderTree from "@lucide/svelte/icons/folder-tree";
 import GitCompare from "@lucide/svelte/icons/git-compare";
@@ -44,7 +45,8 @@ export type ToolMiniAppKind =
   | "x-search"
   | "x-top-authors"
   | "tech-adoption"
-  | "llm-mem-fit";
+  | "llm-mem-fit"
+  | "x-video-download";
 
 export interface ToolMiniAppDef {
   /** 工具 id（与 /static/tools/index.json 对齐）。 */
@@ -175,6 +177,14 @@ export const TOOL_MINIAPPS: ToolMiniAppDef[] = [
     summary: "按参数量、位宽、KV 与上下文估算显存/内存。",
     icon: Cpu,
     kind: "llm-mem-fit",
+    dataNeeds: [],
+  },
+  {
+    id: "x-video-download",
+    name: "X 视频下载",
+    summary: "粘贴 X 帖子链接，解析 MP4 清晰度档位并直接下载。",
+    icon: Download,
+    kind: "x-video-download",
     dataNeeds: [],
   },
 ];

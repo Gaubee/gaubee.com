@@ -34,3 +34,4 @@
 | 2026-11-24 | tech-adoption | tools/2026-11-24-tech-adoption/ | 技术采用时间线：查某技术何时首见、用在哪些项目，也能反查项目技术栈（webapp，读站点公开图谱） | proposed | webapp |  |
 | 2026-11-24 | dlx | tools-go/dlx/ | 跨站点视频/音频下载器：Go 编排 + yt-dlp 引擎，补上批量并发、失败归类、归档清单（2.6MB 单二进制；纯 Go 重写不现实，kkdai/youtube 只支持 YouTube） | proposed | self-hosted |  |
 | 2026-11-25 | star-x-cross | tools/2026-11-25-star-x-cross/ | 收藏 × X 动态交叉命中：X 里提过的收藏仓库（条数/作者/日期）+ 提到但尚未收藏的 GitHub 候选（首跑 78 仓 / 137 条动态，候选 172 个） | proposed | webapp |  |
+| 2026-12-01 | x-video-download | tools/2026-12-01-x-video-download/ | X 视频下载：粘贴帖子链接解析 MP4 清晰度档位并直接下载（FxTwitter API，纯浏览器） | proposed | webapp |  |

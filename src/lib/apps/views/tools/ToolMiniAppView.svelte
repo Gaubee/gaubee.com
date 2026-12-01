@@ -69,6 +69,115 @@
   let memOverhead = $state(1.5);
   let memAvail = $state(16);
 
+  // ---- X 视频下载 ----
+  interface FxFormat {
+    url: string;
+    container: string;
+    bitrate?: number;
+    codec?: string;
+  }
+  interface FxVideo {
+    type: string;
+    url: string;
+    thumbnail_url?: string;
+    duration?: number;
+    width?: number;
+    height?: number;
+    formats?: FxFormat[];
+  }
+  interface FxTweet {
+    id: string;
+    url: string;
+    text: string;
+    created_at?: string;
+    author: { name: string; screen_name: string; avatar_url?: string };
+    media?: { all?: FxVideo[] };
+  }
+  let tweetInput = $state("");
+  let tweet = $state<FxTweet | null>(null);
+  let tweetLoading = $state(false);
+  let tweetError = $state("");
+  let downloading = $state<string | null>(null);
+  let downloadError = $state("");
+  let downloadFallback = $state<{ url: string; name: string } | null>(null);
+
+  function extractTweetId(raw: string): string {
+    const m = raw.trim().match(/status\/(\d+)/) ?? raw.trim().match(/^(\d{6,})$/);
+    return m?.[1] ?? "";
+  }
+
+  async function parseTweet(): Promise<void> {
+    const id = extractTweetId(tweetInput);
+    tweetError = "";
+    downloadError = "";
+    downloadFallback = null;
+    tweet = null;
+    if (!id) {
+      tweetError = "请输入 X 帖子链接或数字 ID";
+      return;
+    }
+    tweetLoading = true;
+    try {
+      const res = await fetch(`https://api.fxtwitter.com/status/${id}`);
+      if (!res.ok) {
+        tweetError = `解析失败（HTTP ${res.status}）`;
+        return;
+      }
+      const body = (await res.json()) as { tweet?: FxTweet; message?: string };
+      if (!body.tweet) {
+        tweetError = body.message ?? "没有解析到帖子";
+        return;
+      }
+      tweet = body.tweet;
+    } catch {
+      tweetError = "网络不可达，解析失败";
+    } finally {
+      tweetLoading = false;
+    }
+  }
+
+  function mp4Formats(video: FxVideo): Array<FxFormat & { resolution: string }> {
+    return (video.formats ?? [])
+      .filter((f) => f.container === "mp4" && f.url)
+      .map((f) => ({
+        ...f,
+        resolution: f.url.match(/\/vid\/[^/]+\/(\d+x\d+)\//)?.[1] ?? `${video.width ?? "?"}x${video.height ?? "?"}`,
+      }))
+      .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0));
+  }
+
+  async function downloadVideo(video: FxVideo, fmt: FxFormat & { resolution: string }): Promise<void> {
+    if (!tweet) return;
+    downloading = fmt.url;
+    downloadError = "";
+    downloadFallback = null;
+    const name = `${tweet.author.screen_name}-${tweet.id}-${fmt.resolution}.mp4`;
+    try {
+      // video.twimg.com 有热链保护：Referer 不是 x.com/twitter.com 时返回 403。
+      // 显式 no-referrer 才能从本站取到文件。
+      const res = await fetch(fmt.url, { referrerPolicy: "no-referrer", credentials: "omit" });
+      if (!res.ok) {
+        downloadError = `下载失败（HTTP ${res.status}），可以改用直链打开`;
+        downloadFallback = { url: fmt.url, name };
+        return;
+      }
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+    } catch {
+      downloadError = "下载失败：网络不可达或浏览器拦截，可以改用直链打开";
+      downloadFallback = { url: fmt.url, name };
+    } finally {
+      downloading = null;
+    }
+  }
+
   onMount(async () => {
     const d = findToolMiniApp(toolId);
     if (!d) {
@@ -542,6 +651,66 @@
           <p class="muted">KV 按 MHA 上界估算；GQA/MQA 实际更低。</p>
         </div>
       </section>
+
+    {:else if def.kind === "x-video-download"}
+      <section class="panel">
+        <div class="controls">
+          <input bind:value={tweetInput} placeholder="粘贴 x.com/.../status/<id> 或数字 ID" />
+          <button class="small" onclick={parseTweet} disabled={tweetLoading}>{tweetLoading ? "解析中…" : "解析"}</button>
+        </div>
+        {#if tweetError}<p class="error">{tweetError}</p>{/if}
+        {#if tweet}
+          <div class="card">
+            <p><strong>@{tweet.author.screen_name}</strong> · {tweet.author.name}</p>
+            <p class="secondary">{tweet.text}</p>
+            <p class="meta">
+              {tweet.created_at ?? ""} ·
+              <a class="primary" href={tweet.url} target="_blank" rel="noopener noreferrer">打开原帖</a>
+            </p>
+          </div>
+          {#if tweet.media?.all?.length}
+            {#each tweet.media.all as video (video.url)}
+              {#if video.type === "video"}
+                {@const formats = mp4Formats(video)}
+                <div class="card">
+                  <p><strong>视频</strong> {video.width}×{video.height}{video.duration ? ` · ${video.duration.toFixed(1)}s` : ""}</p>
+                  {#if video.thumbnail_url}
+                    <img class="thumb" src={video.thumbnail_url} alt="" loading="lazy" />
+                  {/if}
+                  <ul class="rows">
+                    {#each formats as fmt (fmt.url)}
+                      <li>
+                        <div class="variant">
+                          <span class="primary">{fmt.resolution}</span>
+                          <span class="meta">{fmt.bitrate ? `${Math.round(fmt.bitrate / 1000)} kbps` : fmt.codec ?? ""}</span>
+                        </div>
+                        <button class="small" disabled={downloading !== null} onclick={() => downloadVideo(video, fmt)}>
+                          {downloading === fmt.url ? "下载中…" : "下载"}
+                        </button>
+                      </li>
+                    {/each}
+                  </ul>
+                  {#if formats.length === 0}
+                    <p class="muted">没有可下载的 MP4 档位。</p>
+                  {/if}
+                </div>
+              {:else}
+                <p class="muted">媒体类型：{video.type}（当前只下载视频）</p>
+              {/if}
+            {/each}
+          {:else}
+            <p class="muted">这条帖子没有视频。</p>
+          {/if}
+          {#if downloadError}
+            <p class="error">
+              {downloadError}
+              {#if downloadFallback}
+                <a href={downloadFallback.url} target="_blank" rel="noreferrer">{downloadFallback.name}</a>
+              {/if}
+            </p>
+          {/if}
+        {/if}
+      </section>
     {/if}
   </div>
 {/if}
@@ -691,6 +860,13 @@
     color: var(--color-danger, #c33);
     font-size: 0.8125rem;
   }
+  .error a {
+    display: block;
+    margin-top: 0.25rem;
+    color: inherit;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    word-break: break-all;
+  }
   .card {
     padding: 0.75rem;
     border-radius: 0.5rem;
@@ -778,5 +954,16 @@
     gap: 0.25rem;
     font-size: 0.72rem;
     opacity: 0.8;
+  }
+  .thumb {
+    max-width: 100%;
+    max-height: 14rem;
+    border-radius: 0.4rem;
+    object-fit: contain;
+  }
+  .variant {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
   }
 </style>
