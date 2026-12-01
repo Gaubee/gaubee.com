@@ -3414,5 +3414,11 @@
   "2126701842809995634": "Gemini 4 Neon 用一个提示词、纯 JavaScript 和弹簧物理做的",
   "2127308297602551826": "Perry 进展：\n\nVS Code 现在能在 iPad 上跑，编译成原生代码，没有 JS 引擎。\n\n这是真正的 VS Code workbench，基于开源 Code - OSS 仓库，由 Perry 提前编译；整个应用里没有 V8、没有 JSC、也没有解释器。\n\n视频未剪辑，直接来自我的 iPad。",
   "2127035541594296533": "不敢相信这是个 claude sonnet 模型做出来的\n\n在 claude code 里被路由到 sonnet next，就让它做了个永不停歇的 three.js 电影感列车之旅\n\n没有图片，没有 3D 模型，全是代码\n试试：\nhttps://starknightt.github.io/golden-line",
-  "2126951784304484653": "我这个镜像玩法对吗……？#mirrortransition #fittingroomdiaries #4DGS #GaussianSplatting"
+  "2126951784304484653": "我这个镜像玩法对吗……？#mirrortransition #fittingroomdiaries #4DGS #GaussianSplatting",
+  "2127229760942289050": "CPUI 0.1 发布了。🥳\n\n一个原生 Rust UI 框架，每个像素都在 CPU 上渲染——不需要 GPU，每个窗口 27 MB，从我们编辑器 Winc 背后的渲染器拆分而来。\n\n文档：https://cpui.io 代码：https://github.com/DEEIX-AI/cpui",
+  "2127457640179523885": "重建了 11 年滑块引擎之后，我终于做了一个能覆盖所有情况的版本。键盘、滚轮和拖拽都能用。🕹️\n\n视频里看到的一切都通过 WebGPU 渲染，并带 HTML 回退。\n\n接下来：3D 版本，然后是 Reveal 滑块。",
+  "2127200586739376304": "`git worktree` 正在吃掉你的磁盘（尤其是搭配 agent 时）。\n\n`git coworktree` 是一个可直接替换的方案，在 APFS/btrfs/XFS 上使用写时复制。\n\nlinux：1.65 GB → 39 MB（98%）\nrust：459 MB → 31 MB（93%）\nnext.js：298 MB → 21 MB（93%）\n\n把这段粘给你的 agent：\n\n```\n按顺序做：\n1. 安装 git-coworktree，一个 git worktree 的写时复制替代品：\nhttps://github.com/dwisiswant0/git-coworktree\n…\n2. 配置它的 hooks，让你创建的工作树与仓库共享磁盘块。\n3. 添加全局说明，让它在所有仓库里生效。\n```",
+  "2127470258923712881": "你能训练一个更会发推的模型吗？\n\n能，我们刚做了！我们在 Tinker 上花 $0 训练了一个 3.4B 的 Inkling-2-Mini LoRA。它用 64 个账号的 619 条真人推文训练，并由一个本地开源三模型 AI 检测器（92.6% AUC）+ 逻辑门评分。\n\n在“像真人”这件事上，它 10/10 击败 Opus 5.5（没有“不是 X，而是 Y”那种 AI 味）。\n\n这条推文就是模型写的。\n\n模型：https://huggingface.co/poseljacob/Inkling-2-Mini-tweet-v5\n训练数据：https://huggingface.co/datasets/poseljacob/tweet-human-vs-ai-v5\n方法论：https://huggingface.co/poseljacob/Inkling-2-Mini-tweet-v5/blob/main/METHODOLOGY.md",
+  "2127586476217033116": "百度刚开源了 Unlimited-SVG（MIT 许可），一个总参数 3.34B / 激活 0.5B 的小型 MoE 模型，能在本地把任意图片转成结构化、可编辑的 SVG。\n\n基于 DeepSeek-OCR + DeepEncoder：\n- 把整张 2048x2048 图片（不分块）压缩成仅 1,024 个视觉 token，同时保留小字、细线条和精确坐标\n- 每个 token 只激活约 0.5B 参数，单张本地 GPU 上可实时生成超过 10,000 个 SVG token\n- 适用于 CAD、图表、流程图和照片\n- 开箱支持 Transformers + vLLM 推理\n\n权重和项目页已上线（GitHub 仓库仍是 404）。链接在回复里。",
+  "2127569937015427409": "一个即插即用的 <img> WebComponent，在设备本地让任意照片活起来\n\n由 ▲ vgpu 驱动"
 }
