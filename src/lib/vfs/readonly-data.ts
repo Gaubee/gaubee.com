@@ -37895,5 +37895,86 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "weekly"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01943.github-daily-2026-11-30.md",
+    "collection": "events",
+    "filename": "01943.github-daily-2026-11-30.md",
+    "id": {
+      "seq": "01943",
+      "slug": "github-daily-2026-11-30",
+      "stem": "01943.github-daily-2026-11-30"
+    },
+    "title": "GitHub 日报：2026-11-30",
+    "date": "2026-11-30T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 1 个（总数 1836；Claude-Guardian 换了 owner，不算新增）。 - [thesysdev/open-intelligent-ui] — ChatGPT Intelligent UI 的开源实现：答案以交互式 UI 流式呈现（地图、图片、图表、绘图与可用工具），基于 OpenUI 构建。 Claude-Guardian 从 ",
+    "metadata": {
+      "title": "GitHub 日报：2026-11-30",
+      "date": "2026-11-30T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01944.x-daily-2026-11-30.md",
+    "collection": "events",
+    "filename": "01944.x-daily-2026-11-30.md",
+    "id": {
+      "seq": "01944",
+      "slug": "x-daily-2026-11-30",
+      "stem": "01944.x-daily-2026-11-30"
+    },
+    "title": "X 日报：2026-11-30",
+    "date": "2026-11-30T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "16 条动态 · 图 0 · 视频 2 @thebuggeddev 23:36 译 原 原推文 Made by Gemini 4 Neon using pure JavaScript and spring physics in ONE PROMPT Gemini 4 Neon 用一个提示词、纯 JavaScript 和弹簧物理做的 @bobolv235824",
+    "metadata": {
+      "title": "X 日报：2026-11-30",
+      "date": "2026-11-30T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01945.signals-monthly-2026-11.md",
+    "collection": "events",
+    "filename": "01945.signals-monthly-2026-11.md",
+    "id": {
+      "seq": "01945",
+      "slug": "signals-monthly-2026-11",
+      "stem": "01945.signals-monthly-2026-11"
+    },
+    "title": "GitHub 月报：2026-11",
+    "date": "2026-11-30T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "monthly"
+    ],
+    "excerpt": "月报 2026-11 事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 概览 - 新增： 582 项 - 移除：17 项 - 元数据变化：209 项 逐日 × 源 | 日期 | 源 | 新增 | 移除 | 元数据 | | --- | --- | --- | --- | --- | | 2026-11-01 ",
+    "metadata": {
+      "title": "GitHub 月报：2026-11",
+      "date": "2026-11-30T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "monthly"
+      ]
+    }
   }
 ];
