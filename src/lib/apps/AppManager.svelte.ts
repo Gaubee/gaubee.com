@@ -9,6 +9,7 @@ import { settingsSectionsRegistry } from "./builtin/settings-sections";
 import { appMenuRegistry } from "./menu/registry";
 import { pathManager } from "./PathManager";
 import { routeDomainRegistry } from "./route-domain";
+import { TOOL_MINIAPP_IDS } from "./tools/miniapps";
 /**
  * GaubeeOS 应用管理器（Svelte 5 runes）。
  *
@@ -80,6 +81,7 @@ export const DEFAULT_APP_IDS = [
   "terminal",
   "files",
   "json-viewer",
+  "tools",
 ] as const;
 
 export type SystemAppId = (typeof SYSTEM_APP_IDS)[number];
@@ -217,6 +219,12 @@ export class AppManager {
           installed.push(id);
         }
       }
+      // 工具迷你应用默认安装（hiddenFromNav，不占 Dock）
+      for (const id of TOOL_MINIAPP_IDS) {
+        if (this.registry.has(id) && !installed.includes(id)) {
+          installed.push(id);
+        }
+      }
     }
 
     const migrated = this.runDefaultAppMigrations(installed);
@@ -340,6 +348,15 @@ export class AppManager {
       if (done.includes(m.tag)) continue;
       if (this.registry.has(m.id) && !installed.includes(m.id)) installed.push(m.id);
       done.push(m.tag);
+      changed = true;
+    }
+    // 工具迷你应用（2026-12-01）：一次性全部补装，之后用户卸载不再补。
+    const toolTag = "add-tool-miniapps@2026-12-01";
+    if (!done.includes(toolTag)) {
+      for (const id of TOOL_MINIAPP_IDS) {
+        if (this.registry.has(id) && !installed.includes(id)) installed.push(id);
+      }
+      done.push(toolTag);
       changed = true;
     }
     if (changed) {

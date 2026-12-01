@@ -10,7 +10,7 @@
  *
  * 用法：bun scripts/build-tools-data.ts
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -28,6 +28,10 @@ interface StarRepo {
   topics?: string[];
   archived?: boolean;
   owner?: string;
+  /** 收藏顺序（1 = 最早），star-at 工具用。 */
+  order?: number;
+  /** 最近推送时间（ISO），stale-check 工具用。 */
+  pushed_at?: string;
 }
 
 function readJson<T>(file: string): T | null {
@@ -61,6 +65,8 @@ function main(): number {
         lang: r.language ?? "",
         stars: r.stars ?? 0,
         at: (r.starred_at ?? "").slice(0, 10),
+        order: r.order ?? 0,
+        pushedAt: (r.pushed_at ?? "").slice(0, 10),
         topics: (r.topics ?? []).slice(0, 8),
         archived: Boolean(r.archived),
       }));
@@ -87,6 +93,66 @@ function main(): number {
       "utf8",
     );
     written.push(`deps ${slimRepos.length}（已剔私有 ${privateList.size}）`);
+  }
+
+  // 2b) deps 变更：最近两份 history 快照的公开仓依赖 diff（deps-digest 用）
+  const historyDir = path.join(DATA, "sources", "github-deps", "history");
+  if (existsSync(historyDir)) {
+    const historyFiles = readdirSync(historyDir)
+      .filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f))
+      .sort();
+    if (historyFiles.length >= 2) {
+      type SnapshotRepo = {
+        repo?: string;
+        private?: boolean;
+        deps?: Array<{ name?: string; version?: string; section?: string }>;
+      };
+      const prevFile = historyFiles[historyFiles.length - 2]!;
+      const curFile = historyFiles[historyFiles.length - 1]!;
+      const prev = readJson<{ repos?: SnapshotRepo[] }>(path.join(historyDir, prevFile));
+      const cur = readJson<{ repos?: SnapshotRepo[] }>(path.join(historyDir, curFile));
+      if (prev?.repos && cur?.repos) {
+        const prevByRepo = new Map(prev.repos.filter((r) => r.repo).map((r) => [r.repo!, r]));
+        const repos: Array<{
+          repo: string;
+          changes: Array<{ name: string; from: string | null; to: string | null; kind: "added" | "removed" | "bumped" }>;
+        }> = [];
+        for (const repo of cur.repos) {
+          if (!repo.repo || repo.private) continue;
+          const before = prevByRepo.get(repo.repo);
+          if (!before) continue;
+          const prevDeps = new Map((before.deps ?? []).map((d) => [d.name ?? "", d.version ?? ""]));
+          const curDeps = new Map((repo.deps ?? []).map((d) => [d.name ?? "", d.version ?? ""]));
+          const changes: Array<{
+            name: string;
+            from: string | null;
+            to: string | null;
+            kind: "added" | "removed" | "bumped";
+          }> = [];
+          for (const [name, version] of curDeps) {
+            if (!prevDeps.has(name)) changes.push({ name, from: null, to: version, kind: "added" });
+            else if (prevDeps.get(name) !== version) {
+              changes.push({ name, from: prevDeps.get(name)!, to: version, kind: "bumped" });
+            }
+          }
+          for (const [name, version] of prevDeps) {
+            if (!curDeps.has(name)) changes.push({ name, from: version, to: null, kind: "removed" });
+          }
+          if (changes.length) repos.push({ repo: repo.repo, changes });
+        }
+        writeFileSync(
+          path.join(OUT_DIR, "deps-changes.json"),
+          `${JSON.stringify({
+            from: prevFile.slice(0, 10),
+            to: curFile.slice(0, 10),
+            count: repos.length,
+            repos,
+          })}\n`,
+          "utf8",
+        );
+        written.push(`deps-changes ${repos.length}`);
+      }
+    }
   }
 
   // 3) x：只投影公开账号的推文正文与时间
@@ -162,7 +228,7 @@ function main(): number {
   }
 
   // 隐私自检
-  for (const f of ["stars.json", "deps.json", "x.json"]) {
+  for (const f of ["stars.json", "deps.json", "deps-changes.json", "x.json"]) {
     const p = path.join(OUT_DIR, f);
     if (!existsSync(p)) continue;
     const text = readFileSync(p, "utf8");

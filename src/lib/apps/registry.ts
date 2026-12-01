@@ -18,6 +18,7 @@ import { githubEditorApp } from "./installable/github-editor";
 import { jsonViewerApp } from "./installable/json-viewer";
 import { terminalApp } from "./installable/terminal";
 import { toolsApp } from "./installable/tools";
+import { toolMiniAppEntries } from "./tools/miniapps";
 /**
  * GaubeeOS 应用注册中心。
  *
@@ -54,6 +55,8 @@ export function registerAllApps(): void {
   appManager.register(filesApp);
   appManager.register(jsonViewerApp);
   appManager.register(toolsApp);
+  // 每个 webapp 工具一个独立迷你应用（hiddenFromNav，不占 Dock）
+  for (const entry of toolMiniAppEntries) appManager.register(entry);
 
   // 初始化：恢复用户安装状态
   appManager.init();

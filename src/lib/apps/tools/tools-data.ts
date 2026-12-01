@@ -35,6 +35,10 @@ export interface StarRepo {
   lang: string;
   stars: number;
   at: string;
+  /** 收藏顺序（1 = 最早）。 */
+  order: number;
+  /** 最近推送日期（YYYY-MM-DD）。 */
+  pushedAt: string;
   topics: string[];
   archived: boolean;
 }
@@ -42,6 +46,45 @@ export interface StarRepo {
 export interface DepRepo {
   repo: string;
   deps: Array<{ name: string; v: string; sec: string }>;
+}
+
+export interface DepChange {
+  name: string;
+  from: string | null;
+  to: string | null;
+  kind: "added" | "removed" | "bumped";
+}
+
+export interface DepsChanges {
+  from: string;
+  to: string;
+  count: number;
+  repos: Array<{ repo: string; changes: DepChange[] }>;
+}
+
+export interface TaxonomySection {
+  section: string;
+  repos: string[];
+}
+
+export interface SkillGraphNode {
+  id: string;
+  kind: "user" | "project" | "tech";
+  label: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface SkillGraphEdge {
+  from: string;
+  rel: string;
+  to: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface SkillGraph {
+  stats: { projects: number; techs: number; stars: number; edges: number };
+  nodes: SkillGraphNode[];
+  edges: SkillGraphEdge[];
 }
 
 export interface XItem {
@@ -79,6 +122,11 @@ export const loadDeps = (): Promise<{ count: number; repos: DepRepo[] } | null> 
   loadJson(`${base}/tools/data/deps.json`);
 export const loadX = (): Promise<{ count: number; items: XItem[] } | null> =>
   loadJson(`${base}/tools/data/x.json`);
+export const loadTaxonomy = (): Promise<{ count: number; sections: TaxonomySection[] } | null> =>
+  loadJson(`${base}/tools/data/taxonomy.json`);
+export const loadDepsChanges = (): Promise<DepsChanges | null> =>
+  loadJson(`${base}/tools/data/deps-changes.json`);
+export const loadGraph = (): Promise<SkillGraph | null> => loadJson(`${base}/skill-graph/data.json`);
 
 /** 收藏检索：多关键词 AND，仓库名权重最高 */
 export function searchStars(repos: StarRepo[], query: string, opts: { lang?: string; archived?: boolean | null } = {}): StarRepo[] {
@@ -96,7 +144,7 @@ export function searchStars(repos: StarRepo[], query: string, opts: { lang?: str
   if (opts.lang) out = out.filter((r) => r.lang.toLowerCase() === opts.lang!.toLowerCase());
   if (opts.archived === true) out = out.filter((r) => r.archived);
   if (opts.archived === false) out = out.filter((r) => !r.archived);
-  return out.sort((a, b) => b.stars - a.stars);
+  return [...out].sort((a, b) => b.stars - a.stars);
 }
 
 /** 依赖溯源：某个包被哪些公开仓使用 */
@@ -308,5 +356,150 @@ export function starXCross(repos: StarRepo[], items: XItem[], query = ""): StarX
     mentionCount: hits.reduce((n, h) => n + h.count, 0),
     hits: hits.slice(0, 30),
     candidates: candidateList.slice(0, 20),
+  };
+}
+
+// ---------- 迷你应用查询（2026-12-01） ----------
+
+/** 收藏序号 / 仓库名反查（star-at）。 */
+export function starAtLookup(
+  repos: StarRepo[],
+  query: string,
+): { byOrder: boolean; order?: number; repo?: StarRepo; hits: StarRepo[] } {
+  const q = query.trim();
+  if (!q) return { byOrder: false, hits: [] };
+  if (/^#?\d+$/.test(q)) {
+    const order = Number(q.replace("#", ""));
+    const repo = repos.find((r) => r.order === order);
+    return { byOrder: true, order, repo, hits: repo ? [repo] : [] };
+  }
+  const hits = repos
+    .filter((r) => r.name.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => b.stars - a.stars)
+    .slice(0, 20);
+  return { byOrder: false, hits };
+}
+
+/** 收藏保鲜：archived 与超过 N 年未推送的仓库（stale-check）。 */
+export function staleRepos(repos: StarRepo[], years = 5): { archived: StarRepo[]; stale: StarRepo[] } {
+  const cutoff = new Date();
+  cutoff.setFullYear(cutoff.getFullYear() - years);
+  const cutoffStr = cutoff.toISOString().slice(0, 10);
+  const archived = repos.filter((r) => r.archived).sort((a, b) => a.name.localeCompare(b.name));
+  const stale = repos
+    .filter((r) => !r.archived && r.pushedAt && r.pushedAt < cutoffStr)
+    .sort((a, b) => a.pushedAt.localeCompare(b.pushedAt));
+  return { archived, stale };
+}
+
+/** 按策展分类浏览收藏（star-browse）。 */
+export function browseTaxonomy(
+  sections: TaxonomySection[],
+  stars: StarRepo[],
+  query: string,
+  section?: string,
+): Array<{ section: string; repos: StarRepo[] }> {
+  const byName = new Map(stars.map((r) => [r.name, r]));
+  const q = query.trim().toLowerCase();
+  return sections
+    .filter((s) => !section || s.section === section)
+    .map((s) => ({
+      section: s.section,
+      repos: s.repos
+        .map((name) => byName.get(name))
+        .filter((r): r is StarRepo => Boolean(r))
+        .filter((r) =>
+          q ? `${r.name} ${r.desc} ${r.topics.join(" ")}`.toLowerCase().includes(q) : true,
+        ),
+    }))
+    .filter((s) => s.repos.length > 0);
+}
+
+/** X 作者榜（x-top-authors）。 */
+export function topXAuthors(items: XItem[], limit = 30): Array<{ author: string; count: number; latest: string }> {
+  const by = new Map<string, { count: number; latest: string }>();
+  for (const it of items) {
+    if (!it.author) continue;
+    const cur = by.get(it.author) ?? { count: 0, latest: "" };
+    cur.count++;
+    if (it.at > cur.latest) cur.latest = it.at;
+    by.set(it.author, cur);
+  }
+  return [...by.entries()]
+    .map(([author, v]) => ({ author, ...v }))
+    .sort((a, b) => b.count - a.count || b.latest.localeCompare(a.latest))
+    .slice(0, limit);
+}
+
+/** 技术采用反查（tech-adoption）：技术 → 项目 / 项目 → 技术。 */
+export function techAdoption(
+  graph: SkillGraph,
+  query: string,
+): {
+  techs: Array<{ tech: string; projects: Array<{ project: string; version: string; section: string }> }>;
+  projects: Array<{ project: string; techs: Array<{ tech: string; version: string; section: string }> }>;
+} {
+  const q = query.trim().toLowerCase();
+  if (!q) return { techs: [], projects: [] };
+  const techNodes = graph.nodes.filter((n) => n.kind === "tech");
+  const projectNodes = graph.nodes.filter((n) => n.kind === "project");
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const uses = graph.edges.filter((e) => e.rel === "uses" && e.from.startsWith("project:") && e.to.startsWith("tech:"));
+
+  const matchedTechs = techNodes
+    .filter((n) => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q))
+    .slice(0, 12);
+  const techs = matchedTechs.map((tech) => ({
+    tech: tech.label,
+    projects: uses
+      .filter((e) => e.to === tech.id)
+      .map((e) => ({
+        project: byId.get(e.from)?.label ?? e.from.replace(/^project:/, ""),
+        version: String(e.meta?.version ?? ""),
+        section: String(e.meta?.section ?? ""),
+      }))
+      .slice(0, 30),
+  }));
+
+  const matchedProjects = projectNodes.filter((n) => n.label.toLowerCase().includes(q)).slice(0, 12);
+  const projects = matchedProjects.map((project) => ({
+    project: project.label,
+    techs: uses
+      .filter((e) => e.from === project.id)
+      .map((e) => ({
+        tech: byId.get(e.to)?.label ?? e.to.replace(/^tech:/, ""),
+        version: String(e.meta?.version ?? ""),
+        section: String(e.meta?.section ?? ""),
+      }))
+      .slice(0, 60),
+  }));
+
+  return { techs, projects };
+}
+
+/** 星标周流向（star-flow-weekly）：最近 N 天按策展分类聚合。 */
+export function weeklyStarFlow(
+  repos: StarRepo[],
+  sections: TaxonomySection[],
+  days = 7,
+): { total: number; rows: Array<{ section: string; count: number }> } {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - days);
+  const cutoffStr = cutoff.toISOString().slice(0, 10);
+  const repoSection = new Map<string, string>();
+  for (const s of sections) for (const name of s.repos) repoSection.set(name, s.section);
+  const counts = new Map<string, number>();
+  let total = 0;
+  for (const r of repos) {
+    if (!r.at || r.at < cutoffStr) continue;
+    total++;
+    const section = repoSection.get(r.name) ?? "未分类";
+    counts.set(section, (counts.get(section) ?? 0) + 1);
+  }
+  return {
+    total,
+    rows: [...counts.entries()]
+      .map(([section, count]) => ({ section, count }))
+      .sort((a, b) => b.count - a.count),
   };
 }

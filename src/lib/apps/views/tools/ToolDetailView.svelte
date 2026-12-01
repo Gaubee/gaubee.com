@@ -220,7 +220,7 @@
           <dt>安装</dt>
           <dd><code>git clone https://github.com/Gaubee/{tool.repo ?? `gaubee-tool-${tool.id}`}</code></dd>
           <dt>运行</dt>
-          <dd><code>bun run xxx.ts</code>（具体见仓库 README）</dd>
+          <dd>命令与依赖见仓库 README 的「快速开始」/「自托管部署」段落。</dd>
         </dl>
         <p class="muted">
           部署说明在仓库 README 里；如果你只是想知道它做什么，上面那段摘要就够了。
