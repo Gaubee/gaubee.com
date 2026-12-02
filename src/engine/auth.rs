@@ -1,45 +1,17 @@
-//! GitHub 设备授权登录（OAuth Device Flow）。
+//! GitHub 登录：复用 gaubee.com 已有的 OAuth App（`auth.gaubee.com`）。
 //!
-//! 不依赖回调端口，适合桌面/Android：显示一个 8 位 code，
-//! 用户在浏览器里输入并授权，客户端轮询拿 token。
+//! 不再依赖 Device Flow（那两个 App 都没开这个开关），改成：
+//! 本地 loopback 收 token，服务端负责 code→token 与回跳。
 
 use std::sync::Arc;
 
-use serde::Deserialize;
-
 use crate::platform::{HttpClient, Result};
 
-const DEVICE_CODE_URL: &str = "https://github.com/login/device/code";
-const TOKEN_URL: &str = "https://github.com/login/oauth/access_token";
 const USER_URL: &str = "https://api.github.com/user";
-
-/// OAuth App 的 client id。设备流不需要 client secret。
-pub fn client_id() -> Result<String> {
-    match std::env::var("GAUBEE_X_GITHUB_CLIENT_ID") {
-        Ok(value) if !value.trim().is_empty() => Ok(value),
-        _ => Err("未配置 GAUBEE_X_GITHUB_CLIENT_ID：先在 GitHub 建一个 OAuth App（启用 Device Flow），再设置这个环境变量".into()),
-    }
-}
 
 /// 只允许这个 GitHub 账号登录。
 pub fn allowed_login() -> String {
     std::env::var("GAUBEE_X_GITHUB_LOGIN").unwrap_or_else(|_| "Gaubee".into())
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct DeviceLogin {
-    pub device_code: String,
-    pub user_code: String,
-    pub verification_uri: String,
-    pub expires_in: u64,
-    pub interval: u64,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum PollOutcome {
-    Pending,
-    SlowDown(u64),
-    Token(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,52 +19,6 @@ pub struct GitHubUser {
     pub login: String,
     pub name: Option<String>,
     pub avatar_url: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct TokenResponse {
-    access_token: Option<String>,
-    error: Option<String>,
-    interval: Option<u64>,
-}
-
-pub async fn start(http: Arc<dyn HttpClient>) -> Result<DeviceLogin> {
-    let client_id = client_id()?;
-    let value = http
-        .post_form_json(
-            DEVICE_CODE_URL,
-            &[("client_id", client_id.as_str()), ("scope", "read:user")],
-        )
-        .await?;
-    serde_json::from_value(value).map_err(|e| format!("GitHub 设备码响应异常：{e}"))
-}
-
-pub async fn poll(
-    http: Arc<dyn HttpClient>,
-    device_code: &str,
-) -> Result<PollOutcome> {
-    let client_id = client_id()?;
-    let value = http
-        .post_form_json(
-            TOKEN_URL,
-            &[
-                ("client_id", client_id.as_str()),
-                ("device_code", device_code),
-                ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
-            ],
-        )
-        .await?;
-    let response: TokenResponse =
-        serde_json::from_value(value).map_err(|e| format!("GitHub token 响应异常：{e}"))?;
-    if let Some(token) = response.access_token {
-        return Ok(PollOutcome::Token(token));
-    }
-    match response.error.as_deref() {
-        Some("authorization_pending") => Ok(PollOutcome::Pending),
-        Some("slow_down") => Ok(PollOutcome::SlowDown(response.interval.unwrap_or(10))),
-        Some(other) => Err(format!("GitHub 授权失败：{other}")),
-        None => Err("GitHub 授权失败：没有 token".into()),
-    }
 }
 
 pub async fn user(http: Arc<dyn HttpClient>, token: &str) -> Result<GitHubUser> {
@@ -103,7 +29,7 @@ pub async fn user(http: Arc<dyn HttpClient>, token: &str) -> Result<GitHubUser> 
         .ok_or("GitHub 用户响应里没有 login")?
         .to_string();
     let allowed = allowed_login();
-    if !allowed.is_empty() && login != allowed {
+    if !allowed.is_empty() && !login.eq_ignore_ascii_case(&allowed) {
         return Err(format!(
             "这个 GitHub 账号（@{login}）不在允许名单里，只允许 @{allowed}"
         ));
@@ -116,4 +42,16 @@ pub async fn user(http: Arc<dyn HttpClient>, token: &str) -> Result<GitHubUser> 
             .and_then(|v| v.as_str())
             .map(String::from),
     })
+}
+
+/// 一次性 nonce：防止本机其它进程伪造 token 回传。
+pub fn make_nonce() -> String {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    // 不引入额外依赖：用时间 + 进程 id + 地址熵拼一个足够随机的串。
+    let addr = &nanos as *const u128 as usize;
+    format!("{nanos:016x}{:x}{addr:x}", std::process::id())
 }

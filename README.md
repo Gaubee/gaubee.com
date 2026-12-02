@@ -8,7 +8,7 @@
 - [x] 平台适配器分层（业务只依赖 `platform` trait）
 - [x] X 视频解析 + 档位大小 + 下载
 - [x] YouTube 解析 + 档位列表（合并 MP4 档位可下载；DASH 分轨待接 MediaMuxer/ffmpeg）
-- [ ] GitHub 登录
+- [x] GitHub 登录（复用 auth.gaubee.com，loopback 回调）
 - [ ] gaubee.com 应用迁移
 - [ ] 设备联动 / 访客模式
 
@@ -22,6 +22,8 @@ src/platform/           平台适配层
 src/engine/             平台无关的业务
   x.rs                  FxTwitter 解析、HEAD 取大小
   youtube.rs            rusty_ytdl 解析、合并档位筛选
+  auth.rs               GitHub 用户校验与 nonce
+  browser_login.rs      loopback 授权页与 token 回传
   download.rs           统一落盘与文件名
 examples/probe.rs       不开 UI 的 CLI 验证器
 ```
@@ -59,19 +61,28 @@ Android 下一步实现同一组 trait：`download_dir` 走 SAF/MediaStore，`Ht
 
 ## GitHub 登录
 
-走 OAuth Device Flow，不需要回调端口或 client secret：
+复用 gaubee.com 已有的 OAuth App（`auth.gaubee.com`），不需要新建 App，也不需要 Device Flow：
 
-1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App，勾选 **Enable Device Flow**。
-2. 设置环境变量后启动：
-   ```sh
-   export GAUBEE_X_GITHUB_CLIENT_ID="Ov23li..."
-   export GAUBEE_X_GITHUB_LOGIN="Gaubee"   # 可选，默认只允许 Gaubee
-   cargo run
-   ```
-3. 点「GitHub 登录」，在浏览器输入界面显示的 8 位 code；客户端轮询到 token 后写到
-   `~/.gaubee-x/auth.json`（0600），下次启动静默验证。
+```text
+gaubee-x                          auth.gaubee.com                     GitHub
+   |  起 loopback 127.0.0.1:361xx        |                              |
+   |  打开 /auth/github?port=36123  ---> |  authorize（scope=read:user）-> |
+   |                                     |  <-- code                    |
+   |                                     |  code→token（server secret）  |
+   |  <-- 302 落地页（token 在 fragment） |                              |
+   |  页面脚本 POST nonce+token 回 loopback                              |
+```
 
-Android 上把 token 存进 Keystore、把打开浏览器换成系统 Intent 即可，业务层不变。
+- 端口只允许 `127.0.0.1:36100-36199`（`DESKTOP_REDIRECT_PORTS` 可调）
+- 桌面登录把 scope 收窄到 `read:user`，web 登录仍是 `repo user read:org`
+- token 落到 `~/.gaubee-x/auth.json`（0600），启动时静默验证
+- `GAUBEE_X_GITHUB_LOGIN` 默认 `Gaubee`，其它账号会被拒
+
+```sh
+cargo run          # 点「GitHub 登录」即可
+```
+
+Android 上把 loopback 换成系统 Custom Tabs + 同样的回调端口、token 存 Keystore；业务层不变。
 
 ## YouTube 的现实约束
 

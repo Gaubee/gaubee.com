@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod browser_login;
 pub mod download;
 pub mod model;
 pub mod x;
