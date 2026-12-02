@@ -37,12 +37,23 @@ pub struct RepoSummary {
 }
 
 pub async fn list_repos(http: Arc<dyn HttpClient>, token: &str) -> Result<Vec<RepoSummary>> {
-    let url = format!(
-        "{}/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member",
-        api_base()
-    );
-    let value = http.get_json_bearer(&url, token).await?;
-    serde_json::from_value(value).map_err(|e| format!("GitHub 仓库列表格式异常：{e}"))
+    // 最多翻 10 页（1000 个仓库）；不足 100 即最后一页。
+    let mut all = Vec::new();
+    for page in 1..=10 {
+        let url = format!(
+            "{}/user/repos?per_page=100&page={page}&sort=updated&affiliation=owner,collaborator,organization_member",
+            api_base()
+        );
+        let value = http.get_json_bearer(&url, token).await?;
+        let mut batch: Vec<RepoSummary> =
+            serde_json::from_value(value).map_err(|e| format!("GitHub 仓库列表格式异常：{e}"))?;
+        let last = batch.len() < 100;
+        all.append(&mut batch);
+        if last {
+            break;
+        }
+    }
+    Ok(all)
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]

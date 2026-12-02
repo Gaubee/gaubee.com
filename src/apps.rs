@@ -165,7 +165,7 @@ pub const APPS: &[AppDef] = &[
     AppDef {
         id: "github-repos",
         name: "GitHub 仓库",
-        summary: "浏览你的仓库与最近提交（需登录）。",
+        summary: "浏览仓库与最近提交（需登录；默认仅公开仓库）。",
         group: Group::System,
         needs_auth: true,
     },
