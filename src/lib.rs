@@ -94,16 +94,23 @@ pub fn App() -> impl IntoElement {
                 .await
                 .map_err(|e| format!("等待登录失败：{e}"))?;
                 let token: String = token?;
-                engine::auth::user(platform_for_task.http(), &token)
-                    .await
-                    .map(|user| (token, user))
+                // 先把 token 交给调用方落盘：即便下面校验身份被限流挡住，
+                // 这次授权也不白做，下次启动可以复用。
+                let token_for_check = token.clone();
+                let checked = engine::auth::user(platform_for_task.http(), &token_for_check).await;
+                Ok((token, checked))
             });
             spawn(async move {
                 match handle.await {
-                    Ok(Ok((token, user))) => {
+                    Ok(Ok((token, Ok(user)))) => {
                         let _ = platform_outer.save_token(Some(&token));
                         auth_login.set(Some(user.login));
                         auth_status.set("已登录".into());
+                    }
+                    Ok(Ok((token, Err(e)))) => {
+                        // token 已拿到但身份校验失败：仍然保存，并说明原因。
+                        let _ = platform_outer.save_token(Some(&token));
+                        auth_status.set(format!("token 已保存，但身份校验失败：{e}"));
                     }
                     Ok(Err(e)) => auth_status.set(e),
                     Err(e) => auth_status.set(format!("登录任务失败：{e}")),
