@@ -5,7 +5,7 @@
 //!
 //! 迁移进度（来自 gaubee.com）：
 //!   [x] 视频下载（X / YouTube）
-//!   [ ] 收藏检索（stars-search / star-at / stale-check / star-browse / timeline / drift）
+//!   [x] 收藏检索（stars-search / star-at / stale-check / star-browse / star-timeline / stars-drift）
 //!   [ ] 依赖图谱（deps-why / deps-digest / tech-adoption）
 //!   [ ] X 检索（x-search / x-top-authors / star-x-cross）
 //!   [ ] 工具类（llm-mem-fit 等）
@@ -68,6 +68,41 @@ pub const APPS: &[AppDef] = &[
         id: "stars-search",
         name: "收藏速查",
         summary: "本地多关键词搜索 1800+ 星标，按语言过滤。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "star-at",
+        name: "收藏序号",
+        summary: "用收藏序号或仓库名反查仓库。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "stale-check",
+        name: "收藏保鲜",
+        summary: "找出已归档或五年未推送的收藏。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "star-browse",
+        name: "分类浏览",
+        summary: "按策展分类浏览收藏，支持关键词过滤。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "star-timeline",
+        name: "收藏时间线",
+        summary: "按天查看最近 120 天的收藏增长与累计。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "stars-drift",
+        name: "兴趣漂移",
+        summary: "最近 30 天与前 30 天的主题、语言变化。",
         group: Group::Stars,
         needs_auth: false,
     },

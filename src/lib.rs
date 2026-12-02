@@ -17,9 +17,9 @@ use nsh_core::element::input;
 use nsh_core::prelude::*;
 
 use crate::engine::model::{human_duration, Format, MediaInfo};
-use crate::engine::stars::StarRepo;
 use crate::platform::{Platform, Progress};
-use crate::views::stars::stars_panel;
+use crate::views::remote::RemoteState;
+use crate::views::stars;
 
 #[native_module("gaubee-x/native")]
 fn native(registry: &mut Registry) {
@@ -68,12 +68,25 @@ pub fn App() -> impl IntoElement {
     // 当前打开的应用：None = 应用首页。
     let active_app = signal(None::<&'static str>);
 
-    // 收藏速查：数据一次拉取后常驻内存，查询与语言筛选都在本地做。
-    let stars = signal(Vec::<StarRepo>::new());
-    let stars_busy = signal(false);
-    let stars_status = signal("点「加载收藏」拉取公开星标数据".to_string());
+    // 收藏类应用共享的数据：一次拉取后常驻内存，各面板在本地筛选。
+    let stars = RemoteState::new(
+        platform.clone(),
+        "点「加载收藏」拉取公开星标数据",
+        |http| Box::pin(engine::stars::load(http)),
+        |list| format!("已加载 {} 个收藏", list.len()),
+    );
+    let taxonomy = RemoteState::new(
+        platform.clone(),
+        "点「加载分类」拉取策展分类",
+        |http| Box::pin(engine::taxonomy::load(http)),
+        |list| format!("已加载 {} 个分类", list.len()),
+    );
     let star_query = signal(String::new());
     let star_lang = signal(String::new());
+    let star_at_query = signal(String::new());
+    let stale_mode = signal(0u8);
+    let browse_query = signal(String::new());
+    let browse_section = signal(String::new());
 
     // 登录线程与 UI 之间只通过这个槽交换结果。
     type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
@@ -157,52 +170,8 @@ pub fn App() -> impl IntoElement {
         })
     };
 
-    // 收藏速查：拉取公开星标投影（一次，缓存在内存里）。
-    //
-    // 不用 NSH 的 `background`/`spawn`：实测在这条交互路径上 future 不被轮询
-    // （日志只停在 "load start"）。改成 std 线程跑网络请求，结果投进槽，
-    // 由组件作用域的 set_interval 取回并写信号——登录流程已验证这套模式可靠。
-    type StarsSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<Vec<StarRepo>, String>>>>;
-    let stars_slot: StarsSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
-    {
-        let slot = stars_slot.clone();
-        let handle = set_interval(std::time::Duration::from_millis(200), move || {
-            let taken = slot.lock().ok().and_then(|mut s| s.take());
-            let Some(result) = taken else {
-                return;
-            };
-            match result {
-                Ok(list) => {
-                    stars_status.set(format!("已加载 {} 个收藏", list.len()));
-                    stars.set(list);
-                }
-                Err(e) => stars_status.set(e),
-            }
-            stars_busy.set(false);
-        });
-        std::mem::forget(handle);
-    }
-
-    let load_stars: Rc<dyn Fn()> = {
-        let platform = platform.clone();
-        let slot = stars_slot.clone();
-        Rc::new(move || {
-            if stars_busy.get() || !stars.get().is_empty() {
-                return;
-            }
-            stars_busy.set(true);
-            stars_status.set("加载中…".into());
-            let slot_for_thread = slot.clone();
-            let http = platform.http();
-            let rt = runtime();
-            std::thread::spawn(move || {
-                let result = rt.block_on(engine::stars::load(http)).map_err(|e| e);
-                if let Ok(mut guard) = slot_for_thread.lock() {
-                    *guard = Some(result);
-                }
-            });
-        })
-    };
+    // 收藏数据由 `views::remote::RemoteState` 统一管理：线程跑请求，
+    // 结果投槽，组件作用域的 interval 取回信号（详见该模块注释）。
 
     let parse: Rc<dyn Fn()> = {
 
@@ -243,7 +212,6 @@ pub fn App() -> impl IntoElement {
         let parse_button = parse.clone();
         let parse_submit = parse.clone();
         let start_auth = start_login.clone();
-        let load_for_stars = load_stars.clone();
         view()
             .flex_1()
             .bg(move || theme().background)
@@ -473,21 +441,55 @@ pub fn App() -> impl IntoElement {
                                     .text_color(move || theme().muted_foreground)
                             },
                         ))
-                        // 收藏速查：只在选中该应用时挂载，面板内部自行管理状态。
+                        // 收藏类应用：按 active_app 挂载对应面板；数据共享 StarsState。
                         .child(when(
                             move || active_app.get() == Some("stars-search"),
                             {
-                                let load = load_for_stars.clone();
+                                let state = stars.clone();
+                                move || stars::search::panel(state.clone(), star_query, star_lang)
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("star-at"),
+                            {
+                                let state = stars.clone();
+                                move || stars::star_at::panel(state.clone(), star_at_query)
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("stale-check"),
+                            {
+                                let state = stars.clone();
+                                move || stars::stale::panel(state.clone(), stale_mode)
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("star-browse"),
+                            {
+                                let state = stars.clone();
+                                let tax = taxonomy.clone();
                                 move || {
-                                    stars_panel(
-                                        stars,
-                                        stars_busy,
-                                        stars_status,
-                                        star_query,
-                                        star_lang,
-                                        load.clone(),
+                                    stars::browse::panel(
+                                        state.clone(),
+                                        tax.clone(),
+                                        browse_query,
+                                        browse_section,
                                     )
                                 }
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("star-timeline"),
+                            {
+                                let state = stars.clone();
+                                move || stars::timeline::panel(state.clone())
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("stars-drift"),
+                            {
+                                let state = stars.clone();
+                                move || stars::drift::panel(state.clone())
                             },
                         )),
                 ),
