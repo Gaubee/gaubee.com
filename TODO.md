@@ -4,7 +4,7 @@
 
 ## 进行中
 
-- [ ] gaubee.com SSG hydration 减重调研；结果出来后评估 `csr=false` / island 方案
+- [ ] gaubee.com SSG hydration 减重：调研完成（55 KB gzip/页，`csr=false` 可省 ~57 KB），取舍见 gaubee.com issue #4
 - [ ] GitHub 私有仓库可见性：桌面登录 scope 决策（issue #3）
 - [ ] gaubee-x 远端仓库与发布去向（issue #2）
 

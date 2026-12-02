@@ -36,8 +36,24 @@ pub fn panel(
             },
         ))
         .child(header(&repos, "加载我的仓库"))
+        .child(
+            text(move || {
+                let all = repo_data.get().unwrap_or_default();
+                if all.len() > 100 {
+                    format!("显示前 100 个（共 {} 个，按最近更新排序）", all.len())
+                } else {
+                    String::new()
+                }
+            })
+            .text_size(px(10.0))
+            .text_color(move || theme().muted_foreground),
+        )
         .child(each(
-            move || repo_data.get().unwrap_or_default(),
+            move || {
+                let mut all = repo_data.get().unwrap_or_default();
+                all.truncate(100);
+                all
+            },
             |repo: &RepoSummary| repo.full_name.clone(),
             move |repo: ReadSignal<RepoSummary>, _| {
                 let name = repo.get().full_name.clone();
