@@ -82,11 +82,11 @@ pub fn App() -> impl IntoElement {
             let platform_for_task = platform.clone();
             auth_status.set("正在打开浏览器…".into());
             waiting.set(true);
-            // 用标准线程 + channel，而不是在 NSH 协程里 await tokio JoinHandle：
-            // loopback 要阻塞等浏览器，tokio 的 JoinHandle 在当前执行器上不保证被唤醒。
-            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<
-                std::result::Result<String, String>,
-            >();
+            // 后台线程负责阻塞等浏览器，结果放共享槽；
+            // UI 用 NSH 的 set_interval 轮询——不依赖 tokio channel 唤醒引擎协程。
+            type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
+            let slot: LoginSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
+            let slot_for_thread = slot.clone();
             let platform_for_task = platform.clone();
             std::thread::spawn(move || {
                 let result = (|| -> std::result::Result<String, String> {
@@ -96,38 +96,48 @@ pub fn App() -> impl IntoElement {
                     platform_for_task.open_url(&url)?;
                     engine::browser_login::wait_for_token(listener, &nonce)
                 })();
-                let _ = tx.send(result);
+                *slot_for_thread.lock().expect("login slot") = Some(result);
             });
-            spawn(async move {
-                match rx.recv().await {
-                    Some(Ok(token)) => {
-                        let _ = platform_outer.save_token(Some(&token));
-                        auth_login.set(Some("已登录".into()));
-                        auth_status.set("已登录，正在获取账号信息…".into());
-                        waiting.set(false);
-                        let http = platform_outer.http();
-                        let handle = background(async move { engine::auth::user(http, &token).await });
-                        spawn(async move {
-                            match handle.await {
-                                Ok(Ok(user)) => {
-                                    auth_login.set(Some(user.login));
-                                    auth_status.set("已登录".into());
+
+            let slot_for_ui = slot.clone();
+            let platform_for_ui = platform.clone();
+            let tick = std::rc::Rc::new(std::cell::RefCell::new(None::<Spawned<()>>));
+            let tick_for_handle = tick.clone();
+            let handle = set_interval(std::time::Duration::from_millis(300), move || {
+                    let taken = slot_for_ui.lock().ok().and_then(|mut s| s.take());
+                    let Some(result) = taken else {
+                        return;
+                    };
+                    // 拿到结果就停表。
+                    if let Some(task) = tick_for_handle.borrow_mut().take() {
+                        drop(task);
+                    }
+                    match result {
+                        Ok(token) => {
+                            let _ = platform_for_ui.save_token(Some(&token));
+                            auth_login.set(Some("已登录".into()));
+                            auth_status.set("已登录，正在获取账号信息…".into());
+                            waiting.set(false);
+                            let http = platform_for_ui.http();
+                            let handle = background(async move { engine::auth::user(http, &token).await });
+                            spawn(async move {
+                                match handle.await {
+                                    Ok(Ok(user)) => {
+                                        auth_login.set(Some(user.login));
+                                        auth_status.set("已登录".into());
+                                    }
+                                    Ok(Err(e)) => auth_status.set(format!("已登录（账号信息未取到：{e}）")),
+                                    Err(e) => auth_status.set(format!("已登录（账号信息查询失败：{e}）")),
                                 }
-                                Ok(Err(e)) => auth_status.set(format!("已登录（账号信息未取到：{e}）")),
-                                Err(e) => auth_status.set(format!("已登录（账号信息查询失败：{e}）")),
-                            }
-                        });
+                            });
+                        }
+                        Err(e) => {
+                            auth_status.set(e);
+                            waiting.set(false);
+                        }
                     }
-                    Some(Err(e)) => {
-                        auth_status.set(e);
-                        waiting.set(false);
-                    }
-                    None => {
-                        auth_status.set("登录线程意外结束".into());
-                        waiting.set(false);
-                    }
-                }
             });
+            *tick.borrow_mut() = Some(handle);
         })
     };
 
