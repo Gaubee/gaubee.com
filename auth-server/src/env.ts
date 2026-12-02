@@ -16,6 +16,12 @@ export interface Env {
 	OWNER_LOGIN: string;
 	GITHUB_CLIENT_ID: string;
 	GITHUB_CLIENT_SECRET: string;
+	/**
+	 * 桌面客户端（gaubee-x）的 loopback 回跳端口的允许区间（默认
+	 * `36100-36199`，与 kzf 的 36000~36999 本地端口约定一致）。
+	 * 为空表示不开放桌面登录；设成 `none` 可显式关闭。
+	 */
+	DESKTOP_REDIRECT_PORTS?: string;
 	/** geo 规则文档落盘路径（默认 ./data/geo-rules.json）。 */
 	GEO_RULES_PATH?: string;
 	/** 监听端口（默认 17090，只绑 127.0.0.1，由 openresty 反代）。 */
@@ -34,6 +40,7 @@ export function loadEnv(processEnv: Record<string, string | undefined>): Env {
 		OWNER_LOGIN: processEnv.OWNER_LOGIN!,
 		GITHUB_CLIENT_ID: processEnv.GITHUB_CLIENT_ID!,
 		GITHUB_CLIENT_SECRET: processEnv.GITHUB_CLIENT_SECRET!,
+		DESKTOP_REDIRECT_PORTS: processEnv.DESKTOP_REDIRECT_PORTS ?? "36100-36199",
 		GEO_RULES_PATH: processEnv.GEO_RULES_PATH,
 		PORT: processEnv.PORT,
 	};

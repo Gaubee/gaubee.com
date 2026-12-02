@@ -19,8 +19,8 @@ worker/wrangler.toml 三方一致性清单全部零改动。
 | 路由 | 语义 | 存储差异 |
 |------|------|----------|
 | `GET /` | 健康自检 | — |
-| `GET /auth/github` | OAuth 发起（state cookie 防 CSRF） | — |
-| `GET /auth/github/callback` | code 换 token，fragment 回前端 | — |
+| `GET /auth/github` | OAuth 发起（state cookie 防 CSRF；`?port=` 走桌面 loopback） | — |
+| `GET /auth/github/callback` | code 换 token，fragment 回前端 / loopback 回桌面 | — |
 | `POST /upload/image` | GitHub Contents API 插图上传 | — |
 | `/api/geo`、`/api/geo/rules` | 地区媒体路由 | CF 版存 Durable Object；本服务存 JSON 文件（CAS 语义对齐，见 `src/geo-store.ts`） |
 | `GET /twimg/*` | 302 → `twimg.tweb.xin`（存量链接兼容；白名单外 404） | CF 版做真实反代 + Cache API |

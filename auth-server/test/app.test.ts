@@ -186,3 +186,50 @@ describe("geo 路由", () => {
 		expect(res.status).toBe(400);
 	});
 });
+
+describe("桌面客户端登录（loopback 回调）", () => {
+	it("port 在允许区间：授权 scope 收窄，state 带 desktop 标记", async () => {
+		const rq = makeApp();
+		const res = await rq("/auth/github?port=36123");
+		expect(res.status).toBe(302);
+		const location = res.headers.get("location") ?? "";
+		expect(location).toContain("github.com/login/oauth/authorize");
+		expect(decodeURIComponent(location)).toContain("redirect_uri=https://auth.gaubee.com/auth/github/callback");
+		expect(decodeURIComponent(location)).toContain("scope=read:user");
+		expect(decodeURIComponent(location)).toContain(":desktop:36123");
+	});
+
+	it("port 不在允许区间：退回网页登录（不收窄 scope，不带 desktop 标记）", async () => {
+		const rq = makeApp();
+		const res = await rq("/auth/github?port=40000");
+		const location = decodeURIComponent(res.headers.get("location") ?? "");
+		expect(location).toContain("scope=repo+user+read:org");
+		expect(location).not.toContain("desktop");
+	});
+
+	it("回调带 desktop state：token 交给 loopback，不回跳网页", async () => {
+		const rq = makeApp();
+		const start = await rq("/auth/github?port=36123");
+		const raw = (start.headers.get("set-cookie") ?? "").match(/gh_oauth_state=([^;]+)/)?.[1] ?? "";
+		const state = decodeURIComponent(raw);
+		expect(state).toContain(":desktop:36123");
+		const res = await rq(`/auth/github/callback?code=abc&state=${encodeURIComponent(state)}`, {
+			headers: { Cookie: `gh_oauth_state=${encodeURIComponent(state)}` },
+		});
+		expect(res.status).toBe(200);
+		const html = await res.text();
+		expect(html).toContain("http://127.0.0.1:36123/#auth_token=tok-123");
+		expect(html).not.toContain("https://gaubee.com/#auth_token");
+	});
+
+	it("desktopPortAllowed：区间/单端口/关闭", async () => {
+		const { desktopPortAllowed, parseDesktopState } = await import("../src/app");
+		expect(desktopPortAllowed({ ...env, DESKTOP_REDIRECT_PORTS: "36100-36199" }, "36123")).toBe(36123);
+		expect(desktopPortAllowed({ ...env, DESKTOP_REDIRECT_PORTS: "36100-36199" }, "36200")).toBeNull();
+		expect(desktopPortAllowed({ ...env, DESKTOP_REDIRECT_PORTS: "36100,36123" }, "36123")).toBe(36123);
+		expect(desktopPortAllowed({ ...env, DESKTOP_REDIRECT_PORTS: "none" }, "36123")).toBeNull();
+		expect(desktopPortAllowed({ ...env, DESKTOP_REDIRECT_PORTS: "36100-36199" }, "80")).toBeNull();
+		expect(parseDesktopState("a:desktop:36123")).toEqual({ port: 36123 });
+		expect(parseDesktopState("plain-uuid")).toBeNull();
+	});
+});

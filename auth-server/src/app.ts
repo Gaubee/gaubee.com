@@ -46,6 +46,77 @@ function isProd(env: Env): boolean {
 	return env.ENVIRONMENT === "production";
 }
 
+/**
+ * 桌面客户端 loopback 端口是否在允许区间内。
+ *
+ * 只接受 `127.0.0.1` + 端口，且端口落在 `DESKTOP_REDIRECT_PORTS` 描述的区间
+ * （`36100-36199` 或逗号分隔的多个端口）。主机名/路径/协议都不参与，
+ * 伪造 `port` 最多打到本机某个端口，不会变成开放重定向。
+ */
+export function desktopPortAllowed(env: Env, port: string | undefined): number | null {
+	// 未配置时用默认区间（与 env.ts 的默认值一致）；显式 `none` 才关闭。
+	const spec = (env.DESKTOP_REDIRECT_PORTS ?? "36100-36199").trim();
+	if (!spec || spec === "none" || !port || !/^\d{1,5}$/.test(port)) return null;
+	const value = Number(port);
+	if (value < 1024 || value > 65535) return null;
+	for (const part of spec.split(",")) {
+		const range = part.trim();
+		const dash = range.indexOf("-");
+		if (dash === -1) {
+			if (Number(range) === value) return value;
+			continue;
+		}
+		const lo = Number(range.slice(0, dash));
+		const hi = Number(range.slice(dash + 1));
+		if (Number.isInteger(lo) && Number.isInteger(hi) && value >= lo && value <= hi) return value;
+	}
+	return null;
+}
+
+/** 从 `<uuid>:desktop:<port>` 形式的 state 里取桌面回调信息。 */
+export function parseDesktopState(state: string): { port: number } | null {
+	const parts = state.split(":");
+	if (parts.length !== 3 || parts[1] !== "desktop") return null;
+	const port = Number(parts[2]);
+	if (!Number.isInteger(port) || port < 1024 || port > 65535) return null;
+	return { port };
+}
+
+/**
+ * 桌面登录的落点页：把 token 交给 `127.0.0.1:<port>` 的客户端，
+ * 页面本身只负责跳转与提示，不写日志也不留在地址栏。
+ */
+function desktopLanding(
+	env: Env,
+	error: string | null,
+	ok: { port: number; token: string } | null,
+): Response {
+	const target = ok
+		? `http://127.0.0.1:${ok.port}/#auth_token=${encodeURIComponent(ok.token)}`
+		: `http://127.0.0.1:36100/#auth_error=${encodeURIComponent(error ?? "unknown")}`;
+	const title = ok ? "登录成功" : "登录失败";
+	const hint = ok
+		? "已把登录信息交给 gaubee-x，可以关闭此页回到应用。"
+		: `授权没有完成（${error ?? "unknown"}），请回到 gaubee-x 重试。`;
+	const appOrigin = env.APP_ORIGIN;
+	const html = `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>${title} · gaubee-x</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui,-apple-system,sans-serif;background:#0b0b0c;color:#eee;display:grid;place-items:center;height:100vh;margin:0}main{text-align:center;padding:2rem}h1{font-size:1.25rem;margin:0 0 .5rem}p{opacity:.7;font-size:.875rem;margin:0 0 1rem}a{color:#8ab4ff;font-size:.8125rem}</style>
+</head><body><main><h1>${title}</h1><p>${hint}</p>
+<a href="${appOrigin}">回到 gaubee.com</a></main>
+<script>location.replace(${JSON.stringify(target)});</script>
+</body></html>`;
+	return new Response(html, {
+		status: 200,
+		headers: {
+			"Content-Type": "text/html; charset=utf-8",
+			"Cache-Control": "no-store",
+			"Referrer-Policy": "no-referrer",
+		},
+	});
+}
+
 export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env }> {
 	const app = new Hono<{ Bindings: Env }>();
 
@@ -135,14 +206,17 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
 		// redirect_uri 显式指定：openresty 反代下 c.req.url 的 Host 需 vhost 配合，
 		// 用 WORKER_ORIGIN 构造（与 CF 版同一约束）
 		const workerOrigin = c.env.WORKER_ORIGIN ?? new URL(c.req.url).origin;
+		// 桌面端（gaubee-x）：`?port=<loopback 端口>` 表示授权后把 token 交给本机客户端，
+		// 而不是回跳网页。端口必须落在 DESKTOP_REDIRECT_PORTS 区间内。
+		const desktopPort = desktopPortAllowed(c.env, c.req.query("port"));
 		const params = new URLSearchParams({
 			client_id: c.env.GITHUB_CLIENT_ID,
 			redirect_uri: `${workerOrigin}/auth/github/callback`,
 			// scope 语义见 CF 版：repo + user + read:org
-			scope: "repo user read:org",
-			state,
+			scope: desktopPort ? "read:user" : "repo user read:org",
+			state: desktopPort ? `${state}:desktop:${desktopPort}` : state,
 		});
-		setCookie(c, STATE_COOKIE, state, {
+		setCookie(c, STATE_COOKIE, desktopPort ? `${state}:desktop:${desktopPort}` : state, {
 			httpOnly: true,
 			secure: isProd(c.env),
 			sameSite: "Lax",
@@ -154,43 +228,61 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
 
 	// ---- 2. OAuth 回调：code 换 token，URL fragment 回前端 ----
 	app.get("/auth/github/callback", async (c) => {
-		const code = c.req.query("code");
-		const state = c.req.query("state");
-		const storedState = getCookie(c, STATE_COOKIE);
+			const code = c.req.query("code");
+			const state = c.req.query("state");
+			const storedState = getCookie(c, STATE_COOKIE);
 
-		deleteCookie(c, STATE_COOKIE, { path: "/" });
+			deleteCookie(c, STATE_COOKIE, { path: "/" });
 
-		if (!code || !state || state !== storedState) {
-			return c.redirect(`${c.env.APP_ORIGIN}/?auth_error=invalid_state`);
-		}
+			if (!code || !state || state !== storedState) {
+				return c.redirect(`${c.env.APP_ORIGIN}/?auth_error=invalid_state`);
+			}
 
-		const tokenResp = await fetch(GITHUB_TOKEN_URL, {
-			method: "POST",
-			headers: {
-				Accept: "application/json",
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
-				client_id: c.env.GITHUB_CLIENT_ID,
-				client_secret: c.env.GITHUB_CLIENT_SECRET,
-				code,
-			}),
-		});
-		if (!tokenResp.ok) {
-			return c.redirect(`${c.env.APP_ORIGIN}/?auth_error=token_exchange`);
-		}
-		const tokenData = (await tokenResp.json()) as {
-			access_token?: string;
-			error?: string;
-			error_description?: string;
-		};
-		if (!tokenData.access_token) {
-			return c.redirect(`${c.env.APP_ORIGIN}/?auth_error=no_token`);
-		}
+			// state 形如 `<uuid>:desktop:<port>`：桌面登录，token 交给本机 loopback。
+			const desktop = parseDesktopState(state);
+			if (desktop) {
+				const allowed = desktopPortAllowed(c.env, String(desktop.port));
+				if (allowed === null) {
+					return desktopLanding(c.env, "desktop_port_not_allowed", null);
+				}
+			}
 
-		// token 走 URL fragment：不发服务器/日志，前端读后立即清除地址栏（语义同 CF 版）
-		const token = tokenData.access_token;
-		return c.redirect(`${c.env.APP_ORIGIN}/#auth_token=${token}`);
+			const tokenResp = await fetch(GITHUB_TOKEN_URL, {
+				method: "POST",
+				headers: {
+					Accept: "application/json",
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify({
+					client_id: c.env.GITHUB_CLIENT_ID,
+					client_secret: c.env.GITHUB_CLIENT_SECRET,
+					code,
+				}),
+			});
+			if (!tokenResp.ok) {
+				return desktop
+					? desktopLanding(c.env, "token_exchange", null)
+					: c.redirect(`${c.env.APP_ORIGIN}/?auth_error=token_exchange`);
+			}
+			const tokenData = (await tokenResp.json()) as {
+				access_token?: string;
+				error?: string;
+				error_description?: string;
+			};
+			if (!tokenData.access_token) {
+				return desktop
+					? desktopLanding(c.env, "no_token", null)
+					: c.redirect(`${c.env.APP_ORIGIN}/?auth_error=no_token`);
+			}
+
+			// token 走 URL fragment：不发服务器/日志，前端读后立即清除地址栏（语义同 CF 版）
+			const token = tokenData.access_token;
+			if (desktop) {
+				// 桌面端：token 放在 loopback 的 fragment 里，由客户端本地页面读取，
+				// 不会经过任何服务器日志；成功后关窗提示已可返回 App。
+				return desktopLanding(c.env, null, { port: desktop.port, token });
+			}
+			return c.redirect(`${c.env.APP_ORIGIN}/#auth_token=${token}`);
 	});
 
 	// ---- twimg 头像：源站不做反代（不可达 pbs.twimg.com），302 到 CF 域 ----
