@@ -66,7 +66,7 @@ fn tab(mode: Signal<u8>, value: u8, label: impl Fn() -> String + 'static) -> imp
         })
         .on_press(move || mode.set(value))
         .child(
-            text(move || label())
+            text(label)
                 .text_size(px(11.0))
                 .text_color(move || {
                     if mode.get() == value {

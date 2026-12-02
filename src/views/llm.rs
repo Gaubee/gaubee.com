@@ -19,6 +19,12 @@ pub struct Fields {
     pub available: Signal<String>,
 }
 
+impl Default for Fields {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Fields {
     pub fn new() -> Self {
         Self {
