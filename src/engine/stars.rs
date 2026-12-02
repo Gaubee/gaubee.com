@@ -11,6 +11,12 @@ use crate::platform::{HttpClient, Result};
 
 pub const STARS_URL: &str = "https://gaubee.com/tools/data/stars.json";
 
+/// 数据地址。测试或本地调试可用 `GAUBEE_X_STARS_URL` 指向别处，
+/// 默认仍是站点的公开投影。
+pub fn stars_url() -> String {
+    std::env::var("GAUBEE_X_STARS_URL").unwrap_or_else(|_| STARS_URL.to_string())
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct StarRepo {
     pub name: String,
@@ -34,7 +40,7 @@ struct StarsFile {
 }
 
 pub async fn load(http: Arc<dyn HttpClient>) -> Result<Vec<StarRepo>> {
-    let value = http.get_json(STARS_URL).await?;
+    let value = http.get_json(&stars_url()).await?;
     let parsed: StarsFile =
         serde_json::from_value(value).map_err(|e| format!("星标数据格式异常：{e}"))?;
     Ok(parsed.repos)

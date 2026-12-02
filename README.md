@@ -45,6 +45,19 @@ nsh package --target android
 
 下载目录：`~/Downloads/gaubee-x/`。
 
+## 测试
+
+```sh
+cargo test        # 单元测试 + 无头 UI 测试（真实引擎、真实定时器，不弹窗口）
+nsh test          # 先跑 cargo test，再跑 App.test.tsx
+```
+
+- `tests/app.rs`：首页应用列表、收藏速查面板打开。
+- `tests/stars_load.rs`：本地 HTTP 夹具驱动「加载 → 关键词 → 语言筛选」整条 UI 路径，
+  不需要外网，约 0.4s。
+- 数据地址可用 `GAUBEE_X_STARS_URL` 覆盖（默认线上公开投影）。
+- 无头测试证明状态、结构、文案；颜色/间距/字体等外观仍需真机截图验收。
+
 ## 平台适配器
 
 业务层只拿 `Arc<dyn Platform>`，它提供：

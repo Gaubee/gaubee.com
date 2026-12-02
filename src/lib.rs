@@ -42,6 +42,7 @@ fn ensure_tokio() {
     std::mem::forget(runtime().enter());
 }
 
+/// 应用根组件：应用目录 + 登录卡片 + 当前应用的视图。
 #[component]
 pub fn App() -> impl IntoElement {
     ensure_tokio();
