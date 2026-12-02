@@ -58,6 +58,48 @@ pub fn App() -> impl IntoElement {
     });
     let waiting = signal(false);
 
+    // 登录线程与 UI 之间只通过这个槽交换结果。
+    type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
+    let login_slot: LoginSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
+
+    // 常驻轮询必须注册在组件作用域：on_press 的 owner 在回调结束就失效，
+    // 在那里注册的 set_interval 不会 tick（实测 0 次）。
+    {
+        let slot = login_slot.clone();
+        let platform_poll = platform.clone();
+        let handle = set_interval(std::time::Duration::from_millis(300), move || {
+            let taken = slot.lock().ok().and_then(|mut s| s.take());
+            let Some(result) = taken else {
+                return;
+            };
+            match result {
+                Ok(token) => {
+                    let _ = platform_poll.save_token(Some(&token));
+                    auth_login.set(Some("已登录".into()));
+                    auth_status.set("已登录，正在获取账号信息…".into());
+                    waiting.set(false);
+                    let http = platform_poll.http();
+                    let handle = background(async move { engine::auth::user(http, &token).await });
+                    spawn(async move {
+                        match handle.await {
+                            Ok(Ok(user)) => {
+                                auth_login.set(Some(user.login));
+                                auth_status.set("已登录".into());
+                            }
+                            Ok(Err(e)) => auth_status.set(format!("已登录（账号信息未取到：{e}）")),
+                            Err(e) => auth_status.set(format!("已登录（账号信息查询失败：{e}）")),
+                        }
+                    });
+                }
+                Err(e) => {
+                    auth_status.set(e);
+                    waiting.set(false);
+                }
+            }
+        });
+        std::mem::forget(handle);
+    }
+
     // 已保存的 token：静默验证一次，失败就提示重新登录。
     if let Some(token) = platform.load_token() {
         let http = platform.http();
@@ -77,16 +119,11 @@ pub fn App() -> impl IntoElement {
     // 浏览器授权：本地 loopback 收 token，复用 gaubee.com 的 OAuth App。
     let start_login: Rc<dyn Fn()> = {
         let platform = platform.clone();
+        let login_slot = login_slot.clone();
         Rc::new(move || {
-            let platform_outer = platform.clone();
-            let platform_for_task = platform.clone();
             auth_status.set("正在打开浏览器…".into());
             waiting.set(true);
-            // 后台线程负责阻塞等浏览器，结果放共享槽；
-            // UI 用 NSH 的 set_interval 轮询——不依赖 tokio channel 唤醒引擎协程。
-            type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
-            let slot: LoginSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
-            let slot_for_thread = slot.clone();
+            let slot_for_thread = login_slot.clone();
             let platform_for_task = platform.clone();
             std::thread::spawn(move || {
                 let result = (|| -> std::result::Result<String, String> {
@@ -96,48 +133,10 @@ pub fn App() -> impl IntoElement {
                     platform_for_task.open_url(&url)?;
                     engine::browser_login::wait_for_token(listener, &nonce)
                 })();
-                *slot_for_thread.lock().expect("login slot") = Some(result);
+                if let Ok(mut guard) = slot_for_thread.lock() {
+                    *guard = Some(result);
+                }
             });
-
-            let slot_for_ui = slot.clone();
-            let platform_for_ui = platform.clone();
-            let tick = std::rc::Rc::new(std::cell::RefCell::new(None::<Spawned<()>>));
-            let tick_for_handle = tick.clone();
-            let handle = set_interval(std::time::Duration::from_millis(300), move || {
-                    let taken = slot_for_ui.lock().ok().and_then(|mut s| s.take());
-                    let Some(result) = taken else {
-                        return;
-                    };
-                    // 拿到结果就停表。
-                    if let Some(task) = tick_for_handle.borrow_mut().take() {
-                        drop(task);
-                    }
-                    match result {
-                        Ok(token) => {
-                            let _ = platform_for_ui.save_token(Some(&token));
-                            auth_login.set(Some("已登录".into()));
-                            auth_status.set("已登录，正在获取账号信息…".into());
-                            waiting.set(false);
-                            let http = platform_for_ui.http();
-                            let handle = background(async move { engine::auth::user(http, &token).await });
-                            spawn(async move {
-                                match handle.await {
-                                    Ok(Ok(user)) => {
-                                        auth_login.set(Some(user.login));
-                                        auth_status.set("已登录".into());
-                                    }
-                                    Ok(Err(e)) => auth_status.set(format!("已登录（账号信息未取到：{e}）")),
-                                    Err(e) => auth_status.set(format!("已登录（账号信息查询失败：{e}）")),
-                                }
-                            });
-                        }
-                        Err(e) => {
-                            auth_status.set(e);
-                            waiting.set(false);
-                        }
-                    }
-            });
-            *tick.borrow_mut() = Some(handle);
         })
     };
 

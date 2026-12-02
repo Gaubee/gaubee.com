@@ -63,7 +63,6 @@ pub fn wait_for_token(listener: TcpListener, nonce: &str) -> Result<String> {
                                     .as_bytes(),
                             );
                             let _ = stream.flush();
-                            eprintln!("gaubee-x: loopback 收到 token（{} 字节）", token.len());
                             return Ok(token);
                         }
                         None => {
@@ -86,10 +85,7 @@ pub fn wait_for_token(listener: TcpListener, nonce: &str) -> Result<String> {
                     let _ = stream.flush();
                 }
             }
-            Err(e) => {
-                            eprintln!("gaubee-x: loopback accept 失败：{e}");
-                            return Err(format!("等待浏览器回调失败：{e}"));
-                        }
+            Err(e) => return Err(format!("等待浏览器回调失败：{e}")),
         }
     }
 }

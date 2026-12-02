@@ -27,12 +27,12 @@ pub struct GitHubUser {
 }
 
 pub async fn user(http: Arc<dyn HttpClient>, token: &str) -> Result<GitHubUser> {
-    let (value, via_fallback) = match http.get_json_bearer(WHOAMI_URL, token).await {
-        Ok(value) => (value, false),
+    let value = match http.get_json_bearer(WHOAMI_URL, token).await {
+        Ok(value) => value,
         Err(primary) => {
             // auth 服务不可达（网络/部署问题）时退回直连，但不掩盖首选失败的原因。
             match http.get_json_bearer(USER_URL, token).await {
-                Ok(value) => (value, true),
+                Ok(value) => value,
                 Err(fallback) => {
                     return Err(format!(
                         "身份校验失败：auth 服务（{primary}）；直连 GitHub（{fallback}）"
@@ -41,10 +41,6 @@ pub async fn user(http: Arc<dyn HttpClient>, token: &str) -> Result<GitHubUser> 
             }
         }
     };
-    if via_fallback {
-        eprintln!("gaubee-x: auth.gaubee.com 不可达，身份校验退回直连 api.github.com");
-    }
-    let value = value;
     let login = value
         .get("login")
         .and_then(|v| v.as_str())
