@@ -13,6 +13,7 @@ pub fn panel(
     commits: RemoteState<Vec<CommitSummary>>,
     selected: Signal<String>,
     selected_repo: Arc<Mutex<String>>,
+    logged_in: bool,
 ) -> impl IntoElement {
     let repo_data = repos.data;
     let commit_data = commits.data;
@@ -26,6 +27,14 @@ pub fn panel(
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(10.0))
+        .child(when(
+            move || !logged_in,
+            move || {
+                text("未登录：回到首页点「GitHub 登录」后再进这个应用。")
+                    .text_size(px(12.0))
+                    .text_color(move || theme().muted_foreground)
+            },
+        ))
         .child(header(&repos, "加载我的仓库"))
         .child(each(
             move || repo_data.get().unwrap_or_default(),

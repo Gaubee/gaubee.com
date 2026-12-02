@@ -294,6 +294,7 @@ pub fn App() -> impl IntoElement {
 
     let content = move || {
         let platform = platform.clone();
+        let platform_for_media = platform.clone();
         let parse_button = parse.clone();
         let parse_submit = parse.clone();
         let start_auth = start_login.clone();
@@ -444,7 +445,7 @@ pub fn App() -> impl IntoElement {
                                 )
                             },
                             move || {
-                            let platform = platform.clone();
+                            let platform = platform_for_media.clone();
                             let parse_button = parse_button.clone();
                             let parse_submit = parse_submit.clone();
                             view()
@@ -684,12 +685,14 @@ pub fn App() -> impl IntoElement {
                                 let repos = github_repos.clone();
                                 let commits = github_commits.clone();
                                 let selected_repo = github_selected_repo.clone();
+                                let platform = platform.clone();
                                 move || {
                                     github::panel(
                                         repos.clone(),
                                         commits.clone(),
                                         github_selected,
                                         selected_repo.clone(),
+                                        platform.load_token().is_some(),
                                     )
                                 }
                             },
