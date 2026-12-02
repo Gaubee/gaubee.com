@@ -47,46 +47,65 @@ pub fn panel(state: RemoteState<Vec<StarRepo>>, query: Signal<String>) -> impl I
                     && engine::stars::star_at(&data.get().unwrap_or_default(), &q).by_order
             },
             move || {
-                let result = engine::stars::star_at(&data.get().unwrap_or_default(), &query.get());
-                match result.repo {
-                    Some(repo) => view()
-                        .flex_col()
-                        .gap_1()
-                        .p_3()
-                        .rounded(px(8.0))
-                        .bg(move || theme().muted)
-                        .child(
-                            text(move || format!("#{} {}", repo.order, repo.name))
-                                .text_size(px(14.0))
-                                .font_weight(FontWeight::SEMIBOLD),
-                        )
-                        .child(
-                            text(repo.desc.clone())
-                                .text_size(px(11.0))
-                                .text_color(move || theme().muted_foreground),
-                        )
-                        .child(
-                            text(format!(
-                                "{} · ★{} · 收藏于 {}",
-                                repo.lang,
-                                fmt_stars(repo.stars),
-                                repo.at
-                            ))
-                            .text_size(px(10.0))
-                            .text_color(move || theme().muted_foreground),
-                        ),
-                    None => view().child(
-                        text(move || {
-                            format!(
+                // 条件在「1 → 18」这类变化时保持为真，卡片不会重新挂载；
+                // 所有内容都必须逐帧从 query 重算，否则会停在第一次的仓库。
+                let repo_now = move || {
+                    engine::stars::star_at(&data.get().unwrap_or_default(), &query.get()).repo
+                };
+                view()
+                    .flex_col()
+                    .gap_1()
+                    .p_3()
+                    .rounded(px(8.0))
+                    .bg(move || theme().muted)
+                    .child(
+                        text(move || match repo_now() {
+                            Some(repo) => format!("#{} {}", repo.order, repo.name),
+                            None => format!(
                                 "没有 #{} 这个收藏序号（当前 1–{}）",
-                                result.order.unwrap_or(0),
+                                engine::stars::star_at(
+                                    &data.get().unwrap_or_default(),
+                                    &query.get()
+                                )
+                                .order
+                                .unwrap_or(0),
                                 data.get().unwrap_or_default().len()
-                            )
+                            ),
                         })
-                        .text_size(px(12.0))
-                        .text_color(move || theme().muted_foreground),
-                    ),
-                }
+                        .text_size(px(14.0))
+                        .font_weight(FontWeight::SEMIBOLD),
+                    )
+                    .child(when(
+                        move || repo_now().is_some(),
+                        move || {
+                            view()
+                                .flex_col()
+                                .gap_1()
+                                .child(
+                                    text(move || {
+                                        repo_now().map(|repo| repo.desc).unwrap_or_default()
+                                    })
+                                    .text_size(px(11.0))
+                                    .text_color(move || theme().muted_foreground),
+                                )
+                                .child(
+                                    text(move || {
+                                        repo_now()
+                                            .map(|repo| {
+                                                format!(
+                                                    "{} · ★{} · 收藏于 {}",
+                                                    repo.lang,
+                                                    fmt_stars(repo.stars),
+                                                    repo.at
+                                                )
+                                            })
+                                            .unwrap_or_default()
+                                    })
+                                    .text_size(px(10.0))
+                                    .text_color(move || theme().muted_foreground),
+                                )
+                        },
+                    ))
             },
         ))
         // 仓库名命中：按星数降序，最多 20 条。

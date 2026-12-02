@@ -160,8 +160,13 @@ fn star_apps_render_their_reports() -> Result<(), String> {
 
     app.press("← 应用")?;
 
-    // 收藏序号：纯数字按 order 反查。
+    // 收藏序号：纯数字按 order 反查；追加数字时卡片必须跟着更新（回砖 #1 的回归）。
     app.press("收藏序号")?;
+    app.type_text("输入收藏序号（如 1836）或仓库名", "1")?;
+    app.wait_for("#1 sveltejs/svelte")?;
+    app.type_text("text:1", "2")?;
+    app.wait_for("没有 #12 这个收藏序号（当前 1–4）")?;
+    app.clear("text:12")?;
     app.type_text("输入收藏序号（如 1836）或仓库名", "2")?;
     app.wait_for("#2 tokio-rs/tokio")?;
 
