@@ -3,6 +3,7 @@
 //! 第一块能力是视频下载：X 与 YouTube 共用一套 UI，
 //! 平台差异全部收在 `platform` 适配层里。
 
+pub mod apps;
 pub mod engine;
 pub mod platform;
 
@@ -57,6 +58,8 @@ pub fn App() -> impl IntoElement {
         "未登录".to_string()
     });
     let waiting = signal(false);
+    // 当前打开的应用：None = 应用首页。
+    let active_app = signal(None::<&'static str>);
 
     // 登录线程与 UI 之间只通过这个槽交换结果。
     type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
@@ -200,10 +203,63 @@ pub fn App() -> impl IntoElement {
                                         .font_weight(FontWeight::BOLD),
                                 )
                                 .child(
-                                    text(move || format!("视频下载 · {platform_name}"))
-                                        .text_size(px(13.0))
-                                        .text_color(move || theme().muted_foreground),
+                                    text(move || match active_app.get() {
+                                        Some(id) => crate::apps::find_app(id)
+                                            .map(|a| a.name.to_string())
+                                            .unwrap_or_else(|| "gaubee-x".into()),
+                                        None => format!("{} 个应用 · {platform_name}", crate::apps::APPS.len()),
+                                    })
+                                    .text_size(px(13.0))
+                                    .text_color(move || theme().muted_foreground),
                                 ),
+                        )
+                        // 应用目录：点卡片切到对应应用（目前只有视频下载有界面）。
+                        .child(
+                            view()
+                                .flex_col()
+                                .gap_3()
+                                .children(crate::apps::Group::ALL.iter().filter_map(|group| {
+                                    let apps = crate::apps::apps_in(*group);
+                                    if apps.is_empty() {
+                                        return None;
+                                    }
+                                    Some(
+                                        view()
+                                            .flex_col()
+                                            .gap_2()
+                                            .child(
+                                                text(group.label())
+                                                    .text_size(px(12.0))
+                                                    .text_color(move || theme().muted_foreground),
+                                            )
+                                            .children(apps.into_iter().map(|app| {
+                                                let selected = active_app.get() == Some(app.id);
+                                                view()
+                                                    .flex_col()
+                                                    .gap_1()
+                                                    .px_3()
+                                                    .py_2()
+                                                    .rounded(px(8.0))
+                                                    .bg(move || {
+                                                        if selected { theme().accent } else { theme().card }
+                                                    })
+                                                    .border_1()
+                                                    .border_color(move || theme().border)
+                                                    .active(|s| s.opacity(0.7))
+                                                    .on_press(move || active_app.set(Some(app.id)))
+                                                    .child(
+                                                        text(app.name)
+                                                            .text_size(px(14.0))
+                                                            .font_weight(FontWeight::SEMIBOLD),
+                                                    )
+                                                    .child(
+                                                        text(app.summary)
+                                                            .text_size(px(11.0))
+                                                            .text_color(move || theme().muted_foreground),
+                                                    )
+                                            })),
+                                    )
+                                })),
                         )
                         .child(
                             view()
