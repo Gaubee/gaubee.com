@@ -169,6 +169,13 @@ pub const APPS: &[AppDef] = &[
         group: Group::System,
         needs_auth: true,
     },
+    AppDef {
+        id: "github-files",
+        name: "GitHub 文件",
+        summary: "只读浏览仓库目录与文件（需登录；默认仅公开仓库）。",
+        group: Group::System,
+        needs_auth: true,
+    },
 ];
 
 /// 按分组取应用。

@@ -47,6 +47,15 @@ const REPOS: &str = r#"[
 
 const COMMITS: &str = r#"[{"sha":"abcdef1234567","commit":{"message":"fix: 初始化\n\nbody","author":{"name":"Gaubee","date":"2026-12-01T00:00:00Z"}}}]"#;
 
+const CONTENTS_ROOT: &str = r#"[
+  {"name":"src","path":"src","type":"dir"},
+  {"name":"README.md","path":"README.md","type":"file","size":12}
+]"#;
+
+const CONTENTS_SRC: &str = r#"[{"name":"main.ts","path":"src/main.ts","type":"file","size":5}]"#;
+
+const README_FILE: &str = r#"{"name":"README.md","path":"README.md","type":"file","size":12,"encoding":"base64","content":"aGVsbG8gcmVhZG1l"}"#;
+
 /// 日期相对今天生成，保证时间线 / 保鲜 / 漂移的窗口稳定。
 fn stars_fixture() -> String {
     let today = today_ymd();
@@ -97,6 +106,13 @@ fn fixtures() {
                     "/graph.json" => (GRAPH.to_string(), "200 OK"),
                     "/user/repos" => (REPOS.to_string(), "200 OK"),
                     "/repos/Gaubee/gaubee.com/commits" => (COMMITS.to_string(), "200 OK"),
+                    "/repos/Gaubee/gaubee.com/contents" => (CONTENTS_ROOT.to_string(), "200 OK"),
+                    "/repos/Gaubee/gaubee.com/contents/src" => {
+                        (CONTENTS_SRC.to_string(), "200 OK")
+                    }
+                    "/repos/Gaubee/gaubee.com/contents/README.md" => {
+                        (README_FILE.to_string(), "200 OK")
+                    }
                     _ => ("not found".to_string(), "404 Not Found"),
                 };
                 let response = format!(
@@ -300,6 +316,41 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
     // LLM 内存估算：默认参数。
     app.press("LLM 内存估算")?;
     app.wait_for("合计 9.29 GB / 可用 16 GB → 宽松")?;
+
+    Ok(())
+}
+
+#[test]
+fn github_repos_commits_and_files_work_through_the_ui() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    // 仓库列表 → 最近提交。
+    app.wait_for("GitHub 仓库")?;
+    app.press("GitHub 仓库")?;
+    app.press("加载我的仓库")?;
+    app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("Gaubee/gaubee.com"));
+    app.press("Gaubee/gaubee.com")?;
+    app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("abcdef1 fix: 初始化"));
+
+    // 文件：复用已选仓库，目录 → README → 子目录。
+    app.press("← 应用")?;
+    app.press("GitHub 文件")?;
+    app.press("加载目录")?;
+    app.wait_for_within("2 项", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("📁 src"));
+    assert!(app.shows("📄 README.md"));
+    app.press("📄 README.md")?;
+    app.wait_for_within(
+        "已读取 README.md（12 字）",
+        std::time::Duration::from_secs(10),
+    )?;
+    assert!(app.shows("hello readme"));
+    app.press("📁 src")?;
+    app.wait_for_within("1 项", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("📄 main.ts"));
 
     Ok(())
 }

@@ -172,6 +172,81 @@ pub fn App() -> impl IntoElement {
         },
         |commits: &Vec<engine::github::CommitSummary>| format!("已加载 {} 条提交", commits.len()),
     );
+    let github_path = signal(String::new());
+    let github_path_ref: Arc<std::sync::Mutex<String>> =
+        Arc::new(std::sync::Mutex::new(String::new()));
+    let github_file_ref: Arc<std::sync::Mutex<String>> =
+        Arc::new(std::sync::Mutex::new(String::new()));
+    let github_entries = RemoteState::new(
+        platform.clone(),
+        "点「加载目录」拉取仓库文件",
+        {
+            let platform = platform.clone();
+            let selected_repo = github_selected_repo.clone();
+            let path_ref = github_path_ref.clone();
+            move |http| {
+                let platform = platform.clone();
+                let selected_repo = selected_repo.clone();
+                let path_ref = path_ref.clone();
+                Box::pin(async move {
+                    let token = platform
+                        .load_token()
+                        .ok_or_else(|| "请先登录 GitHub".to_string())?;
+                    let repo = selected_repo
+                        .lock()
+                        .map(|guard| guard.clone())
+                        .unwrap_or_default();
+                    let path = path_ref
+                        .lock()
+                        .map(|guard| guard.clone())
+                        .unwrap_or_default();
+                    if repo.is_empty() {
+                        return Err("先选一个仓库".to_string());
+                    }
+                    engine::github::list_contents(http, &token, &repo, &path).await
+                })
+            }
+        },
+        |entries: &Vec<engine::github::ContentEntry>| format!("{} 项", entries.len()),
+    );
+    let github_file = RemoteState::new(
+        platform.clone(),
+        "点文件名读取内容",
+        {
+            let platform = platform.clone();
+            let selected_repo = github_selected_repo.clone();
+            let file_ref = github_file_ref.clone();
+            move |http| {
+                let platform = platform.clone();
+                let selected_repo = selected_repo.clone();
+                let file_ref = file_ref.clone();
+                Box::pin(async move {
+                    let token = platform
+                        .load_token()
+                        .ok_or_else(|| "请先登录 GitHub".to_string())?;
+                    let repo = selected_repo
+                        .lock()
+                        .map(|guard| guard.clone())
+                        .unwrap_or_default();
+                    let path = file_ref
+                        .lock()
+                        .map(|guard| guard.clone())
+                        .unwrap_or_default();
+                    if repo.is_empty() {
+                        return Err("先选一个仓库".to_string());
+                    }
+                    if path.is_empty() {
+                        return Err("先选一个文件".to_string());
+                    }
+                    let text = engine::github::read_file(http, &token, &repo, &path).await?;
+                    Ok(github::FileText { path, text })
+                })
+            }
+        },
+        |file: &github::FileText| {
+            format!("已读取 {}（{} 字）", file.path, file.text.chars().count())
+        },
+    );
 
     // 登录线程与 UI 之间只通过这个槽交换结果。
     type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
@@ -715,6 +790,31 @@ pub fn App() -> impl IntoElement {
                                         commits.clone(),
                                         github_selected,
                                         selected_repo.clone(),
+                                        platform.load_token().is_some(),
+                                    )
+                                }
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("github-files"),
+                            {
+                                let repos = github_repos.clone();
+                                let entries = github_entries.clone();
+                                let file = github_file.clone();
+                                let selected_repo = github_selected_repo.clone();
+                                let path_ref = github_path_ref.clone();
+                                let file_ref = github_file_ref.clone();
+                                let platform = platform.clone();
+                                move || {
+                                    github::files_panel(
+                                        repos.clone(),
+                                        entries.clone(),
+                                        file.clone(),
+                                        github_selected,
+                                        github_path,
+                                        selected_repo.clone(),
+                                        path_ref.clone(),
+                                        file_ref.clone(),
                                         platform.load_token().is_some(),
                                     )
                                 }

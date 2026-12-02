@@ -100,6 +100,80 @@ pub fn first_line(message: &str) -> String {
     message.lines().next().unwrap_or("").to_string()
 }
 
+/// 目录项或文件项（GitHub Contents API）。
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct ContentEntry {
+    pub name: String,
+    pub path: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub size: u64,
+    #[serde(default)]
+    pub sha: String,
+}
+
+impl ContentEntry {
+    pub fn is_dir(&self) -> bool {
+        self.kind == "dir"
+    }
+}
+
+pub async fn list_contents(
+    http: Arc<dyn HttpClient>,
+    token: &str,
+    full_name: &str,
+    path: &str,
+) -> Result<Vec<ContentEntry>> {
+    let url = if path.is_empty() {
+        format!("{}/repos/{full_name}/contents", api_base())
+    } else {
+        format!("{}/repos/{full_name}/contents/{path}", api_base())
+    };
+    let value = http.get_json_bearer(&url, token).await?;
+    if value.is_array() {
+        serde_json::from_value(value).map_err(|e| format!("GitHub 目录格式异常：{e}"))
+    } else {
+        let one: ContentEntry =
+            serde_json::from_value(value).map_err(|e| format!("GitHub 文件条目格式异常：{e}"))?;
+        Ok(vec![one])
+    }
+}
+
+/// 读取文本文件（Contents API 的 base64 内容）。超过 1 MB 时 GitHub 不返回内容。
+pub async fn read_file(
+    http: Arc<dyn HttpClient>,
+    token: &str,
+    full_name: &str,
+    path: &str,
+) -> Result<String> {
+    let url = format!("{}/repos/{full_name}/contents/{path}", api_base());
+    let value = http.get_json_bearer(&url, token).await?;
+    let encoding = value
+        .get("encoding")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let content = value
+        .get("content")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "这个文件没有可读内容（可能大于 1 MB）".to_string())?;
+    decode_content(content, encoding)
+}
+
+/// 解码 Contents API 的内容（base64 或原文）。
+pub fn decode_content(content: &str, encoding: &str) -> Result<String> {
+    if encoding == "base64" {
+        use base64::Engine as _;
+        let cleaned: String = content.chars().filter(|c| !c.is_whitespace()).collect();
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(cleaned)
+            .map_err(|e| format!("文件内容解码失败：{e}"))?;
+        Ok(String::from_utf8_lossy(&bytes).to_string())
+    } else {
+        Ok(content.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,5 +204,28 @@ mod tests {
     fn short_sha_is_char_safe() {
         assert_eq!(short_sha("abc"), "abc");
         assert_eq!(short_sha("提交abcdef"), "提交abcde");
+    }
+
+    #[test]
+    fn parses_contents_and_decodes_base64() {
+        let dir: Vec<ContentEntry> = serde_json::from_str(
+            r#"[{"name":"src","path":"src","type":"dir"},{"name":"README.md","path":"README.md","type":"file","size":12}]"#,
+        )
+        .unwrap();
+        assert!(dir[0].is_dir());
+        assert_eq!(dir[1].size, 12);
+
+        let file: ContentEntry = serde_json::from_str(
+            r#"{"name":"README.md","path":"README.md","type":"file","size":12}"#,
+        )
+        .unwrap();
+        assert!(!file.is_dir());
+
+        assert_eq!(decode_content("aGVsbG8=", "base64").unwrap(), "hello");
+        assert_eq!(
+            decode_content("aGVs\nbG8=", "base64").unwrap(),
+            "hello"
+        );
+        assert_eq!(decode_content("plain", "none").unwrap(), "plain");
     }
 }

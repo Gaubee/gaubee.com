@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use nsh_base::theme;
 use nsh_core::prelude::*;
 
-use crate::engine::github::{CommitSummary, RepoSummary, first_line, short_sha};
+use crate::engine::github::{CommitSummary, ContentEntry, RepoSummary, first_line, short_sha};
 use crate::views::remote::{header, RemoteState};
 
 pub fn panel(
@@ -168,4 +168,268 @@ pub fn panel(
                     ))
             },
         ))
+}
+
+/// 读取到的文件内容快照。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileText {
+    pub path: String,
+    pub text: String,
+}
+
+/// 只读文件浏览：仓库 → 目录 → 文件内容。
+#[allow(clippy::too_many_arguments)]
+pub fn files_panel(
+    repos: RemoteState<Vec<RepoSummary>>,
+    entries: RemoteState<Vec<ContentEntry>>,
+    file: RemoteState<FileText>,
+    selected: Signal<String>,
+    path: Signal<String>,
+    selected_repo: Arc<Mutex<String>>,
+    path_ref: Arc<Mutex<String>>,
+    file_ref: Arc<Mutex<String>>,
+    logged_in: bool,
+) -> impl IntoElement {
+    let repo_data = repos.data;
+    let entry_data = entries.data;
+    let file_data = file.data;
+    let entries_for_pick = entries.clone();
+    let entries_for_rows = entries.clone();
+    let entries_for_switch = entries.clone();
+    let file_for_rows = file.clone();
+    let path_ref_for_rows = path_ref.clone();
+    let file_ref_for_rows = file_ref.clone();
+    let selected_repo_for_pick = selected_repo.clone();
+    let path_ref_for_pick = path_ref.clone();
+    let file_ref_for_pick = file_ref.clone();
+
+    view()
+        .flex_col()
+        .gap_2()
+        .p_4()
+        .bg(move || theme().card)
+        .border_1()
+        .border_color(move || theme().border)
+        .rounded(px(10.0))
+        .child(when(
+            move || !logged_in,
+            move || {
+                text("未登录：回到首页点「GitHub 登录」后再进这个应用。")
+                    .text_size(px(12.0))
+                    .text_color(move || theme().muted_foreground)
+            },
+        ))
+        .child(header(&repos, "加载我的仓库"))
+        // 未选仓库：先选一个。
+        .child(when(
+            move || selected.get().is_empty(),
+            move || {
+                let selected_repo = selected_repo_for_pick.clone();
+                let path_ref = path_ref_for_pick.clone();
+                let file_ref = file_ref_for_pick.clone();
+                let entries = entries_for_pick.clone();
+                each(
+                    move || {
+                        let mut all = repo_data.get().unwrap_or_default();
+                        all.truncate(100);
+                        all
+                    },
+                    |repo: &RepoSummary| repo.full_name.clone(),
+                    move |repo: ReadSignal<RepoSummary>, _| {
+                        let name = repo.get().full_name.clone();
+                        let pick = name.clone();
+                        let selected_repo = selected_repo.clone();
+                        let path_ref = path_ref.clone();
+                        let file_ref = file_ref.clone();
+                        let entries = entries.clone();
+                        view()
+                            .flex_col()
+                            .gap_1()
+                            .py_1()
+                            .border_b_1()
+                            .border_color(move || theme().border)
+                            .active(|s| s.opacity(0.7))
+                            .on_press(move || {
+                                if let Ok(mut guard) = selected_repo.lock() {
+                                    *guard = pick.clone();
+                                }
+                                if let Ok(mut guard) = path_ref.lock() {
+                                    guard.clear();
+                                }
+                                if let Ok(mut guard) = file_ref.lock() {
+                                    guard.clear();
+                                }
+                                selected.set(pick.clone());
+                                path.set(String::new());
+                                entries.restart();
+                            })
+                            .child(
+                                text(move || repo.get().full_name.clone())
+                                    .text_size(px(13.0))
+                                    .font_weight(FontWeight::SEMIBOLD),
+                            )
+                            .child(
+                                text(move || {
+                                    repo.get().description.clone().unwrap_or_default()
+                                })
+                                .text_size(px(11.0))
+                                .text_color(move || theme().muted_foreground),
+                            )
+                    },
+                )
+            },
+        ))
+        // 已选仓库：面包屑 + 目录 + 文件内容。
+        .child(when(
+            move || !selected.get().is_empty(),
+            move || {
+                let repo_name = selected.get();
+                let current_path = path.get();
+                let entries_switch = entries_for_switch.clone();
+                let path_switch = path_ref_for_rows.clone();
+                let file_switch = file_ref_for_rows.clone();
+                let entries_parent = entries_for_switch.clone();
+                let path_parent = path_ref_for_rows.clone();
+                let entries_rows = entries_for_rows.clone();
+                let path_rows = path_ref_for_rows.clone();
+                let file_rows = file_for_rows.clone();
+                let file_ref_rows = file_ref_for_rows.clone();
+                let switch = move || {
+                    if let Ok(mut guard) = path_switch.lock() {
+                        guard.clear();
+                    }
+                    if let Ok(mut guard) = file_switch.lock() {
+                        guard.clear();
+                    }
+                    selected.set(String::new());
+                    path.set(String::new());
+                    entries_switch.restart();
+                };
+                let parent_path = current_path
+                    .rsplit_once('/')
+                    .map(|(head, _)| head.to_string())
+                    .unwrap_or_default();
+                let goto_parent = move || {
+                    if let Ok(mut guard) = path_parent.lock() {
+                        *guard = parent_path.clone();
+                    }
+                    path.set(parent_path.clone());
+                    entries_parent.restart();
+                };
+                view()
+                    .flex_col()
+                    .gap_2()
+                    .child(
+                        view()
+                            .flex_row()
+                            .items_center()
+                            .gap_2()
+                            .child(
+                                text(if current_path.is_empty() {
+                                    repo_name.clone()
+                                } else {
+                                    format!("{repo_name}/{current_path}")
+                                })
+                                .text_size(px(13.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .flex_1(),
+                            )
+                            .child(switch_button("切换仓库", switch))
+                            .child(switch_button("↑ 上一级", goto_parent)),
+                    )
+                    .child(header(&entries, "加载目录"))
+                    .child(each(
+                        move || entry_data.get().unwrap_or_default(),
+                        |entry: &ContentEntry| entry.path.clone(),
+                        move |entry: ReadSignal<ContentEntry>, _| {
+                            let item = entry.get();
+                            let is_dir = item.is_dir();
+                            let entry_path = item.path.clone();
+                            let label = if is_dir {
+                                format!("📁 {}", item.name)
+                            } else {
+                                format!("📄 {}", item.name)
+                            };
+                            let meta = if is_dir {
+                                "目录".to_string()
+                            } else if item.size > 0 {
+                                format!("{} 字节", item.size)
+                            } else {
+                                "文件".to_string()
+                            };
+                            let entries = entries_rows.clone();
+                            let path_ref = path_rows.clone();
+                            let file = file_rows.clone();
+                            let file_ref = file_ref_rows.clone();
+                            view()
+                                .flex_col()
+                                .gap_1()
+                                .py_1()
+                                .border_b_1()
+                                .border_color(move || theme().border)
+                                .active(|s| s.opacity(0.7))
+                                .on_press(move || {
+                                    if is_dir {
+                                        if let Ok(mut guard) = path_ref.lock() {
+                                            *guard = entry_path.clone();
+                                        }
+                                        path.set(entry_path.clone());
+                                        entries.restart();
+                                    } else {
+                                        if let Ok(mut guard) = file_ref.lock() {
+                                            *guard = entry_path.clone();
+                                        }
+                                        file.restart();
+                                    }
+                                })
+                                .child(
+                                    text(label)
+                                        .text_size(px(13.0))
+                                        .font_weight(FontWeight::SEMIBOLD),
+                                )
+                                .child(
+                                    text(meta)
+                                        .text_size(px(10.0))
+                                        .text_color(move || theme().muted_foreground),
+                                )
+                        },
+                    ))
+                    .child(header(&file, "加载文件"))
+                    .child(when(
+                        move || file_data.get().is_some(),
+                        move || {
+                            let snapshot = file_data.get().expect("checked");
+                            let mut body = snapshot.text;
+                            if body.chars().count() > 4000 {
+                                body = body.chars().take(4000).collect::<String>();
+                                body.push('…');
+                            }
+                            view()
+                                .flex_col()
+                                .gap_1()
+                                .pt_2()
+                                .child(
+                                    text(format!("{}（前 4000 字）", snapshot.path))
+                                        .text_size(px(12.0))
+                                        .font_weight(FontWeight::SEMIBOLD),
+                                )
+                                .child(text(body).text_size(px(11.0)))
+                        },
+                    ))
+            },
+        ))
+}
+
+fn switch_button(label: &'static str, action: impl Fn() + 'static) -> impl IntoElement {
+    view()
+        .px_2()
+        .py_1()
+        .rounded(px(6.0))
+        .bg(move || theme().muted)
+        .on_press(move || action())
+        .child(
+            text(label)
+                .text_size(px(11.0))
+                .text_color(move || theme().muted_foreground),
+        )
 }
