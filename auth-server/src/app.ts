@@ -305,7 +305,7 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
 		}
 		try {
 			const ctrl = new AbortController();
-			const timer = setTimeout(() => ctrl.abort(), 5000);
+			const timer = setTimeout(() => ctrl.abort(), 15000);
 			const resp = await fetch("https://api.github.com/user", {
 				headers: {
 					Authorization: `Bearer ${token}`,

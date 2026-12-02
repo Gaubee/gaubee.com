@@ -21,8 +21,8 @@ interface ArticleData {
   preview: string | null;
   /** 预渲染的 HTML（含 Shiki 代码高亮）。 */
   html: string;
-  /** 原始 markdown（供 raw 端点 / 查看 source）。 */
-  raw: string;
+  /** 构建期解析用；不返回给页面（raw 端点直接读源文件）。 */
+  raw?: string;
 }
 
 export async function load({ params }): Promise<ArticleData> {
@@ -56,6 +56,5 @@ export async function load({ params }): Promise<ArticleData> {
     description,
     preview,
     html,
-    raw,
   };
 }

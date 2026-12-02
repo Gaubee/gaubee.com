@@ -37976,5 +37976,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "monthly"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01946.github-daily-2026-12-01.md",
+    "collection": "events",
+    "filename": "01946.github-daily-2026-12-01.md",
+    "id": {
+      "seq": "01946",
+      "slug": "github-daily-2026-12-01",
+      "stem": "01946.github-daily-2026-12-01"
+    },
+    "title": "GitHub 日报：2026-12-01",
+    "date": "2026-12-01T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 3 个（总数 1839）。 - [nexu-io/opengame] — 面向 20+ 编码 agent 的游戏生产工作流：Unity/Unreal 模板、100+ 可 remix 小游戏，发布到 TapTap 与微信，也能上抖音和 Telegram，另有 itch.io 与 9 个试玩广告网络。 - [dwisiswant0/git-cowor",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-01",
+      "date": "2026-12-01T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01947.x-daily-2026-12-01.md",
+    "collection": "events",
+    "filename": "01947.x-daily-2026-12-01.md",
+    "id": {
+      "seq": "01947",
+      "slug": "x-daily-2026-12-01",
+      "stem": "01947.x-daily-2026-12-01"
+    },
+    "title": "X 日报：2026-12-01",
+    "date": "2026-12-01T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "10 条动态 · 图 0 · 视频 3 @dwisiswant0 08:38 译 原 原推文 git worktree is eating your disk (especially with agents). git coworktree is a drop-in replacement that uses copy-on-write on APFS/bt",
+    "metadata": {
+      "title": "X 日报：2026-12-01",
+      "date": "2026-12-01T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];
