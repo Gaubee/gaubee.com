@@ -22,7 +22,15 @@ pub struct GitHubUser {
 }
 
 pub async fn user(http: Arc<dyn HttpClient>, token: &str) -> Result<GitHubUser> {
-    let value = http.get_json_bearer(USER_URL, token).await?;
+    let value = http.get_json_bearer(USER_URL, token).await.map_err(|e| {
+        // 403 在 GitHub 上既可能是 token 失效，也可能是出口 IP 触发了匿名限流；
+        // 这时候直接说清楚怎么判断，别让人对着「失败」两个字猜。
+        if e.contains("403") {
+            format!("{e}（若 token 有效，多半是这台机器的出口 IP 撞上了匿名限流，等几分钟或换网络重试）")
+        } else {
+            e
+        }
+    })?;
     let login = value
         .get("login")
         .and_then(|v| v.as_str())
