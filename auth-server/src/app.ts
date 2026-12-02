@@ -90,10 +90,12 @@ function desktopLanding(
 	env: Env,
 	error: string | null,
 	ok: { port: number; token: string } | null,
+	failedPort = 36100,
 ): Response {
+	// 失败时也要回到本次请求的端口，不能写死 36100（客户端可能绑在别的口）。
 	const target = ok
 		? `http://127.0.0.1:${ok.port}/#auth_token=${encodeURIComponent(ok.token)}`
-		: `http://127.0.0.1:36100/#auth_error=${encodeURIComponent(error ?? "unknown")}`;
+		: `http://127.0.0.1:${failedPort}/#auth_error=${encodeURIComponent(error ?? "unknown")}`;
 	const title = ok ? "登录成功" : "登录失败";
 	const hint = ok
 		? "已把登录信息交给 gaubee-x，可以关闭此页回到应用。"
@@ -243,7 +245,7 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
 			if (desktop) {
 				const allowed = desktopPortAllowed(c.env, String(desktop.port));
 				if (allowed === null) {
-					return desktopLanding(c.env, "desktop_port_not_allowed", null);
+					return desktopLanding(c.env, "desktop_port_not_allowed", null, desktop.port);
 				}
 			}
 
@@ -259,19 +261,28 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
 					code,
 				}),
 			});
+			const tokenBody = await tokenResp.text();
 			if (!tokenResp.ok) {
 				return desktop
-					? desktopLanding(c.env, "token_exchange", null)
+					? desktopLanding(c.env, `token_exchange_${tokenResp.status}`, null)
 					: c.redirect(`${c.env.APP_ORIGIN}/?auth_error=token_exchange`);
 			}
-			const tokenData = (await tokenResp.json()) as {
+			let tokenData: {
 				access_token?: string;
 				error?: string;
 				error_description?: string;
 			};
-			if (!tokenData.access_token) {
+			try {
+				tokenData = JSON.parse(tokenBody) as typeof tokenData;
+			} catch {
 				return desktop
-					? desktopLanding(c.env, "no_token", null)
+					? desktopLanding(c.env, "token_response_not_json", null)
+					: c.redirect(`${c.env.APP_ORIGIN}/?auth_error=token_exchange`);
+			}
+			if (!tokenData.access_token) {
+				const reason = tokenData.error ?? "no_token";
+				return desktop
+					? desktopLanding(c.env, reason, null)
 					: c.redirect(`${c.env.APP_ORIGIN}/?auth_error=no_token`);
 			}
 
