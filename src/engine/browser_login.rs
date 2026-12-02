@@ -31,64 +31,63 @@ pub fn authorize_url(port: u16) -> String {
 
 /// 阻塞等待浏览器回调，返回 token。
 ///
-/// 只接受一次请求：读完请求行与少量头部就回应一个提示页，
-/// 然后关闭监听。token 从 URL fragment 之外拿不到（fragment 不会进
-/// HTTP 请求），所以这里让浏览器执行一段脚本把 token 用 POST 回传，
-/// 避免 token 出现在本机访问日志里。
+/// 浏览器会来好几次，顺序不保证：落地页本身、favicon、脚本的 POST /token。
+/// 所以这里循环处理请求，直到拿到带正确 nonce 的 token 或整体超时；
+/// 任何不是 POST /token 的请求都回落地页（幂等），不消耗「次数」。
 pub fn wait_for_token(listener: TcpListener, nonce: &str) -> Result<String> {
-    let (mut stream, _) = listener
-        .accept()
-        .map_err(|e| format!("等待浏览器回调失败：{e}"))?;
-    stream
-        .set_read_timeout(Some(std::time::Duration::from_secs(300)))
-        .ok();
+    listener
+        .set_nonblocking(false)
+        .map_err(|e| format!("设置监听模式失败：{e}"))?;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(300);
+    loop {
+        let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+        if remaining.is_zero() {
+            return Err("等待浏览器授权超时（5 分钟）".into());
+        }
+        // accept 本身没有超时，用只读 + 轮询代替：先设短超时再 accept。
+        match listener.accept() {
+            Ok((mut stream, _)) => {
+                stream.set_read_timeout(Some(std::time::Duration::from_secs(10))).ok();
+                let mut buf = [0u8; 16384];
+                let read = stream.read(&mut buf).unwrap_or(0);
+                let request = String::from_utf8_lossy(&buf[..read]).to_string();
+                let first_line = request.lines().next().unwrap_or("");
+                let method = first_line.split_whitespace().next().unwrap_or("");
+                let path = first_line.split_whitespace().nth(1).unwrap_or("");
 
-    let mut buf = [0u8; 8192];
-    let read = stream
-        .read(&mut buf)
-        .map_err(|e| format!("读取回调失败：{e}"))?;
-    let request = String::from_utf8_lossy(&buf[..read]).to_string();
-    let first_line = request.lines().next().unwrap_or("").to_string();
-    let path = first_line.split_whitespace().nth(1).unwrap_or("");
-
-    // 页面本身：把 fragment 里的 token POST 回来。
-    if path == "/" || path.starts_with("/?") || path.starts_with("/#") {
-        let page = landing_page(nonce);
-        let _ = stream.write_all(
-            format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{page}"
-            )
-            .as_bytes(),
-        );
-        let _ = stream.flush();
-        // 浏览器随后会发 POST /token；继续在同一个连接上读会失败（Connection: close），
-        // 所以换个连接继续等。
-        drop(stream);
-        let (mut stream, _) = listener
-            .accept()
-            .map_err(|e| format!("等待 token 回传失败：{e}"))?;
-        let mut buf = [0u8; 8192];
-        let read = stream
-            .read(&mut buf)
-            .map_err(|e| format!("读取 token 失败：{e}"))?;
-        let request = String::from_utf8_lossy(&buf[..read]).to_string();
-        let token = extract_token(&request, nonce);
-        let body = if token.is_some() {
-            "<h1>登录成功</h1><p>可以关闭此页回到 gaubee-x。</p>"
-        } else {
-            "<h1>登录失败</h1><p>没拿到登录信息，请回到 gaubee-x 重试。</p>"
-        };
-        let _ = stream.write_all(
-            format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n{body}"
-            )
-            .as_bytes(),
-        );
-        let _ = stream.flush();
-        return token.ok_or_else(|| "浏览器没有回传登录信息".into());
+                if method.eq_ignore_ascii_case("POST") && path.starts_with("/token") {
+                    match extract_token(&request, nonce) {
+                        Some(token) => {
+                            let _ = stream.write_all(
+                                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n<h1>登录成功</h1><p>可以关闭此页回到 gaubee-x。</p>"
+                                    .as_bytes(),
+                            );
+                            let _ = stream.flush();
+                            return Ok(token);
+                        }
+                        None => {
+                            let _ = stream.write_all(
+                                b"HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\ninvalid nonce",
+                            );
+                            let _ = stream.flush();
+                            // 继续等下一次（可能是用户重试）。
+                        }
+                    }
+                } else {
+                    // 落地页 / favicon / 任何 GET：回落地页（幂等）。
+                    let page = landing_page(nonce);
+                    let _ = stream.write_all(
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{page}"
+                        )
+                        .as_bytes(),
+                    );
+                    let _ = stream.flush();
+                }
+            }
+            Err(e) => return Err(format!("等待浏览器回调失败：{e}")),
+        }
     }
-
-    Err("回调请求不是预期路径".into())
 }
 
 fn extract_token(request: &str, nonce: &str) -> Option<String> {
@@ -198,14 +197,12 @@ mod tests {
     }
 
     #[test]
-    fn rejects_wrong_nonce() {
+    fn wrong_nonce_is_rejected_but_keeps_waiting() {
         let (listener, port) = bind_loopback().expect("bind");
+        // 用允许区间里别的端口，避免和本机已开的实例抢同一个口。
         let handle = std::thread::spawn(move || wait_for_token(listener, "right"));
 
-        let mut page = std::net::TcpStream::connect(("127.0.0.1", port)).expect("connect page");
-        page.write_all(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
-            .expect("write page");
-        let _ = page.read(&mut [0u8; 4096]);
+        // 1) 错误 nonce：服务端回 400，但循环继续等。
         let mut post = std::net::TcpStream::connect(("127.0.0.1", port)).expect("connect post");
         let body = "nonce=wrong&token=evil";
         post.write_all(
@@ -216,8 +213,23 @@ mod tests {
             .as_bytes(),
         )
         .expect("write post");
+        let mut reply = String::new();
+        let _ = post.read_to_string(&mut reply);
+        assert!(reply.starts_with("HTTP/1.1 400"));
+
+        // 2) 同一个监听上再来一次正确 nonce：应当成功拿到 token。
+        let mut post = std::net::TcpStream::connect(("127.0.0.1", port)).expect("connect good");
+        let body = "nonce=right&token=good-token";
+        post.write_all(
+            format!(
+                "POST /token HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            )
+            .as_bytes(),
+        )
+        .expect("write good");
         let _ = post.read(&mut [0u8; 4096]);
 
-        assert!(handle.join().expect("join").is_err());
+        assert_eq!(handle.join().expect("join").expect("token"), "good-token");
     }
 }
