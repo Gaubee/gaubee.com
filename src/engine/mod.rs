@@ -1,9 +1,15 @@
 pub mod auth;
 pub mod browser_login;
+pub mod cross;
+pub mod deps;
 pub mod download;
+pub mod graph;
+pub mod llm_mem;
 pub mod model;
 pub mod stars;
+pub mod taxonomy;
 pub mod x;
+pub mod xposts;
 pub mod youtube;
 
 use std::sync::Arc;
