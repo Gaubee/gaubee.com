@@ -22,6 +22,14 @@ pub fn find_ytdlp() -> Option<String> {
             return Some(path);
         }
     }
+    // 优先用 gaubee-x 自己带的版本（Homebrew 里的可能落后于 YouTube 改版）。
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    if let Some(home) = home {
+        let bundled = home.join(".gaubee-x").join("bin").join("yt-dlp");
+        if bundled.is_file() {
+            return Some(bundled.to_string_lossy().to_string());
+        }
+    }
     for candidate in [
         "yt-dlp",
         "/opt/homebrew/bin/yt-dlp",

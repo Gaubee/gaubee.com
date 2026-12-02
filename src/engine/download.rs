@@ -60,7 +60,35 @@ async fn download_youtube(
     }
 
     let url = format!("https://www.youtube.com/watch?v={}", info.id);
-    let mut child = Command::new(&ytdlp)
+    // yt-dlp 要靠外部 JS 运行时（deno/node）解 YouTube 的签名挑战。
+    // 桌面 App 从 Finder 启动时 PATH 往往不含 deno，这里显式补上常见位置。
+    let mut command = Command::new(&ytdlp);
+    if let Some(path) = std::env::var_os("PATH") {
+        let mut paths: Vec<std::path::PathBuf> = std::env::split_paths(&path).collect();
+        for extra in [
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+            ".deno/bin",
+            ".bun/bin",
+            ".local/bin",
+        ] {
+            let p = if extra.starts_with('/') {
+                std::path::PathBuf::from(extra)
+            } else {
+                std::env::var_os("HOME")
+                    .map(std::path::PathBuf::from)
+                    .unwrap_or_default()
+                    .join(extra)
+            };
+            if p.is_dir() && !paths.contains(&p) {
+                paths.push(p);
+            }
+        }
+        if let Ok(joined) = std::env::join_paths(paths) {
+            command.env("PATH", joined);
+        }
+    }
+    let mut child = command
         .args([
             "-f",
             &format.id,
