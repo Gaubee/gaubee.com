@@ -28,7 +28,7 @@ impl Default for MemFitInput {
             kv_heads: 32.0,
             head_dim: 128.0,
             ctx: 8192.0,
-            overhead_gb: 1.0,
+            overhead_gb: 1.5,
             available_gb: 16.0,
         }
     }

@@ -19,7 +19,7 @@ use nsh_core::prelude::*;
 use crate::engine::model::{human_duration, Format, MediaInfo};
 use crate::platform::{Platform, Progress};
 use crate::views::remote::RemoteState;
-use crate::views::stars;
+use crate::views::{cross, deps, llm, stars, tech, x};
 
 #[native_module("gaubee-x/native")]
 fn native(registry: &mut Registry) {
@@ -87,6 +87,43 @@ pub fn App() -> impl IntoElement {
     let stale_mode = signal(0u8);
     let browse_query = signal(String::new());
     let browse_section = signal(String::new());
+
+    // 依赖 / X / 技术图谱：同样是公开投影，打开对应应用时按需加载。
+    let deps_data = RemoteState::new(
+        platform.clone(),
+        "点「加载依赖」拉取公开依赖投影",
+        |http| Box::pin(engine::deps::load(http)),
+        |list| format!("已加载 {} 个公开项目", list.len()),
+    );
+    let deps_changes = RemoteState::new(
+        platform.clone(),
+        "点「加载变更」拉取依赖快照",
+        |http| Box::pin(engine::deps::load_changes(http)),
+        |changes| format!("已加载 {} → {} 快照", changes.from, changes.to),
+    );
+    let x_items = RemoteState::new(
+        platform.clone(),
+        "点「加载动态」拉取 X 动态投影",
+        |http| Box::pin(engine::xposts::load(http)),
+        |items| format!("已加载 {} 条动态", items.len()),
+    );
+    let graph = RemoteState::new(
+        platform.clone(),
+        "点「加载图谱」拉取技术图谱",
+        |http| Box::pin(engine::graph::load(http)),
+        |graph: &engine::graph::SkillGraph| {
+            format!(
+                "已加载 {} 个技术、{} 个项目",
+                graph.stats.techs, graph.stats.projects
+            )
+        },
+    );
+    let dep_query = signal(String::new());
+    let x_query = signal(String::new());
+    let x_author = signal(String::new());
+    let cross_query = signal(String::new());
+    let tech_query = signal(String::new());
+    let memo = llm::Fields::new();
 
     // 登录线程与 UI 之间只通过这个槽交换结果。
     type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
@@ -491,6 +528,60 @@ pub fn App() -> impl IntoElement {
                                 let state = stars.clone();
                                 move || stars::drift::panel(state.clone())
                             },
+                        ))
+                        // 依赖图谱 / X 检索 / 工具类。
+                        .child(when(
+                            move || active_app.get() == Some("deps-why"),
+                            {
+                                let state = deps_data.clone();
+                                move || deps::why(state.clone(), dep_query)
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("deps-digest"),
+                            {
+                                let state = deps_changes.clone();
+                                move || deps::digest(state.clone())
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("x-search"),
+                            {
+                                let state = x_items.clone();
+                                move || x::search(state.clone(), x_query, x_author)
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("x-top-authors"),
+                            {
+                                let state = x_items.clone();
+                                move || x::authors(state.clone(), x_author)
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("star-x-cross"),
+                            {
+                                let stars_state = stars.clone();
+                                let posts_state = x_items.clone();
+                                move || {
+                                    cross::panel(
+                                        stars_state.clone(),
+                                        posts_state.clone(),
+                                        cross_query,
+                                    )
+                                }
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("tech-adoption"),
+                            {
+                                let state = graph.clone();
+                                move || tech::panel(state.clone(), tech_query)
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("llm-mem-fit"),
+                            move || llm::panel(memo),
                         )),
                 ),
             )

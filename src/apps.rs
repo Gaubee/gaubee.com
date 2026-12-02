@@ -6,9 +6,9 @@
 //! 迁移进度（来自 gaubee.com）：
 //!   [x] 视频下载（X / YouTube）
 //!   [x] 收藏检索（stars-search / star-at / stale-check / star-browse / star-timeline / stars-drift）
-//!   [ ] 依赖图谱（deps-why / deps-digest / tech-adoption）
-//!   [ ] X 检索（x-search / x-top-authors / star-x-cross）
-//!   [ ] 工具类（llm-mem-fit 等）
+//!   [x] 依赖图谱（deps-why / deps-digest / tech-adoption）
+//!   [x] X 检索（x-search / x-top-authors / star-x-cross）
+//!   [x] 工具类（llm-mem-fit）
 //!   [ ] GitHub / 编辑器 / 文件 / 终端（需要登录态与本地能力）
 
 /// 一个应用的静态描述。
@@ -111,6 +111,55 @@ pub const APPS: &[AppDef] = &[
         name: "YouTube 下载",
         summary: "解析 YouTube 视频档位，按质量下载。",
         group: Group::Media,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "deps-why",
+        name: "依赖溯源",
+        summary: "查某个包被哪些公开项目使用。",
+        group: Group::Deps,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "deps-digest",
+        name: "依赖变更",
+        summary: "最近两份依赖快照之间的新增、升级与移除。",
+        group: Group::Deps,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "tech-adoption",
+        name: "技术采用",
+        summary: "查技术被哪些项目采用，或反查项目的技术栈。",
+        group: Group::Deps,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "x-search",
+        name: "X 速查",
+        summary: "在收藏的 X 动态里做多关键词搜索。",
+        group: Group::X,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "x-top-authors",
+        name: "X 作者榜",
+        summary: "按出现次数排列收藏动态里的作者。",
+        group: Group::X,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "star-x-cross",
+        name: "收藏 × X",
+        summary: "X 里提过的收藏仓库，以及提到但未收藏的候选。",
+        group: Group::X,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "llm-mem-fit",
+        name: "LLM 内存估算",
+        summary: "按参数量、位宽、KV 与上下文估算显存/内存。",
+        group: Group::Tools,
         needs_auth: false,
     },
 ];

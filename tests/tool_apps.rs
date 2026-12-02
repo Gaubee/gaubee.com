@@ -1,4 +1,4 @@
-//! 收藏类应用的端到端无头测试：本地 HTTP 夹具 + 真实 UI 路径。
+//! 工具类应用的端到端无头测试：本地 HTTP 夹具 + 真实 UI 路径。
 //!
 //! 单独一个测试文件（独立进程）：数据地址是进程级环境变量，
 //! 不与其它测试互相影响。
@@ -16,6 +16,28 @@ static SETUP: Once = Once::new();
 const TAXONOMY: &str = r#"{"sections":[
   {"section":"AI","repos":["sveltejs/svelte","tokio-rs/tokio"]},
   {"section":"Web","repos":["sveltejs/svelte"]}
+]}"#;
+
+const DEPS: &str = r#"{"count":2,"repos":[
+  {"repo":"gaubee/gaubee.com","deps":[{"name":"svelte","v":"5.0.0","sec":"frontend"},{"name":"zod","v":"4.0.0","sec":"lib"}]},
+  {"repo":"gaubee/gaubee-x","deps":[{"name":"tokio","v":"1.0.0","sec":"rust"}]}
+]}"#;
+
+const DEPS_CHANGES: &str = r#"{"from":"2026-11-30","to":"2026-12-01","count":1,"repos":[
+  {"repo":"gaubee/gaubee.com","changes":[{"name":"svelte","from":"4.0.0","to":"5.0.0","kind":"bumped"}]}
+]}"#;
+
+const X_POSTS: &str = r#"{"count":3,"items":[
+  {"id":"1","author":"alice","kind":"liked","at":"2026-12-01","text":"svelte 5 runes","zh":"svelte 5 符文"},
+  {"id":"2","author":"bob","kind":"posted","at":"2026-12-02","text":"https://github.com/sveltejs/svelte"},
+  {"id":"3","author":"bob","kind":"bookmarked","at":"2026-12-03","text":"https://github.com/fresh/repo"}
+]}"#;
+
+const GRAPH: &str = r#"{"stats":{"projects":1,"techs":1,"stars":0,"edges":1},"nodes":[
+  {"id":"project:gaubee.com","kind":"project","label":"gaubee.com"},
+  {"id":"tech:svelte","kind":"tech","label":"svelte"}
+],"edges":[
+  {"from":"project:gaubee.com","rel":"uses","to":"tech:svelte","meta":{"version":"5","section":"frontend"}}
 ]}"#;
 
 /// 日期相对今天生成，保证时间线 / 保鲜 / 漂移的窗口稳定。
@@ -56,6 +78,10 @@ fn fixtures() {
                 let (body, status) = match path {
                     "/stars.json" => (stars_fixture(), "200 OK"),
                     "/taxonomy.json" => (TAXONOMY.to_string(), "200 OK"),
+                    "/deps.json" => (DEPS.to_string(), "200 OK"),
+                    "/deps-changes.json" => (DEPS_CHANGES.to_string(), "200 OK"),
+                    "/x.json" => (X_POSTS.to_string(), "200 OK"),
+                    "/graph.json" => (GRAPH.to_string(), "200 OK"),
                     _ => ("not found".to_string(), "404 Not Found"),
                 };
                 let response = format!(
@@ -72,6 +98,13 @@ fn fixtures() {
                 "GAUBEE_X_TAXONOMY_URL",
                 format!("http://{addr}/taxonomy.json"),
             );
+            std::env::set_var("GAUBEE_X_DEPS_URL", format!("http://{addr}/deps.json"));
+            std::env::set_var(
+                "GAUBEE_X_DEPS_CHANGES_URL",
+                format!("http://{addr}/deps-changes.json"),
+            );
+            std::env::set_var("GAUBEE_X_X_URL", format!("http://{addr}/x.json"));
+            std::env::set_var("GAUBEE_X_GRAPH_URL", format!("http://{addr}/graph.json"));
         }
     });
 }
@@ -153,6 +186,73 @@ fn star_apps_render_their_reports() -> Result<(), String> {
     app.press("兴趣漂移")?;
     app.wait_for("主题")?;
     assert!(app.shows("ai"));
+
+    Ok(())
+}
+
+#[test]
+fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    // 依赖溯源。
+    app.wait_for("依赖溯源")?;
+    app.press("依赖溯源")?;
+    app.press("加载依赖数据")?;
+    app.wait_for_within(
+        "已加载 2 个公开项目",
+        std::time::Duration::from_secs(10),
+    )?;
+    app.type_text("输入包名，如 svelte、zod、@codemirror/view", "svelte")?;
+    app.wait_for("1 个公开项目用到")?;
+    assert!(app.shows("gaubee/gaubee.com"));
+    assert!(app.shows("svelte@5.0.0"));
+
+    // 依赖变更。
+    app.press("依赖变更")?;
+    app.press("加载变更快照")?;
+    app.wait_for("快照 2026-11-30 → 2026-12-01，1 个公开项目有变化。")?;
+    assert!(app.shows("svelte 4.0.0→5.0.0"));
+
+    // X 速查：检索译文。
+    app.press("X 速查")?;
+    app.press("加载 X 动态")?;
+    app.wait_for_within("已加载 3 条动态", std::time::Duration::from_secs(10))?;
+    app.type_text("搜索 X 动态正文与译文，空格分隔多关键词", "符文")?;
+    app.wait_for("命中 1 条")?;
+    assert!(app.shows("svelte 5 符文"));
+
+    // X 作者榜：点作者展开动态。
+    app.press("X 作者榜")?;
+    app.wait_for("@bob")?;
+    app.press("@bob")?;
+    app.wait_for("@bob 的动态")?;
+
+    // 收藏 × X：共享的 stars / x 数据已经加载。
+    app.press("收藏 × X")?;
+    app.wait_for("加载收藏")?;
+    app.press("加载收藏")?;
+    app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
+    app.wait_for("已加载 3 条动态")?;
+    app.wait_for("收藏 4 · X 3 条 · 交叉命中 1 个仓库 / 1 条动态 · 未收藏候选 1")?;
+    assert!(app.shows("sveltejs/svelte"));
+    assert!(app.shows("fresh/repo"));
+
+    // 技术采用。
+    app.press("技术采用")?;
+    app.press("加载技术图谱")?;
+    app.wait_for_within(
+        "已加载 1 个技术、1 个项目",
+        std::time::Duration::from_secs(10),
+    )?;
+    app.type_text("输入技术名（svelte、zod）或项目名（gaubee.com）", "svelte")?;
+    app.wait_for("技术 → 项目")?;
+    assert!(app.shows("gaubee.com"));
+    assert!(app.shows("5 · frontend"));
+
+    // LLM 内存估算：默认参数。
+    app.press("LLM 内存估算")?;
+    app.wait_for("合计 9.29 GB / 可用 16 GB → 宽松")?;
 
     Ok(())
 }
