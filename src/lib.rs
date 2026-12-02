@@ -94,30 +94,40 @@ pub fn App() -> impl IntoElement {
                 .await
                 .map_err(|e| format!("等待登录失败：{e}"))?;
                 let token: String = token?;
-                // 先把 token 交给调用方落盘：即便下面校验身份被限流挡住，
-                // 这次授权也不白做，下次启动可以复用。
-                let token_for_check = token.clone();
-                let checked = engine::auth::user(platform_for_task.http(), &token_for_check).await;
-                Ok((token, checked))
+                // token 到手就返回：授权已经成立，身份查询只用来补用户名，
+                // 不能让它（限流/网络）拖住整个登录流程。
+                Ok(token)
             });
             spawn(async move {
                 match handle.await {
-                    Ok(Ok((token, Ok(user)))) => {
+                    Ok(Ok(token)) => {
                         let _ = platform_outer.save_token(Some(&token));
-                        auth_login.set(Some(user.login));
-                        auth_status.set("已登录".into());
+                        auth_login.set(Some("已登录".into()));
+                        auth_status.set("已登录，正在获取账号信息…".into());
+                        waiting.set(false);
+                        // 第二步：异步补用户名，失败只降级显示，不回退登录状态。
+                        let http = platform_outer.http();
+                        let handle = background(async move { engine::auth::user(http, &token).await });
+                        spawn(async move {
+                            match handle.await {
+                                Ok(Ok(user)) => {
+                                    auth_login.set(Some(user.login));
+                                    auth_status.set("已登录".into());
+                                }
+                                Ok(Err(e)) => auth_status.set(format!("已登录（账号信息未取到：{e}）")),
+                                Err(e) => auth_status.set(format!("已登录（账号信息查询失败：{e}）")),
+                            }
+                        });
                     }
-                    Ok(Ok((token, Err(e)))) => {
-                        // token 是 GitHub 发的，拿到就说明授权成立；身份查询只是补充信息。
-                        // 校验失败（限流/网络）不该让这次授权白做。
-                        let _ = platform_outer.save_token(Some(&token));
-                        auth_login.set(Some("已授权（未取到用户名）".into()));
-                        auth_status.set(format!("已登录，但没取到账号信息：{e}"));
+                    Ok(Err(e)) => {
+                        auth_status.set(e);
+                        waiting.set(false);
                     }
-                    Ok(Err(e)) => auth_status.set(e),
-                    Err(e) => auth_status.set(format!("登录任务失败：{e}")),
+                    Err(e) => {
+                        auth_status.set(format!("登录任务失败：{e}"));
+                        waiting.set(false);
+                    }
                 }
-                waiting.set(false);
             });
         })
     };
