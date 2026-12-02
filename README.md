@@ -86,4 +86,12 @@ Android 上把 loopback 换成系统 Custom Tabs + 同样的回调端口、token
 
 ## YouTube 的现实约束
 
-YouTube 对机房/代理 IP 会返回 `Sign in to confirm you're not a bot`，`googlevideo` 直链也可能因出口 IP 轮换返回 403。当前实现会在解析失败时提示需要 cookies 或换网络；代理出口不轮换的网络（如手机移动网络）成功率更高。DASH 高清档位需要音视频合并，后续在 Android 用 `MediaMuxer`、桌面用 ffmpeg 补齐。
+解析与下载都交给 `yt-dlp`（它负责 YouTube 的 JS challenge 与签名），Rust 侧只做 JSON 映射与进度回报。
+
+- 依赖：`brew install yt-dlp`，或用 `GAUBEE_X_YTDLP` 指定路径
+- 本机实测：yt-dlp 2026.07.04 配 deno 2.9.4 时，EJS 求解器报
+  `a.addOnDisposeCallback is not a function`，签名解不出 → 下载 403。
+  这是 yt-dlp/yt_dlp_ejs 与 YouTube 改版的兼容问题，不是本项目的代码问题；
+  升级 yt-dlp 或等上游修，也可以用带 cookies 的稳定环境。
+- DASH 高清档位（>360p，分轨）目前标记为不可直接下载；后续在 Android 用
+  `MediaMuxer`、桌面用 ffmpeg 合并。
