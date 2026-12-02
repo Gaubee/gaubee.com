@@ -3,6 +3,7 @@ pub mod browser_login;
 pub mod cross;
 pub mod deps;
 pub mod download;
+pub mod github;
 pub mod graph;
 pub mod llm_mem;
 pub mod model;

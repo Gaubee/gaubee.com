@@ -40,6 +40,13 @@ const GRAPH: &str = r#"{"stats":{"projects":1,"techs":1,"stars":0,"edges":1},"no
   {"from":"project:gaubee.com","rel":"uses","to":"tech:svelte","meta":{"version":"5","section":"frontend"}}
 ]}"#;
 
+const REPOS: &str = r#"[
+  {"full_name":"Gaubee/gaubee.com","name":"gaubee.com","description":"博客","private":false,"language":"TypeScript","stargazers_count":3,"pushed_at":"2026-12-01T00:00:00Z","default_branch":"main"},
+  {"full_name":"Gaubee/gaubee-x","name":"gaubee-x","description":"tools","private":true,"language":"Rust","stargazers_count":0,"pushed_at":"2026-12-03T00:00:00Z","default_branch":"main"}
+]"#;
+
+const COMMITS: &str = r#"[{"sha":"abcdef1234567","commit":{"message":"fix: 初始化\n\nbody","author":{"name":"Gaubee","date":"2026-12-01T00:00:00Z"}}}]"#;
+
 /// 日期相对今天生成，保证时间线 / 保鲜 / 漂移的窗口稳定。
 fn stars_fixture() -> String {
     let today = today_ymd();
@@ -74,7 +81,13 @@ fn fixtures() {
                 let mut request = [0u8; 4096];
                 let read = stream.read(&mut request).unwrap_or(0);
                 let request = String::from_utf8_lossy(&request[..read]);
-                let path = request.split_whitespace().nth(1).unwrap_or("/");
+                let path = request
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or("/")
+                    .split('?')
+                    .next()
+                    .unwrap_or("/");
                 let (body, status) = match path {
                     "/stars.json" => (stars_fixture(), "200 OK"),
                     "/taxonomy.json" => (TAXONOMY.to_string(), "200 OK"),
@@ -82,6 +95,8 @@ fn fixtures() {
                     "/deps-changes.json" => (DEPS_CHANGES.to_string(), "200 OK"),
                     "/x.json" => (X_POSTS.to_string(), "200 OK"),
                     "/graph.json" => (GRAPH.to_string(), "200 OK"),
+                    "/user/repos" => (REPOS.to_string(), "200 OK"),
+                    "/repos/Gaubee/gaubee.com/commits" => (COMMITS.to_string(), "200 OK"),
                     _ => ("not found".to_string(), "404 Not Found"),
                 };
                 let response = format!(
@@ -105,6 +120,8 @@ fn fixtures() {
             );
             std::env::set_var("GAUBEE_X_X_URL", format!("http://{addr}/x.json"));
             std::env::set_var("GAUBEE_X_GRAPH_URL", format!("http://{addr}/graph.json"));
+            std::env::set_var("GAUBEE_X_GITHUB_API", format!("http://{addr}"));
+            std::env::set_var("GAUBEE_X_TOKEN", "test-token");
         }
     });
 }

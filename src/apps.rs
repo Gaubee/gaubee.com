@@ -9,7 +9,7 @@
 //!   [x] 依赖图谱（deps-why / deps-digest / tech-adoption）
 //!   [x] X 检索（x-search / x-top-authors / star-x-cross）
 //!   [x] 工具类（llm-mem-fit）
-//!   [ ] GitHub / 编辑器 / 文件 / 终端（需要登录态与本地能力）
+//!   [~] GitHub 仓库浏览（第一版：仓库 + 最近提交）；编辑器 / 文件 / 终端待做
 
 /// 一个应用的静态描述。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -161,6 +161,13 @@ pub const APPS: &[AppDef] = &[
         summary: "按参数量、位宽、KV 与上下文估算显存/内存。",
         group: Group::Tools,
         needs_auth: false,
+    },
+    AppDef {
+        id: "github-repos",
+        name: "GitHub 仓库",
+        summary: "浏览你的仓库与最近提交（需登录）。",
+        group: Group::System,
+        needs_auth: true,
     },
 ];
 

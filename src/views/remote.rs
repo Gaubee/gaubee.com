@@ -110,6 +110,14 @@ where
             (self.load)();
         }
     }
+
+    /// 丢弃旧数据并立即重新加载（切换查询对象时用）。
+    pub fn restart(&self) {
+        self.data.set(None);
+        self.busy.set(false);
+        self.status.set(self.idle.to_string());
+        (self.load)();
+    }
 }
 
 /// 状态行 + 数据未就绪时的加载按钮。各应用面板共用。

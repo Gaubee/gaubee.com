@@ -47,6 +47,12 @@ impl Platform for DesktopPlatform {
     }
 
     fn load_token(&self) -> Option<String> {
+        // 测试/CI 可注入 token，避免依赖本机登录态。
+        if let Ok(token) = std::env::var("GAUBEE_X_TOKEN") {
+            if !token.is_empty() {
+                return Some(token);
+            }
+        }
         let raw = fs::read_to_string(&self.auth_path).ok()?;
         let value: serde_json::Value = serde_json::from_str(&raw).ok()?;
         value

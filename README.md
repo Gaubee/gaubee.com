@@ -10,7 +10,7 @@
 - [x] YouTube 解析 + 档位列表（合并 MP4 档位可下载；DASH 分轨待接 MediaMuxer/ffmpeg）
 - [x] GitHub 登录（复用 auth.gaubee.com，loopback 回调）
 - [x] gaubee.com 工具类应用迁移（收藏 6 / 依赖 3 / X 3 / LLM 估算）
-- [ ] GitHub / 编辑器 / 文件 / 终端（需要登录态与本地能力）
+- [~] GitHub 仓库浏览（仓库列表 + 最近提交）；编辑器 / 文件 / 终端待做
 - [ ] 设备联动 / 访客模式
 
 ## 目录
@@ -58,6 +58,8 @@ nsh test          # 先跑 cargo test，再跑 App.test.tsx
   X 3 个应用与 LLM 估算的整条 UI 路径，不需要外网，约 2s。
 - 各数据地址可用 `GAUBEE_X_STARS_URL` / `GAUBEE_X_TAXONOMY_URL` /
   `GAUBEE_X_DEPS_URL` / `GAUBEE_X_X_URL` / `GAUBEE_X_GRAPH_URL` 覆盖（默认线上公开投影）。
+- GitHub 浏览测试用 `GAUBEE_X_GITHUB_API` 指向本地夹具、`GAUBEE_X_TOKEN` 注入假 token；
+  生产环境仍读 `~/.gaubee-x/auth.json`。
 - 无头测试证明状态、结构、文案；颜色/间距/字体等外观仍需真机截图验收。
 
 ## 平台适配器

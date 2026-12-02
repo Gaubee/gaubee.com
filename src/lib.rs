@@ -19,7 +19,7 @@ use nsh_core::prelude::*;
 use crate::engine::model::{human_duration, Format, MediaInfo};
 use crate::platform::{Platform, Progress};
 use crate::views::remote::RemoteState;
-use crate::views::{cross, deps, llm, stars, tech, x};
+use crate::views::{cross, deps, github, llm, stars, tech, x};
 
 #[native_module("gaubee-x/native")]
 fn native(registry: &mut Registry) {
@@ -124,6 +124,54 @@ pub fn App() -> impl IntoElement {
     let cross_query = signal(String::new());
     let tech_query = signal(String::new());
     let memo = llm::Fields::new();
+
+    // GitHub 仓库浏览：登录态可用时才拿得到数据；选中仓库放进共享槽供线程读取。
+    let github_selected = signal(String::new());
+    let github_selected_repo: Arc<std::sync::Mutex<String>> =
+        Arc::new(std::sync::Mutex::new(String::new()));
+    let github_repos = RemoteState::new(
+        platform.clone(),
+        "点「加载仓库」拉取你的 GitHub 仓库",
+        {
+            let platform = platform.clone();
+            move |http| {
+                let platform = platform.clone();
+                Box::pin(async move {
+                    let token = platform
+                        .load_token()
+                        .ok_or_else(|| "请先登录 GitHub".to_string())?;
+                    engine::github::list_repos(http, &token).await
+                })
+            }
+        },
+        |repos: &Vec<engine::github::RepoSummary>| format!("已加载 {} 个仓库", repos.len()),
+    );
+    let github_commits = RemoteState::new(
+        platform.clone(),
+        "点仓库名加载最近提交",
+        {
+            let platform = platform.clone();
+            let selected_repo = github_selected_repo.clone();
+            move |http| {
+                let platform = platform.clone();
+                let selected_repo = selected_repo.clone();
+                Box::pin(async move {
+                    let token = platform
+                        .load_token()
+                        .ok_or_else(|| "请先登录 GitHub".to_string())?;
+                    let repo = selected_repo
+                        .lock()
+                        .map(|guard| guard.clone())
+                        .unwrap_or_default();
+                    if repo.is_empty() {
+                        return Err("先选一个仓库".to_string());
+                    }
+                    engine::github::list_commits(http, &token, &repo).await
+                })
+            }
+        },
+        |commits: &Vec<engine::github::CommitSummary>| format!("已加载 {} 条提交", commits.len()),
+    );
 
     // 登录线程与 UI 之间只通过这个槽交换结果。
     type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
@@ -629,6 +677,22 @@ pub fn App() -> impl IntoElement {
                         .child(when(
                             move || active_app.get() == Some("llm-mem-fit"),
                             move || llm::panel(memo),
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("github-repos"),
+                            {
+                                let repos = github_repos.clone();
+                                let commits = github_commits.clone();
+                                let selected_repo = github_selected_repo.clone();
+                                move || {
+                                    github::panel(
+                                        repos.clone(),
+                                        commits.clone(),
+                                        github_selected,
+                                        selected_repo.clone(),
+                                    )
+                                }
+                            },
                         )),
                 ),
             )
