@@ -78,6 +78,8 @@ pub async fn probe(http: Arc<dyn HttpClient>, input: &str) -> Result<MediaInfo> 
             format.size = http.head_len(&format.url).await.ok().flatten();
         }
     }
+    // 第一版只暴露音视频一体的 MP4；DASH 分轨等 MediaMuxer/ffmpeg 接上再放出来。
+    formats.retain(|format| format.downloadable);
     if formats.is_empty() {
         return Err("YouTube 没有返回可下载的视频档位".into());
     }

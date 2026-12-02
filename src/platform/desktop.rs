@@ -11,15 +11,18 @@ use super::{HttpClient, Platform, Progress, Result};
 pub struct DesktopPlatform {
     client: Arc<dyn HttpClient>,
     download_dir: PathBuf,
+    auth_path: PathBuf,
 }
 
 impl DesktopPlatform {
     pub fn new() -> Self {
-        let download_dir = home_dir().join("Downloads").join("gaubee-x");
+        let home = home_dir();
+        let download_dir = home.join("Downloads").join("gaubee-x");
         let _ = fs::create_dir_all(&download_dir);
         Self {
             client: Arc::new(ReqwestClient::new()),
             download_dir,
+            auth_path: home.join(".gaubee-x").join("auth.json"),
         }
     }
 }
@@ -41,6 +44,64 @@ impl Platform for DesktopPlatform {
 
     fn http(&self) -> Arc<dyn HttpClient> {
         self.client.clone()
+    }
+
+    fn load_token(&self) -> Option<String> {
+        let raw = fs::read_to_string(&self.auth_path).ok()?;
+        let value: serde_json::Value = serde_json::from_str(&raw).ok()?;
+        value
+            .get("token")
+            .and_then(|v| v.as_str())
+            .map(|v| v.to_string())
+    }
+
+    fn save_token(&self, token: Option<&str>) -> super::Result<()> {
+        match token {
+            Some(token) => {
+                if let Some(parent) = self.auth_path.parent() {
+                    fs::create_dir_all(parent).map_err(|e| format!("创建配置目录失败：{e}"))?;
+                }
+                let raw = serde_json::json!({ "token": token }).to_string();
+                fs::write(&self.auth_path, raw).map_err(|e| format!("保存登录态失败：{e}"))?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    let _ = fs::set_permissions(
+                        &self.auth_path,
+                        fs::Permissions::from_mode(0o600),
+                    );
+                }
+            }
+            None => {
+                let _ = fs::remove_file(&self.auth_path);
+            }
+        }
+        Ok(())
+    }
+
+    fn open_url(&self, url: &str) -> super::Result<()> {
+        #[cfg(target_os = "macos")]
+        let opener = "open";
+        #[cfg(target_os = "linux")]
+        let opener = "xdg-open";
+        #[cfg(target_os = "windows")]
+        let opener = "cmd";
+        #[cfg(target_os = "windows")]
+        let mut command = {
+            let mut c = std::process::Command::new(opener);
+            c.args(["/C", "start", "", url]);
+            c
+        };
+        #[cfg(not(target_os = "windows"))]
+        let mut command = {
+            let mut c = std::process::Command::new(opener);
+            c.arg(url);
+            c
+        };
+        command
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("打开浏览器失败：{e}"))
     }
 }
 
@@ -79,6 +140,48 @@ impl HttpClient for ReqwestClient {
         let status = res.status();
         if !status.is_success() {
             return Err(format!("请求失败（HTTP {status}）"));
+        }
+        res.json::<serde_json::Value>()
+            .await
+            .map_err(|e| format!("解析 JSON 失败：{e}"))
+    }
+
+    async fn post_form_json(
+        &self,
+        url: &str,
+        form: &[(&str, &str)],
+    ) -> Result<serde_json::Value> {
+        let res = self
+            .client
+            .post(url)
+            .header(reqwest::header::ACCEPT, "application/json")
+            .form(form)
+            .timeout(std::time::Duration::from_secs(30))
+            .send()
+            .await
+            .map_err(|e| format!("请求失败：{e}"))?;
+        let status = res.status();
+        if !status.is_success() {
+            return Err(format!("请求失败（HTTP {status}）"));
+        }
+        res.json::<serde_json::Value>()
+            .await
+            .map_err(|e| format!("解析 JSON 失败：{e}"))
+    }
+
+    async fn get_json_bearer(&self, url: &str, token: &str) -> Result<serde_json::Value> {
+        let res = self
+            .client
+            .get(url)
+            .header(reqwest::header::ACCEPT, "application/vnd.github+json")
+            .bearer_auth(token)
+            .timeout(std::time::Duration::from_secs(30))
+            .send()
+            .await
+            .map_err(|e| format!("请求失败：{e}"))?;
+        let status = res.status();
+        if !status.is_success() {
+            return Err(format!("GitHub 返回 HTTP {status}"));
         }
         res.json::<serde_json::Value>()
             .await

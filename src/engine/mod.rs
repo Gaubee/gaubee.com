@@ -1,3 +1,4 @@
+pub mod auth;
 pub mod download;
 pub mod model;
 pub mod x;

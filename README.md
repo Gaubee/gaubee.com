@@ -57,6 +57,22 @@ trait Platform: Send + Sync {
 
 Android 下一步实现同一组 trait：`download_dir` 走 SAF/MediaStore，`HttpClient` 可继续 reqwest 或换系统网络栈；分享入口、前台 Service、通知栏进度放在极薄的 Kotlin 平台层，通过 NSH `android.libraries` / `android.application` 接入。Web 端只保留解析与受支持的直链下载。
 
+## GitHub 登录
+
+走 OAuth Device Flow，不需要回调端口或 client secret：
+
+1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App，勾选 **Enable Device Flow**。
+2. 设置环境变量后启动：
+   ```sh
+   export GAUBEE_X_GITHUB_CLIENT_ID="Ov23li..."
+   export GAUBEE_X_GITHUB_LOGIN="Gaubee"   # 可选，默认只允许 Gaubee
+   cargo run
+   ```
+3. 点「GitHub 登录」，在浏览器输入界面显示的 8 位 code；客户端轮询到 token 后写到
+   `~/.gaubee-x/auth.json`（0600），下次启动静默验证。
+
+Android 上把 token 存进 Keystore、把打开浏览器换成系统 Intent 即可，业务层不变。
+
 ## YouTube 的现实约束
 
 YouTube 对机房/代理 IP 会返回 `Sign in to confirm you're not a bot`，`googlevideo` 直链也可能因出口 IP 轮换返回 403。当前实现会在解析失败时提示需要 cookies 或换网络；代理出口不轮换的网络（如手机移动网络）成功率更高。DASH 高清档位需要音视频合并，后续在 Android 用 `MediaMuxer`、桌面用 ffmpeg 补齐。

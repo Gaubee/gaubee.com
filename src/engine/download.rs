@@ -28,6 +28,13 @@ pub async fn download(
     platform
         .http()
         .download(&format.url, &dest, progress)
-        .await?;
+        .await
+        .map_err(|e| {
+            if info.source == super::model::Source::YouTube && e.contains("403") {
+                "YouTube 拒绝下载（HTTP 403）：出口 IP 变化或触发风控。换稳定网络/手机网络重试。".into()
+            } else {
+                e
+            }
+        })?;
     Ok(dest)
 }

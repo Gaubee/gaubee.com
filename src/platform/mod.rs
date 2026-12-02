@@ -20,6 +20,12 @@ pub type Progress = Arc<dyn Fn(u64, Option<u64>) + Send + Sync>;
 #[async_trait]
 pub trait HttpClient: Send + Sync {
     async fn get_json(&self, url: &str) -> Result<serde_json::Value>;
+    async fn post_form_json(
+        &self,
+        url: &str,
+        form: &[(&str, &str)],
+    ) -> Result<serde_json::Value>;
+    async fn get_json_bearer(&self, url: &str, token: &str) -> Result<serde_json::Value>;
     async fn head_len(&self, url: &str) -> Result<Option<u64>>;
     async fn download(&self, url: &str, dest: &Path, progress: Progress) -> Result<u64>;
 }
@@ -29,6 +35,12 @@ pub trait Platform: Send + Sync {
     fn name(&self) -> &'static str;
     fn download_dir(&self) -> PathBuf;
     fn http(&self) -> Arc<dyn HttpClient>;
+    /// 读取本地保存的登录 token（没有则 None）。
+    fn load_token(&self) -> Option<String>;
+    /// 保存或清除 token。
+    fn save_token(&self, token: Option<&str>) -> Result<()>;
+    /// 用系统浏览器打开一个 URL。
+    fn open_url(&self, url: &str) -> Result<()>;
 }
 
 /// 按平台构造默认适配器。Android/Web 的真实实现接上之前，先回退到桌面实现。
