@@ -296,6 +296,42 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
 			return c.redirect(`${c.env.APP_ORIGIN}/#auth_token=${token}`);
 	});
 
+	// ---- 3. 校验 token 身份（桌面客户端用：避免本机 IP 直连 api.github.com 被匿名限流）----
+	app.get("/auth/whoami", async (c) => {
+		const auth = c.req.header("Authorization") ?? "";
+		const token = auth.replace(/^Bearer\s+/i, "");
+		if (!token) {
+			return c.json({ error: "unauthorized: bearer github token required" }, 401);
+		}
+		try {
+			const ctrl = new AbortController();
+			const timer = setTimeout(() => ctrl.abort(), 5000);
+			const resp = await fetch("https://api.github.com/user", {
+				headers: {
+					Authorization: `Bearer ${token}`,
+					Accept: "application/vnd.github+json",
+					"User-Agent": "gaubee-auth-server",
+				},
+				signal: ctrl.signal,
+			}).finally(() => clearTimeout(timer));
+			if (!resp.ok) {
+				return c.json({ error: `github ${resp.status}` }, resp.status === 403 ? 403 : 401);
+			}
+			const data = (await resp.json()) as { login?: string; name?: string; avatar_url?: string };
+			if (typeof data.login !== "string") {
+				return c.json({ error: "github response without login" }, 502);
+			}
+			return c.json({
+				login: data.login,
+				name: data.name ?? null,
+				avatar_url: data.avatar_url ?? null,
+				owner: data.login.toLowerCase() === c.env.OWNER_LOGIN.toLowerCase(),
+			});
+		} catch {
+			return c.json({ error: "github unreachable" }, 502);
+		}
+	});
+
 	// ---- twimg 头像：源站不做反代（不可达 pbs.twimg.com），302 到 CF 域 ----
 	app.get("/twimg/*", (c) => {
 		const path = c.req.path.slice("/twimg/".length);

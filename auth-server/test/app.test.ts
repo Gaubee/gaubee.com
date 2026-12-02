@@ -233,3 +233,49 @@ describe("桌面客户端登录（loopback 回调）", () => {
 		expect(parseDesktopState("plain-uuid")).toBeNull();
 	});
 });
+
+describe("桌面登录身份校验（/auth/whoami）", () => {
+	it("无 token → 401", async () => {
+		const rq = makeApp();
+		const res = await rq("/auth/whoami");
+		expect(res.status).toBe(401);
+	});
+
+	it("有效 token → login 与 owner 标记", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: string | URL | Request) => {
+				const url = String(input instanceof Request ? input.url : input);
+				if (url === "https://api.github.com/user") return Response.json({ login: "gaubee", name: "Gaubee" });
+				return new Response("unexpected", { status: 599 });
+			}),
+		);
+		const rq = makeApp();
+		const res = await rq("/auth/whoami", { headers: { Authorization: "Bearer tok" } });
+		expect(res.status).toBe(200);
+		const payload = (await res.json()) as { login: string; owner: boolean };
+		expect(payload.login).toBe("gaubee");
+		expect(payload.owner).toBe(true);
+	});
+
+	it("非 owner → owner=false", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => Response.json({ login: "someone" })),
+		);
+		const rq = makeApp();
+		const res = await rq("/auth/whoami", { headers: { Authorization: "Bearer tok" } });
+		const payload = (await res.json()) as { owner: boolean };
+		expect(payload.owner).toBe(false);
+	});
+
+	it("GitHub 403 → 透传 403（便于客户端提示限流）", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => new Response("rate limited", { status: 403 })),
+		);
+		const rq = makeApp();
+		const res = await rq("/auth/whoami", { headers: { Authorization: "Bearer tok" } });
+		expect(res.status).toBe(403);
+	});
+});
