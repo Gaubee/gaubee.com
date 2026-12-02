@@ -65,6 +65,13 @@ pub const APPS: &[AppDef] = &[
         needs_auth: false,
     },
     AppDef {
+        id: "stars-search",
+        name: "收藏速查",
+        summary: "本地多关键词搜索 1800+ 星标，按语言过滤。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
         id: "youtube-download",
         name: "YouTube 下载",
         summary: "解析 YouTube 视频档位，按质量下载。",

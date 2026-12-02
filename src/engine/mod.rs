@@ -2,6 +2,7 @@ pub mod auth;
 pub mod browser_login;
 pub mod download;
 pub mod model;
+pub mod stars;
 pub mod x;
 pub mod youtube;
 

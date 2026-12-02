@@ -16,6 +16,7 @@ use nsh_core::element::input;
 use nsh_core::prelude::*;
 
 use crate::engine::model::{human_duration, Format, MediaInfo};
+use crate::engine::stars::StarRepo;
 use crate::platform::{Platform, Progress};
 
 #[native_module("gaubee-x/native")]
@@ -25,17 +26,20 @@ fn native(registry: &mut Registry) {
 
 /// NSH 的 `background` 走宿主 runtime；桌面宿主没有预装 Tokio reactor，
 /// 这里建一个并把 enter guard 留到进程结束，网络任务才能跑。
-fn ensure_tokio() {
+fn runtime() -> &'static tokio::runtime::Runtime {
     use std::sync::OnceLock;
     static RUNTIME: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
-    let runtime = RUNTIME.get_or_init(|| {
+    RUNTIME.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
             .build()
             .expect("tokio runtime")
-    });
-    std::mem::forget(runtime.enter());
+    })
+}
+
+fn ensure_tokio() {
+    std::mem::forget(runtime().enter());
 }
 
 #[component]
@@ -60,6 +64,13 @@ pub fn App() -> impl IntoElement {
     let waiting = signal(false);
     // 当前打开的应用：None = 应用首页。
     let active_app = signal(None::<&'static str>);
+
+    // 收藏速查：数据一次拉取后常驻内存，查询与语言筛选都在本地做。
+    let stars = signal(Vec::<StarRepo>::new());
+    let stars_busy = signal(false);
+    let stars_status = signal("点「加载收藏」拉取公开星标数据".to_string());
+    let star_query = signal(String::new());
+    let star_lang = signal(String::new());
 
     // 登录线程与 UI 之间只通过这个槽交换结果。
     type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
@@ -143,7 +154,55 @@ pub fn App() -> impl IntoElement {
         })
     };
 
+    // 收藏速查：拉取公开星标投影（一次，缓存在内存里）。
+    //
+    // 不用 NSH 的 `background`/`spawn`：实测在这条交互路径上 future 不被轮询
+    // （日志只停在 "load start"）。改成 std 线程跑网络请求，结果投进槽，
+    // 由组件作用域的 set_interval 取回并写信号——登录流程已验证这套模式可靠。
+    type StarsSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<Vec<StarRepo>, String>>>>;
+    let stars_slot: StarsSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
+    {
+        let slot = stars_slot.clone();
+        let handle = set_interval(std::time::Duration::from_millis(200), move || {
+            let taken = slot.lock().ok().and_then(|mut s| s.take());
+            let Some(result) = taken else {
+                return;
+            };
+            match result {
+                Ok(list) => {
+                    stars_status.set(format!("已加载 {} 个收藏", list.len()));
+                    stars.set(list);
+                }
+                Err(e) => stars_status.set(e),
+            }
+            stars_busy.set(false);
+        });
+        std::mem::forget(handle);
+    }
+
+    let load_stars: Rc<dyn Fn()> = {
+        let platform = platform.clone();
+        let slot = stars_slot.clone();
+        Rc::new(move || {
+            if stars_busy.get() || !stars.get().is_empty() {
+                return;
+            }
+            stars_busy.set(true);
+            stars_status.set("加载中…".into());
+            let slot_for_thread = slot.clone();
+            let http = platform.http();
+            let rt = runtime();
+            std::thread::spawn(move || {
+                let result = rt.block_on(engine::stars::load(http)).map_err(|e| e);
+                if let Ok(mut guard) = slot_for_thread.lock() {
+                    *guard = Some(result);
+                }
+            });
+        })
+    };
+
     let parse: Rc<dyn Fn()> = {
+
         let platform = platform.clone();
         Rc::new(move || {
             let raw = url.get();
@@ -181,6 +240,7 @@ pub fn App() -> impl IntoElement {
         let parse_button = parse.clone();
         let parse_submit = parse.clone();
         let start_auth = start_login.clone();
+        let load_for_stars = load_stars.clone();
         view()
             .flex_1()
             .bg(move || theme().background)
@@ -409,6 +469,23 @@ pub fn App() -> impl IntoElement {
                                     .text_size(px(12.0))
                                     .text_color(move || theme().muted_foreground)
                             },
+                        ))
+                        // 收藏速查：只在选中该应用时挂载，面板内部自行管理状态。
+                        .child(when(
+                            move || active_app.get() == Some("stars-search"),
+                            {
+                                let load = load_for_stars.clone();
+                                move || {
+                                    stars_panel(
+                                        stars,
+                                        stars_busy,
+                                        stars_status,
+                                        star_query,
+                                        star_lang,
+                                        load.clone(),
+                                    )
+                                }
+                            },
                         )),
                 ),
             )
@@ -541,5 +618,186 @@ fn format_row(
                         .text_size(px(13.0))
                         .text_color(move || theme().primary_foreground),
                 ),
+        )
+}
+/// 收藏速查面板：状态行 + 载入按钮 + 搜索框 + 语言筛选 + 结果列表。
+///
+/// 面板本身始终渲染（外层只按 `active_app` 决定是否挂载），
+/// 各段内容用信号驱动，避免整块被一个 `when` 挡住后不再回头。
+fn stars_panel(
+    stars: Signal<Vec<StarRepo>>,
+    busy: Signal<bool>,
+    status: Signal<String>,
+    query: Signal<String>,
+    lang: Signal<String>,
+    load: Rc<dyn Fn()>,
+) -> impl IntoElement {
+    let load_for_button = load.clone();
+
+    view()
+        .flex_col()
+        .gap_2()
+        .p_4()
+        .bg(move || theme().card)
+        .border_1()
+        .border_color(move || theme().border)
+        .rounded(px(10.0))
+        .child(
+            text(move || status.get())
+                .text_size(px(12.0))
+                .text_color(move || theme().muted_foreground),
+        )
+        .child(when(
+            move || stars.get().is_empty() && !busy.get(),
+            move || {
+                let load = load_for_button.clone();
+                view()
+                    .px_4()
+                    .py_2()
+                    .rounded(px(8.0))
+                    .bg(move || theme().primary)
+                    .active(|s| s.opacity(0.7))
+                    .on_press(move || load())
+                    .child(
+                        text("加载收藏")
+                            .text_size(px(13.0))
+                            .text_color(move || theme().primary_foreground),
+                    )
+            },
+        ))
+        .child(
+            input()
+                .value(move || query.get())
+                .placeholder("关键词，空格分隔多个词")
+                .px_3()
+                .py_2()
+                .bg(move || theme().background)
+                .text_color(move || theme().foreground)
+                .border_1()
+                .border_color(move || theme().border)
+                .rounded(px(8.0))
+                .on_change(move |text: &str| query.set(text.to_string())),
+        )
+        .child(
+            view()
+                .flex_row()
+                .gap_1()
+                .child(each(
+                    move || {
+                        // 第一枚是「全部」，用空语言值表示不过滤。
+                        let mut chips: Vec<(String, String)> =
+                            vec![(String::new(), "全部".to_string())];
+                        for (language, count) in engine::stars::languages(&stars.get())
+                            .into_iter()
+                            .take(8)
+                        {
+                            chips.push((language.clone(), format!("{language} {count}")));
+                        }
+                        chips
+                    },
+                    |chip: &(String, String)| chip.0.clone(),
+                    move |chip: ReadSignal<(String, String)>, _| {
+                        view()
+                            .px_2()
+                            .py_1()
+                            .rounded(px(6.0))
+                            .bg(move || {
+                                if lang.get() == chip.get().0 {
+                                    theme().accent
+                                } else {
+                                    theme().muted
+                                }
+                            })
+                            .on_press(move || lang.set(chip.get().0))
+                            .child(
+                                text(move || chip.get().1.clone())
+                                    .text_size(px(11.0))
+                                    .text_color(move || {
+                                        if lang.get() == chip.get().0 {
+                                            theme().accent_foreground
+                                        } else {
+                                            theme().muted_foreground
+                                        }
+                                    }),
+                            )
+                    },
+                )),
+        )
+        .child(
+            text(move || {
+                if stars.get().is_empty() {
+                    return String::new();
+                }
+                let data = stars.get();
+                let q = query.get();
+                let only = lang.get();
+                let hits = engine::stars::search(
+                    &data,
+                    &q,
+                    if only.is_empty() { None } else { Some(&only) },
+                );
+                format!("命中 {} 个（最多显示 200）", hits.len())
+            })
+            .text_size(px(11.0))
+            .text_color(move || theme().muted_foreground),
+        )
+        .child(
+            view()
+                .flex_col()
+                .gap_1()
+                .child(each(
+                    move || {
+                        let data = stars.get();
+                        let q = query.get();
+                        let only = lang.get();
+                        engine::stars::search(
+                            &data,
+                            &q,
+                            if only.is_empty() { None } else { Some(&only) },
+                        )
+                        .into_iter()
+                        .take(200)
+                        .cloned()
+                        .collect::<Vec<StarRepo>>()
+                    },
+                    |repo: &StarRepo| repo.name.clone(),
+                    |repo: ReadSignal<StarRepo>, _| star_row(repo),
+                )),
+        )
+}
+
+/// 单条收藏：名称 / 描述 / 语言 + 星数。
+fn star_row(repo: ReadSignal<StarRepo>) -> impl IntoElement {
+    view()
+        .flex_col()
+        .gap_1()
+        .py_1()
+        .border_b_1()
+        .border_color(move || theme().border)
+        .child(
+            text(move || repo.get().name.clone())
+                .text_size(px(13.0))
+                .font_weight(FontWeight::SEMIBOLD),
+        )
+        .child(
+            text(move || {
+                let mut line = repo.get().desc.clone();
+                if line.chars().count() > 110 {
+                    let cut: String = line.chars().take(110).collect();
+                    line = cut;
+                    line.push('…');
+                }
+                line
+            })
+            .text_size(px(11.0))
+            .text_color(move || theme().muted_foreground),
+        )
+        .child(
+            text(move || {
+                let item = repo.get();
+                format!("{} · ★{}", item.lang, item.stars)
+            })
+            .text_size(px(10.0))
+            .text_color(move || theme().muted_foreground),
         )
 }
