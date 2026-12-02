@@ -7,6 +7,11 @@ use std::sync::Arc;
 
 use crate::platform::{HttpClient, Result};
 
+/// 身份校验走自建 auth 服务：本机代理会轮换出口 IP，直连 api.github.com
+/// 很容易撞上匿名额度（60/h）。服务端出口固定，且本来就持有 client secret。
+const WHOAMI_URL: &str = "https://auth.gaubee.com/auth/whoami";
+
+/// 直连兜底（auth 服务不可达时）。
 const USER_URL: &str = "https://api.github.com/user";
 
 /// 只允许这个 GitHub 账号登录。
@@ -22,15 +27,24 @@ pub struct GitHubUser {
 }
 
 pub async fn user(http: Arc<dyn HttpClient>, token: &str) -> Result<GitHubUser> {
-    let value = http.get_json_bearer(USER_URL, token).await.map_err(|e| {
-        // 403 在 GitHub 上既可能是 token 失效，也可能是出口 IP 触发了匿名限流；
-        // 这时候直接说清楚怎么判断，别让人对着「失败」两个字猜。
-        if e.contains("403") {
-            format!("{e}（若 token 有效，多半是这台机器的出口 IP 撞上了匿名限流，等几分钟或换网络重试）")
-        } else {
-            e
+    let (value, via_fallback) = match http.get_json_bearer(WHOAMI_URL, token).await {
+        Ok(value) => (value, false),
+        Err(primary) => {
+            // auth 服务不可达（网络/部署问题）时退回直连，但不掩盖首选失败的原因。
+            match http.get_json_bearer(USER_URL, token).await {
+                Ok(value) => (value, true),
+                Err(fallback) => {
+                    return Err(format!(
+                        "身份校验失败：auth 服务（{primary}）；直连 GitHub（{fallback}）"
+                    ))
+                }
+            }
         }
-    })?;
+    };
+    if via_fallback {
+        eprintln!("gaubee-x: auth.gaubee.com 不可达，身份校验退回直连 api.github.com");
+    }
+    let value = value;
     let login = value
         .get("login")
         .and_then(|v| v.as_str())
