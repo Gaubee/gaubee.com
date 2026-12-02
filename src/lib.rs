@@ -108,9 +108,11 @@ pub fn App() -> impl IntoElement {
                         auth_status.set("已登录".into());
                     }
                     Ok(Ok((token, Err(e)))) => {
-                        // token 已拿到但身份校验失败：仍然保存，并说明原因。
+                        // token 是 GitHub 发的，拿到就说明授权成立；身份查询只是补充信息。
+                        // 校验失败（限流/网络）不该让这次授权白做。
                         let _ = platform_outer.save_token(Some(&token));
-                        auth_status.set(format!("token 已保存，但身份校验失败：{e}"));
+                        auth_login.set(Some("已授权（未取到用户名）".into()));
+                        auth_status.set(format!("已登录，但没取到账号信息：{e}"));
                     }
                     Ok(Err(e)) => auth_status.set(e),
                     Err(e) => auth_status.set(format!("登录任务失败：{e}")),
