@@ -3,7 +3,7 @@
 > 2026-11-23 由 `tools/gen-form-inventory` 一次性生成。形态定义见 `openspec/changes/tool-body-economy`。
 > **internal 的工具不占体力、不进登记簿**——它们的唯一消费者是每日维护任务本身。
 
-分布：webapp 12 / self-hosted 9 / internal 79（共 100）
+分布：webapp 13 / self-hosted 9 / internal 79（共 101）
 
 | 工具目录 | form | 说明 | 用途 |
 | --- | --- | --- | --- |
@@ -107,6 +107,7 @@
 | 2026-11-24-tech-adoption | internal | 只服务每日维护管道（自动判定） | tech-adoption |
 | 2026-11-25-gate-consistency-audit | internal | 只服务每日维护管道（自动判定） | gate-consistency-audit |
 | 2026-11-25-star-x-cross | internal | 只服务每日维护管道（自动判定） | star-x-cross |
+| 2026-12-01-x-video-download | webapp | X 视频档位解析与下载，走 FxTwitter 公开 API + 浏览器直连 CDN，无私有数据 | x-video-download |
 
 ## 迁移动作
 
