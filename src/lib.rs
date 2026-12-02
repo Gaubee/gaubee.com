@@ -282,54 +282,63 @@ pub fn App() -> impl IntoElement {
                                 ),
                         )
                         // 应用目录：点卡片切到对应应用（目前只有视频下载有界面）。
-                        .child(
-                            view()
-                                .flex_col()
-                                .gap_3()
-                                .children(crate::apps::Group::ALL.iter().filter_map(|group| {
-                                    let apps = crate::apps::apps_in(*group);
-                                    if apps.is_empty() {
-                                        return None;
-                                    }
-                                    Some(
-                                        view()
-                                            .flex_col()
-                                            .gap_2()
-                                            .child(
-                                                text(group.label())
-                                                    .text_size(px(12.0))
-                                                    .text_color(move || theme().muted_foreground),
-                                            )
-                                            .children(apps.into_iter().map(|app| {
-                                                let selected = active_app.get() == Some(app.id);
-                                                view()
-                                                    .flex_col()
-                                                    .gap_1()
-                                                    .px_3()
-                                                    .py_2()
-                                                    .rounded(px(8.0))
-                                                    .bg(move || {
-                                                        if selected { theme().accent } else { theme().card }
-                                                    })
-                                                    .border_1()
-                                                    .border_color(move || theme().border)
-                                                    .active(|s| s.opacity(0.7))
-                                                    .on_press(move || active_app.set(Some(app.id)))
-                                                    .child(
-                                                        text(app.name)
-                                                            .text_size(px(14.0))
-                                                            .font_weight(FontWeight::SEMIBOLD),
-                                                    )
-                                                    .child(
-                                                        text(app.summary)
-                                                            .text_size(px(11.0))
-                                                            .text_color(move || theme().muted_foreground),
-                                                    )
-                                            })),
-                                    )
-                                })),
-                        )
-                        .child(
+                        .child(when(
+                            move || active_app.get().is_none(),
+                            move || {
+                                view()
+                                    .flex_col()
+                                    .gap_3()
+                                    .children(crate::apps::Group::ALL.iter().filter_map(|group| {
+                                        let apps = crate::apps::apps_in(*group);
+                                        if apps.is_empty() {
+                                            return None;
+                                        }
+                                        Some(
+                                            view()
+                                                .flex_col()
+                                                .gap_2()
+                                                .child(
+                                                    text(group.label())
+                                                        .text_size(px(12.0))
+                                                        .text_color(move || theme().muted_foreground),
+                                                )
+                                                .children(apps.into_iter().map(|app| {
+                                                    view()
+                                                        .flex_col()
+                                                        .gap_1()
+                                                        .px_3()
+                                                        .py_2()
+                                                        .rounded(px(8.0))
+                                                        .bg(move || {
+                                                            if active_app.get() == Some(app.id) {
+                                                                theme().accent
+                                                            } else {
+                                                                theme().card
+                                                            }
+                                                        })
+                                                        .border_1()
+                                                        .border_color(move || theme().border)
+                                                        .active(|s| s.opacity(0.7))
+                                                        .on_press(move || active_app.set(Some(app.id)))
+                                                        .child(
+                                                            text(app.name)
+                                                                .text_size(px(14.0))
+                                                                .font_weight(FontWeight::SEMIBOLD),
+                                                        )
+                                                        .child(
+                                                            text(app.summary)
+                                                                .text_size(px(11.0))
+                                                                .text_color(move || theme().muted_foreground),
+                                                        )
+                                                }))
+                                        )
+                                    }))
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get().is_none(),
+                            move || {
+                            let start_auth = start_auth.clone();
                             view()
                                 .flex_col()
                                 .gap_2()
@@ -376,13 +385,28 @@ pub fn App() -> impl IntoElement {
                                                     .text_color(move || theme().primary_foreground),
                                             )
                                     },
-                                )),
-                        )
-                        .child(
+                                ))
+                            },
+                        ))
+                        .child(when(
+                            move || {
+                                matches!(
+                                    active_app.get(),
+                                    Some("x-video-download") | Some("youtube-download")
+                                )
+                            },
+                            move || {
+                            let platform = platform.clone();
+                            let parse_button = parse_button.clone();
+                            let parse_submit = parse_submit.clone();
                             view()
-                                .flex_row()
+                                .flex_col()
                                 .gap_2()
-                                .items_center()
+                                .child(
+                                    view()
+                                        .flex_row()
+                                        .gap_2()
+                                        .items_center()
                                 .child(
                                     input()
                                         .flex_1()
@@ -476,6 +500,29 @@ pub fn App() -> impl IntoElement {
                                 text(move || format!("已保存：{}", saved.get()))
                                     .text_size(px(12.0))
                                     .text_color(move || theme().muted_foreground)
+                            },
+                        ))
+                            },
+                        ))
+                        // 已进入某个应用：顶部给一个返回目录的入口。
+                        .child(when(
+                            move || active_app.get().is_some(),
+                            move || {
+                                view()
+                                    .flex_row()
+                                    .child(
+                                        view()
+                                            .px_3()
+                                            .py_1()
+                                            .rounded(px(6.0))
+                                            .bg(move || theme().muted)
+                                            .on_press(move || active_app.set(None))
+                                            .child(
+                                                text("← 应用")
+                                                    .text_size(px(12.0))
+                                                    .text_color(move || theme().muted_foreground),
+                                            ),
+                                    )
                             },
                         ))
                         // 收藏类应用：按 active_app 挂载对应面板；数据共享 StarsState。

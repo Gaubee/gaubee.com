@@ -158,10 +158,14 @@ fn star_apps_render_their_reports() -> Result<(), String> {
     app.press("加载收藏")?;
     app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
 
+    app.press("← 应用")?;
+
     // 收藏序号：纯数字按 order 反查。
     app.press("收藏序号")?;
     app.type_text("输入收藏序号（如 1836）或仓库名", "2")?;
     app.wait_for("#2 tokio-rs/tokio")?;
+
+    app.press("← 应用")?;
 
     // 收藏保鲜：已归档与 5 年未推送分开统计。
     app.press("收藏保鲜")?;
@@ -170,6 +174,8 @@ fn star_apps_render_their_reports() -> Result<(), String> {
     assert!(app.shows("old/archived"));
     assert!(app.shows("old/stale"));
 
+    app.press("← 应用")?;
+
     // 分类浏览：分类数据按需加载。
     app.press("分类浏览")?;
     app.wait_for("加载分类")?;
@@ -177,10 +183,14 @@ fn star_apps_render_their_reports() -> Result<(), String> {
     app.wait_for("AI（2）")?;
     app.wait_for("Web（1）")?;
 
+    app.press("← 应用")?;
+
     // 收藏时间线：2 天前的那一天在 120 天窗口内。
     app.press("收藏时间线")?;
     app.wait_for("最近 120 天，每天新增与期末累计。")?;
     assert!(app.shows(&days_ago(&today_ymd(), 2)));
+
+    app.press("← 应用")?;
 
     // 兴趣漂移：ai 在最近窗口出现 2 次。
     app.press("兴趣漂移")?;
@@ -208,11 +218,15 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
     assert!(app.shows("gaubee/gaubee.com"));
     assert!(app.shows("svelte@5.0.0"));
 
+    app.press("← 应用")?;
+
     // 依赖变更。
     app.press("依赖变更")?;
     app.press("加载变更快照")?;
     app.wait_for("快照 2026-11-30 → 2026-12-01，1 个公开项目有变化。")?;
     assert!(app.shows("svelte 4.0.0→5.0.0"));
+
+    app.press("← 应用")?;
 
     // X 速查：检索译文。
     app.press("X 速查")?;
@@ -222,11 +236,15 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
     app.wait_for("命中 1 条")?;
     assert!(app.shows("svelte 5 符文"));
 
+    app.press("← 应用")?;
+
     // X 作者榜：点作者展开动态。
     app.press("X 作者榜")?;
     app.wait_for("@bob")?;
     app.press("@bob")?;
     app.wait_for("@bob 的动态")?;
+
+    app.press("← 应用")?;
 
     // 收藏 × X：共享的 stars / x 数据已经加载。
     app.press("收藏 × X")?;
@@ -237,6 +255,8 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
     app.wait_for("收藏 4 · X 3 条 · 交叉命中 1 个仓库 / 1 条动态 · 未收藏候选 1")?;
     assert!(app.shows("sveltejs/svelte"));
     assert!(app.shows("fresh/repo"));
+
+    app.press("← 应用")?;
 
     // 技术采用。
     app.press("技术采用")?;
@@ -249,6 +269,8 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
     app.wait_for("技术 → 项目")?;
     assert!(app.shows("gaubee.com"));
     assert!(app.shows("5 · frontend"));
+
+    app.press("← 应用")?;
 
     // LLM 内存估算：默认参数。
     app.press("LLM 内存估算")?;

@@ -1,2 +1,5 @@
 .nsh/
 target/
+
+# 视觉巡检截图（本地证据，不入库）
+tests/screens/
