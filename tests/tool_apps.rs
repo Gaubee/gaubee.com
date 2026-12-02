@@ -287,6 +287,9 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
         "已加载 1 个技术、1 个项目",
         std::time::Duration::from_secs(10),
     )?;
+    // 加载完成后、输入前：概览显示真实计数，不能再出现 0 的矛盾文案。
+    app.wait_for("图谱里有 1 个技术、1 个公开项目。")?;
+    assert!(!app.shows("图谱里有 0 个技术、0 个公开项目。"));
     app.type_text("技术名或项目名，如 svelte", "svelte")?;
     app.wait_for("技术 → 项目")?;
     assert!(app.shows("gaubee.com"));
