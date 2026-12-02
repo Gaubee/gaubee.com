@@ -144,8 +144,8 @@ fn load_search_and_language_filter_work_through_the_ui() -> Result<(), String> {
     // 线程 + 槽 + 200ms 轮询：状态必须离开「加载中…」。
     app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
     app.wait_for("命中 4 个（最多显示 200）")?;
-    app.wait_for("TypeScript 1")?;
-    app.wait_for("Rust 1")?;
+    app.wait_for("TypeScript（1）")?;
+    app.wait_for("Rust（1）")?;
 
     // 关键词过滤。
     app.type_text("关键词，空格分隔多个词", "svelte")?;
@@ -156,7 +156,7 @@ fn load_search_and_language_filter_work_through_the_ui() -> Result<(), String> {
     // 清空关键词，按语言过滤。
     app.clear("text:svelte")?;
     app.wait_for("命中 4 个（最多显示 200）")?;
-    app.press("Rust 1")?;
+    app.press("Rust（1）")?;
     app.wait_for("命中 1 个（最多显示 200）")?;
     assert!(app.shows("tokio-rs/tokio"));
     assert!(!app.shows("sveltejs/svelte"));
@@ -287,7 +287,7 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
         "已加载 1 个技术、1 个项目",
         std::time::Duration::from_secs(10),
     )?;
-    app.type_text("输入技术名（svelte、zod）或项目名（gaubee.com）", "svelte")?;
+    app.type_text("技术名或项目名，如 svelte", "svelte")?;
     app.wait_for("技术 → 项目")?;
     assert!(app.shows("gaubee.com"));
     assert!(app.shows("5 · frontend"));

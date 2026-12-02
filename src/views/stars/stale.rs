@@ -59,7 +59,7 @@ fn tab(mode: Signal<u8>, value: u8, label: impl Fn() -> String + 'static) -> imp
         .rounded(px(6.0))
         .bg(move || {
             if mode.get() == value {
-                theme().accent
+                theme().primary
             } else {
                 theme().muted
             }
@@ -70,7 +70,7 @@ fn tab(mode: Signal<u8>, value: u8, label: impl Fn() -> String + 'static) -> imp
                 .text_size(px(11.0))
                 .text_color(move || {
                     if mode.get() == value {
-                        theme().accent_foreground
+                        theme().primary_foreground
                     } else {
                         theme().muted_foreground
                     }

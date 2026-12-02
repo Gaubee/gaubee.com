@@ -36,6 +36,7 @@ fn row(point: ReadSignal<TimelinePoint>) -> impl IntoElement {
         .items_center()
         .gap_2()
         .py_1()
+        .w_full()
         .child(
             text(move || point.get().date.clone())
                 .text_size(px(11.0))
@@ -43,17 +44,21 @@ fn row(point: ReadSignal<TimelinePoint>) -> impl IntoElement {
                 .w(px(88.0)),
         )
         .child(
-            view()
-                .w(move || px((4.0 + point.get().added as f32 * 4.0).min(160.0)))
-                .h(px(6.0))
-                .rounded(px(3.0))
-                .bg(move || theme().primary),
+            view().flex_1().child(
+                view()
+                    .w(move || px((4.0 + point.get().added as f32 * 4.0).min(160.0)))
+                    .h(px(6.0))
+                    .rounded(px(3.0))
+                    .bg(move || theme().primary),
+            ),
         )
         .child(
             text(move || {
                 let p = point.get();
                 format!("+{} / 累计 {}", p.added, p.total)
             })
-            .text_size(px(11.0)),
+            .text_size(px(11.0))
+            .text_right()
+            .w(px(130.0)),
         )
 }

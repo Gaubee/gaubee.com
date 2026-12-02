@@ -108,7 +108,7 @@ fn section_chip(section: Signal<String>, value: String, label: String) -> impl I
         .rounded(px(6.0))
         .bg(move || {
             if section.get() == bg_value {
-                theme().accent
+                theme().primary
             } else {
                 theme().muted
             }
@@ -119,7 +119,7 @@ fn section_chip(section: Signal<String>, value: String, label: String) -> impl I
                 .text_size(px(11.0))
                 .text_color(move || {
                     if section.get() == fg_value {
-                        theme().accent_foreground
+                        theme().primary_foreground
                     } else {
                         theme().muted_foreground
                     }

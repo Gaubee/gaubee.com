@@ -51,7 +51,7 @@ pub fn panel(
                                 .into_iter()
                                 .take(8)
                         {
-                            chips.push((language.clone(), format!("{language} {count}")));
+                            chips.push((language.clone(), format!("{language}（{count}）")));
                         }
                         chips
                     },
@@ -63,7 +63,7 @@ pub fn panel(
                             .rounded(px(6.0))
                             .bg(move || {
                                 if lang.get() == chip.get().0 {
-                                    theme().accent
+                                    theme().primary
                                 } else {
                                     theme().muted
                                 }
@@ -74,7 +74,7 @@ pub fn panel(
                                     .text_size(px(11.0))
                                     .text_color(move || {
                                         if lang.get() == chip.get().0 {
-                                            theme().accent_foreground
+                                            theme().primary_foreground
                                         } else {
                                             theme().muted_foreground
                                         }

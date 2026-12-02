@@ -22,7 +22,7 @@ pub fn panel(state: RemoteState<SkillGraph>, query: Signal<String>) -> impl Into
         .child(
             input()
                 .value(move || query.get())
-                .placeholder("输入技术名（svelte、zod）或项目名（gaubee.com）")
+                .placeholder("技术名或项目名，如 svelte")
                 .px_3()
                 .py_2()
                 .bg(move || theme().background)
@@ -33,7 +33,7 @@ pub fn panel(state: RemoteState<SkillGraph>, query: Signal<String>) -> impl Into
                 .on_change(move |text: &str| query.set(text.to_string())),
         )
         .child(when(
-            move || query.get().trim().is_empty(),
+            move || query.get().trim().is_empty() && data.get().is_some(),
             move || {
                 text(move || {
                     let graph = data.get().unwrap_or_default();

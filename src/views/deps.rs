@@ -76,7 +76,7 @@ pub fn why(state: RemoteState<Vec<DepRepo>>, query: Signal<String>) -> impl Into
                             repo.get()
                                 .deps
                                 .first()
-                                .map(|d| d.sec.clone())
+                                .map(|d| format!("分区：{}", d.sec))
                                 .unwrap_or_default()
                         })
                         .text_size(px(10.0))

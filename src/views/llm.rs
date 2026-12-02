@@ -102,6 +102,10 @@ pub fn panel(fields: Fields) -> impl IntoElement {
                     .text_size(px(12.0)),
                 )
                 .child(
+                    text(move || format!("运行时开销 {} GB", fields.overhead.get()))
+                        .text_size(px(12.0)),
+                )
+                .child(
                     text(move || {
                         let fit = estimate(fields.input());
                         format!(

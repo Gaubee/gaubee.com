@@ -299,37 +299,76 @@ pub fn App() -> impl IntoElement {
         let parse_submit = parse.clone();
         let start_auth = start_login.clone();
         view()
+            .flex_col()
             .flex_1()
             .bg(move || theme().background)
             .text_color(move || theme().foreground)
             .p_safe_area()
+            // 固定顶栏：标题与返回入口不随内容滚动。
             .child(
-                scroll().flex_1().child(
+                view()
+                    .flex_col()
+                    .gap_1()
+                    .px_5()
+                    .pt_3()
+                    .pb_2()
+                    .child(
+                        view()
+                            .flex_row()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                text("gaubee-x")
+                                    .text_size(px(26.0))
+                                    .font_weight(FontWeight::BOLD),
+                            )
+                            .child(when(
+                                move || active_app.get().is_some(),
+                                move || {
+                                    view()
+                                        .px_3()
+                                        .py_1()
+                                        .rounded(px(6.0))
+                                        .bg(move || theme().muted)
+                                        .on_press(move || active_app.set(None))
+                                        .child(
+                                            text("← 应用")
+                                                .text_size(px(12.0))
+                                                .text_color(move || {
+                                                    theme().muted_foreground
+                                                }),
+                                        )
+                                },
+                            )),
+                    )
+                    .child(
+                        text(move || match active_app.get() {
+                            Some(id) => crate::apps::find_app(id)
+                                .map(|a| a.name.to_string())
+                                .unwrap_or_else(|| "gaubee-x".into()),
+                            None => {
+                                let platform = if platform_name == "desktop" {
+                                    "桌面"
+                                } else {
+                                    platform_name
+                                };
+                                format!(
+                                    "{} 个应用 · {platform}",
+                                    crate::apps::APPS.len()
+                                )
+                            }
+                        })
+                        .text_size(px(13.0))
+                        .text_color(move || theme().muted_foreground),
+                    ),
+            )
+            .child(
+                scroll().flex_1().test_id("app-scroll").child(
                     view()
                         .flex_col()
                         .gap_4()
                         .p_5()
                         .w_full()
-                        .child(
-                            view()
-                                .flex_col()
-                                .gap_1()
-                                .child(
-                                    text("gaubee-x")
-                                        .text_size(px(26.0))
-                                        .font_weight(FontWeight::BOLD),
-                                )
-                                .child(
-                                    text(move || match active_app.get() {
-                                        Some(id) => crate::apps::find_app(id)
-                                            .map(|a| a.name.to_string())
-                                            .unwrap_or_else(|| "gaubee-x".into()),
-                                        None => format!("{} 个应用 · {platform_name}", crate::apps::APPS.len()),
-                                    })
-                                    .text_size(px(13.0))
-                                    .text_color(move || theme().muted_foreground),
-                                ),
-                        )
                         // 应用目录：点卡片切到对应应用（目前只有视频下载有界面）。
                         .child(when(
                             move || active_app.get().is_none(),
@@ -451,6 +490,11 @@ pub fn App() -> impl IntoElement {
                             view()
                                 .flex_col()
                                 .gap_2()
+                                .p_4()
+                                .bg(move || theme().card)
+                                .border_1()
+                                .border_color(move || theme().border)
+                                .rounded(px(10.0))
                                 .child(
                                     view()
                                         .flex_row()
@@ -551,27 +595,6 @@ pub fn App() -> impl IntoElement {
                                     .text_color(move || theme().muted_foreground)
                             },
                         ))
-                            },
-                        ))
-                        // 已进入某个应用：顶部给一个返回目录的入口。
-                        .child(when(
-                            move || active_app.get().is_some(),
-                            move || {
-                                view()
-                                    .flex_row()
-                                    .child(
-                                        view()
-                                            .px_3()
-                                            .py_1()
-                                            .rounded(px(6.0))
-                                            .bg(move || theme().muted)
-                                            .on_press(move || active_app.set(None))
-                                            .child(
-                                                text("← 应用")
-                                                    .text_size(px(12.0))
-                                                    .text_color(move || theme().muted_foreground),
-                                            ),
-                                    )
                             },
                         ))
                         // 收藏类应用：按 active_app 挂载对应面板；数据共享 StarsState。

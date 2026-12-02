@@ -77,11 +77,17 @@ await app.press("← 应用")
 await app.press("技术采用")
 await app.press("加载技术图谱")
 await app.waitFor("text:/个技术/")
-await app.type("输入技术名（svelte、zod）或项目名（gaubee.com）", "svelte")
+await app.type("技术名或项目名，如 svelte", "svelte")
 await app.screenshot("tests/screens/13-tech-adoption.png")
 await app.press("← 应用")
 
 await app.press("LLM 内存估算")
 await app.waitFor("text:/合计/")
 await app.screenshot("tests/screens/14-llm-mem-fit.png")
+await app.press("← 应用")
+
+await app.press("GitHub 仓库")
+await app.press("加载我的仓库")
+await app.waitFor("text:/已加载/", { timeout: 30000 })
+await app.screenshot("tests/screens/15-github-repos.png")
 STEPS
