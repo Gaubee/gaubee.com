@@ -348,6 +348,7 @@ fn github_repos_commits_and_files_work_through_the_ui() -> Result<(), String> {
         std::time::Duration::from_secs(10),
     )?;
     assert!(app.shows("hello readme"));
+    app.press("← 返回目录")?;
     app.press("📁 src")?;
     app.wait_for_within("1 项", std::time::Duration::from_secs(10))?;
     assert!(app.shows("📄 main.ts"));

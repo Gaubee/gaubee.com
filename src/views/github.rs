@@ -194,14 +194,17 @@ pub fn files_panel(
     let entry_data = entries.data;
     let file_data = file.data;
     let entries_for_pick = entries.clone();
-    let entries_for_rows = entries.clone();
-    let entries_for_switch = entries.clone();
-    let file_for_rows = file.clone();
-    let path_ref_for_rows = path_ref.clone();
-    let file_ref_for_rows = file_ref.clone();
     let selected_repo_for_pick = selected_repo.clone();
     let path_ref_for_pick = path_ref.clone();
     let file_ref_for_pick = file_ref.clone();
+    let entries_for_rows = entries.clone();
+    let entries_for_switch = entries.clone();
+    let entries_for_dir = entries.clone();
+    let file_for_rows = file.clone();
+    let file_for_status = file.clone();
+    let file_for_back = file.clone();
+    let path_ref_for_rows = path_ref.clone();
+    let file_ref_for_rows = file_ref.clone();
 
     view()
         .flex_col()
@@ -279,7 +282,7 @@ pub fn files_panel(
                 )
             },
         ))
-        // 已选仓库：面包屑 + 目录 + 文件内容。
+        // 已选仓库：面包屑 + 目录 / 文件独立页。
         .child(when(
             move || !selected.get().is_empty(),
             move || {
@@ -294,6 +297,9 @@ pub fn files_panel(
                 let path_rows = path_ref_for_rows.clone();
                 let file_rows = file_for_rows.clone();
                 let file_ref_rows = file_ref_for_rows.clone();
+                let entries_dir = entries_for_dir.clone();
+                let file_status = file_for_status.clone();
+                let file_back = file_for_back.clone();
                 let switch = move || {
                     if let Ok(mut guard) = path_switch.lock() {
                         guard.clear();
@@ -337,67 +343,85 @@ pub fn files_panel(
                             .child(switch_button("切换仓库", switch))
                             .child(switch_button("↑ 上一级", goto_parent)),
                     )
-                    .child(header(&entries, "加载目录"))
-                    .child(each(
-                        move || entry_data.get().unwrap_or_default(),
-                        |entry: &ContentEntry| entry.path.clone(),
-                        move |entry: ReadSignal<ContentEntry>, _| {
-                            let item = entry.get();
-                            let is_dir = item.is_dir();
-                            let entry_path = item.path.clone();
-                            let label = if is_dir {
-                                format!("📁 {}", item.name)
-                            } else {
-                                format!("📄 {}", item.name)
-                            };
-                            let meta = if is_dir {
-                                "目录".to_string()
-                            } else if item.size > 0 {
-                                format!("{} 字节", item.size)
-                            } else {
-                                "文件".to_string()
-                            };
-                            let entries = entries_rows.clone();
-                            let path_ref = path_rows.clone();
-                            let file = file_rows.clone();
-                            let file_ref = file_ref_rows.clone();
+                    // 目录页。
+                    .child(when(
+                        move || file_data.get().is_none(),
+                        move || {
+                            let entries_rows = entries_rows.clone();
+                            let path_rows = path_rows.clone();
+                            let file_rows = file_rows.clone();
+                            let file_ref_rows = file_ref_rows.clone();
+                            let file_status = file_status.clone();
                             view()
                                 .flex_col()
-                                .gap_1()
-                                .py_1()
-                                .border_b_1()
-                                .border_color(move || theme().border)
-                                .active(|s| s.opacity(0.7))
-                                .on_press(move || {
-                                    if is_dir {
-                                        if let Ok(mut guard) = path_ref.lock() {
-                                            *guard = entry_path.clone();
-                                        }
-                                        path.set(entry_path.clone());
-                                        entries.restart();
-                                    } else {
-                                        if let Ok(mut guard) = file_ref.lock() {
-                                            *guard = entry_path.clone();
-                                        }
-                                        file.restart();
-                                    }
-                                })
-                                .child(
-                                    text(label)
-                                        .text_size(px(13.0))
-                                        .font_weight(FontWeight::SEMIBOLD),
-                                )
-                                .child(
-                                    text(meta)
-                                        .text_size(px(10.0))
-                                        .text_color(move || theme().muted_foreground),
-                                )
+                                .gap_2()
+                                .child(header(&entries_dir, "加载目录"))
+                                .child(each(
+                                    move || entry_data.get().unwrap_or_default(),
+                                    |entry: &ContentEntry| entry.path.clone(),
+                                    move |entry: ReadSignal<ContentEntry>, _| {
+                                        let item = entry.get();
+                                        let is_dir = item.is_dir();
+                                        let entry_path = item.path.clone();
+                                        let label = if is_dir {
+                                            format!("📁 {}", item.name)
+                                        } else {
+                                            format!("📄 {}", item.name)
+                                        };
+                                        let meta = if is_dir {
+                                            "目录".to_string()
+                                        } else if item.size > 0 {
+                                            format!("{} 字节", item.size)
+                                        } else {
+                                            "文件".to_string()
+                                        };
+                                        let entries = entries_rows.clone();
+                                        let path_ref = path_rows.clone();
+                                        let file = file_rows.clone();
+                                        let file_ref = file_ref_rows.clone();
+                                        view()
+                                            .flex_col()
+                                            .gap_1()
+                                            .py_1()
+                                            .border_b_1()
+                                            .border_color(move || theme().border)
+                                            .active(|s| s.opacity(0.7))
+                                            .on_press(move || {
+                                                if is_dir {
+                                                    if let Ok(mut guard) = path_ref.lock() {
+                                                        *guard = entry_path.clone();
+                                                    }
+                                                    path.set(entry_path.clone());
+                                                    entries.restart();
+                                                } else {
+                                                    if let Ok(mut guard) = file_ref.lock() {
+                                                        *guard = entry_path.clone();
+                                                    }
+                                                    file.restart();
+                                                }
+                                            })
+                                            .child(
+                                                text(label)
+                                                    .text_size(px(13.0))
+                                                    .font_weight(FontWeight::SEMIBOLD),
+                                            )
+                                            .child(
+                                                text(meta)
+                                                    .text_size(px(10.0))
+                                                    .text_color(move || {
+                                                        theme().muted_foreground
+                                                    }),
+                                            )
+                                    },
+                                ))
+                                .child(header(&file_status, "加载文件"))
                         },
                     ))
-                    .child(header(&file, "加载文件"))
+                    // 文件页：只显示正文与返回目录。
                     .child(when(
                         move || file_data.get().is_some(),
                         move || {
+                            let back = file_back.clone();
                             let snapshot = file_data.get().expect("checked");
                             let mut body = snapshot.text;
                             if body.chars().count() > 4000 {
@@ -406,8 +430,9 @@ pub fn files_panel(
                             }
                             view()
                                 .flex_col()
-                                .gap_1()
-                                .pt_2()
+                                .gap_2()
+                                .child(switch_button("← 返回目录", move || back.clear()))
+                                .child(header(&file_back, "加载文件"))
                                 .child(
                                     text(format!("{}（前 4000 字）", snapshot.path))
                                         .text_size(px(12.0))

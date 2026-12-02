@@ -111,6 +111,13 @@ where
         }
     }
 
+    /// 清空数据回到未加载状态（不发起请求）。
+    pub fn clear(&self) {
+        self.data.set(None);
+        self.busy.set(false);
+        self.status.set(self.idle.to_string());
+    }
+
     /// 丢弃旧数据并立即重新加载（切换查询对象时用）。
     pub fn restart(&self) {
         self.data.set(None);
