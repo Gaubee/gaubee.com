@@ -82,30 +82,29 @@ pub fn App() -> impl IntoElement {
             let platform_for_task = platform.clone();
             auth_status.set("正在打开浏览器…".into());
             waiting.set(true);
-            let handle = background(async move {
-                let (listener, port) = engine::browser_login::bind_loopback()?;
-                let nonce = engine::auth::make_nonce();
-                let url = engine::browser_login::authorize_url(port);
-                platform_for_task.open_url(&url)?;
-                // 阻塞等待浏览器回调，放到 blocking 线程池，别占 runtime worker。
-                let token = tokio::task::spawn_blocking(move || {
+            // 用标准线程 + channel，而不是在 NSH 协程里 await tokio JoinHandle：
+            // loopback 要阻塞等浏览器，tokio 的 JoinHandle 在当前执行器上不保证被唤醒。
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<
+                std::result::Result<String, String>,
+            >();
+            let platform_for_task = platform.clone();
+            std::thread::spawn(move || {
+                let result = (|| -> std::result::Result<String, String> {
+                    let (listener, port) = engine::browser_login::bind_loopback()?;
+                    let nonce = engine::auth::make_nonce();
+                    let url = engine::browser_login::authorize_url(port);
+                    platform_for_task.open_url(&url)?;
                     engine::browser_login::wait_for_token(listener, &nonce)
-                })
-                .await
-                .map_err(|e| format!("等待登录失败：{e}"))?;
-                let token: String = token?;
-                // token 到手就返回：授权已经成立，身份查询只用来补用户名，
-                // 不能让它（限流/网络）拖住整个登录流程。
-                Ok(token)
+                })();
+                let _ = tx.send(result);
             });
             spawn(async move {
-                match handle.await {
-                    Ok(Ok(token)) => {
+                match rx.recv().await {
+                    Some(Ok(token)) => {
                         let _ = platform_outer.save_token(Some(&token));
                         auth_login.set(Some("已登录".into()));
                         auth_status.set("已登录，正在获取账号信息…".into());
                         waiting.set(false);
-                        // 第二步：异步补用户名，失败只降级显示，不回退登录状态。
                         let http = platform_outer.http();
                         let handle = background(async move { engine::auth::user(http, &token).await });
                         spawn(async move {
@@ -119,12 +118,12 @@ pub fn App() -> impl IntoElement {
                             }
                         });
                     }
-                    Ok(Err(e)) => {
+                    Some(Err(e)) => {
                         auth_status.set(e);
                         waiting.set(false);
                     }
-                    Err(e) => {
-                        auth_status.set(format!("登录任务失败：{e}"));
+                    None => {
+                        auth_status.set("登录线程意外结束".into());
                         waiting.set(false);
                     }
                 }
