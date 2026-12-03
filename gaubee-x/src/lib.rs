@@ -454,20 +454,30 @@ pub fn App() -> impl IntoElement {
         Rc::new(move || {
             auth_status.set("正在打开浏览器…".into());
             waiting.set(true);
-            let slot_for_thread = login_slot.clone();
-            let platform_for_task = platform.clone();
-            std::thread::spawn(move || {
-                let result = (|| -> std::result::Result<String, String> {
-                    let (listener, port) = engine::browser_login::bind_loopback()?;
-                    let nonce = engine::auth::make_nonce();
-                    let url = engine::browser_login::authorize_url(port);
-                    platform_for_task.open_url(&url)?;
-                    engine::browser_login::wait_for_token(listener, &nonce)
-                })();
-                if let Ok(mut guard) = slot_for_thread.lock() {
-                    *guard = Some(result);
+            // `open_url` 是 NSH 的引擎服务，必须在组件/引擎线程调用；
+            // 放进 std::thread 里会静默失效（Android 上表现为一直“正在打开浏览器”）。
+            let prepared = (|| -> std::result::Result<_, String> {
+                let (listener, port) = engine::browser_login::bind_loopback()?;
+                let nonce = engine::auth::make_nonce();
+                let url = engine::browser_login::authorize_url(port);
+                platform.open_url(&url)?;
+                Ok((listener, nonce))
+            })();
+            match prepared {
+                Ok((listener, nonce)) => {
+                    let slot_for_thread = login_slot.clone();
+                    std::thread::spawn(move || {
+                        let result = engine::browser_login::wait_for_token(listener, &nonce);
+                        if let Ok(mut guard) = slot_for_thread.lock() {
+                            *guard = Some(result);
+                        }
+                    });
                 }
-            });
+                Err(error) => {
+                    auth_status.set(error);
+                    waiting.set(false);
+                }
+            }
         })
     };
     #[cfg(target_arch = "wasm32")]
