@@ -631,12 +631,12 @@ fn state_chip(
     label: &'static str,
 ) -> impl IntoElement {
     view()
-        .px_2()
+        .px_3()
         .py_1()
-        .rounded(px(6.0))
+        .rounded(px(999.0))
         .bg(move || {
             if current.get() == value {
-                theme().primary
+                theme().accent
             } else {
                 theme().muted
             }
@@ -653,7 +653,7 @@ fn state_chip(
                 .text_size(px(11.0))
                 .text_color(move || {
                     if current.get() == value {
-                        theme().primary_foreground
+                        theme().accent_foreground
                     } else {
                         theme().muted_foreground
                     }

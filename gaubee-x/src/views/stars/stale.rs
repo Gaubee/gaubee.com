@@ -54,12 +54,12 @@ pub fn panel(state: RemoteState<Vec<StarRepo>>, mode: Signal<u8>) -> impl IntoEl
 
 fn tab(mode: Signal<u8>, value: u8, label: impl Fn() -> String + 'static) -> impl IntoElement {
     view()
-        .px_2()
+        .px_3()
         .py_1()
-        .rounded(px(6.0))
+        .rounded(px(999.0))
         .bg(move || {
             if mode.get() == value {
-                theme().primary
+                theme().accent
             } else {
                 theme().muted
             }
@@ -70,7 +70,7 @@ fn tab(mode: Signal<u8>, value: u8, label: impl Fn() -> String + 'static) -> imp
                 .text_size(px(11.0))
                 .text_color(move || {
                     if mode.get() == value {
-                        theme().primary_foreground
+                        theme().accent_foreground
                     } else {
                         theme().muted_foreground
                     }

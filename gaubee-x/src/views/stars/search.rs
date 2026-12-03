@@ -58,12 +58,12 @@ pub fn panel(
                     |chip: &(String, String)| chip.0.clone(),
                     move |chip: ReadSignal<(String, String)>, _| {
                         view()
-                            .px_2()
+                            .px_3()
                             .py_1()
-                            .rounded(px(6.0))
+                            .rounded(px(999.0))
                             .bg(move || {
                                 if lang.get() == chip.get().0 {
-                                    theme().primary
+                                    theme().accent
                                 } else {
                                     theme().muted
                                 }
@@ -74,7 +74,7 @@ pub fn panel(
                                     .text_size(px(11.0))
                                     .text_color(move || {
                                         if lang.get() == chip.get().0 {
-                                            theme().primary_foreground
+                                            theme().accent_foreground
                                         } else {
                                             theme().muted_foreground
                                         }

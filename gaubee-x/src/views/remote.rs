@@ -13,6 +13,7 @@ use nsh_base::theme;
 use nsh_core::prelude::*;
 
 use crate::platform::{HttpClient, Platform, Result};
+use crate::ui;
 
 type BoxFuture<T> = Pin<Box<dyn Future<Output = Result<T>> + Send>>;
 
@@ -134,28 +135,56 @@ where
     view()
         .flex_col()
         .gap_2()
-        .child(
-            text(move || status.get())
-                .text_size(px(12.0))
-                .text_color(move || theme().muted_foreground),
-        )
+        // 未加载：居中的空态（图标 + 说明 + 加载按钮）。
         .child(when(
             move || data.get().is_none() && !busy.get(),
             move || {
                 let load = loader.clone();
                 view()
-                    .self_start()
-                    .px_4()
-                    .py_2()
-                    .rounded(px(8.0))
-                    .bg(move || theme().primary)
-                    .active(|s| s.opacity(0.7))
-                    .on_press(move || load())
+                    .flex_col()
+                    .items_center()
+                    .gap_3()
+                    .py_6()
                     .child(
-                        text(label)
-                            .text_size(px(13.0))
-                            .text_color(move || theme().primary_foreground),
+                        view()
+                            .w(px(52.0))
+                            .h(px(52.0))
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(26.0))
+                            .bg(move || theme().muted)
+                            .text_color(move || theme().muted_foreground)
+                            .child(ui::icon_at("inbox", 24.0)),
                     )
+                    .child(
+                        text(move || status.get())
+                            .text_size(px(12.0))
+                            .text_color(move || theme().muted_foreground)
+                            .text_center(),
+                    )
+                    .child(
+                        view()
+                            .px_4()
+                            .py_2()
+                            .rounded(px(10.0))
+                            .bg(move || theme().primary)
+                            .active(|s| s.opacity(0.7))
+                            .on_press(move || load())
+                            .child(
+                                text(label)
+                                    .text_size(px(13.0))
+                                    .text_color(move || theme().primary_foreground),
+                            ),
+                    )
+            },
+        ))
+        // 加载中 / 已加载：保留一行紧凑状态。
+        .child(when(
+            move || data.get().is_some() || busy.get(),
+            move || {
+                text(move || status.get())
+                    .text_size(px(12.0))
+                    .text_color(move || theme().muted_foreground)
             },
         ))
 }
