@@ -4,12 +4,13 @@
 
 ## 进行中
 
-- [ ] gaubee.com SSG hydration 减重：调研完成（55 KB gzip/页，`csr=false` 可省 ~57 KB），取舍见 gaubee.com issue #4
-- [ ] GitHub 私有仓库可见性：桌面登录 scope 决策（issue #3）
-- [ ] gaubee-x 远端仓库与发布去向（issue #2）
+- [ ] OpenDesign 界面重设计（Owner：当前体验太差，最优先）
 
 ## 待办
 
+- [ ] SSG hydration 减重：Owner 选 B+C（`csr = dev` + events 媒体 island），待实施
+- [x] GitHub 私有仓库 scope：已改为 `repo user read:org` 并部署；旧 token 需重新登录
+- [x] gaubee-x 已并入 gaubee.com 仓库 `./gaubee-x`（本目录为 canonical）
 - [x] GitHub 只读文件浏览（目录 + 文件内容）与 Issues / PR 列表
 - [ ] GitHub 编辑器 / 终端应用迁移（需要写权限与本地能力）
 - [ ] Android 平台层：薄 Kotlin AAR（分享 intent / 前台服务 / SAF / MediaStore）：
