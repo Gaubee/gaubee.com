@@ -6,6 +6,7 @@ use nsh_core::prelude::*;
 
 use crate::engine;
 use crate::engine::stars::StarRepo;
+use crate::ui::{Squircle, empty_state};
 use crate::views::remote::{header, RemoteState};
 
 pub fn panel(
@@ -21,7 +22,8 @@ pub fn panel(
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&state, "加载收藏"))
         .child(
             input()
@@ -33,7 +35,9 @@ pub fn panel(
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
-                .rounded(px(8.0))
+                .rounded(px(12.0))
+                .squircle()
+                .transition()
                 .on_change(move |text: &str| query.set(text.to_string())),
         )
         .child(
@@ -61,6 +65,8 @@ pub fn panel(
                             .px_3()
                             .py_1()
                             .rounded(px(999.0))
+                            .squircle()
+                            .transition()
                             .bg(move || {
                                 if lang.get() == chip.get().0 {
                                     theme().accent
@@ -125,6 +131,28 @@ pub fn panel(
                     },
                     |repo: &StarRepo| repo.name.clone(),
                     |repo: ReadSignal<StarRepo>, _| super::repo_row(repo),
+                ))
+                .child(when(
+                    move || {
+                        let data = data.get().unwrap_or_default();
+                        if data.is_empty() {
+                            return false;
+                        }
+                        let only = lang.get();
+                        engine::stars::search(
+                            &data,
+                            &query.get(),
+                            if only.is_empty() { None } else { Some(&only) },
+                        )
+                        .is_empty()
+                    },
+                    move || {
+                        empty_state(
+                            "search",
+                            "没有匹配的收藏",
+                            "换关键词，或清除语言筛选后重试。",
+                        )
+                    },
                 )),
         )
 }
