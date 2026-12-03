@@ -11,6 +11,7 @@ pub mod llm_mem;
 pub mod model;
 pub mod stars;
 pub mod taxonomy;
+pub mod update;
 pub mod x;
 pub mod xposts;
 #[cfg(not(target_arch = "wasm32"))]

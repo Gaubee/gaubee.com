@@ -86,6 +86,18 @@ pub fn App() -> impl IntoElement {
     ensure_tokio();
     let platform: Arc<dyn Platform> = platform::default_platform();
     let platform_name = platform.name();
+    let update_info = signal(None::<crate::engine::update::UpdateInfo>);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let http = platform.http();
+        spawn(async move {
+            if let Ok(Some(info)) =
+                crate::engine::update::check(http, env!("CARGO_PKG_VERSION")).await
+            {
+                update_info.set(Some(info));
+            }
+        });
+    }
     let url = signal(String::new());
     let busy = signal(false);
     let status = signal("粘贴 X 或 YouTube 链接开始".to_string());
@@ -101,6 +113,8 @@ pub fn App() -> impl IntoElement {
         "未登录".to_string()
     });
     let waiting = signal(false);
+    // 登录锁：桌面/Android 启动后先锁屏，验证 token 或完成 OAuth 才解锁。
+    let unlocked = signal(std::env::var_os("GAUBEE_X_SKIP_LOGIN").is_some());
     // 当前打开的应用：None = 应用首页。
     let active_app = signal(None::<&'static str>);
     // 首页：应用搜索与最近使用。
@@ -384,6 +398,7 @@ pub fn App() -> impl IntoElement {
                     auth_login.set(Some("已登录".into()));
                     auth_status.set("已登录，正在获取账号信息…".into());
                     waiting.set(false);
+                    unlocked.set(true);
                     let http = platform_poll.http();
                     let handle = background(async move { engine::auth::user(http, &token).await });
                     spawn(async move {
@@ -409,15 +424,24 @@ pub fn App() -> impl IntoElement {
     // 已保存的 token：静默验证一次，失败就提示重新登录。
     if let Some(token) = platform.load_token() {
         let http = platform.http();
+        let platform_for_token = platform.clone();
         let handle = background(async move { engine::auth::user(http, &token).await });
         spawn(async move {
             match handle.await {
                 Ok(Ok(user)) => {
                     auth_login.set(Some(user.login));
                     auth_status.set("已登录".into());
+                    unlocked.set(true);
                 }
-                Ok(Err(e)) => auth_status.set(format!("已保存的登录失效：{e}")),
-                Err(e) => auth_status.set(format!("验证登录失败：{e}")),
+                Ok(Err(e)) => {
+                    let _ = platform_for_token.save_token(None);
+                    auth_status.set(format!("已保存的登录失效：{e}"));
+                    unlocked.set(false);
+                }
+                Err(e) => {
+                    auth_status.set(format!("验证登录失败：{e}"));
+                    unlocked.set(false);
+                }
             }
         });
     }
@@ -494,6 +518,7 @@ pub fn App() -> impl IntoElement {
         let parse_button = parse.clone();
         let parse_submit = parse.clone();
         let start_auth = start_login.clone();
+        let open_update = open_url.clone();
         let open_home = open_app.clone();
         let open_recent = open_app.clone();
         let open_settings = open_app.clone();
@@ -586,9 +611,58 @@ pub fn App() -> impl IntoElement {
                                         || app.keywords().contains(query.as_str())
                                         || app.id.contains(query.as_str())
                                 };
+                                let open_update = open_update.clone();
                                 view()
                                     .flex_col()
                                     .gap_5()
+                                    .child(when(
+                                        move || update_info.get().is_some(),
+                                        move || {
+                                            let info = update_info.get().expect("update info");
+                                            let open = open_update.clone();
+                                            let open_for_press = open.clone();
+                                            view()
+                                                .flex_row()
+                                                .items_center()
+                                                .justify_between()
+                                                .gap_2()
+                                                .p_3()
+                                                .rounded(px(12.0))
+                                                .squircle()
+                                                .bg(move || theme().accent)
+                                                .text_color(move || theme().accent_foreground)
+                                                .child(
+                                                    text(format!(
+                                                        "发现新版本 v{}",
+                                                        info.version
+                                                    ))
+                                                    .text_size(px(12.0))
+                                                    .font_weight(FontWeight::SEMIBOLD),
+                                                )
+                                                .child(
+                                                    view()
+                                                        .px_3()
+                                                        .py_1()
+                                                        .rounded(px(8.0))
+                                                        .squircle()
+                                                        .bg(move || theme().primary)
+                                                        .text_color(move || {
+                                                            theme().primary_foreground
+                                                        })
+                                                        .on_press(move || {
+                                                            open_for_press(crate::engine::update::download_url(
+                                                                &info.url,
+                                                                cfg!(target_os = "android"),
+                                                            ))
+                                                        })
+                                                        .child(
+                                                            text("更新")
+                                                                .text_size(px(11.0))
+                                                                .font_weight(FontWeight::SEMIBOLD),
+                                                        ),
+                                                )
+                                        },
+                                    ))
                                     // 顶部：日期 eyebrow + 大标题 + 设置。
                                     .child(
                                         view()
@@ -1668,9 +1742,86 @@ pub fn App() -> impl IntoElement {
                         })
                 )
             )
+            .child(when(
+                move || !cfg!(target_arch = "wasm32") && !unlocked.get(),
+                move || lock_screen(auth_status, waiting, start_auth.clone()),
+            ))
     };
 
     app_window().id("main").content(content)
+}
+
+/// 启动锁屏：未登录时覆盖主界面，必须先完成 GitHub 授权。
+fn lock_screen(
+    status: Signal<String>,
+    waiting: Signal<bool>,
+    start: Rc<dyn Fn()>,
+) -> impl IntoElement {
+    view()
+        .absolute()
+        .inset_0()
+        .z_index(50)
+        .items_center()
+        .justify_center()
+        .p_safe_area()
+        .bg_linear_to_b()
+        .gradient_from(AdaptiveColor::rgb(0xe8f1ff, 0x060a13))
+        .gradient_via(AdaptiveColor::rgb(0xf6efff, 0x0d1220))
+        .gradient_to(AdaptiveColor::rgb(0xfff4ec, 0x181124))
+        .child(
+            view()
+                .flex_col()
+                .items_center()
+                .gap_4()
+                .p_8()
+                .max_w(px(360.0))
+                .child(crate::ui::kubai_icon("settings", 72.0))
+                .child(
+                    text("gaubee-x")
+                        .text_size(px(26.0))
+                        .font_weight(FontWeight::BOLD),
+                )
+                .child(
+                    text("用 GitHub 解锁")
+                        .text_size(px(13.0))
+                        .text_color(move || theme().muted_foreground),
+                )
+                .child(
+                    view()
+                        .px_6()
+                        .py_3()
+                        .rounded(px(12.0))
+                        .squircle()
+                        .bg(move || theme().primary)
+                        .text_color(move || theme().primary_foreground)
+                        .transition()
+                        .active(|s| s.opacity(0.75).scale(0.97))
+                        .on_press(move || start())
+                        .child(
+                            text(move || {
+                                if waiting.get() {
+                                    "等待浏览器授权…".to_string()
+                                } else {
+                                    "GitHub 登录".to_string()
+                                }
+                            })
+                            .text_size(px(14.0))
+                            .font_weight(FontWeight::SEMIBOLD),
+                        ),
+                )
+                .child(
+                    text(move || status.get())
+                        .text_size(px(11.0))
+                        .text_color(move || theme().muted_foreground)
+                        .text_center(),
+                )
+                .child(
+                    text("仅 Owner 账号可用；登录后数据只存在本机。")
+                        .text_size(px(10.0))
+                        .text_color(move || theme().muted_foreground)
+                        .text_center(),
+                ),
+        )
 }
 
 /// 收藏应用内的分区切换条。
