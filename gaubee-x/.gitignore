@@ -4,4 +4,8 @@ target/
 # 视觉巡检截图（本地证据，不入库）
 tests/screens/
 
+# nshpkg 密钥环：只提交加密 zip 的生成脚本，不提交密文与明文密钥
+.keys/
+dist/
+
 /target

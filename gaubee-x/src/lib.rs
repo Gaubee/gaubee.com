@@ -456,9 +456,11 @@ pub fn App() -> impl IntoElement {
         view()
             .flex_row()
             .flex_1()
+            .relative()
             .bg(move || theme().background)
             .text_color(move || theme().foreground)
             .p_safe_area()
+            .child(crate::ui::ios_background())
             .child(
                 view()
                     .flex_col()
@@ -834,9 +836,9 @@ pub fn App() -> impl IntoElement {
                                                                                 open_item(app.id)
                                                                             })
                                                                             .child(
-                                                                                crate::ui::icon_at(
-                                                                                    app.icon(),
-                                                                                    16.0,
+                                                                                crate::ui::kubai_icon(
+                                                                                    app.id,
+                                                                                    18.0,
                                                                                 ),
                                                                             )
                                                                             .child(
@@ -1448,26 +1450,16 @@ pub fn App() -> impl IntoElement {
                                         .on_press(move || open_item(app.id))
                                         .child(
                                             view()
-                                                .w(px(40.0))
-                                                .h(px(40.0))
-                                                .items_center()
-                                                .justify_center()
-                                                .rounded(px(10.0)).squircle()
-                                                .bg(move || {
+                                                .opacity(move || {
                                                     if active_app.get() == Some(app.id) {
-                                                        theme().accent
+                                                        1.0_f32
                                                     } else {
-                                                        theme().muted
+                                                        0.84_f32
                                                     }
                                                 })
-                                                .text_color(move || {
-                                                    if active_app.get() == Some(app.id) {
-                                                        theme().accent_foreground
-                                                    } else {
-                                                        theme().muted_foreground
-                                                    }
-                                                })
-                                                .child(crate::ui::icon_at(app.icon(), 20.0)),
+                                                .child(crate::ui::app_icon_tile(
+                                                    app.id, 40.0, 22.0,
+                                                )),
                                         )
                                         .child(
                                             text(app.name)
@@ -1538,18 +1530,7 @@ fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoE
                             .active(|s| s.opacity(0.7).scale(0.97))
                             .test_id(app.id)
                             .on_press(move || open_tile(app.id))
-                            .child(
-                                view()
-                                    .w(px(52.0))
-                                    .h(px(52.0))
-                                    .items_center()
-                                    .justify_center()
-                                    .rounded(px(14.0))
-                                    .squircle()
-                                    .bg(move || theme().muted)
-                                    .text_color(move || theme().muted_foreground)
-                                    .child(crate::ui::icon_at(app.icon(), 22.0)),
-                            )
+                            .child(crate::ui::app_icon_tile(app.id, 52.0, 28.0))
                             .child(
                                 text(app.name)
                                     .text_size(px(11.0))
@@ -1604,7 +1585,7 @@ fn negative_panel(
         )
         .child(
             compact_card(
-                "repo",
+                "github-repos",
                 "GitHub",
                 move || match auth_login.get() {
                     Some(login) => format!("@{login}"),
@@ -1618,7 +1599,7 @@ fn negative_panel(
         )
         .child(
             compact_card(
-                "bookmark",
+                "stars-search",
                 "收藏",
                 move || {
                     stars_data
@@ -1661,7 +1642,7 @@ fn negative_panel(
                             .transition()
                             .active(|s| s.opacity(0.7))
                             .on_press(move || open_item(app.id))
-                            .child(crate::ui::icon_at(app.icon(), 16.0))
+                            .child(crate::ui::kubai_icon(app.id, 18.0))
                             .child(text(app.name).text_size(px(11.0))),
                     )
                 })),
@@ -1669,7 +1650,7 @@ fn negative_panel(
 }
 
 fn compact_card(
-    icon: &'static str,
+    app_id: &'static str,
     title: &'static str,
     value: impl Fn() -> String + 'static,
     meta: impl Fn() -> String + 'static,
@@ -1688,7 +1669,7 @@ fn compact_card(
                 .items_center()
                 .gap_2()
                 .text_color(move || theme().muted_foreground)
-                .child(crate::ui::icon_at(icon, 16.0))
+                .child(crate::ui::kubai_icon(app_id, 18.0))
                 .child(text(title).text_size(px(11.0))),
         )
         .child(

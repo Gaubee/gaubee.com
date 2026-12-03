@@ -1,0 +1,107 @@
+{
+  "x-video-download": {
+    "icon": "download",
+    "color": "#5393FF",
+    "file": "x-video-download.svg"
+  },
+  "stars-search": {
+    "icon": "bookmark",
+    "color": "#22C55E",
+    "file": "stars-search.svg"
+  },
+  "star-at": {
+    "icon": "hash",
+    "color": "#8B5CF6",
+    "file": "star-at.svg"
+  },
+  "stale-check": {
+    "icon": "archive",
+    "color": "#8B5CF6",
+    "file": "stale-check.svg"
+  },
+  "star-browse": {
+    "icon": "grid",
+    "color": "#8B5CF6",
+    "file": "star-browse.svg"
+  },
+  "star-timeline": {
+    "icon": "activity",
+    "color": "#22C55E",
+    "file": "star-timeline.svg"
+  },
+  "stars-drift": {
+    "icon": "trending-up",
+    "color": "#F97316",
+    "file": "stars-drift.svg"
+  },
+  "youtube-download": {
+    "icon": "play",
+    "color": "#EC4899",
+    "file": "youtube-download.svg"
+  },
+  "deps-why": {
+    "icon": "git-branch",
+    "color": "#22C55E",
+    "file": "deps-why.svg"
+  },
+  "deps-digest": {
+    "icon": "git-compare",
+    "color": "#22C55E",
+    "file": "deps-digest.svg"
+  },
+  "tech-adoption": {
+    "icon": "target",
+    "color": "#22C55E",
+    "file": "tech-adoption.svg"
+  },
+  "x-search": {
+    "icon": "at-sign",
+    "color": "#EC4899",
+    "file": "x-search.svg"
+  },
+  "x-top-authors": {
+    "icon": "users",
+    "color": "#22C55E",
+    "file": "x-top-authors.svg"
+  },
+  "star-x-cross": {
+    "icon": "link",
+    "color": "#F97316",
+    "file": "star-x-cross.svg"
+  },
+  "llm-mem-fit": {
+    "icon": "cpu",
+    "color": "#22C55E",
+    "file": "llm-mem-fit.svg"
+  },
+  "github-repos": {
+    "icon": "folder-open",
+    "color": "#5393FF",
+    "file": "github-repos.svg"
+  },
+  "github-files": {
+    "icon": "file-text",
+    "color": "#8B5CF6",
+    "file": "github-files.svg"
+  },
+  "github-issues": {
+    "icon": "git-pull-request",
+    "color": "#5393FF",
+    "file": "github-issues.svg"
+  },
+  "settings": {
+    "icon": "settings",
+    "color": "#8B5CF6",
+    "file": "settings.svg"
+  },
+  "home": {
+    "icon": "home",
+    "color": "#8B5CF6",
+    "file": "home.svg"
+  },
+  "search": {
+    "icon": "search",
+    "color": "#F97316",
+    "file": "search.svg"
+  }
+}

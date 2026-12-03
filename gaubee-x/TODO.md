@@ -4,7 +4,9 @@
 
 ## 进行中
 
-- [ ] OpenDesign 界面重设计（Owner：当前体验太差，最优先）
+- [x] OpenDesign 界面重设计（Owner：当前体验太差，最优先）
+- [ ] 按设计稿继续细化各应用面板（列表行、加载脚注、剩余空态）
+- [ ] nshpkg 应用级分发：密钥/签名流水线已就绪；`nshpkg` 只装 TSX，需把各应用界面迁到 TSX（Rust 业务逻辑保留 native module），逐应用打包
 
 ## 待办
 
@@ -20,6 +22,9 @@
 
 ## 已完成（当前有效）
 
+- [x] iOS 背景：明暗两套渐变壁纸 + 柔光斑，跟随系统外观
+- [x] Kubai 彩色应用图标（MIT，构建时静态化）+ 玻璃底座（glassEffect + backdrop blur）
+- [x] nshpkg 密钥环：三把 key 加密 zip 存储，口令只在 `.env`；publish/verify 脚本已用 smoke 包验证
 - [x] X / YouTube 视频下载；YouTube 429 已恢复，360p 合并档真实下载 11.3 MB
 - [x] GitHub OAuth 登录（复用 auth.gaubee.com，loopback 回调）
 - [x] 收藏类 6 应用、依赖 3、X 3、LLM 估算、GitHub 仓库（列表 + 最近提交 + 文件 + Issues/PR）
@@ -31,4 +36,6 @@
 cargo test                 # 单元 + 无头 UI（真实引擎）
 nsh test                   # cargo test + App.test.tsx
 ./scripts/visual-walk.sh   # macOS 平台逐屏截图到 tests/screens/
+./scripts/nshpkg-keyring.sh status
+./scripts/nshpkg-publish.sh <app-dir>
 ```

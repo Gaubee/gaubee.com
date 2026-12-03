@@ -113,3 +113,37 @@ Android 上把 loopback 换成系统 Custom Tabs + 同样的回调端口、token
   升级 yt-dlp 后消失，不是本项目的代码问题。
 - DASH 高清档位（>360p，分轨）目前标记为不可直接下载；后续在 Android 用
   `MediaMuxer`、桌面用 ffmpeg 合并。
+
+## nshpkg 密钥环与独立分发
+
+`nshpkg` 是 NSH 的签名包格式；包内只有 TSX（含它 import 的图片/字体），宿主 Rust
+代码随安装包走。签名采用两级密钥：
+
+- root key 离线保存，只用来签发 release/update key 的证书；
+- release key 签 `.nshpkg`，证书覆盖 `com.gaubee.x.*`；
+- update key 签 OTA 的 `latest.json`（如启用）。
+
+本仓库不保存任何 `.secret` 明文。三把 key 和证书放在一个 zip 里，再用
+AES-256-CBC + PBKDF2（310k 迭代）加密为 `.keys/gaubee-x-nshpkg.zip.enc`；
+口令只存在仓库根 `.env` 的 `GAUBEE_X_NSHPKG_KEY_PASSPHRASE`（`.env` 已 gitignore）。
+`.keys/` 与 `dist/` 同样不入库。
+
+```sh
+# 首次生成（已存在则拒绝）
+./scripts/nshpkg-keyring.sh init
+
+# 检查（不会打印密钥）
+./scripts/nshpkg-keyring.sh status
+
+# 临时解密执行命令，退出自动清理临时目录
+./scripts/nshpkg-keyring.sh with-keys -- nsh verify pkg.nshpkg --root "$NSHPKG_KEY_DIR/root.pub"
+
+# 打包单个应用目录（目录内要有 nsh.json 的 id/version/build）
+./scripts/nshpkg-publish.sh packages/<app>
+
+# CI：把加密 zip 与口令分别放进 secret，构建时解密后 publish
+```
+
+应用级拆分的前提：每个应用要有自己的 TSX 入口（`com.gaubee.x.<app>`）。
+现有 Rust 组件通过 `#[native_module]` 暴露给 TSX；业务逻辑留在 Rust，界面逐步迁到
+TSX 后才能被单独打包、热更新。

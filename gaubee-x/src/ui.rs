@@ -7,6 +7,109 @@ use nsh_base::theme;
 use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
+/// iOS 风格壁纸：浅色是晨曦蓝紫，深色是夜景靛蓝，后面再叠三团柔光。
+pub fn ios_background() -> impl IntoElement {
+    view()
+        .absolute()
+        .inset_0()
+        .overflow_hidden()
+        .bg_linear_to_b()
+        .gradient_from(AdaptiveColor::rgb(0xe8f1ff, 0x060a13))
+        .gradient_via(AdaptiveColor::rgb(0xf6efff, 0x0d1220))
+        .gradient_to(AdaptiveColor::rgb(0xfff4ec, 0x181124))
+        .child(blob(
+            -70.0,
+            -50.0,
+            250.0,
+            AdaptiveColor::rgb(0x9cc4ff, 0x1e3a8a).opacity(0.52),
+        ))
+        .child(blob(
+            40.0,
+            -80.0,
+            280.0,
+            AdaptiveColor::rgb(0xffc9e5, 0x7a1e52).opacity(0.42),
+        ))
+        .child(blob(
+            -120.0,
+            80.0,
+            330.0,
+            AdaptiveColor::rgb(0xcdbbff, 0x3b1d6e).opacity(0.34),
+        ))
+}
+
+/// 一团柔光。`top` / `right` 是相对父级的位置；负值表示伸出屏幕。
+fn blob(top: f32, right: f32, size: f32, color: AdaptiveColor) -> impl IntoElement {
+    view()
+        .absolute()
+        .top(px(top))
+        .right(px(right))
+        .w(px(size))
+        .h(px(size))
+        .rounded(px(size / 2.0))
+        .bg(color)
+        .blur(px(size * 0.28))
+}
+
+/// 彩色应用图标（Kubai Icons，MIT；构建时展开为静态 SVG）。
+pub fn kubai_icon(app_id: &str, size: f32) -> impl IntoElement {
+    svg(ImageSrc::svg_markup(kubai_svg(app_id)))
+        .w(px(size))
+        .h(px(size))
+        .flex_shrink_0()
+}
+
+/// 图标外面的玻璃底座：半透明材质 + 背景模糊 + 1px 高光边。
+pub fn app_icon_tile(app_id: &str, tile: f32, icon: f32) -> impl IntoElement {
+    view()
+        .w(px(tile))
+        .h(px(tile))
+        .items_center()
+        .justify_center()
+        .rounded(px(tile * 0.28))
+        .squircle()
+        .bg(AdaptiveColor::rgb(0xffffff, 0x0e1219).opacity(0.56))
+        .dark(|s| s.bg(AdaptiveColor::rgb(0x0e1219, 0x0e1219).opacity(0.42)))
+        .border_1()
+        .border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.62))
+        .dark(|s| s.border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.14)))
+        .glass_effect(nsh_core::GlassEffect::Regular)
+        .glass_tint_color(AdaptiveColor::rgb(0xffffff, 0x1b2230).opacity(0.26))
+        .backdrop_blur(px(12.0))
+        .backdrop_contrast(2.0)
+        .backdrop_brightness(0.8)
+        .dark(|s| s.backdrop_contrast(0.8).backdrop_brightness(1.2))
+        .shadow_sm()
+        .child(kubai_icon(app_id, icon))
+}
+
+/// app id → 静态 Kubai SVG。生成脚本见 `scripts/fetch-kubai-icons.mjs`。
+fn kubai_svg(app_id: &str) -> &'static str {
+    match app_id {
+        "x-video-download" => include_str!("../assets/kubai/x-video-download.svg"),
+        "stars-search" => include_str!("../assets/kubai/stars-search.svg"),
+        "star-at" => include_str!("../assets/kubai/star-at.svg"),
+        "stale-check" => include_str!("../assets/kubai/stale-check.svg"),
+        "star-browse" => include_str!("../assets/kubai/star-browse.svg"),
+        "star-timeline" => include_str!("../assets/kubai/star-timeline.svg"),
+        "stars-drift" => include_str!("../assets/kubai/stars-drift.svg"),
+        "youtube-download" => include_str!("../assets/kubai/youtube-download.svg"),
+        "deps-why" => include_str!("../assets/kubai/deps-why.svg"),
+        "deps-digest" => include_str!("../assets/kubai/deps-digest.svg"),
+        "tech-adoption" => include_str!("../assets/kubai/tech-adoption.svg"),
+        "x-search" => include_str!("../assets/kubai/x-search.svg"),
+        "x-top-authors" => include_str!("../assets/kubai/x-top-authors.svg"),
+        "star-x-cross" => include_str!("../assets/kubai/star-x-cross.svg"),
+        "llm-mem-fit" => include_str!("../assets/kubai/llm-mem-fit.svg"),
+        "github-repos" => include_str!("../assets/kubai/github-repos.svg"),
+        "github-files" => include_str!("../assets/kubai/github-files.svg"),
+        "github-issues" => include_str!("../assets/kubai/github-issues.svg"),
+        "settings" => include_str!("../assets/kubai/settings.svg"),
+        "home" => include_str!("../assets/kubai/home.svg"),
+        "search" => include_str!("../assets/kubai/search.svg"),
+        _ => include_str!("../assets/kubai/settings.svg"),
+    }
+}
+
 /// 超椭圆圆角（Apple continuous corners）：所有卡片/按钮的圆角都走它。
 pub trait Squircle: Sized {
     fn squircle(self) -> Self;
@@ -188,4 +291,32 @@ pub fn empty_state(
                 .text_size(px(12.0))
                 .text_color(move || theme().muted_foreground),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_app_has_a_resolved_kubai_icon() {
+        for app in crate::apps::APPS {
+            let svg = kubai_svg(app.id);
+            assert!(svg.starts_with("<svg"), "{} has no SVG", app.id);
+            assert!(
+                !svg.contains("color-mix") && !svg.contains("var(--ki"),
+                "{} still has CSS color expressions",
+                app.id
+            );
+            assert!(
+                !svg.contains("currentColor"),
+                "{} still has currentColor",
+                app.id
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_app_falls_back_to_an_icon() {
+        assert!(kubai_svg("not-an-app").starts_with("<svg"));
+    }
 }
