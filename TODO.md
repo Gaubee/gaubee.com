@@ -1349,8 +1349,8 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 ## 2026-12-03：gaubee-x 协作与权限
 
 - [x] Owner 裁决 #2：gaubee-x 公开，与 gaubee.com 共用本仓库，放在 `./gaubee-x`
-- [ ] 将 gaubee-x 历史并入本仓库 `./gaubee-x`（subtree，保留提交历史）
+- [x] 将 gaubee-x 历史并入本仓库 `./gaubee-x`（subtree，保留提交历史；后续开发以此为准）
 - [x] Owner 裁决 #3：桌面 OAuth scope 与 Web 一致（`repo user read:org`）
-- [ ] 部署 auth-server 新二进制使新 scope 生效
+- [x] 部署 auth-server 新二进制（已验证桌面授权 scope=repo user read:org）
 - [x] Owner 裁决 #4：SSG 去 hydration（`csr = dev`）+ events 媒体 island
 - [ ] 实施 SSG B+C 并跑 build + no-JS/SW E2E
