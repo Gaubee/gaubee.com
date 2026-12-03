@@ -1363,4 +1363,5 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] SSG 门禁：`pnpm build` 通过；文章页无 `_app/immutable/*.js` 请求；SSG E2E 11/11（含 no-JS、SW 离线、无 hydration、island 增强）
 - [x] 线上验证 SSG B+C（2026-12-03 07:00 UTC）：生产 article 40.5KB、island=1、hydration JS=0；live Playwright 8/8（无 hydration/启动屏/island/video/深色/no-JS）
 - [x] 修复自动更新（Owner #6 裁决：webhook 触发而非轮询）：新增 `gaubee-deploy-webhook` systemd（`GET /__deploy?token=…`）+ nginx location（`access_log off`）；移除 5 分钟 cron；compose 镜像改 `ghcr.io`；GitHub secret `PANEL_WEBHOOK_URL` 已配置
+- [x] `auto-update.sh` 改为 pull 后总是 `docker compose up -d`（只靠 pull 输出会漏掉「镜像已被别的进程拉下、容器还在跑旧 ID」）；已实测把 6fe3bb23 部署上线
 - [x] 修复 edge 无法 reload 的根因：`xmt.gaubee.com.conf` 的 `listen 443 ssl` 与 stream 443 冲突；改为 `18443 + proxy_protocol`，重启 edge 后 gaubee/auth/xmt/magpie 全部恢复 200/401
