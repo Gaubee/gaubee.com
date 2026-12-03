@@ -248,6 +248,48 @@ pub fn App() -> impl IntoElement {
         },
     );
 
+    let github_issue_state = signal("open".to_string());
+    let github_issue_state_ref: Arc<std::sync::Mutex<String>> =
+        Arc::new(std::sync::Mutex::new("open".to_string()));
+    let github_issues = RemoteState::new(
+        platform.clone(),
+        "点「加载 Issues / PR」拉取列表",
+        {
+            let platform = platform.clone();
+            let selected_repo = github_selected_repo.clone();
+            let state_ref = github_issue_state_ref.clone();
+            move |http| {
+                let platform = platform.clone();
+                let selected_repo = selected_repo.clone();
+                let state_ref = state_ref.clone();
+                Box::pin(async move {
+                    let token = platform
+                        .load_token()
+                        .ok_or_else(|| "请先登录 GitHub".to_string())?;
+                    let repo = selected_repo
+                        .lock()
+                        .map(|guard| guard.clone())
+                        .unwrap_or_default();
+                    let state = state_ref
+                        .lock()
+                        .map(|guard| guard.clone())
+                        .unwrap_or_else(|_| "open".to_string());
+                    if repo.is_empty() {
+                        return Err("先选一个仓库".to_string());
+                    }
+                    engine::github::list_issues(http, &token, &repo, &state).await
+                })
+            }
+        },
+        |items: &Vec<engine::github::IssueItem>| format!("已加载 {} 条", items.len()),
+    );
+    let open_url: Rc<dyn Fn(String)> = {
+        let platform = platform.clone();
+        Rc::new(move |url: String| {
+            let _ = platform.open_url(&url);
+        })
+    };
+
     // 登录线程与 UI 之间只通过这个槽交换结果。
     type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
     let login_slot: LoginSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
@@ -815,6 +857,29 @@ pub fn App() -> impl IntoElement {
                                         selected_repo.clone(),
                                         path_ref.clone(),
                                         file_ref.clone(),
+                                        platform.load_token().is_some(),
+                                    )
+                                }
+                            },
+                        ))
+                        .child(when(
+                            move || active_app.get() == Some("github-issues"),
+                            {
+                                let repos = github_repos.clone();
+                                let issues = github_issues.clone();
+                                let selected_repo = github_selected_repo.clone();
+                                let state_ref = github_issue_state_ref.clone();
+                                let open_url = open_url.clone();
+                                let platform = platform.clone();
+                                move || {
+                                    github::issues_panel(
+                                        repos.clone(),
+                                        issues.clone(),
+                                        github_selected,
+                                        github_issue_state,
+                                        state_ref.clone(),
+                                        selected_repo.clone(),
+                                        open_url.clone(),
                                         platform.load_token().is_some(),
                                     )
                                 }

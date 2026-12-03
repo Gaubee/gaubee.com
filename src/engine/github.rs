@@ -100,6 +100,63 @@ pub fn first_line(message: &str) -> String {
     message.lines().next().unwrap_or("").to_string()
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct IssueUser {
+    #[serde(default)]
+    pub login: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct IssueLabel {
+    #[serde(default)]
+    pub name: String,
+}
+
+/// Issues API 的条目；PR 也会出现在同一个列表里（带 `pull_request` 字段）。
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct IssueItem {
+    #[serde(default)]
+    pub number: u64,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub state: String,
+    #[serde(default)]
+    pub user: Option<IssueUser>,
+    #[serde(default)]
+    pub created_at: String,
+    #[serde(default)]
+    pub updated_at: String,
+    #[serde(default)]
+    pub comments: u64,
+    #[serde(default)]
+    pub labels: Vec<IssueLabel>,
+    #[serde(default)]
+    pub pull_request: Option<serde_json::Value>,
+    #[serde(default)]
+    pub html_url: String,
+}
+
+impl IssueItem {
+    pub fn is_pull_request(&self) -> bool {
+        self.pull_request.is_some()
+    }
+}
+
+pub async fn list_issues(
+    http: Arc<dyn HttpClient>,
+    token: &str,
+    full_name: &str,
+    state: &str,
+) -> Result<Vec<IssueItem>> {
+    let url = format!(
+        "{}/repos/{full_name}/issues?state={state}&per_page=50&sort=updated",
+        api_base()
+    );
+    let value = http.get_json_bearer(&url, token).await?;
+    serde_json::from_value(value).map_err(|e| format!("GitHub Issues 格式异常：{e}"))
+}
+
 /// 目录项或文件项（GitHub Contents API）。
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct ContentEntry {
@@ -198,6 +255,20 @@ mod tests {
             commits[0].commit.author.as_ref().unwrap().name,
             "Gaubee"
         );
+    }
+
+    #[test]
+    fn parses_issues_and_flags_pull_requests() {
+        let items: Vec<IssueItem> = serde_json::from_str(
+            r#"[
+              {"number":12,"title":"修复 bug","state":"open","user":{"login":"Gaubee"},"comments":2,"labels":[{"name":"bug"}],"html_url":"https://github.com/x/y/issues/12"},
+              {"number":13,"title":"新功能","state":"open","pull_request":{"url":"..."},"html_url":"https://github.com/x/y/pull/13"}
+            ]"#,
+        )
+        .unwrap();
+        assert!(!items[0].is_pull_request());
+        assert_eq!(items[0].labels[0].name, "bug");
+        assert!(items[1].is_pull_request());
     }
 
     #[test]

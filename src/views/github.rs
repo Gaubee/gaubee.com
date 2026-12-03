@@ -1,11 +1,14 @@
 //! GitHub 仓库浏览：仓库列表 + 最近提交（需要登录 token）。
 
+use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use nsh_base::theme;
 use nsh_core::prelude::*;
 
-use crate::engine::github::{CommitSummary, ContentEntry, RepoSummary, first_line, short_sha};
+use crate::engine::github::{
+    CommitSummary, ContentEntry, IssueItem, RepoSummary, first_line, short_sha,
+};
 use crate::views::remote::{header, RemoteState};
 
 pub fn panel(
@@ -456,5 +459,278 @@ fn switch_button(label: &'static str, action: impl Fn() + 'static) -> impl IntoE
             text(label)
                 .text_size(px(11.0))
                 .text_color(move || theme().muted_foreground),
+        )
+}
+
+/// Issues / PR 只读列表：共享已选仓库，可切换打开/已关闭。
+#[allow(clippy::too_many_arguments)]
+pub fn issues_panel(
+    repos: RemoteState<Vec<RepoSummary>>,
+    issues: RemoteState<Vec<IssueItem>>,
+    selected: Signal<String>,
+    issue_state: Signal<String>,
+    issue_state_ref: Arc<Mutex<String>>,
+    selected_repo: Arc<Mutex<String>>,
+    open_url: Rc<dyn Fn(String)>,
+    logged_in: bool,
+) -> impl IntoElement {
+    let repo_data = repos.data;
+    let issue_data = issues.data;
+    let issues_for_pick = issues.clone();
+    let selected_repo_for_pick = selected_repo.clone();
+    let state_ref_for_pick = issue_state_ref.clone();
+    let issues_for_switch = issues.clone();
+    let selected_repo_for_switch = selected_repo.clone();
+    let state_ref_for_switch = issue_state_ref.clone();
+    let state_ref_for_tabs = issue_state_ref.clone();
+    let issues_for_tabs = issues.clone();
+    let open_url_for_rows = open_url.clone();
+
+    view()
+        .flex_col()
+        .gap_2()
+        .p_4()
+        .bg(move || theme().card)
+        .border_1()
+        .border_color(move || theme().border)
+        .rounded(px(10.0))
+        .child(when(
+            move || !logged_in,
+            move || {
+                text("未登录：回到首页点「GitHub 登录」后再进这个应用。")
+                    .text_size(px(12.0))
+                    .text_color(move || theme().muted_foreground)
+            },
+        ))
+        .child(header(&repos, "加载我的仓库"))
+        .child(when(
+            move || selected.get().is_empty(),
+            move || {
+                let selected_repo = selected_repo_for_pick.clone();
+                let state_ref = state_ref_for_pick.clone();
+                let issues = issues_for_pick.clone();
+                each(
+                    move || {
+                        let mut all = repo_data.get().unwrap_or_default();
+                        all.truncate(100);
+                        all
+                    },
+                    |repo: &RepoSummary| repo.full_name.clone(),
+                    move |repo: ReadSignal<RepoSummary>, _| {
+                        let name = repo.get().full_name.clone();
+                        let pick = name.clone();
+                        let selected_repo = selected_repo.clone();
+                        let state_ref = state_ref.clone();
+                        let issues = issues.clone();
+                        view()
+                            .flex_col()
+                            .gap_1()
+                            .py_1()
+                            .border_b_1()
+                            .border_color(move || theme().border)
+                            .active(|s| s.opacity(0.7))
+                            .on_press(move || {
+                                if let Ok(mut guard) = selected_repo.lock() {
+                                    *guard = pick.clone();
+                                }
+                                if let Ok(mut guard) = state_ref.lock() {
+                                    *guard = "open".to_string();
+                                }
+                                issue_state.set("open".to_string());
+                                selected.set(pick.clone());
+                                issues.restart();
+                            })
+                            .child(
+                                text(move || repo.get().full_name.clone())
+                                    .text_size(px(13.0))
+                                    .font_weight(FontWeight::SEMIBOLD),
+                            )
+                            .child(
+                                text(move || {
+                                    repo.get().description.clone().unwrap_or_default()
+                                })
+                                .text_size(px(11.0))
+                                .text_color(move || theme().muted_foreground),
+                            )
+                    },
+                )
+            },
+        ))
+        .child(when(
+            move || !selected.get().is_empty(),
+            move || {
+                let repo_name = selected.get();
+                let issues_switch = issues_for_switch.clone();
+                let selected_repo = selected_repo_for_switch.clone();
+                let state_ref = state_ref_for_switch.clone();
+                let open_url_for_rows = open_url_for_rows.clone();
+                let switch = move || {
+                    if let Ok(mut guard) = selected_repo.lock() {
+                        guard.clear();
+                    }
+                    if let Ok(mut guard) = state_ref.lock() {
+                        *guard = "open".to_string();
+                    }
+                    selected.set(String::new());
+                    issue_state.set("open".to_string());
+                    issues_switch.clear();
+                };
+                view()
+                    .flex_col()
+                    .gap_2()
+                    .child(
+                        view()
+                            .flex_row()
+                            .items_center()
+                            .gap_2()
+                            .child(
+                                text(repo_name.clone())
+                                    .text_size(px(13.0))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .flex_1(),
+                            )
+                            .child(switch_button("切换仓库", switch)),
+                    )
+                    .child(
+                        view()
+                            .flex_row()
+                            .gap_1()
+                            .child(state_chip(
+                                issue_state,
+                                state_ref_for_tabs.clone(),
+                                issues_for_tabs.clone(),
+                                "open",
+                                "打开",
+                            ))
+                            .child(state_chip(
+                                issue_state,
+                                state_ref_for_tabs.clone(),
+                                issues_for_tabs.clone(),
+                                "closed",
+                                "已关闭",
+                            )),
+                    )
+                    .child(header(&issues, "加载 Issues / PR"))
+                    .child(each(
+                        move || issue_data.get().unwrap_or_default(),
+                        |item: &IssueItem| item.number.to_string(),
+                        move |item: ReadSignal<IssueItem>, _| {
+                            let open_url = open_url_for_rows.clone();
+                            issue_row(item, open_url)
+                        },
+                    ))
+            },
+        ))
+}
+
+fn state_chip(
+    current: Signal<String>,
+    state_ref: Arc<Mutex<String>>,
+    issues: RemoteState<Vec<IssueItem>>,
+    value: &'static str,
+    label: &'static str,
+) -> impl IntoElement {
+    view()
+        .px_2()
+        .py_1()
+        .rounded(px(6.0))
+        .bg(move || {
+            if current.get() == value {
+                theme().primary
+            } else {
+                theme().muted
+            }
+        })
+        .on_press(move || {
+            if let Ok(mut guard) = state_ref.lock() {
+                *guard = value.to_string();
+            }
+            current.set(value.to_string());
+            issues.restart();
+        })
+        .child(
+            text(label)
+                .text_size(px(11.0))
+                .text_color(move || {
+                    if current.get() == value {
+                        theme().primary_foreground
+                    } else {
+                        theme().muted_foreground
+                    }
+                }),
+        )
+}
+
+fn issue_row(item: ReadSignal<IssueItem>, open_url: Rc<dyn Fn(String)>) -> impl IntoElement {
+    let url = item.get().html_url.clone();
+    let is_pr = item.get().is_pull_request();
+    view()
+        .flex_col()
+        .gap_1()
+        .py_1()
+        .border_b_1()
+        .border_color(move || theme().border)
+        .active(|s| s.opacity(0.7))
+        .on_press(move || {
+            if !url.is_empty() {
+                open_url(url.clone());
+            }
+        })
+        .child(
+            text(move || format!("#{} {}", item.get().number, item.get().title))
+                .text_size(px(13.0))
+                .font_weight(FontWeight::SEMIBOLD),
+        )
+        .child(
+            view()
+                .flex_row()
+                .items_center()
+                .gap_2()
+                .flex_wrap()
+                .child(
+                    text(if is_pr { "PR" } else { "Issue" })
+                        .text_size(px(10.0))
+                        .text_color(move || {
+                            if is_pr {
+                                theme().primary_foreground
+                            } else {
+                                theme().muted_foreground
+                            }
+                        })
+                        .px_1()
+                        .rounded(px(4.0))
+                        .bg(move || {
+                            if is_pr {
+                                theme().primary
+                            } else {
+                                theme().muted
+                            }
+                        }),
+                )
+                .child(
+                    text(move || {
+                        let item = item.get();
+                        format!(
+                            "{} · {} 评论 · {}",
+                            item.state,
+                            item.comments,
+                            item.updated_at.chars().take(10).collect::<String>()
+                        )
+                    })
+                    .text_size(px(10.0))
+                    .text_color(move || theme().muted_foreground),
+                ),
+        )
+        .child(
+            text(move || {
+                item.get()
+                    .labels
+                    .iter()
+                    .map(|label| label.name.clone())
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            })
+            .text_size(px(10.0))
+            .text_color(move || theme().muted_foreground),
         )
 }

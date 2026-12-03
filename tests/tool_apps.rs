@@ -56,6 +56,15 @@ const CONTENTS_SRC: &str = r#"[{"name":"main.ts","path":"src/main.ts","type":"fi
 
 const README_FILE: &str = r#"{"name":"README.md","path":"README.md","type":"file","size":12,"encoding":"base64","content":"aGVsbG8gcmVhZG1l"}"#;
 
+const ISSUES_OPEN: &str = r#"[
+  {"number":12,"title":"修复 bug","state":"open","user":{"login":"Gaubee"},"comments":2,"labels":[{"name":"bug"}],"html_url":"https://github.com/Gaubee/gaubee.com/issues/12"},
+  {"number":13,"title":"新功能","state":"open","pull_request":{"url":"https://api.github.com/repos/Gaubee/gaubee.com/pulls/13"},"html_url":"https://github.com/Gaubee/gaubee.com/pull/13"}
+]"#;
+
+const ISSUES_CLOSED: &str = r#"[
+  {"number":14,"title":"已关闭的问题","state":"closed","comments":0,"html_url":"https://github.com/Gaubee/gaubee.com/issues/14"}
+]"#;
+
 /// 日期相对今天生成，保证时间线 / 保鲜 / 漂移的窗口稳定。
 fn stars_fixture() -> String {
     let today = today_ymd();
@@ -90,14 +99,14 @@ fn fixtures() {
                 let mut request = [0u8; 4096];
                 let read = stream.read(&mut request).unwrap_or(0);
                 let request = String::from_utf8_lossy(&request[..read]);
-                let path = request
-                    .split_whitespace()
-                    .nth(1)
-                    .unwrap_or("/")
-                    .split('?')
-                    .next()
-                    .unwrap_or("/");
-                let (body, status) = match path {
+                let target = request.split_whitespace().nth(1).unwrap_or("/");
+                let path = target.split('?').next().unwrap_or("/");
+                let (body, status) = if target
+                    .starts_with("/repos/Gaubee/gaubee.com/issues?state=closed")
+                {
+                    (ISSUES_CLOSED.to_string(), "200 OK")
+                } else {
+                    match path {
                     "/stars.json" => (stars_fixture(), "200 OK"),
                     "/taxonomy.json" => (TAXONOMY.to_string(), "200 OK"),
                     "/deps.json" => (DEPS.to_string(), "200 OK"),
@@ -107,13 +116,15 @@ fn fixtures() {
                     "/user/repos" => (REPOS.to_string(), "200 OK"),
                     "/repos/Gaubee/gaubee.com/commits" => (COMMITS.to_string(), "200 OK"),
                     "/repos/Gaubee/gaubee.com/contents" => (CONTENTS_ROOT.to_string(), "200 OK"),
+                    "/repos/Gaubee/gaubee.com/issues" => (ISSUES_OPEN.to_string(), "200 OK"),
                     "/repos/Gaubee/gaubee.com/contents/src" => {
                         (CONTENTS_SRC.to_string(), "200 OK")
                     }
                     "/repos/Gaubee/gaubee.com/contents/README.md" => {
                         (README_FILE.to_string(), "200 OK")
                     }
-                    _ => ("not found".to_string(), "404 Not Found"),
+                        _ => ("not found".to_string(), "404 Not Found"),
+                    }
                 };
                 let response = format!(
                     "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -352,6 +363,17 @@ fn github_repos_commits_and_files_work_through_the_ui() -> Result<(), String> {
     app.press("📁 src")?;
     app.wait_for_within("1 项", std::time::Duration::from_secs(10))?;
     assert!(app.shows("📄 main.ts"));
+
+    // Issues / PR：打开 → 已关闭切换。
+    app.press("← 应用")?;
+    app.press("GitHub Issues")?;
+    app.press("加载 Issues / PR")?;
+    app.wait_for_within("已加载 2 条", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("#12 修复 bug"));
+    assert!(app.shows("PR"));
+    app.press("已关闭")?;
+    app.wait_for_within("已加载 1 条", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("#14 已关闭的问题"));
 
     Ok(())
 }

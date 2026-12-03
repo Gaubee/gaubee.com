@@ -176,6 +176,13 @@ pub const APPS: &[AppDef] = &[
         group: Group::System,
         needs_auth: true,
     },
+    AppDef {
+        id: "github-issues",
+        name: "GitHub Issues",
+        summary: "浏览 Issues 与 PR，可切换打开/已关闭（需登录）。",
+        group: Group::System,
+        needs_auth: true,
+    },
 ];
 
 /// 按分组取应用。
