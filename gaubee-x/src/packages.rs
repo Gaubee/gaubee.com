@@ -38,6 +38,43 @@ fn root_key() -> Option<PublicKey> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(target_arch = "wasm32"))]
+fn verified(path: &Path) -> Result<nsh_package::VerifiedPackage, String> {
+    let mut store = TrustStore::new();
+    let root = root_key().ok_or("内置 root 公钥无法解析")?;
+    store.add_root(root);
+    let bytes = std::fs::read(path).map_err(|error| format!("读取失败：{error}"))?;
+    store
+        .verify(&bytes, nsh_engine::BYTECODE_VERSION)
+        .map_err(|error| error.to_string())
+}
+
+/// 验签并构造可运行的 bundle（子进程 `--open-package` 用）。
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+pub fn load_bundle(path: &Path) -> Result<(nsh_engine::Bundle, String, String), String> {
+    let package = verified(path)?;
+    let bundle = nsh_engine::Bundle::from_package(&package)?;
+    Ok((bundle, package.app.name.clone(), package.app.id.clone()))
+}
+
+/// 用当前二进制新开一个进程，在独立窗口里运行包。
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+pub fn launch(path: &Path) -> Result<(), String> {
+    verified(path)?;
+    let exe = std::env::current_exe().map_err(|error| format!("找不到可执行文件：{error}"))?;
+    std::process::Command::new(exe)
+        .arg("--open-package")
+        .arg(path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("启动包窗口失败：{error}"))
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+pub fn launch(_path: &Path) -> Result<(), String> {
+    Err("当前平台暂不支持打开本地包".into())
+}
+
 /// 扫描目录里的 `.nshpkg`。
 pub fn scan_dir(dir: &Path) -> Vec<LocalPackage> {
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -71,16 +108,7 @@ pub fn scan() -> Vec<LocalPackage> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn read_package(path: &Path) -> LocalPackage {
-    let mut store = TrustStore::new();
-    let Some(root) = root_key() else {
-        return invalid(path, "内置 root 公钥无法解析");
-    };
-    store.add_root(root);
-    let bytes = match std::fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) => return invalid(path, &format!("读取失败：{error}")),
-    };
-    match store.verify(&bytes, nsh_engine::BYTECODE_VERSION) {
+    match verified(path) {
         Ok(package) => LocalPackage {
             path: path.to_path_buf(),
             id: package.app.id.clone(),
@@ -90,7 +118,7 @@ fn read_package(path: &Path) -> LocalPackage {
             valid: true,
             error: None,
         },
-        Err(error) => invalid(path, &error.to_string()),
+        Err(error) => invalid(path, &error),
     }
 }
 

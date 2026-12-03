@@ -115,6 +115,7 @@ pub fn App() -> impl IntoElement {
     let appearance = signal(0u8);
     // 本地 nshpkg（启动时扫描一次；放到 ~/.gaubee-x/packages/）。
     let local_packages = signal(crate::packages::scan());
+    let package_status = signal(String::new());
 
     let open_app: Rc<dyn Fn(&'static str)> = {
         let recent_apps = recent_apps;
@@ -1184,6 +1185,15 @@ pub fn App() -> impl IntoElement {
                                                                 .justify_between()
                                                                 .gap_2()
                                                                 .py_1()
+                                                                .on_press({
+                                                                    let path = pkg.path.clone();
+                                                                    move || match crate::packages::launch(&path) {
+                                                                        Ok(()) => package_status
+                                                                            .set("已在独立窗口打开".into()),
+                                                                        Err(error) => package_status
+                                                                            .set(error),
+                                                                    }
+                                                                })
                                                                 .child(
                                                                     view()
                                                                         .flex_col()
@@ -1231,11 +1241,17 @@ pub fn App() -> impl IntoElement {
                                                         }),
                                                     )
                                                     .child(
-                                                        text("每个应用一个包；验签通过后才会被宿主加载。")
-                                                            .text_size(px(10.0))
-                                                            .text_color(move || {
-                                                                theme().muted_foreground
-                                                            }),
+                                                        text(move || {
+                                                            let message = package_status.get();
+                                                            if message.is_empty() {
+                                                                "每个应用一个包；验签通过后点一下即可在独立窗口运行。"
+                                                                    .to_string()
+                                                            } else {
+                                                                message
+                                                            }
+                                                        })
+                                                        .text_size(px(10.0))
+                                                        .text_color(move || theme().muted_foreground),
                                                     ),
                                             ),
                                     )
