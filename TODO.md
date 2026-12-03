@@ -1359,4 +1359,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] Owner iOS 方向：首页 2×2 网格小组件 + 应用图标网格 + 底部固定 Dock（commit ab70e7bf）
 - [ ] 按设计稿继续细化各应用面板（列表行、加载脚注、剩余空态）
 - [ ] 站点门禁遗留：`publish-helper.test.ts` 2 项失败（期望 `/app/account`、`/app/settings`，实际 `/`，与本次 gaubee-x 改动无关）；client project 因 Playwright chromium-1228 未安装未跑
-- [ ] 实施 SSG B+C 并跑 build + no-JS/SW E2E
+- [x] 实施 SSG B+C（commit 4c74bad5）：`csr=dev` 去掉生产 hydration；reader island 打包 photoswipe/xvideo/xhighlight；app.html 补主题/启动屏/SW 无框架兜底
+- [x] SSG 门禁：`pnpm build` 通过；文章页无 `_app/immutable/*.js` 请求；SSG E2E 11/11（含 no-JS、SW 离线、无 hydration、island 增强）
+- [ ] CI 镜像发布后线上验证 `/pages` 无 hydration、SW 注册与媒体交互（preview 已验证，生产待部署）
