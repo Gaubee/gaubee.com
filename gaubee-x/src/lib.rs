@@ -537,6 +537,8 @@ pub fn App() -> impl IntoElement {
                 view()
                     .flex_col()
                     .flex_1()
+                    .relative()
+                    .pb(px(88.0))
                     // 应用页顶栏：返回 + 标题；首页用大标题，不出现这条。
             .child(when(
                 move || active_app.get().is_some(),
@@ -1688,12 +1690,14 @@ pub fn App() -> impl IntoElement {
                         )),
                 ),
             )
-                // iOS 式底部固定应用栏。
+                // iOS 式悬浮 Dock：不占布局，浮在内容上方。
                 .child(
                     view()
-                        .w_full()
+                        .absolute()
+                        .bottom(px(14.0))
+                        .left_0()
+                        .right_0()
                         .items_center()
-                        .py_2()
                         .px_3()
                         .child({
                             let open_dock = open_dock.clone();
