@@ -958,6 +958,33 @@ pub fn App() -> impl IntoElement {
                                         .text_size(px(10.0))
                                         .text_color(move || theme().muted_foreground),
                                     )
+                                    .child(when(
+                                        move || cfg!(target_arch = "wasm32"),
+                                        move || {
+                                            view()
+                                                .flex_row()
+                                                .items_center()
+                                                .justify_center()
+                                                .gap_1()
+                                                .px_3()
+                                                .py_2()
+                                                .self_center()
+                                                .rounded(px(10.0))
+                                                .squircle()
+                                                .bg(move || theme().accent)
+                                                .text_color(move || theme().accent_foreground)
+                                                .transition()
+                                                .active(|s| s.opacity(0.7).scale(0.97))
+                                                .on_press(move || {
+                                                    let _ = nsh_core::element::open_url(
+                                                        "https://x.gaubee.com/download/gaubee-x.apk"
+                                                            .to_string(),
+                                                    );
+                                                })
+                                                .child(crate::ui::icon_at("download", 14.0))
+                                                .child(text("下载 Android APK").text_size(px(11.0)))
+                                        },
+                                    ))
                             },
                         ))
                         // 设置：外观、数据来源与关于。
