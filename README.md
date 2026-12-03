@@ -83,7 +83,7 @@ Android 下一步实现同一组 trait：`download_dir` 走 SAF/MediaStore，`Ht
 ```text
 gaubee-x                          auth.gaubee.com                     GitHub
    |  起 loopback 127.0.0.1:361xx        |                              |
-   |  打开 /auth/github?port=36123  ---> |  authorize（scope=read:user）-> |
+   |  打开 /auth/github?port=36123  ---> |  authorize（scope=repo user read:org）-> |
    |                                     |  <-- code                    |
    |                                     |  code→token（server secret）  |
    |  <-- 302 落地页（token 在 fragment） |                              |
@@ -91,7 +91,7 @@ gaubee-x                          auth.gaubee.com                     GitHub
 ```
 
 - 端口只允许 `127.0.0.1:36100-36199`（`DESKTOP_REDIRECT_PORTS` 可调）
-- 桌面登录把 scope 收窄到 `read:user`，web 登录仍是 `repo user read:org`
+- 桌面登录与 Web 一致：`repo user read:org`（2026-12-03 起按最大权限申请）
 - token 落到 `~/.gaubee-x/auth.json`（0600），启动时静默验证
 - `GAUBEE_X_GITHUB_LOGIN` 默认 `Gaubee`，其它账号会被拒
 
