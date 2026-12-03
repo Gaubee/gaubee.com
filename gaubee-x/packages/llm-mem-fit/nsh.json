@@ -1,0 +1,8 @@
+{
+  "name": "LLM 内存估算",
+  "id": "com.gaubee.x.llm-mem-fit",
+  "version": "0.1.0",
+  "build": 1,
+  "appearance": "system",
+  "theme": "theme.json"
+}

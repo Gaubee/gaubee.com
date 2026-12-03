@@ -1369,5 +1369,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 自动更新端到端验证（2026-12-03 08:05 UTC）：push `e40f2cac` → CI `47062153099` 成功 → webhook 触发 → `gaubeeos` 自动重建到同 revision；线上 article 40.5KB、island=1、hydration=0；issue #6 已关闭
 - [x] Owner 三项施工（2026-12-03 13:34 UTC）前两项落地：gaubee-x 加入 iOS 渐变壁纸（晨雾蓝紫 / 夜景靛蓝 + 三团柔光，AdaptiveColor 跟随明暗）；应用图标换成 Kubai Icons 彩色图标，底部玻璃底座（`GlassEffect::Regular` + 12px backdrop blur + 明暗对比补偿）；真实 macOS 截图见 `gaubee-x/tests/screens/kubai-home*.png`、`kubai-settings*.png`、`kubai-desktop-dark.png`
 - [x] nshpkg 密钥与分发地基：`scripts/nshpkg-keyring.sh`（root/release/update 三把 key → `com.gaubee.x.*` 证书 → zip → AES-256-CBC/PBKDF2 加密到 `.keys/gaubee-x-nshpkg.zip.enc`，明文密钥只在临时目录）；口令仅存根目录 `.env` 的 `GAUBEE_X_NSHPKG_KEY_PASSPHRASE`；`scripts/nshpkg-publish.sh` 已用 smoke 包跑通 publish + verify
-- [ ] nshpkg 应用级拆分（架构待落）：`nshpkg` 只装 TSX，Rust UI 必须随宿主。需把每个应用的界面迁到 TSX（业务逻辑保留 Rust native module），逐应用打包；当前密钥/签名流水线已就绪，应用入口尚未迁移
+- [x] nshpkg 首个真实包：`gaubee-x/packages/llm-mem-fit`（`com.gaubee.x.llm-mem-fit` build 1）已发布并验签；`nsh test` 1/1，包 26KB；确认「一宿主 + 多包」架构
+- [ ] nshpkg 宿主加载：macOS/Windows 新开 AppView/窗口、Android 通用 MiniAppActivity、Web iframe/player；先做 macOS 本地包扫描 + 验签 + 打开窗口
 

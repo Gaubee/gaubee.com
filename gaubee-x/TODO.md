@@ -6,7 +6,8 @@
 
 - [x] OpenDesign 界面重设计（Owner：当前体验太差，最优先）
 - [ ] 按设计稿继续细化各应用面板（列表行、加载脚注、剩余空态）
-- [ ] nshpkg 应用级分发：密钥/签名流水线已就绪；`nshpkg` 只装 TSX，需把各应用界面迁到 TSX（Rust 业务逻辑保留 native module），逐应用打包
+- [x] nshpkg 首个真实包：`packages/llm-mem-fit`（`com.gaubee.x.llm-mem-fit`，build 1）已打包并验签；`nsh test` 1/1
+- [ ] nshpkg 宿主加载：macOS/Windows 新开 AppView/窗口、Android 通用 MiniAppActivity、Web iframe/player；先做 macOS 本地包扫描 + 验签 + 打开窗口
 
 ## 待办
 
