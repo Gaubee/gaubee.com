@@ -1355,5 +1355,7 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] Owner 裁决 #4：SSG 去 hydration（`csr = dev`）+ events 媒体 island
 - [x] OpenDesign 完成 gaubee-x「安静的个人命令台」重设计（`gaubee-x/design/prototype.html` + `DESIGN.md`）
 - [x] NSH 落地设计系统与外壳：石墨/钴蓝主题、桌面侧栏、命令中心首页（搜索/最近/分组图标网格）、设置页、应用顶栏；cargo test 与 48 项 NSH 测试全绿
-- [ ] 按设计稿继续细化各应用面板（空态、列表行、筛选芯片、加载脚注）
+- [x] 应用面板第一轮细化：未加载空态居中（图标+说明+加载按钮），收藏/保鲜/Issues 筛选 chip 改胶囊 accent 样式（commit 012b8cb2）
+- [ ] 按设计稿继续细化各应用面板（列表行、加载脚注、剩余空态）
+- [ ] 站点门禁遗留：`publish-helper.test.ts` 2 项失败（期望 `/app/account`、`/app/settings`，实际 `/`，与本次 gaubee-x 改动无关）；client project 因 Playwright chromium-1228 未安装未跑
 - [ ] 实施 SSG B+C 并跑 build + no-JS/SW E2E
