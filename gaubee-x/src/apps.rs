@@ -1,0 +1,223 @@
+//! 应用注册表：gaubee-x 里每个功能都是一个可枚举的「应用」。
+//!
+//! 与 gaubee.com 的 AppEntry 对齐（名称/摘要/图标/分组），但渲染是 NSH 原生
+//! 组件，不需要路由系统。新增一个功能 = 在 `APPS` 里加一项 + 实现它的视图。
+//!
+//! 迁移进度（来自 gaubee.com）：
+//!   [x] 视频下载（X / YouTube）
+//!   [x] 收藏检索（stars-search / star-at / stale-check / star-browse / star-timeline / stars-drift）
+//!   [x] 依赖图谱（deps-why / deps-digest / tech-adoption）
+//!   [x] X 检索（x-search / x-top-authors / star-x-cross）
+//!   [x] 工具类（llm-mem-fit）
+//!   [~] GitHub 仓库浏览（第一版：仓库 + 最近提交）；编辑器 / 文件 / 终端待做
+
+/// 一个应用的静态描述。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AppDef {
+    /// 稳定 id（与站点侧 tool id 对齐，便于以后共享数据投影）。
+    pub id: &'static str,
+    pub name: &'static str,
+    pub summary: &'static str,
+    /// 分组，用于首页分区。
+    pub group: Group,
+    /// 是否需要 GitHub 登录。
+    pub needs_auth: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    Media,
+    Stars,
+    Deps,
+    X,
+    Tools,
+    System,
+}
+
+impl Group {
+    pub fn label(self) -> &'static str {
+        match self {
+            Group::Media => "媒体",
+            Group::Stars => "收藏",
+            Group::Deps => "依赖",
+            Group::X => "X 动态",
+            Group::Tools => "工具",
+            Group::System => "系统",
+        }
+    }
+
+    pub const ALL: [Group; 6] = [
+        Group::Media,
+        Group::Stars,
+        Group::Deps,
+        Group::X,
+        Group::Tools,
+        Group::System,
+    ];
+}
+
+pub const APPS: &[AppDef] = &[
+    AppDef {
+        id: "x-video-download",
+        name: "X 视频下载",
+        summary: "粘贴 X 帖子链接，解析 MP4 档位并下载。",
+        group: Group::Media,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "stars-search",
+        name: "收藏速查",
+        summary: "本地多关键词搜索 1800+ 星标，按语言过滤。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "star-at",
+        name: "收藏序号",
+        summary: "用收藏序号或仓库名反查仓库。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "stale-check",
+        name: "收藏保鲜",
+        summary: "找出已归档或五年未推送的收藏。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "star-browse",
+        name: "分类浏览",
+        summary: "按策展分类浏览收藏，支持关键词过滤。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "star-timeline",
+        name: "收藏时间线",
+        summary: "按天查看最近 120 天的收藏增长与累计。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "stars-drift",
+        name: "兴趣漂移",
+        summary: "最近 30 天与前 30 天的主题、语言变化。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "youtube-download",
+        name: "YouTube 下载",
+        summary: "解析 YouTube 视频档位，按质量下载。",
+        group: Group::Media,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "deps-why",
+        name: "依赖溯源",
+        summary: "查某个包被哪些公开项目使用。",
+        group: Group::Deps,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "deps-digest",
+        name: "依赖变更",
+        summary: "最近两份依赖快照之间的新增、升级与移除。",
+        group: Group::Deps,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "tech-adoption",
+        name: "技术采用",
+        summary: "查技术被哪些项目采用，或反查项目的技术栈。",
+        group: Group::Deps,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "x-search",
+        name: "X 速查",
+        summary: "在收藏的 X 动态里做多关键词搜索。",
+        group: Group::X,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "x-top-authors",
+        name: "X 作者榜",
+        summary: "按出现次数排列收藏动态里的作者。",
+        group: Group::X,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "star-x-cross",
+        name: "收藏 × X",
+        summary: "X 里提过的收藏仓库，以及提到但未收藏的候选。",
+        group: Group::X,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "llm-mem-fit",
+        name: "LLM 内存估算",
+        summary: "按参数量、位宽、KV 与上下文估算显存/内存。",
+        group: Group::Tools,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "github-repos",
+        name: "GitHub 仓库",
+        summary: "浏览仓库与最近提交（需登录；默认仅公开仓库）。",
+        group: Group::System,
+        needs_auth: true,
+    },
+    AppDef {
+        id: "github-files",
+        name: "GitHub 文件",
+        summary: "只读浏览仓库目录与文件（需登录；默认仅公开仓库）。",
+        group: Group::System,
+        needs_auth: true,
+    },
+    AppDef {
+        id: "github-issues",
+        name: "GitHub Issues",
+        summary: "浏览 Issues 与 PR，可切换打开/已关闭（需登录）。",
+        group: Group::System,
+        needs_auth: true,
+    },
+];
+
+/// 按分组取应用。
+pub fn apps_in(group: Group) -> Vec<AppDef> {
+    APPS.iter().copied().filter(|a| a.group == group).collect()
+}
+
+/// 按 id 查应用。
+pub fn find_app(id: &str) -> Option<AppDef> {
+    APPS.iter().copied().find(|a| a.id == id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_are_unique() {
+        let mut seen = std::collections::HashSet::new();
+        for app in APPS {
+            assert!(seen.insert(app.id), "duplicate app id: {}", app.id);
+        }
+    }
+
+    #[test]
+    fn every_group_has_a_label() {
+        for group in Group::ALL {
+            assert!(!group.label().is_empty());
+        }
+    }
+
+    #[test]
+    fn lookup_works() {
+        assert!(find_app("x-video-download").is_some());
+        assert!(find_app("nope").is_none());
+        assert_eq!(apps_in(Group::Media).len(), 2);
+    }
+}

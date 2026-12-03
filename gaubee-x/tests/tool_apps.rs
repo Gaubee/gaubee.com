@@ -1,0 +1,379 @@
+//! 工具类应用的端到端无头测试：本地 HTTP 夹具 + 真实 UI 路径。
+//!
+//! 单独一个测试文件（独立进程）：数据地址是进程级环境变量，
+//! 不与其它测试互相影响。
+
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::Once;
+
+use nsh_app_gaubee_x::engine::stars::{days_ago, today_ymd, years_ago};
+use nsh_engine::{EngineConfig, Root};
+use nsh_testing::Headless;
+
+static SETUP: Once = Once::new();
+
+const TAXONOMY: &str = r#"{"sections":[
+  {"section":"AI","repos":["sveltejs/svelte","tokio-rs/tokio"]},
+  {"section":"Web","repos":["sveltejs/svelte"]}
+]}"#;
+
+const DEPS: &str = r#"{"count":2,"repos":[
+  {"repo":"gaubee/gaubee.com","deps":[{"name":"svelte","v":"5.0.0","sec":"frontend"},{"name":"zod","v":"4.0.0","sec":"lib"}]},
+  {"repo":"gaubee/gaubee-x","deps":[{"name":"tokio","v":"1.0.0","sec":"rust"}]}
+]}"#;
+
+const DEPS_CHANGES: &str = r#"{"from":"2026-11-30","to":"2026-12-01","count":1,"repos":[
+  {"repo":"gaubee/gaubee.com","changes":[{"name":"svelte","from":"4.0.0","to":"5.0.0","kind":"bumped"}]}
+]}"#;
+
+const X_POSTS: &str = r#"{"count":3,"items":[
+  {"id":"1","author":"alice","kind":"liked","at":"2026-12-01","text":"svelte 5 runes","zh":"svelte 5 符文"},
+  {"id":"2","author":"bob","kind":"posted","at":"2026-12-02","text":"https://github.com/sveltejs/svelte"},
+  {"id":"3","author":"bob","kind":"bookmarked","at":"2026-12-03","text":"https://github.com/fresh/repo"}
+]}"#;
+
+const GRAPH: &str = r#"{"stats":{"projects":1,"techs":1,"stars":0,"edges":1},"nodes":[
+  {"id":"project:gaubee.com","kind":"project","label":"gaubee.com"},
+  {"id":"tech:svelte","kind":"tech","label":"svelte"}
+],"edges":[
+  {"from":"project:gaubee.com","rel":"uses","to":"tech:svelte","meta":{"version":"5","section":"frontend"}}
+]}"#;
+
+const REPOS: &str = r#"[
+  {"full_name":"Gaubee/gaubee.com","name":"gaubee.com","description":"博客","private":false,"language":"TypeScript","stargazers_count":3,"pushed_at":"2026-12-01T00:00:00Z","default_branch":"main"},
+  {"full_name":"Gaubee/gaubee-x","name":"gaubee-x","description":"tools","private":true,"language":"Rust","stargazers_count":0,"pushed_at":"2026-12-03T00:00:00Z","default_branch":"main"}
+]"#;
+
+const COMMITS: &str = r#"[{"sha":"abcdef1234567","commit":{"message":"fix: 初始化\n\nbody","author":{"name":"Gaubee","date":"2026-12-01T00:00:00Z"}}}]"#;
+
+const CONTENTS_ROOT: &str = r#"[
+  {"name":"src","path":"src","type":"dir"},
+  {"name":"README.md","path":"README.md","type":"file","size":12}
+]"#;
+
+const CONTENTS_SRC: &str = r#"[{"name":"main.ts","path":"src/main.ts","type":"file","size":5}]"#;
+
+const README_FILE: &str = r#"{"name":"README.md","path":"README.md","type":"file","size":12,"encoding":"base64","content":"aGVsbG8gcmVhZG1l"}"#;
+
+const ISSUES_OPEN: &str = r#"[
+  {"number":12,"title":"修复 bug","state":"open","user":{"login":"Gaubee"},"comments":2,"labels":[{"name":"bug"}],"html_url":"https://github.com/Gaubee/gaubee.com/issues/12"},
+  {"number":13,"title":"新功能","state":"open","pull_request":{"url":"https://api.github.com/repos/Gaubee/gaubee.com/pulls/13"},"html_url":"https://github.com/Gaubee/gaubee.com/pull/13"}
+]"#;
+
+const ISSUES_CLOSED: &str = r#"[
+  {"number":14,"title":"已关闭的问题","state":"closed","comments":0,"html_url":"https://github.com/Gaubee/gaubee.com/issues/14"}
+]"#;
+
+/// 日期相对今天生成，保证时间线 / 保鲜 / 漂移的窗口稳定。
+fn stars_fixture() -> String {
+    let today = today_ymd();
+    format!(
+        r#"{{"repos":[
+  {{"name":"sveltejs/svelte","url":"https://github.com/sveltejs/svelte","desc":"cybernetically enhanced web apps","lang":"TypeScript","stars":100,"order":1,"at":"{}","pushedAt":"{}","topics":["ai","web"],"archived":false}},
+  {{"name":"tokio-rs/tokio","url":"https://github.com/tokio-rs/tokio","desc":"async runtime","lang":"Rust","stars":200,"order":2,"at":"{}","pushedAt":"{}","topics":["ai"],"archived":false}},
+  {{"name":"old/archived","url":"","desc":"old project","lang":"Go","stars":5,"order":3,"at":"{}","pushedAt":"{}","topics":["legacy"],"archived":true}},
+  {{"name":"old/stale","url":"","desc":"six years without a push","lang":"Go","stars":9,"order":4,"at":"{}","pushedAt":"{}","topics":["legacy"],"archived":false}}
+]}}"#,
+        days_ago(&today, 2),
+        days_ago(&today, 1),
+        days_ago(&today, 3),
+        days_ago(&today, 1),
+        days_ago(&today, 30),
+        years_ago(&today, 6),
+        days_ago(&today, 500),
+        years_ago(&today, 6),
+    )
+}
+
+/// 起一个持续应答的本地 HTTP 服务，并把数据地址写进环境变量（只做一次）。
+fn fixtures() {
+    SETUP.call_once(|| {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind fixture server");
+        let addr = listener.local_addr().expect("fixture address");
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else {
+                    continue;
+                };
+                let mut request = [0u8; 4096];
+                let read = stream.read(&mut request).unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..read]);
+                let target = request.split_whitespace().nth(1).unwrap_or("/");
+                let path = target.split('?').next().unwrap_or("/");
+                let (body, status) = if target
+                    .starts_with("/repos/Gaubee/gaubee.com/issues?state=closed")
+                {
+                    (ISSUES_CLOSED.to_string(), "200 OK")
+                } else {
+                    match path {
+                    "/stars.json" => (stars_fixture(), "200 OK"),
+                    "/taxonomy.json" => (TAXONOMY.to_string(), "200 OK"),
+                    "/deps.json" => (DEPS.to_string(), "200 OK"),
+                    "/deps-changes.json" => (DEPS_CHANGES.to_string(), "200 OK"),
+                    "/x.json" => (X_POSTS.to_string(), "200 OK"),
+                    "/graph.json" => (GRAPH.to_string(), "200 OK"),
+                    "/user/repos" => (REPOS.to_string(), "200 OK"),
+                    "/repos/Gaubee/gaubee.com/commits" => (COMMITS.to_string(), "200 OK"),
+                    "/repos/Gaubee/gaubee.com/contents" => (CONTENTS_ROOT.to_string(), "200 OK"),
+                    "/repos/Gaubee/gaubee.com/issues" => (ISSUES_OPEN.to_string(), "200 OK"),
+                    "/repos/Gaubee/gaubee.com/contents/src" => {
+                        (CONTENTS_SRC.to_string(), "200 OK")
+                    }
+                    "/repos/Gaubee/gaubee.com/contents/README.md" => {
+                        (README_FILE.to_string(), "200 OK")
+                    }
+                        _ => ("not found".to_string(), "404 Not Found"),
+                    }
+                };
+                let response = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            }
+        });
+        // 进程级环境变量：本文件的所有测试共用同一份夹具，且在任何引擎线程启动前设置。
+        unsafe {
+            std::env::set_var("GAUBEE_X_STARS_URL", format!("http://{addr}/stars.json"));
+            std::env::set_var(
+                "GAUBEE_X_TAXONOMY_URL",
+                format!("http://{addr}/taxonomy.json"),
+            );
+            std::env::set_var("GAUBEE_X_DEPS_URL", format!("http://{addr}/deps.json"));
+            std::env::set_var(
+                "GAUBEE_X_DEPS_CHANGES_URL",
+                format!("http://{addr}/deps-changes.json"),
+            );
+            std::env::set_var("GAUBEE_X_X_URL", format!("http://{addr}/x.json"));
+            std::env::set_var("GAUBEE_X_GRAPH_URL", format!("http://{addr}/graph.json"));
+            std::env::set_var("GAUBEE_X_GITHUB_API", format!("http://{addr}"));
+            std::env::set_var("GAUBEE_X_TOKEN", "test-token");
+        }
+    });
+}
+
+fn start() -> Headless {
+    Headless::start(EngineConfig::new(Root::of::<nsh_app_gaubee_x::App>()))
+        .expect("headless engine starts")
+}
+
+#[test]
+fn load_search_and_language_filter_work_through_the_ui() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    app.wait_for("收藏速查")?;
+    app.press("收藏速查")?;
+    app.wait_for("加载收藏")?;
+    app.press("加载收藏")?;
+
+    // 线程 + 槽 + 200ms 轮询：状态必须离开「加载中…」。
+    app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
+    app.wait_for("命中 4 个（最多显示 200）")?;
+    app.wait_for("TypeScript（1）")?;
+    app.wait_for("Rust（1）")?;
+
+    // 关键词过滤。
+    app.type_text("关键词，空格分隔多个词", "svelte")?;
+    app.wait_for("命中 1 个（最多显示 200）")?;
+    assert!(app.shows("sveltejs/svelte"));
+    assert!(!app.shows("tokio-rs/tokio"));
+
+    // 清空关键词，按语言过滤。
+    app.clear("text:svelte")?;
+    app.wait_for("命中 4 个（最多显示 200）")?;
+    app.press("Rust（1）")?;
+    app.wait_for("命中 1 个（最多显示 200）")?;
+    assert!(app.shows("tokio-rs/tokio"));
+    assert!(!app.shows("sveltejs/svelte"));
+
+    Ok(())
+}
+
+#[test]
+fn star_apps_render_their_reports() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    // 先在收藏速查里载入共享数据。
+    app.wait_for("收藏速查")?;
+    app.press("收藏速查")?;
+    app.press("加载收藏")?;
+    app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
+
+    app.press("← 应用")?;
+
+    // 收藏序号：纯数字按 order 反查；追加数字时卡片必须跟着更新（回砖 #1 的回归）。
+    app.press("收藏序号")?;
+    app.type_text("输入收藏序号（如 1836）或仓库名", "1")?;
+    app.wait_for("#1 sveltejs/svelte")?;
+    app.type_text("text:1", "2")?;
+    app.wait_for("没有 #12 这个收藏序号（当前 1–4）")?;
+    app.clear("text:12")?;
+    app.type_text("输入收藏序号（如 1836）或仓库名", "2")?;
+    app.wait_for("#2 tokio-rs/tokio")?;
+
+    app.press("← 应用")?;
+
+    // 收藏保鲜：已归档与 5 年未推送分开统计。
+    app.press("收藏保鲜")?;
+    app.wait_for("已归档（1）")?;
+    app.wait_for("5 年未推送（1）")?;
+    assert!(app.shows("old/archived"));
+    assert!(app.shows("old/stale"));
+
+    app.press("← 应用")?;
+
+    // 分类浏览：分类数据按需加载。
+    app.press("分类浏览")?;
+    app.wait_for("加载分类")?;
+    app.press("加载分类")?;
+    app.wait_for("AI（2）")?;
+    app.wait_for("Web（1）")?;
+
+    app.press("← 应用")?;
+
+    // 收藏时间线：2 天前的那一天在 120 天窗口内。
+    app.press("收藏时间线")?;
+    app.wait_for("最近 120 天，每天新增与期末累计。")?;
+    assert!(app.shows(&days_ago(&today_ymd(), 2)));
+
+    app.press("← 应用")?;
+
+    // 兴趣漂移：ai 在最近窗口出现 2 次。
+    app.press("兴趣漂移")?;
+    app.wait_for("主题")?;
+    assert!(app.shows("ai"));
+
+    Ok(())
+}
+
+#[test]
+fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    // 依赖溯源。
+    app.wait_for("依赖溯源")?;
+    app.press("依赖溯源")?;
+    app.press("加载依赖数据")?;
+    app.wait_for_within(
+        "已加载 2 个公开项目",
+        std::time::Duration::from_secs(10),
+    )?;
+    app.type_text("输入包名，如 svelte、zod、@codemirror/view", "svelte")?;
+    app.wait_for("1 个公开项目用到")?;
+    assert!(app.shows("gaubee/gaubee.com"));
+    assert!(app.shows("svelte@5.0.0"));
+
+    app.press("← 应用")?;
+
+    // 依赖变更。
+    app.press("依赖变更")?;
+    app.press("加载变更快照")?;
+    app.wait_for("快照 2026-11-30 → 2026-12-01，1 个公开项目有变化。")?;
+    assert!(app.shows("svelte 4.0.0→5.0.0"));
+
+    app.press("← 应用")?;
+
+    // X 速查：检索译文。
+    app.press("X 速查")?;
+    app.press("加载 X 动态")?;
+    app.wait_for_within("已加载 3 条动态", std::time::Duration::from_secs(10))?;
+    app.type_text("搜索 X 动态正文与译文，空格分隔多关键词", "符文")?;
+    app.wait_for("命中 1 条")?;
+    assert!(app.shows("svelte 5 符文"));
+
+    app.press("← 应用")?;
+
+    // X 作者榜：点作者展开动态。
+    app.press("X 作者榜")?;
+    app.wait_for("@bob")?;
+    app.press("@bob")?;
+    app.wait_for("@bob 的动态")?;
+
+    app.press("← 应用")?;
+
+    // 收藏 × X：共享的 stars / x 数据已经加载。
+    app.press("收藏 × X")?;
+    app.wait_for("加载收藏")?;
+    app.press("加载收藏")?;
+    app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
+    app.wait_for("已加载 3 条动态")?;
+    app.wait_for("收藏 4 · X 3 条 · 交叉命中 1 个仓库 / 1 条动态 · 未收藏候选 1")?;
+    assert!(app.shows("sveltejs/svelte"));
+    assert!(app.shows("fresh/repo"));
+
+    app.press("← 应用")?;
+
+    // 技术采用。
+    app.press("技术采用")?;
+    app.press("加载技术图谱")?;
+    app.wait_for_within(
+        "已加载 1 个技术、1 个项目",
+        std::time::Duration::from_secs(10),
+    )?;
+    // 加载完成后、输入前：概览显示真实计数，不能再出现 0 的矛盾文案。
+    app.wait_for("图谱里有 1 个技术、1 个公开项目。")?;
+    assert!(!app.shows("图谱里有 0 个技术、0 个公开项目。"));
+    app.type_text("技术名或项目名，如 svelte", "svelte")?;
+    app.wait_for("技术 → 项目")?;
+    assert!(app.shows("gaubee.com"));
+    assert!(app.shows("5 · frontend"));
+
+    app.press("← 应用")?;
+
+    // LLM 内存估算：默认参数。
+    app.press("LLM 内存估算")?;
+    app.wait_for("合计 9.29 GB / 可用 16 GB → 宽松")?;
+
+    Ok(())
+}
+
+#[test]
+fn github_repos_commits_and_files_work_through_the_ui() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    // 仓库列表 → 最近提交。
+    app.wait_for("GitHub 仓库")?;
+    app.press("GitHub 仓库")?;
+    app.press("加载我的仓库")?;
+    app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("Gaubee/gaubee.com"));
+    app.press("Gaubee/gaubee.com")?;
+    app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("abcdef1 fix: 初始化"));
+
+    // 文件：复用已选仓库，目录 → README → 子目录。
+    app.press("← 应用")?;
+    app.press("GitHub 文件")?;
+    app.press("加载目录")?;
+    app.wait_for_within("2 项", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("📁 src"));
+    assert!(app.shows("📄 README.md"));
+    app.press("📄 README.md")?;
+    app.wait_for_within(
+        "已读取 README.md（12 字）",
+        std::time::Duration::from_secs(10),
+    )?;
+    assert!(app.shows("hello readme"));
+    app.press("← 返回目录")?;
+    app.press("📁 src")?;
+    app.wait_for_within("1 项", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("📄 main.ts"));
+
+    // Issues / PR：打开 → 已关闭切换。
+    app.press("← 应用")?;
+    app.press("GitHub Issues")?;
+    app.press("加载 Issues / PR")?;
+    app.wait_for_within("已加载 2 条", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("#12 修复 bug"));
+    assert!(app.shows("PR"));
+    app.press("已关闭")?;
+    app.wait_for_within("已加载 1 条", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("#14 已关闭的问题"));
+
+    Ok(())
+}
