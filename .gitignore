@@ -8,6 +8,8 @@ node_modules
 /.svelte-kit
 /build
 /static/search-index
+# 阅读站媒体增强岛：由 `pnpm reader:island` 生成
+/static/reader/
 
 # OS
 .DS_Store

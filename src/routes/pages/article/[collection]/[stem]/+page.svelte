@@ -2,6 +2,7 @@
   import { photoswipe } from "$lib/photoswipe/action";
   import { xvideo } from "$lib/player/x-video";
   import { xhighlight } from "$lib/player/x-highlight";
+  import { dev } from "$app/environment";
   import { blogPostingJsonLd, breadcrumbJsonLd, jsonLdHtml } from "$lib/seo/schema";
   import { contentUrl, SITE } from "$lib/site/site";
 
@@ -93,10 +94,21 @@
     </div>
   </header>
 
-  <!-- 正文（SSG 预渲染 HTML） -->
-  <div class="prose prose-sm dark:prose-invert max-w-none" data-syntax-theme="gaubee" use:photoswipe use:xvideo use:xhighlight>
+  <!-- 正文（SSG 预渲染 HTML；生产环境由 reader island 增强媒体交互） -->
+  <div
+    class="prose prose-sm dark:prose-invert max-w-none"
+    data-syntax-theme="gaubee"
+    data-reader-media
+    use:photoswipe
+    use:xvideo
+    use:xhighlight
+  >
     {@html article.html}
   </div>
+  {#if !dev}
+    <!-- 生产环境不 hydration：加载独立打包的媒体增强岛（含 photoswipe CSS）。 -->
+    {@html '<script type="module" src="/reader/reader-island.js"></script>'}
+  {/if}
 
   <!-- 返回 -->
   <nav class="mt-12 border-t border-border pt-6">

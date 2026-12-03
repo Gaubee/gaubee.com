@@ -38030,5 +38030,32 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01948.github-daily-2026-12-02.md",
+    "collection": "events",
+    "filename": "01948.github-daily-2026-12-02.md",
+    "id": {
+      "seq": "01948",
+      "slug": "github-daily-2026-12-02",
+      "stem": "01948.github-daily-2026-12-02"
+    },
+    "title": "GitHub 日报：2026-12-02",
+    "date": "2026-12-02T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 1 个（总数 1840）。 - [ravindu644/Droidspaces-OSS] — 类 LXC 的容器运行时，在 Android 与 Linux 上零性能损耗地原生跑完整 Linux 发行版。 另有 13 条元数据变更，没有改名也没有移除。go2rtc 把描述从「相机串流应用」扩写成「通用低延迟媒体网关」，topics 里补了 ip-c",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-02",
+      "date": "2026-12-02T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
   }
 ];

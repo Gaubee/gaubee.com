@@ -8,6 +8,42 @@
     <meta name="google-site-verification" content="t_lXvqMcuxu_LZPDl1z35gH5lX2JHDKOUdMQuljbD54" />
     <!-- 百度搜索资源平台所有权验证（保持存在以维持已验证状态） -->
     <meta name="baidu-site-verification" content="codeva-d2oWf6FawV" />
+    <!--
+      SSG 阅读站在生产环境不 hydration（pages/+layout.ts csr=dev）。
+      主题 class 必须在首屏前就位，否则无 JS 页面会丢掉用户的深浅色偏好。
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("mode-watcher-mode") || "system";
+          var dark =
+            stored === "dark" ||
+            (stored === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
+    <!--
+      service worker 原先只在根 layout 的 onMount 注册；阅读站不再 hydration 后，
+      这里用一段无框架脚本注册，保证 SSG 加速仍然生效。dev/本地 preview 不注册。
+    -->
+    <script>
+      (function () {
+        if (
+          "serviceWorker" in navigator &&
+          (location.protocol === "https:" ||
+            location.hostname === "127.0.0.1" ||
+            location.hostname === "localhost") &&
+          !location.hostname.endsWith(".localhost")
+        ) {
+          window.addEventListener("load", function () {
+            navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+          });
+        }
+      })();
+    </script>
+    <noscript><style>#gaubee-boot{display:none!important}</style></noscript>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">
@@ -105,5 +141,33 @@
       }
     </style>
     <div style="display: contents">%sveltekit.body%</div>
+    <!--
+      阅读站不 hydration 时，根 layout 的 dismissBoot 不会执行。
+      这里只对 /pages/* 做兜底退场；SPA 路由仍由 boot.ts 在 app ready 时接管。
+    -->
+    <script>
+      (function () {
+        if (!location.pathname.startsWith("/pages")) return;
+        function dismiss() {
+          var boot = document.getElementById("gaubee-boot");
+          if (!boot) return;
+          var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (reduce) {
+            boot.remove();
+            return;
+          }
+          boot.style.transition = "opacity 240ms ease, filter 240ms ease";
+          boot.style.opacity = "0";
+          boot.style.filter = "blur(12px)";
+          setTimeout(function () {
+            boot.remove();
+          }, 260);
+        }
+        if (document.readyState === "complete") setTimeout(dismiss, 200);
+        else window.addEventListener("load", function () { setTimeout(dismiss, 200); });
+        // load 被慢资源卡住时仍然要退场。
+        setTimeout(dismiss, 2500);
+      })();
+    </script>
   </body>
 </html>

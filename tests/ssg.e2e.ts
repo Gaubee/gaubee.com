@@ -40,7 +40,9 @@ test.describe("SSG 阅读站", () => {
     const count = await links.count();
     expect(count).toBeGreaterThanOrEqual(1);
     const href = await links.first().getAttribute("href");
-    expect(href).toContain("/editor/articles/0060.ai-lifeform");
+    // 编辑器入口已迁到 /app/github-editor（原 /editor 路径已退役）。
+    expect(href).toContain("/app/github-editor/");
+    expect(href).toContain("0060.ai-lifeform");
   });
 
   test("raw markdown 端点返回 text/markdown", async ({ request }) => {
@@ -88,6 +90,35 @@ test.describe("SSG no-JS 友好（禁用 JS）", () => {
     await page.waitForLoadState("domcontentloaded");
     const articles = page.locator("article");
     expect(await articles.count()).toBeGreaterThan(5);
+  });
+});
+
+test.describe("SSG B+C：无 hydration + reader island", () => {
+  test("文章页不加载客户端 hydration JS", async ({ page }) => {
+    const hydrationJs: string[] = [];
+    page.on("request", (request) => {
+      const url = request.url();
+      if (url.includes("/_app/immutable/") && url.endsWith(".js")) hydrationJs.push(url);
+    });
+
+    await page.goto("/pages/article/events/01947.x-daily-2026-12-01.html", {
+      waitUntil: "networkidle",
+    });
+
+    expect(hydrationJs).toEqual([]);
+    // 启动屏由 app.html 的阅读站兜底脚本退场。
+    await expect(page.locator("#gaubee-boot")).toHaveCount(0);
+  });
+
+  test("reader island 增强正文媒体", async ({ page }) => {
+    await page.goto("/pages/article/events/01947.x-daily-2026-12-01.html", {
+      waitUntil: "networkidle",
+    });
+
+    const prose = page.locator("[data-reader-media]");
+    await expect(prose).toHaveAttribute("data-reader-enhanced", "1");
+    await expect(prose).toHaveClass(/pswp-clickable/);
+    expect(await prose.locator("video").count()).toBeGreaterThan(0);
   });
 });
 
