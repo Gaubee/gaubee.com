@@ -32,3 +32,13 @@ fn stars_panel_opens_with_load_button() -> Result<(), String> {
     assert!(!app.shows("命中 0 个（最多显示 200）"));
     Ok(())
 }
+
+#[test]
+fn settings_shows_the_local_packages_section() -> Result<(), String> {
+    let mut app = start();
+    app.wait_for("命令中心")?;
+    app.press("id:settings")?;
+    app.wait_for("本地包")?;
+    app.wait_for("~/.gaubee-x/packages/")?;
+    Ok(())
+}

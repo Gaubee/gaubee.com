@@ -5,6 +5,7 @@
 
 pub mod apps;
 pub mod engine;
+pub mod packages;
 pub mod platform;
 pub mod ui;
 pub mod views;
@@ -112,6 +113,8 @@ pub fn App() -> impl IntoElement {
     ]);
     // 外观偏好：0 跟随系统 / 1 浅色 / 2 深色。
     let appearance = signal(0u8);
+    // 本地 nshpkg（启动时扫描一次；放到 ~/.gaubee-x/packages/）。
+    let local_packages = signal(crate::packages::scan());
 
     let open_app: Rc<dyn Fn(&'static str)> = {
         let recent_apps = recent_apps;
@@ -1128,6 +1131,108 @@ pub fn App() -> impl IntoElement {
                                                     .child(
                                                         text("gaubee.com 公开投影 + GitHub 只读 API")
                                                             .text_size(px(11.0))
+                                                            .text_color(move || {
+                                                                theme().muted_foreground
+                                                            }),
+                                                    ),
+                                            ),
+                                    )
+                                    .child(
+                                        view()
+                                            .flex_col()
+                                            .gap_2()
+                                            .child(
+                                                text("本地包")
+                                                    .text_size(px(13.0))
+                                                    .font_weight(FontWeight::SEMIBOLD),
+                                            )
+                                            .child(
+                                                view()
+                                                    .flex_col()
+                                                    .gap_2()
+                                                    .p_4()
+                                                    .bg(move || theme().card)
+                                                    .border_1()
+                                                    .border_color(move || theme().border)
+                                                    .rounded(px(12.0)).squircle()
+                                                    .child(
+                                                        view()
+                                                            .flex_row()
+                                                            .items_center()
+                                                            .justify_between()
+                                                            .child(
+                                                                text(format!(
+                                                                    "已发现 {} 个 .nshpkg",
+                                                                    local_packages.get().len()
+                                                                ))
+                                                                .text_size(px(13.0))
+                                                                .font_weight(FontWeight::SEMIBOLD),
+                                                            )
+                                                            .child(
+                                                                text("~/.gaubee-x/packages/")
+                                                                    .text_size(px(10.0))
+                                                                    .text_color(move || {
+                                                                        theme().muted_foreground
+                                                                    }),
+                                                            ),
+                                                    )
+                                                    .children(
+                                                        local_packages.get().into_iter().map(|pkg| {
+                                                            view()
+                                                                .flex_row()
+                                                                .items_center()
+                                                                .justify_between()
+                                                                .gap_2()
+                                                                .py_1()
+                                                                .child(
+                                                                    view()
+                                                                        .flex_col()
+                                                                        .gap_1()
+                                                                        .child(
+                                                                            text(format!(
+                                                                                "{} · {}",
+                                                                                pkg.name, pkg.id
+                                                                            ))
+                                                                            .text_size(px(12.0)),
+                                                                        )
+                                                                        .child(
+                                                                            text(if pkg.valid {
+                                                                                format!(
+                                                                                    "v{} · build {}",
+                                                                                    pkg.version, pkg.build
+                                                                                )
+                                                                            } else {
+                                                                                pkg.error
+                                                                                    .clone()
+                                                                                    .unwrap_or_default()
+                                                                            })
+                                                                            .text_size(px(10.0))
+                                                                            .text_color(move || {
+                                                                                theme().muted_foreground
+                                                                            }),
+                                                                        ),
+                                                                )
+                                                                .child(
+                                                                    text(if pkg.valid {
+                                                                        "已验证"
+                                                                    } else {
+                                                                        "验签失败"
+                                                                    })
+                                                                    .text_size(px(10.0))
+                                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                                    .text_color(move || {
+                                                                        if pkg.valid {
+                                                                            theme().primary
+                                                                        } else {
+                                                                            theme().destructive
+                                                                        }
+                                                                    }),
+                                                                )
+                                                        }),
+                                                    )
+                                                    .child(
+                                                        text("每个应用一个包；验签通过后才会被宿主加载。")
+                                                            .text_size(px(10.0))
                                                             .text_color(move || {
                                                                 theme().muted_foreground
                                                             }),
