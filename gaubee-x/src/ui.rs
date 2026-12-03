@@ -8,36 +8,64 @@ use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
 /// iOS 风格壁纸：浅色是晨曦蓝紫，深色是夜景靛蓝，后面再叠三团柔光。
+/// Android 上不做大半径模糊（低端 GPU 会掉帧/闪退），只保留渐变与无模糊柔光。
 pub fn ios_background() -> impl IntoElement {
-    view()
-        .absolute()
-        .inset_0()
-        .overflow_hidden()
-        .bg_linear_to_b()
-        .gradient_from(AdaptiveColor::rgb(0xe8f1ff, 0x060a13))
-        .gradient_via(AdaptiveColor::rgb(0xf6efff, 0x0d1220))
-        .gradient_to(AdaptiveColor::rgb(0xfff4ec, 0x181124))
-        .child(blob(
-            -70.0,
-            -50.0,
-            250.0,
-            AdaptiveColor::rgb(0x9cc4ff, 0x1e3a8a).opacity(0.52),
-        ))
-        .child(blob(
-            40.0,
-            -80.0,
-            280.0,
-            AdaptiveColor::rgb(0xffc9e5, 0x7a1e52).opacity(0.42),
-        ))
-        .child(blob(
-            -120.0,
-            80.0,
-            330.0,
-            AdaptiveColor::rgb(0xcdbbff, 0x3b1d6e).opacity(0.34),
-        ))
+    #[cfg(target_os = "android")]
+    {
+        return view()
+            .absolute()
+            .inset_0()
+            .overflow_hidden()
+            .bg_linear_to_b()
+            .gradient_from(AdaptiveColor::rgb(0xe8f1ff, 0x060a13))
+            .gradient_via(AdaptiveColor::rgb(0xf6efff, 0x0d1220))
+            .gradient_to(AdaptiveColor::rgb(0xfff4ec, 0x181124))
+            .child(soft_blob(
+                -60.0,
+                -50.0,
+                230.0,
+                AdaptiveColor::rgb(0x9cc4ff, 0x1e3a8a).opacity(0.35),
+            ))
+            .child(soft_blob(
+                40.0,
+                -80.0,
+                260.0,
+                AdaptiveColor::rgb(0xffc9e5, 0x7a1e52).opacity(0.28),
+            ));
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        view()
+            .absolute()
+            .inset_0()
+            .overflow_hidden()
+            .bg_linear_to_b()
+            .gradient_from(AdaptiveColor::rgb(0xe8f1ff, 0x060a13))
+            .gradient_via(AdaptiveColor::rgb(0xf6efff, 0x0d1220))
+            .gradient_to(AdaptiveColor::rgb(0xfff4ec, 0x181124))
+            .child(blob(
+                -70.0,
+                -50.0,
+                250.0,
+                AdaptiveColor::rgb(0x9cc4ff, 0x1e3a8a).opacity(0.52),
+            ))
+            .child(blob(
+                40.0,
+                -80.0,
+                280.0,
+                AdaptiveColor::rgb(0xffc9e5, 0x7a1e52).opacity(0.42),
+            ))
+            .child(blob(
+                -120.0,
+                80.0,
+                330.0,
+                AdaptiveColor::rgb(0xcdbbff, 0x3b1d6e).opacity(0.34),
+            ))
+    }
 }
 
 /// 一团柔光。`top` / `right` 是相对父级的位置；负值表示伸出屏幕。
+#[cfg(not(target_os = "android"))]
 fn blob(top: f32, right: f32, size: f32, color: AdaptiveColor) -> impl IntoElement {
     view()
         .absolute()
@@ -50,6 +78,21 @@ fn blob(top: f32, right: f32, size: f32, color: AdaptiveColor) -> impl IntoEleme
         .blur(px(size * 0.28))
 }
 
+/// Android：用径向渐变代替 blur，颜色向外透明。
+#[cfg(target_os = "android")]
+fn soft_blob(top: f32, right: f32, size: f32, color: AdaptiveColor) -> impl IntoElement {
+    view()
+        .absolute()
+        .top(px(top))
+        .right(px(right))
+        .w(px(size))
+        .h(px(size))
+        .rounded(px(size / 2.0))
+        .bg_radial()
+        .gradient_from(color)
+        .gradient_to(AdaptiveColor::TRANSPARENT)
+}
+
 /// 彩色应用图标（Kubai Icons，MIT；构建时展开为静态 SVG）。
 pub fn kubai_icon(app_id: &str, size: f32) -> impl IntoElement {
     svg(ImageSrc::svg_markup(kubai_svg(app_id)))
@@ -59,27 +102,47 @@ pub fn kubai_icon(app_id: &str, size: f32) -> impl IntoElement {
 }
 
 /// 图标外面的玻璃底座：半透明材质 + 背景模糊 + 1px 高光边。
+/// Android 上用半透明实底 + 边框，避免 backdrop blur 带来的 GPU 压力。
 pub fn app_icon_tile(app_id: &str, tile: f32, icon: f32) -> impl IntoElement {
-    view()
-        .w(px(tile))
-        .h(px(tile))
-        .items_center()
-        .justify_center()
-        .rounded(px(tile * 0.28))
-        .squircle()
-        .bg(AdaptiveColor::rgb(0xffffff, 0x0e1219).opacity(0.56))
-        .dark(|s| s.bg(AdaptiveColor::rgb(0x0e1219, 0x0e1219).opacity(0.42)))
-        .border_1()
-        .border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.62))
-        .dark(|s| s.border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.14)))
-        .glass_effect(nsh_core::GlassEffect::Regular)
-        .glass_tint_color(AdaptiveColor::rgb(0xffffff, 0x1b2230).opacity(0.26))
-        .backdrop_blur(px(12.0))
-        .backdrop_contrast(2.0)
-        .backdrop_brightness(0.8)
-        .dark(|s| s.backdrop_contrast(0.8).backdrop_brightness(1.2))
-        .shadow_sm()
-        .child(kubai_icon(app_id, icon))
+    #[cfg(target_os = "android")]
+    {
+        return view()
+            .w(px(tile))
+            .h(px(tile))
+            .items_center()
+            .justify_center()
+            .rounded(px(tile * 0.28))
+            .squircle()
+            .bg(AdaptiveColor::rgb(0xffffff, 0x0e1219).opacity(0.72))
+            .dark(|s| s.bg(AdaptiveColor::rgb(0x0e1219, 0x0e1219).opacity(0.55)))
+            .border_1()
+            .border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.55))
+            .dark(|s| s.border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.12)))
+            .child(kubai_icon(app_id, icon));
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        view()
+            .w(px(tile))
+            .h(px(tile))
+            .items_center()
+            .justify_center()
+            .rounded(px(tile * 0.28))
+            .squircle()
+            .bg(AdaptiveColor::rgb(0xffffff, 0x0e1219).opacity(0.56))
+            .dark(|s| s.bg(AdaptiveColor::rgb(0x0e1219, 0x0e1219).opacity(0.42)))
+            .border_1()
+            .border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.62))
+            .dark(|s| s.border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.14)))
+            .glass_effect(nsh_core::GlassEffect::Regular)
+            .glass_tint_color(AdaptiveColor::rgb(0xffffff, 0x1b2230).opacity(0.26))
+            .backdrop_blur(px(12.0))
+            .backdrop_contrast(2.0)
+            .backdrop_brightness(0.8)
+            .dark(|s| s.backdrop_contrast(0.8).backdrop_brightness(1.2))
+            .shadow_sm()
+            .child(kubai_icon(app_id, icon))
+    }
 }
 
 /// app id → 静态 Kubai SVG。生成脚本见 `scripts/fetch-kubai-icons.mjs`。

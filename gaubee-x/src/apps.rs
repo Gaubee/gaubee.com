@@ -59,15 +59,15 @@ impl Group {
 pub const APPS: &[AppDef] = &[
     AppDef {
         id: "x-video-download",
-        name: "X 视频下载",
-        summary: "粘贴 X 帖子链接，解析 MP4 档位并下载。",
+        name: "视频下载",
+        summary: "粘贴 X 或 YouTube 链接，解析档位并下载。",
         group: Group::Media,
         needs_auth: false,
     },
     AppDef {
         id: "stars-search",
-        name: "收藏速查",
-        summary: "本地多关键词搜索 1800+ 星标，按语言过滤。",
+        name: "收藏",
+        summary: "搜索、序号、保鲜、分类、时间线与兴趣漂移。",
         group: Group::Stars,
         needs_auth: false,
     },
@@ -244,6 +244,39 @@ impl AppDef {
             _ => "",
         }
     }
+}
+
+/// 收藏类子页面（合并到「收藏」一个应用里）。
+pub const STAR_SECTIONS: [(&str, &str, &str); 6] = [
+    ("stars-search", "搜索", "stars-tab-search"),
+    ("star-at", "序号", "stars-tab-order"),
+    ("stale-check", "保鲜", "stars-tab-stale"),
+    ("star-browse", "分类", "stars-tab-browse"),
+    ("star-timeline", "时间线", "stars-tab-timeline"),
+    ("stars-drift", "漂移", "stars-tab-drift"),
+];
+
+/// 某个 id 是否是收藏类子页面。
+pub fn is_star_section(id: &str) -> bool {
+    STAR_SECTIONS.iter().any(|(section, _, _)| *section == id)
+}
+
+/// 首页可见应用：收藏 6 个与视频 2 个已合并，不再各自占一格。
+pub fn visible_apps() -> Vec<AppDef> {
+    APPS.iter()
+        .copied()
+        .filter(|app| {
+            !matches!(
+                app.id,
+                "star-at"
+                    | "stale-check"
+                    | "star-browse"
+                    | "star-timeline"
+                    | "stars-drift"
+                    | "youtube-download"
+            )
+        })
+        .collect()
 }
 
 /// 按分组取应用。

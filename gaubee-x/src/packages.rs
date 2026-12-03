@@ -2,9 +2,7 @@
 //!
 //! 目前只做“发现 + 验签 + 元数据”，宿主打开包的窗口加载在后续接。
 
-#[cfg(not(target_arch = "wasm32"))]
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[cfg(not(target_arch = "wasm32"))]
 use nsh_package::{PublicKey, TrustStore};
@@ -37,7 +35,6 @@ fn root_key() -> Option<PublicKey> {
     PublicKey::from_base64(raw).ok()
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 #[cfg(not(target_arch = "wasm32"))]
 fn verified(path: &Path) -> Result<nsh_package::VerifiedPackage, String> {
     let mut store = TrustStore::new();
@@ -76,6 +73,7 @@ pub fn launch(_path: &Path) -> Result<(), String> {
 }
 
 /// 扫描目录里的 `.nshpkg`。
+#[cfg(not(target_arch = "wasm32"))]
 pub fn scan_dir(dir: &Path) -> Vec<LocalPackage> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();

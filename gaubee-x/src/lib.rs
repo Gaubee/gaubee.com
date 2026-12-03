@@ -105,11 +105,12 @@ pub fn App() -> impl IntoElement {
     let active_app = signal(None::<&'static str>);
     // 首页：应用搜索与最近使用。
     let home_query = signal(String::new());
+    let stars_section = signal("stars-search");
     let recent_apps = signal(vec![
         "stars-search",
         "github-repos",
         "x-video-download",
-        "star-timeline",
+        "settings",
     ]);
     // 外观偏好：0 跟随系统 / 1 浅色 / 2 深色。
     let appearance = signal(0u8);
@@ -119,14 +120,25 @@ pub fn App() -> impl IntoElement {
 
     let open_app: Rc<dyn Fn(&'static str)> = {
         let recent_apps = recent_apps;
+        let stars_section = stars_section;
         Rc::new(move |id| {
             animate_layout(nsh_core::LayoutAnimation::SPRING);
+            let (target, section) = if crate::apps::is_star_section(id) {
+                ("stars-search", Some(id))
+            } else if id == "youtube-download" {
+                ("x-video-download", None)
+            } else {
+                (id, None)
+            };
+            if let Some(section) = section {
+                stars_section.set(section);
+            }
             let mut list = recent_apps.get();
-            list.retain(|item| *item != id);
-            list.insert(0, id);
+            list.retain(|item| *item != target);
+            list.insert(0, target);
             list.truncate(4);
             recent_apps.set(list);
-            active_app.set(Some(id));
+            active_app.set(Some(target));
         })
     };
 
@@ -957,7 +969,7 @@ pub fn App() -> impl IntoElement {
                                     .child(
                                         text(format!(
                                             "{} 个应用 · GitHub 只读连接 · 数据来自 gaubee.com 公开投影",
-                                            crate::apps::APPS.len()
+                                            crate::apps::visible_apps().len()
                                         ))
                                         .text_size(px(10.0))
                                         .text_color(move || theme().muted_foreground),
@@ -1306,12 +1318,7 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                         .child(when(
-                            move || {
-                                matches!(
-                                    active_app.get(),
-                                    Some("x-video-download") | Some("youtube-download")
-                                )
-                            },
+                            move || active_app.get() == Some("x-video-download"),
                             move || {
                             let platform = platform_for_media.clone();
                             let parse_button = parse_button.clone();
@@ -1426,30 +1433,38 @@ pub fn App() -> impl IntoElement {
                         ))
                             },
                         ))
-                        // 收藏类应用：按 active_app 挂载对应面板；数据共享 StarsState。
+                        // 收藏类应用：一个应用内切换 6 个分区。
                         .child(when(
                             move || active_app.get() == Some("stars-search"),
+                            move || stars_tabs(stars_section),
+                        ))
+                        // 收藏类应用：按 active_app 挂载对应面板；数据共享 StarsState。
+                        .child(when(
+                            move || {
+                                active_app.get() == Some("stars-search")
+                                    && stars_section.get() == "stars-search"
+                            },
                             {
                                 let state = stars.clone();
                                 move || stars::search::panel(state.clone(), star_query, star_lang)
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("star-at"),
+                            move || active_app.get() == Some("stars-search") && stars_section.get() == "star-at",
                             {
                                 let state = stars.clone();
                                 move || stars::star_at::panel(state.clone(), star_at_query)
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("stale-check"),
+                            move || active_app.get() == Some("stars-search") && stars_section.get() == "stale-check",
                             {
                                 let state = stars.clone();
                                 move || stars::stale::panel(state.clone(), stale_mode)
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("star-browse"),
+                            move || active_app.get() == Some("stars-search") && stars_section.get() == "star-browse",
                             {
                                 let state = stars.clone();
                                 let tax = taxonomy.clone();
@@ -1464,14 +1479,14 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("star-timeline"),
+                            move || active_app.get() == Some("stars-search") && stars_section.get() == "star-timeline",
                             {
                                 let state = stars.clone();
                                 move || stars::timeline::panel(state.clone())
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("stars-drift"),
+                            move || active_app.get() == Some("stars-search") && stars_section.get() == "stars-drift",
                             {
                                 let state = stars.clone();
                                 move || stars::drift::panel(state.clone())
@@ -1658,6 +1673,50 @@ pub fn App() -> impl IntoElement {
     app_window().id("main").content(content)
 }
 
+/// 收藏应用内的分区切换条。
+fn stars_tabs(current: Signal<&'static str>) -> impl IntoElement {
+    view()
+        .flex_row()
+        .gap_1()
+        .px_4()
+        .pb_2()
+        .children(
+            crate::apps::STAR_SECTIONS
+                .into_iter()
+                .map(|(id, label, test_id)| {
+                    view()
+                        .flex_1()
+                        .items_center()
+                        .py_1()
+                        .rounded(px(8.0))
+                        .squircle()
+                        .test_id(test_id)
+                        .bg(move || {
+                            if current.get() == id {
+                                theme().accent
+                            } else {
+                                theme().muted
+                            }
+                        })
+                        .text_color(move || {
+                            if current.get() == id {
+                                theme().accent_foreground
+                            } else {
+                                theme().muted_foreground
+                            }
+                        })
+                        .transition()
+                        .active(|s| s.opacity(0.7))
+                        .on_press(move || current.set(id))
+                        .child(
+                            text(label)
+                                .text_size(px(11.0))
+                                .font_weight(FontWeight::MEDIUM),
+                        )
+                }),
+        )
+}
+
 fn desktop() -> bool {
     window().width.0 >= 1024.0
 }
@@ -1678,7 +1737,7 @@ fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoE
                         .font_weight(FontWeight::SEMIBOLD),
                 )
                 .child(
-                    text(format!("{}", crate::apps::APPS.len()))
+                    text(format!("{}", crate::apps::visible_apps().len()))
                         .text_size(px(11.0))
                         .text_color(move || theme().muted_foreground),
                 ),
@@ -1688,7 +1747,7 @@ fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoE
                 .grid()
                 .grid_cols(move || if desktop() { 6u16 } else { 4u16 })
                 .gap_2()
-                .children(crate::apps::APPS.iter().filter_map(|app| {
+                .children(crate::apps::visible_apps().into_iter().filter_map(|app| {
                     let q = query.get().trim().to_lowercase();
                     let matches = q.is_empty()
                         || app.name.to_lowercase().contains(&q)
@@ -1698,7 +1757,6 @@ fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoE
                     if !matches {
                         return None;
                     }
-                    let app = *app;
                     let open_tile = open.clone();
                     Some(
                         view()

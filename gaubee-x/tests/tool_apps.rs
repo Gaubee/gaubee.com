@@ -163,7 +163,7 @@ fn load_search_and_language_filter_work_through_the_ui() -> Result<(), String> {
     fixtures();
     let mut app = start();
 
-    app.wait_for("收藏速查")?;
+    app.wait_for("收藏")?;
     app.press("id:stars-search")?;
     app.wait_for("加载收藏")?;
     app.press("加载收藏")?;
@@ -197,15 +197,13 @@ fn star_apps_render_their_reports() -> Result<(), String> {
     let mut app = start();
 
     // 先在收藏速查里载入共享数据。
-    app.wait_for("收藏速查")?;
+    app.wait_for("收藏")?;
     app.press("id:stars-search")?;
     app.press("加载收藏")?;
     app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
 
-    app.press("id:back")?;
-
     // 收藏序号：纯数字按 order 反查；追加数字时卡片必须跟着更新（回砖 #1 的回归）。
-    app.press("id:star-at")?;
+    app.press("id:stars-tab-order")?;
     app.type_text("输入收藏序号（如 1836）或仓库名", "1")?;
     app.wait_for("#1 sveltejs/svelte")?;
     app.type_text("text:1", "2")?;
@@ -214,35 +212,27 @@ fn star_apps_render_their_reports() -> Result<(), String> {
     app.type_text("输入收藏序号（如 1836）或仓库名", "2")?;
     app.wait_for("#2 tokio-rs/tokio")?;
 
-    app.press("id:back")?;
-
     // 收藏保鲜：已归档与 5 年未推送分开统计。
-    app.press("id:stale-check")?;
+    app.press("id:stars-tab-stale")?;
     app.wait_for("已归档（1）")?;
     app.wait_for("5 年未推送（1）")?;
     assert!(app.shows("old/archived"));
     assert!(app.shows("old/stale"));
 
-    app.press("id:back")?;
-
     // 分类浏览：分类数据按需加载。
-    app.press("id:star-browse")?;
+    app.press("id:stars-tab-browse")?;
     app.wait_for("加载分类")?;
     app.press("加载分类")?;
     app.wait_for("AI（2）")?;
     app.wait_for("Web（1）")?;
 
-    app.press("id:back")?;
-
     // 收藏时间线：2 天前的那一天在 120 天窗口内。
-    app.press("id:star-timeline")?;
+    app.press("id:stars-tab-timeline")?;
     app.wait_for("最近 120 天，每天新增与期末累计。")?;
     assert!(app.shows(&days_ago(&today_ymd(), 2)));
 
-    app.press("id:back")?;
-
     // 兴趣漂移：ai 在最近窗口出现 2 次。
-    app.press("id:stars-drift")?;
+    app.press("id:stars-tab-drift")?;
     app.wait_for("主题")?;
     assert!(app.shows("ai"));
 
