@@ -6,6 +6,8 @@ use std::sync::{Arc, Mutex};
 use nsh_base::theme;
 use nsh_core::prelude::*;
 
+use crate::ui::{Squircle, empty_state};
+
 use crate::engine::github::{
     CommitSummary, ContentEntry, IssueItem, RepoSummary, first_line, short_sha,
 };
@@ -29,7 +31,7 @@ pub fn panel(
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0)).squircle()
         .child(when(
             move || !logged_in,
             move || {
@@ -69,6 +71,7 @@ pub fn panel(
                     .py_1()
                     .border_b_1()
                     .border_color(move || theme().border)
+                    .transition()
                     .active(|s| s.opacity(0.7))
                     .on_press(move || {
                         if let Ok(mut guard) = selected_repo.lock() {
@@ -216,7 +219,7 @@ pub fn files_panel(
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0)).squircle()
         .child(when(
             move || !logged_in,
             move || {
@@ -254,6 +257,7 @@ pub fn files_panel(
                             .py_1()
                             .border_b_1()
                             .border_color(move || theme().border)
+                            .transition()
                             .active(|s| s.opacity(0.7))
                             .on_press(move || {
                                 if let Ok(mut guard) = selected_repo.lock() {
@@ -450,9 +454,11 @@ pub fn files_panel(
 
 fn switch_button(label: &'static str, action: impl Fn() + 'static) -> impl IntoElement {
     view()
-        .px_2()
+        .px_3()
         .py_1()
-        .rounded(px(6.0))
+        .rounded(px(8.0))
+        .squircle()
+        .transition()
         .bg(move || theme().muted)
         .on_press(move || action())
         .child(
@@ -493,7 +499,7 @@ pub fn issues_panel(
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0)).squircle()
         .child(when(
             move || !logged_in,
             move || {
@@ -528,6 +534,7 @@ pub fn issues_panel(
                             .py_1()
                             .border_b_1()
                             .border_color(move || theme().border)
+                            .transition()
                             .active(|s| s.opacity(0.7))
                             .on_press(move || {
                                 if let Ok(mut guard) = selected_repo.lock() {
@@ -619,6 +626,21 @@ pub fn issues_panel(
                             issue_row(item, open_url)
                         },
                     ))
+                    .child(when(
+                        move || {
+                            issue_data
+                                .get()
+                                .map(|items| items.is_empty())
+                                .unwrap_or(false)
+                        },
+                        move || {
+                            empty_state(
+                                "inbox",
+                                "没有 Issues 或 PR",
+                                "切换「已关闭」或换一个仓库看看。",
+                            )
+                        },
+                    ))
             },
         ))
 }
@@ -670,6 +692,7 @@ fn issue_row(item: ReadSignal<IssueItem>, open_url: Rc<dyn Fn(String)>) -> impl 
         .py_1()
         .border_b_1()
         .border_color(move || theme().border)
+        .transition()
         .active(|s| s.opacity(0.7))
         .on_press(move || {
             if !url.is_empty() {
