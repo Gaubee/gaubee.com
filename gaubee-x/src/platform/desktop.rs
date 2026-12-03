@@ -72,10 +72,7 @@ impl Platform for DesktopPlatform {
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
-                    let _ = fs::set_permissions(
-                        &self.auth_path,
-                        fs::Permissions::from_mode(0o600),
-                    );
+                    let _ = fs::set_permissions(&self.auth_path, fs::Permissions::from_mode(0o600));
                 }
             }
             None => {
@@ -86,6 +83,13 @@ impl Platform for DesktopPlatform {
     }
 
     fn open_url(&self, url: &str) -> super::Result<()> {
+        #[cfg(target_os = "android")]
+        {
+            let _ = nsh_core::element::open_url(url.to_string());
+            return Ok(());
+        }
+        #[cfg(target_os = "android")]
+        let opener = "true";
         #[cfg(target_os = "macos")]
         let opener = "open";
         #[cfg(target_os = "linux")]
@@ -152,11 +156,7 @@ impl HttpClient for ReqwestClient {
             .map_err(|e| format!("解析 JSON 失败：{e}"))
     }
 
-    async fn post_form_json(
-        &self,
-        url: &str,
-        form: &[(&str, &str)],
-    ) -> Result<serde_json::Value> {
+    async fn post_form_json(&self, url: &str, form: &[(&str, &str)]) -> Result<serde_json::Value> {
         let res = self
             .client
             .post(url)

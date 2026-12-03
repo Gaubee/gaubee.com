@@ -38,20 +38,45 @@ fn native(registry: &mut Registry) {
 
 /// NSH 的 `background` 走宿主 runtime；桌面宿主没有预装 Tokio reactor，
 /// 这里建一个并把 enter guard 留到进程结束，网络任务才能跑。
+#[cfg(not(target_arch = "wasm32"))]
 fn runtime() -> &'static tokio::runtime::Runtime {
     use std::sync::OnceLock;
     static RUNTIME: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
     RUNTIME.get_or_init(|| {
-        tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(2)
-            .enable_all()
-            .build()
-            .expect("tokio runtime")
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(2)
+                .enable_all()
+                .build()
+                .expect("tokio runtime")
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .expect("tokio runtime")
+        }
     })
 }
 
 fn ensure_tokio() {
+    #[cfg(not(target_arch = "wasm32"))]
     std::mem::forget(runtime().enter());
+}
+
+/// Web 单线程：`background` 只是把 future 包成与桌面相同的 `Result` 形状，
+/// 真正的调度由外层的 `spawn` 负责。
+#[cfg(target_arch = "wasm32")]
+fn background<F>(
+    future: F,
+) -> impl std::future::Future<Output = std::result::Result<F::Output, String>> + 'static
+where
+    F: std::future::Future + 'static,
+    F::Output: 'static,
+{
+    async move { Ok(future.await) }
 }
 
 /// 应用根组件：应用目录 + 登录卡片 + 当前应用的视图。
@@ -382,6 +407,7 @@ pub fn App() -> impl IntoElement {
     }
 
     // 浏览器授权：本地 loopback 收 token，复用 gaubee.com 的 OAuth App。
+    #[cfg(not(target_arch = "wasm32"))]
     let start_login: Rc<dyn Fn()> = {
         let platform = platform.clone();
         let login_slot = login_slot.clone();
@@ -404,6 +430,11 @@ pub fn App() -> impl IntoElement {
             });
         })
     };
+    #[cfg(target_arch = "wasm32")]
+    let start_login: Rc<dyn Fn()> = Rc::new(move || {
+        auth_status.set("Web 预览版请用桌面或 Android 登录".into());
+        waiting.set(false);
+    });
 
     // 收藏数据由 `views::remote::RemoteState` 统一管理：线程跑请求，
     // 结果投槽，组件作用域的 interval 取回信号（详见该模块注释）。
@@ -517,16 +548,20 @@ pub fn App() -> impl IntoElement {
                         .child(when(
                             move || active_app.get().is_none(),
                             move || {
-                                use chrono::Datelike;
                                 let open_home = open_home.clone();
                                 let open_recent = open_recent.clone();
                                 let open_settings = open_settings.clone();
                                 let stars_home = stars_home.clone();
-                                let now = chrono::Local::now();
-                                let weekday = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
-                                    [now.weekday().num_days_from_monday() as usize];
-                                let eyebrow =
-                                    format!("GAUBEE-X · {}月{}日 {}", now.month(), now.day(), weekday);
+                                #[cfg(not(target_arch = "wasm32"))]
+                                let eyebrow = {
+                                    use chrono::Datelike;
+                                    let now = chrono::Local::now();
+                                    let weekday = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+                                        [now.weekday().num_days_from_monday() as usize];
+                                    format!("GAUBEE-X · {}月{}日 {}", now.month(), now.day(), weekday)
+                                };
+                                #[cfg(target_arch = "wasm32")]
+                                let eyebrow = "GAUBEE-X · WEB".to_string();
                                 let query = home_query.get().trim().to_lowercase();
                                 let matched = move |app: &crate::apps::AppDef| -> bool {
                                     query.is_empty()
@@ -1550,12 +1585,19 @@ fn negative_panel(
     recent: Signal<Vec<&'static str>>,
     open: Rc<dyn Fn(&'static str)>,
 ) -> impl IntoElement {
-    use chrono::Datelike;
-    let now = chrono::Local::now();
-    let weekday = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
-        [now.weekday().num_days_from_monday() as usize];
-    let clock = now.format("%H:%M").to_string();
-    let date = format!("{}月{}日 {}", now.month(), now.day(), weekday);
+    #[cfg(not(target_arch = "wasm32"))]
+    let (clock, date) = {
+        use chrono::Datelike;
+        let now = chrono::Local::now();
+        let weekday = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+            [now.weekday().num_days_from_monday() as usize];
+        (
+            now.format("%H:%M").to_string(),
+            format!("{}月{}日 {}", now.month(), now.day(), weekday),
+        )
+    };
+    #[cfg(target_arch = "wasm32")]
+    let (clock, date) = ("--:--".to_string(), "Web 预览".to_string());
     let stars_data = stars.data;
 
     let open_github = open.clone();
@@ -1700,43 +1742,52 @@ fn format_row(
     let fmt_for_press = item.clone();
 
     let on_download = move || {
+        #[cfg(target_arch = "wasm32")]
+        {
+            status.set("Web 预览版不支持下载到本地".into());
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         let Some(meta) = info.get() else {
             return;
         };
-        let fmt = fmt_for_press.clone();
-        if !fmt.downloadable {
-            status.set("这个档位需要合并音视频，当前版本暂不支持".into());
-            return;
-        }
-        downloading.set(Some(fmt.id.clone()));
-        progress.set(None);
-        saved.set(String::new());
-        status.set(format!("开始下载 {}…", fmt.label));
-        let platform = platform.clone();
-        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(u64, Option<u64>)>();
-        let on_progress: Progress = Arc::new(move |done, total| {
-            let _ = tx.send((done, total));
-        });
-        let handle = background(async move {
-            engine::download::download(platform, &meta, &fmt, on_progress).await
-        });
-        spawn(async move {
-            while let Some(p) = rx.recv().await {
-                progress.set(Some(p));
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let fmt = fmt_for_press.clone();
+            if !fmt.downloadable {
+                status.set("这个档位需要合并音视频，当前版本暂不支持".into());
+                return;
             }
-        });
-        spawn(async move {
-            match handle.await {
-                Ok(Ok(path)) => {
-                    saved.set(path.display().to_string());
-                    status.set("下载完成".into());
-                }
-                Ok(Err(e)) => status.set(e),
-                Err(e) => status.set(format!("下载任务失败：{e}")),
-            }
-            downloading.set(None);
+            downloading.set(Some(fmt.id.clone()));
             progress.set(None);
-        });
+            saved.set(String::new());
+            status.set(format!("开始下载 {}…", fmt.label));
+            let platform = platform.clone();
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(u64, Option<u64>)>();
+            let on_progress: Progress = Arc::new(move |done, total| {
+                let _ = tx.send((done, total));
+            });
+            let handle = background(async move {
+                engine::download::download(platform, &meta, &fmt, on_progress).await
+            });
+            spawn(async move {
+                while let Some(p) = rx.recv().await {
+                    progress.set(Some(p));
+                }
+            });
+            spawn(async move {
+                match handle.await {
+                    Ok(Ok(path)) => {
+                        saved.set(path.display().to_string());
+                        status.set("下载完成".into());
+                    }
+                    Ok(Err(e)) => status.set(e),
+                    Err(e) => status.set(format!("下载任务失败：{e}")),
+                }
+                downloading.set(None);
+                progress.set(None);
+            });
+        }
     };
 
     view()

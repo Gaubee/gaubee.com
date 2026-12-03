@@ -15,7 +15,10 @@ use nsh_core::prelude::*;
 use crate::platform::{HttpClient, Platform, Result};
 use crate::ui;
 
+#[cfg(not(target_arch = "wasm32"))]
 type BoxFuture<T> = Pin<Box<dyn Future<Output = Result<T>> + Send>>;
+#[cfg(target_arch = "wasm32")]
+type BoxFuture<T> = Pin<Box<dyn Future<Output = Result<T>>>>;
 
 /// 一份远程数据的加载状态。`new` 必须在组件作用域里调用。
 #[derive(Clone)]
@@ -43,31 +46,33 @@ where
         let data = signal(None::<T>);
         let busy = signal(false);
         let status = signal(idle.to_string());
-        let slot: Arc<Mutex<Option<Result<T>>>> = Arc::new(Mutex::new(None));
+        let success = Arc::new(success);
 
-        {
-            let slot = slot.clone();
-            let handle = set_interval(Duration::from_millis(200), move || {
-                let taken = slot.lock().ok().and_then(|mut slot| slot.take());
-                let Some(result) = taken else {
-                    return;
-                };
-                match result {
-                    Ok(value) => {
-                        status.set(success(&value));
-                        data.set(Some(value));
-                    }
-                    Err(error) => status.set(error),
-                }
-                busy.set(false);
-            });
-            std::mem::forget(handle);
-        }
-
-        let fetch: Arc<F> = Arc::new(fetch);
+        #[cfg(not(target_arch = "wasm32"))]
         let load: Rc<dyn Fn()> = {
+            let slot: Arc<Mutex<Option<Result<T>>>> = Arc::new(Mutex::new(None));
+            {
+                let slot = slot.clone();
+                let success = success.clone();
+                let handle = set_interval(Duration::from_millis(200), move || {
+                    let taken = slot.lock().ok().and_then(|mut slot| slot.take());
+                    let Some(result) = taken else {
+                        return;
+                    };
+                    match result {
+                        Ok(value) => {
+                            status.set(success(&value));
+                            data.set(Some(value));
+                        }
+                        Err(error) => status.set(error),
+                    }
+                    busy.set(false);
+                });
+                std::mem::forget(handle);
+            }
+
+            let fetch: Arc<F> = Arc::new(fetch);
             let platform = platform.clone();
-            let slot = slot.clone();
             Rc::new(move || {
                 if busy.get() || data.get().is_some() {
                     return;
@@ -83,6 +88,33 @@ where
                     if let Ok(mut guard) = slot.lock() {
                         *guard = Some(result);
                     }
+                });
+            })
+        };
+
+        // Web 单线程：直接在引擎上跑 fetch，结果写回信号。
+        #[cfg(target_arch = "wasm32")]
+        let load: Rc<dyn Fn()> = {
+            let fetch: Arc<F> = Arc::new(fetch);
+            let platform = platform.clone();
+            Rc::new(move || {
+                if busy.get() || data.get().is_some() {
+                    return;
+                }
+                busy.set(true);
+                status.set("加载中…".into());
+                let http = platform.http();
+                let fetch = fetch.clone();
+                let success = success.clone();
+                spawn(async move {
+                    match fetch(http).await {
+                        Ok(value) => {
+                            status.set(success(&value));
+                            data.set(Some(value));
+                        }
+                        Err(error) => status.set(error),
+                    }
+                    busy.set(false);
                 });
             })
         };

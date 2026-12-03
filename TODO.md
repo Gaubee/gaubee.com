@@ -1370,5 +1370,8 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] Owner 三项施工（2026-12-03 13:34 UTC）前两项落地：gaubee-x 加入 iOS 渐变壁纸（晨雾蓝紫 / 夜景靛蓝 + 三团柔光，AdaptiveColor 跟随明暗）；应用图标换成 Kubai Icons 彩色图标，底部玻璃底座（`GlassEffect::Regular` + 12px backdrop blur + 明暗对比补偿）；真实 macOS 截图见 `gaubee-x/tests/screens/kubai-home*.png`、`kubai-settings*.png`、`kubai-desktop-dark.png`
 - [x] nshpkg 密钥与分发地基：`scripts/nshpkg-keyring.sh`（root/release/update 三把 key → `com.gaubee.x.*` 证书 → zip → AES-256-CBC/PBKDF2 加密到 `.keys/gaubee-x-nshpkg.zip.enc`，明文密钥只在临时目录）；口令仅存根目录 `.env` 的 `GAUBEE_X_NSHPKG_KEY_PASSPHRASE`；`scripts/nshpkg-publish.sh` 已用 smoke 包跑通 publish + verify
 - [x] nshpkg 首个真实包：`gaubee-x/packages/llm-mem-fit`（`com.gaubee.x.llm-mem-fit` build 1）已发布并验签；`nsh test` 1/1，包 26KB；确认「一宿主 + 多包」架构
+- [x] `x.gaubee.com` 已上线：NSH Rust→wasm Web 构建（5.9MB），edge 新增独立 server 块（复用 `*.gaubee.com` 证书），静态根 `/opt/sites/x.gaubee.com/index`；Playwright 线上验证 19 个应用渲染正常
+- [x] Android APK：安装 SDK 35/build-tools 35.0.1/NDK 27 + OpenJDK 21；`nsh package --target android --abi arm64-v8a` 产出 19MB debug 签名 APK，已放 `https://x.gaubee.com/download/gaubee-x.apk`（sha256 e5c795d7…，apksigner v2/v3 通过）
+- [x] Web 平台适配：新增 `platform/web.rs`（NSH fetch）、wasm 下禁用 Tokio runtime/chrono/SystemTime/桌面下载；`nsh package --target web` 与桌面 `cargo test` 均通过
 - [ ] nshpkg 宿主加载：macOS/Windows 新开 AppView/窗口、Android 通用 MiniAppActivity、Web iframe/player；先做 macOS 本地包扫描 + 验签 + 打开窗口
 

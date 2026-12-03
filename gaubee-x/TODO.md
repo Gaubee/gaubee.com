@@ -7,6 +7,8 @@
 - [x] OpenDesign 界面重设计（Owner：当前体验太差，最优先）
 - [ ] 按设计稿继续细化各应用面板（列表行、加载脚注、剩余空态）
 - [x] nshpkg 首个真实包：`packages/llm-mem-fit`（`com.gaubee.x.llm-mem-fit`，build 1）已打包并验签；`nsh test` 1/1
+- [x] Web 版部署到 `x.gaubee.com`（NSH wasm，5.9MB，线上 19 应用渲染验证）
+- [x] Android arm64 APK（19MB，debug 签名）已放 `x.gaubee.com/download/gaubee-x.apk`
 - [ ] nshpkg 宿主加载：macOS/Windows 新开 AppView/窗口、Android 通用 MiniAppActivity、Web iframe/player；先做 macOS 本地包扫描 + 验签 + 打开窗口
 
 ## 待办

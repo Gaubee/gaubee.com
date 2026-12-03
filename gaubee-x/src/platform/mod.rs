@@ -4,7 +4,10 @@
 //! 桌面端用 [`desktop::DesktopPlatform`]；Android 与 Web 以后各加一个实现即可，
 //! 业务层（解析、下载、登录、设备联动）不用改。
 
+#[cfg(not(target_arch = "wasm32"))]
 pub mod desktop;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -16,15 +19,13 @@ pub type Result<T> = std::result::Result<T, String>;
 /// 下载进度：(已写入字节, 总字节)。总字节未知时为 `None`。
 pub type Progress = Arc<dyn Fn(u64, Option<u64>) + Send + Sync>;
 
-/// HTTP 能力。桌面端走 reqwest，Android/Web 以后可换成系统网络栈。
-#[async_trait]
+/// HTTP 能力。桌面端走 reqwest，Web 走 NSH 的 fetch。
+/// wasm 的 fetch future 不是 Send，因此 Web 上的 trait 用 `?Send`。
+#[cfg_attr(not(target_arch = "wasm32"), async_trait)]
+#[cfg_attr(target_arch = "wasm32", async_trait(?Send))]
 pub trait HttpClient: Send + Sync {
     async fn get_json(&self, url: &str) -> Result<serde_json::Value>;
-    async fn post_form_json(
-        &self,
-        url: &str,
-        form: &[(&str, &str)],
-    ) -> Result<serde_json::Value>;
+    async fn post_form_json(&self, url: &str, form: &[(&str, &str)]) -> Result<serde_json::Value>;
     async fn get_json_bearer(&self, url: &str, token: &str) -> Result<serde_json::Value>;
     async fn head_len(&self, url: &str) -> Result<Option<u64>>;
     async fn download(&self, url: &str, dest: &Path, progress: Progress) -> Result<u64>;
@@ -43,7 +44,14 @@ pub trait Platform: Send + Sync {
     fn open_url(&self, url: &str) -> Result<()>;
 }
 
-/// 按平台构造默认适配器。Android/Web 的真实实现接上之前，先回退到桌面实现。
+/// 按平台构造默认适配器。
 pub fn default_platform() -> Arc<dyn Platform> {
-    Arc::new(desktop::DesktopPlatform::new())
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        Arc::new(desktop::DesktopPlatform::new())
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        Arc::new(web::WebPlatform::new())
+    }
 }

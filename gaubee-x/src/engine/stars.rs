@@ -313,10 +313,13 @@ pub fn topic_drift(repos: &[StarRepo], days: u64) -> TopicDrift {
 
 /// 今天的 UTC 日期（YYYY-MM-DD）。
 pub fn today_ymd() -> String {
+    #[cfg(not(target_arch = "wasm32"))]
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
+    #[cfg(target_arch = "wasm32")]
+    let secs = 0i64;
     format_days(secs.div_euclid(86_400))
 }
 
@@ -400,7 +403,11 @@ mod tests {
     #[test]
     fn all_terms_must_match() {
         let data = vec![
-            repo("sveltejs/svelte", "cybernetically enhanced web apps", "TypeScript"),
+            repo(
+                "sveltejs/svelte",
+                "cybernetically enhanced web apps",
+                "TypeScript",
+            ),
             repo("tokio-rs/tokio", "async runtime", "Rust"),
         ];
         assert_eq!(search(&data, "svelte", None).len(), 1);
@@ -512,7 +519,12 @@ mod tests {
         assert_eq!(drift.prior, 1);
         assert_eq!(drift.topics[0].0, "ai");
         assert_eq!(drift.topics[0].3, 1);
-        assert!(drift.languages.iter().any(|(lang, recent, _)| lang == "Rust" && *recent == 1));
+        assert!(
+            drift
+                .languages
+                .iter()
+                .any(|(lang, recent, _)| lang == "Rust" && *recent == 1)
+        );
     }
 
     #[test]
