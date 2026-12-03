@@ -214,8 +214,9 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
 		const params = new URLSearchParams({
 			client_id: c.env.GITHUB_CLIENT_ID,
 			redirect_uri: `${workerOrigin}/auth/github/callback`,
-			// scope 语义见 CF 版：repo + user + read:org
-			scope: desktopPort ? "read:user" : "repo user read:org",
+			// 2026-12-03 Owner 裁决：这是自己的应用，桌面端按最大权限申请，
+			// 与 Web 登录一致（repo + user + read:org）。
+			scope: "repo user read:org",
 			state: desktopPort ? `${state}:desktop:${desktopPort}` : state,
 		});
 		setCookie(c, STATE_COOKIE, desktopPort ? `${state}:desktop:${desktopPort}` : state, {

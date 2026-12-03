@@ -188,18 +188,18 @@ describe("geo 路由", () => {
 });
 
 describe("桌面客户端登录（loopback 回调）", () => {
-	it("port 在允许区间：授权 scope 收窄，state 带 desktop 标记", async () => {
+	it("port 在允许区间：授权 scope 与 Web 一致（最大权限），state 带 desktop 标记", async () => {
 		const rq = makeApp();
 		const res = await rq("/auth/github?port=36123");
 		expect(res.status).toBe(302);
 		const location = res.headers.get("location") ?? "";
 		expect(location).toContain("github.com/login/oauth/authorize");
 		expect(decodeURIComponent(location)).toContain("redirect_uri=https://auth.gaubee.com/auth/github/callback");
-		expect(decodeURIComponent(location)).toContain("scope=read:user");
+		expect(decodeURIComponent(location)).toContain("scope=repo+user+read:org");
 		expect(decodeURIComponent(location)).toContain(":desktop:36123");
 	});
 
-	it("port 不在允许区间：退回网页登录（不收窄 scope，不带 desktop 标记）", async () => {
+	it("port 不在允许区间：退回网页登录（scope 相同，不带 desktop 标记）", async () => {
 		const rq = makeApp();
 		const res = await rq("/auth/github?port=40000");
 		const location = decodeURIComponent(res.headers.get("location") ?? "");

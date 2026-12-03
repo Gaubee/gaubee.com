@@ -1345,3 +1345,12 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - 3.5 基准补齐：新增 10/100/1024/3072MB 碎片型与巨值型临时文件生成器；MoonBit-wasm/native、JS fallback、JSON.parse 分列采样，native helper 用 UInt64 计算 3GB 尺寸并硬断言 `bytes=3221225472`。
 - 基准边界：Node worker 记录的是分块处理峰值，不冒充浏览器主线程 Long Task；真实 preview 性能矩阵留作后续专用机任务。
 - 流式树回归（2026-10-07）：Worker 分批事件曾只显示 root 行；已用 `streamVersion` 驱动行投影、延迟默认展开并接通 toolbar command。剩余 TODO：token 边界 Custom Highlight、专用 preview 性能机的 Long Task/heap 矩阵。
+
+## 2026-12-03：gaubee-x 协作与权限
+
+- [x] Owner 裁决 #2：gaubee-x 公开，与 gaubee.com 共用本仓库，放在 `./gaubee-x`
+- [ ] 将 gaubee-x 历史并入本仓库 `./gaubee-x`（subtree，保留提交历史）
+- [x] Owner 裁决 #3：桌面 OAuth scope 与 Web 一致（`repo user read:org`）
+- [ ] 部署 auth-server 新二进制使新 scope 生效
+- [x] Owner 裁决 #4：SSG 去 hydration（`csr = dev`）+ events 媒体 island
+- [ ] 实施 SSG B+C 并跑 build + no-JS/SW E2E
