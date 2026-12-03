@@ -1373,5 +1373,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] `x.gaubee.com` 已上线：NSH Rust→wasm Web 构建（5.9MB），edge 新增独立 server 块（复用 `*.gaubee.com` 证书），静态根 `/opt/sites/x.gaubee.com/index`；Playwright 线上验证 19 个应用渲染正常
 - [x] Android APK：安装 SDK 35/build-tools 35.0.1/NDK 27 + OpenJDK 21；`nsh package --target android --abi arm64-v8a` 产出 19MB debug 签名 APK，已放 `https://x.gaubee.com/download/gaubee-x.apk`（sha256 e5c795d7…，apksigner v2/v3 通过）
 - [x] Web 平台适配：新增 `platform/web.rs`（NSH fetch）、wasm 下禁用 Tokio runtime/chrono/SystemTime/桌面下载；`nsh package --target web` 与桌面 `cargo test` 均通过
-- [ ] nshpkg 宿主加载：macOS/Windows 新开 AppView/窗口、Android 通用 MiniAppActivity、Web iframe/player；先做 macOS 本地包扫描 + 验签 + 打开窗口
+- [x] nshpkg 宿主加载（桌面）：本地包扫描 + root 验签 + `--open-package` 独立进程/窗口（commit 08e93964）
+- [ ] nshpkg 宿主加载（移动/Web）：Android 通用 MiniAppActivity、Web iframe/player
 
