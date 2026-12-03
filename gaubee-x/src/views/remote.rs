@@ -92,21 +92,17 @@ where
             })
         };
 
-        // Web 单线程：直接在引擎上跑 fetch，结果写回信号。
+        // Web 单线程：组件作用域里常驻一个 fetch 任务；按钮只投递请求。
+        // 直接在 on_press 里 `spawn` 会挂在按钮的短命 owner 上，任务立刻被取消。
         #[cfg(target_arch = "wasm32")]
         let load: Rc<dyn Fn()> = {
             let fetch: Arc<F> = Arc::new(fetch);
             let platform = platform.clone();
-            Rc::new(move || {
-                if busy.get() || data.get().is_some() {
-                    return;
-                }
-                busy.set(true);
-                status.set("加载中…".into());
-                let http = platform.http();
-                let fetch = fetch.clone();
-                let success = success.clone();
-                spawn(async move {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+            let success = success.clone();
+            spawn(async move {
+                while rx.recv().await.is_some() {
+                    let http = platform.http();
                     match fetch(http).await {
                         Ok(value) => {
                             status.set(success(&value));
@@ -115,7 +111,15 @@ where
                         Err(error) => status.set(error),
                     }
                     busy.set(false);
-                });
+                }
+            });
+            Rc::new(move || {
+                if busy.get() || data.get().is_some() {
+                    return;
+                }
+                busy.set(true);
+                status.set("加载中…".into());
+                let _ = tx.send(());
             })
         };
 
