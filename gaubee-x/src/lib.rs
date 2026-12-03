@@ -19,6 +19,7 @@ use nsh_core::prelude::*;
 
 use crate::engine::model::{Format, MediaInfo, human_duration};
 use crate::platform::{Platform, Progress};
+use crate::ui::Squircle;
 use crate::views::remote::RemoteState;
 use crate::views::{cross, deps, github, llm, stars, tech, x};
 
@@ -90,6 +91,7 @@ pub fn App() -> impl IntoElement {
     let open_app: Rc<dyn Fn(&'static str)> = {
         let recent_apps = recent_apps;
         Rc::new(move |id| {
+            animate_layout(nsh_core::LayoutAnimation::SPRING);
             let mut list = recent_apps.get();
             list.retain(|item| *item != id);
             list.insert(0, id);
@@ -457,10 +459,6 @@ pub fn App() -> impl IntoElement {
             .bg(move || theme().background)
             .text_color(move || theme().foreground)
             .p_safe_area()
-            .child(when(is_desktop, {
-                let open_side = open_app.clone();
-                move || sidebar(active_app, open_side.clone(), auth_login)
-            }))
             .child(
                 view()
                     .flex_col()
@@ -489,10 +487,10 @@ pub fn App() -> impl IntoElement {
                                 .gap_1()
                                 .px_2()
                                 .py_1()
-                                .rounded(px(8.0))
-                                .active(|s| s.opacity(0.6))
+                                .rounded(px(8.0)).squircle()
+                                .transition().active(|s| s.opacity(0.6))
                                 .test_id("back")
-                                .on_press(move || active_app.set(None))
+                                .on_press(move || { animate_layout(nsh_core::LayoutAnimation::SPRING); active_app.set(None); })
                                 .text_color(move || theme().muted_foreground)
                                 .child(crate::ui::icon_at("chevron-left", 18.0))
                                 .child(text("应用").text_size(px(12.0))),
@@ -568,8 +566,8 @@ pub fn App() -> impl IntoElement {
                                                     .h(px(44.0))
                                                     .items_center()
                                                     .justify_center()
-                                                    .rounded(px(10.0))
-                                                    .active(|s| s.opacity(0.6))
+                                                    .rounded(px(10.0)).squircle()
+                                                    .transition().active(|s| s.opacity(0.6))
                                                     .text_color(move || theme().muted_foreground)
                                                     .on_press(move || open_settings("settings"))
                                                     .child(crate::ui::icon_at("settings", 20.0))
@@ -586,7 +584,7 @@ pub fn App() -> impl IntoElement {
                                             .bg(move || theme().card)
                                             .border_1()
                                             .border_color(move || theme().border)
-                                            .rounded(px(12.0))
+                                            .rounded(px(12.0)).squircle()
                                             .text_color(move || theme().muted_foreground)
                                             .child(crate::ui::icon_at("search", 18.0))
                                             .child(
@@ -609,8 +607,8 @@ pub fn App() -> impl IntoElement {
                                                         .h(px(28.0))
                                                         .items_center()
                                                         .justify_center()
-                                                        .rounded(px(14.0))
-                                                        .active(|s| s.opacity(0.5))
+                                                        .rounded(px(14.0)).squircle()
+                                                        .transition().active(|s| s.opacity(0.5))
                                                         .on_press(move || {
                                                             home_query.set(String::new())
                                                         })
@@ -619,7 +617,7 @@ pub fn App() -> impl IntoElement {
                                             )),
                                     )
                                     // 网格小组件：iOS 主屏式 2×2 卡片（搜索时隐藏）。
-                                    .child(when(move || home_query.get().trim().is_empty(), {
+                                    .child(when(move || home_query.get().trim().is_empty() && !desktop(), {
                                         let open_settings = open_settings.clone();
                                         let open_widget = open_home.clone();
                                         let open_recent = open_recent.clone();
@@ -645,7 +643,7 @@ pub fn App() -> impl IntoElement {
                                                         .bg(move || theme().card)
                                                         .border_1()
                                                         .border_color(move || theme().border)
-                                                        .rounded(px(16.0))
+                                                        .rounded(px(16.0)).squircle()
                                                         .active(|s| s.opacity(0.75))
                                                         .on_press(move || open_github("settings"))
                                                         .child(
@@ -713,7 +711,7 @@ pub fn App() -> impl IntoElement {
                                                         .bg(move || theme().card)
                                                         .border_1()
                                                         .border_color(move || theme().border)
-                                                        .rounded(px(16.0))
+                                                        .rounded(px(16.0)).squircle()
                                                         .active(|s| s.opacity(0.75))
                                                         .on_press(move || {
                                                             open_stars("stars-search")
@@ -787,7 +785,7 @@ pub fn App() -> impl IntoElement {
                                                         .bg(move || theme().card)
                                                         .border_1()
                                                         .border_color(move || theme().border)
-                                                        .rounded(px(16.0))
+                                                        .rounded(px(16.0)).squircle()
                                                         .child(
                                                             view()
                                                                 .flex_row()
@@ -828,7 +826,7 @@ pub fn App() -> impl IntoElement {
                                                                             .items_center()
                                                                             .gap_2()
                                                                             .py_1()
-                                                                            .rounded(px(8.0))
+                                                                            .rounded(px(8.0)).squircle()
                                                                             .active(|s| {
                                                                                 s.opacity(0.7)
                                                                             })
@@ -853,94 +851,42 @@ pub fn App() -> impl IntoElement {
                                                 })
                                         }
                                     }))
-                                    // 全部应用：iOS 主屏式图标网格。
-                                    .child(
-                                        view()
-                                            .flex_col()
-                                            .gap_2()
-                                            .child(
-                                                view()
-                                                    .flex_row()
-                                                    .items_center()
-                                                    .justify_between()
-                                                    .child(
-                                                        text("全部应用")
-                                                            .text_size(px(13.0))
-                                                            .font_weight(FontWeight::SEMIBOLD),
-                                                    )
-                                                    .child(
-                                                        text(format!(
-                                                            "{}",
-                                                            crate::apps::APPS.len()
-                                                        ))
-                                                        .text_size(px(11.0))
-                                                        .text_color(move || {
-                                                            theme().muted_foreground
-                                                        }),
-                                                    ),
-                                            )
-                                            .child(
-                                                view()
-                                                    .grid()
-                                                    .grid_cols(move || {
-                                                        if is_desktop() { 6u16 } else { 4u16 }
-                                                    })
-                                                    .gap_2()
-                                                    .children(
-                                                        crate::apps::APPS
-                                                            .iter()
-                                                            .filter(|app| matched(app))
-                                                            .map(|app| {
-                                                                let open_tile =
-                                                                    open_home.clone();
-                                                                let app = *app;
-                                                                view()
-                                                                    .flex_col()
-                                                                    .items_center()
-                                                                    .justify_center()
-                                                                    .gap_2()
-                                                                    .py_2()
-                                                                    .rounded(px(12.0))
-                                                                    .active(|s| s.opacity(0.7))
-                                                                    .test_id(app.id)
-                                                                    .on_press(move || {
-                                                                        open_tile(app.id)
-                                                                    })
-                                                                    .child(
-                                                                        view()
-                                                                            .w(px(52.0))
-                                                                            .h(px(52.0))
-                                                                            .items_center()
-                                                                            .justify_center()
-                                                                            .rounded(px(14.0))
-                                                                            .bg(move || {
-                                                                                theme().muted
-                                                                            })
-                                                                            .text_color(
-                                                                                move || {
-                                                                                    theme()
-                                                                                        .muted_foreground
-                                                                                },
-                                                                            )
-                                                                            .child(
-                                                                                crate::ui::icon_at(
-                                                                                    app.icon(),
-                                                                                    22.0,
-                                                                                ),
-                                                                            ),
-                                                                    )
-                                                                    .child(
-                                                                        text(app.name)
-                                                                            .text_size(px(11.0))
-                                                                            .font_weight(
-                                                                                FontWeight::MEDIUM,
-                                                                            )
-                                                                            .text_center(),
-                                                                    )
-                                                            }),
-                                                    ),
-                                            ),
-                                    )
+                                    // 桌面：左侧负一屏 + 右侧应用网格；移动：单列应用网格。
+                                    .child(when(desktop, {
+                                        let open_panel = open_home.clone();
+                                        let open_grid = open_home.clone();
+                                        let stars_panel = stars_home.clone();
+                                        move || {
+                                            let open_panel = open_panel.clone();
+                                            let open_grid = open_grid.clone();
+                                            view()
+                                                .flex_row()
+                                                .items_start()
+                                                .gap_6()
+                                                .child(negative_panel(
+                                                    auth_login,
+                                                    auth_status,
+                                                    stars_panel.clone(),
+                                                    recent_apps,
+                                                    open_panel,
+                                                ))
+                                                .child(
+                                                    view()
+                                                        .flex_1()
+                                                        .child(app_grid(home_query, open_grid)),
+                                                )
+                                        }
+                                    }))
+                                    .child(when(
+                                        move || !desktop(),
+                                        {
+                                            let open_grid = open_home.clone();
+                                            move || {
+                                                let open_grid = open_grid.clone();
+                                                app_grid(home_query, open_grid)
+                                            }
+                                        },
+                                    ))
                                     // 搜索空态。
                                     .child(when(
                                         move || {
@@ -1001,7 +947,7 @@ pub fn App() -> impl IntoElement {
                                                     .bg(move || theme().card)
                                                     .border_1()
                                                     .border_color(move || theme().border)
-                                                    .rounded(px(12.0))
+                                                    .rounded(px(12.0)).squircle()
                                                     .child(
                                                         view()
                                                             .flex_col()
@@ -1027,7 +973,7 @@ pub fn App() -> impl IntoElement {
                                                             .flex_row()
                                                             .gap_1()
                                                             .p_1()
-                                                            .rounded(px(10.0))
+                                                            .rounded(px(10.0)).squircle()
                                                             .bg(move || theme().muted)
                                                             .children(
                                                                 [
@@ -1041,7 +987,7 @@ pub fn App() -> impl IntoElement {
                                                                         .flex_1()
                                                                         .items_center()
                                                                         .py_2()
-                                                                        .rounded(px(8.0))
+                                                                        .rounded(px(8.0)).squircle()
                                                                         .bg(move || {
                                                                             if appearance.get()
                                                                                 == value
@@ -1107,7 +1053,7 @@ pub fn App() -> impl IntoElement {
                                                     .bg(move || theme().card)
                                                     .border_1()
                                                     .border_color(move || theme().border)
-                                                    .rounded(px(12.0))
+                                                    .rounded(px(12.0)).squircle()
                                                     .child(
                                                         text("数据来源")
                                                             .text_size(px(13.0))
@@ -1142,7 +1088,7 @@ pub fn App() -> impl IntoElement {
                                                     .bg(move || theme().card)
                                                     .border_1()
                                                     .border_color(move || theme().border)
-                                                    .rounded(px(12.0))
+                                                    .rounded(px(12.0)).squircle()
                                                     .child(
                                                         view()
                                                             .flex_col()
@@ -1192,7 +1138,7 @@ pub fn App() -> impl IntoElement {
                                 .bg(move || theme().card)
                                 .border_1()
                                 .border_color(move || theme().border)
-                                .rounded(px(10.0))
+                                .rounded(px(10.0)).squircle()
                                 .child(
                                     view()
                                         .flex_row()
@@ -1209,7 +1155,7 @@ pub fn App() -> impl IntoElement {
                                         .text_color(move || theme().foreground)
                                         .border_1()
                                         .border_color(move || theme().border)
-                                        .rounded(px(8.0))
+                                        .rounded(px(8.0)).squircle()
                                         .on_change(move |text: &str| url.set(text.to_string()))
                                         .on_submit(move |_: &str| parse_submit()),
                                 )
@@ -1217,9 +1163,9 @@ pub fn App() -> impl IntoElement {
                                     view()
                                         .px_4()
                                         .py_2()
-                                        .rounded(px(8.0))
+                                        .rounded(px(8.0)).squircle()
                                         .bg(move || theme().primary)
-                                        .active(|s| s.opacity(0.7))
+                                        .transition().active(|s| s.opacity(0.7))
                                         .on_press(move || parse_button())
                                         .child(
                                             text("解析")
@@ -1245,7 +1191,7 @@ pub fn App() -> impl IntoElement {
                                     .bg(move || theme().card)
                                     .border_1()
                                     .border_color(move || theme().border)
-                                    .rounded(px(10.0))
+                                    .rounded(px(10.0)).squircle()
                                     .child(
                                         text(move || meta.title.clone())
                                             .text_size(px(16.0))
@@ -1487,7 +1433,7 @@ pub fn App() -> impl IntoElement {
                                 .bg(move || theme().card)
                                 .border_1()
                                 .border_color(move || theme().border)
-                                .rounded(px(22.0))
+                                .rounded(px(22.0)).squircle()
                                 .children(PINNED.iter().map(|id| {
                                     let app = crate::apps::find_app(id).expect("pinned app");
                                     let open_item = open_dock.clone();
@@ -1497,8 +1443,8 @@ pub fn App() -> impl IntoElement {
                                         .items_center()
                                         .gap_1()
                                         .py_1()
-                                        .rounded(px(12.0))
-                                        .active(|s| s.opacity(0.6))
+                                        .rounded(px(12.0)).squircle()
+                                        .transition().active(|s| s.opacity(0.6).scale(0.94))
                                         .on_press(move || open_item(app.id))
                                         .child(
                                             view()
@@ -1506,7 +1452,7 @@ pub fn App() -> impl IntoElement {
                                                 .h(px(40.0))
                                                 .items_center()
                                                 .justify_center()
-                                                .rounded(px(10.0))
+                                                .rounded(px(10.0)).squircle()
                                                 .bg(move || {
                                                     if active_app.get() == Some(app.id) {
                                                         theme().accent
@@ -1537,180 +1483,223 @@ pub fn App() -> impl IntoElement {
     app_window().id("main").content(content)
 }
 
-/// 桌面侧栏：品牌、分组导航、设置与账号。
-fn sidebar(
-    active_app: Signal<Option<&'static str>>,
-    open: Rc<dyn Fn(&'static str)>,
-    auth_login: Signal<Option<String>>,
-) -> impl IntoElement {
-    let open_nav = open.clone();
-    let open_foot = open.clone();
+fn desktop() -> bool {
+    window().width.0 >= 1024.0
+}
+
+/// 全部应用网格：iOS 主屏式图标（移动 4 列 / 桌面 6 列）。
+fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoElement {
     view()
         .flex_col()
-        .w(px(248.0))
-        .h_full()
+        .gap_2()
+        .child(
+            view()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .child(
+                    text("全部应用")
+                        .text_size(px(13.0))
+                        .font_weight(FontWeight::SEMIBOLD),
+                )
+                .child(
+                    text(format!("{}", crate::apps::APPS.len()))
+                        .text_size(px(11.0))
+                        .text_color(move || theme().muted_foreground),
+                ),
+        )
+        .child(
+            view()
+                .grid()
+                .grid_cols(move || if desktop() { 6u16 } else { 4u16 })
+                .gap_2()
+                .children(crate::apps::APPS.iter().filter_map(|app| {
+                    let q = query.get().trim().to_lowercase();
+                    let matches = q.is_empty()
+                        || app.name.to_lowercase().contains(&q)
+                        || app.summary.to_lowercase().contains(&q)
+                        || app.keywords().contains(q.as_str())
+                        || app.id.contains(q.as_str());
+                    if !matches {
+                        return None;
+                    }
+                    let app = *app;
+                    let open_tile = open.clone();
+                    Some(
+                        view()
+                            .flex_col()
+                            .items_center()
+                            .justify_center()
+                            .gap_2()
+                            .py_2()
+                            .rounded(px(12.0))
+                            .squircle()
+                            .transition()
+                            .active(|s| s.opacity(0.7).scale(0.97))
+                            .test_id(app.id)
+                            .on_press(move || open_tile(app.id))
+                            .child(
+                                view()
+                                    .w(px(52.0))
+                                    .h(px(52.0))
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(px(14.0))
+                                    .squircle()
+                                    .bg(move || theme().muted)
+                                    .text_color(move || theme().muted_foreground)
+                                    .child(crate::ui::icon_at(app.icon(), 22.0)),
+                            )
+                            .child(
+                                text(app.name)
+                                    .text_size(px(11.0))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_center(),
+                            ),
+                    )
+                })),
+        )
+}
+
+/// 桌面「负一屏」：时钟 + 三个紧凑小组件。
+fn negative_panel(
+    auth_login: Signal<Option<String>>,
+    auth_status: Signal<String>,
+    stars: RemoteState<Vec<crate::engine::stars::StarRepo>>,
+    recent: Signal<Vec<&'static str>>,
+    open: Rc<dyn Fn(&'static str)>,
+) -> impl IntoElement {
+    use chrono::Datelike;
+    let now = chrono::Local::now();
+    let weekday = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+        [now.weekday().num_days_from_monday() as usize];
+    let clock = now.format("%H:%M").to_string();
+    let date = format!("{}月{}日 {}", now.month(), now.day(), weekday);
+    let stars_data = stars.data;
+
+    let open_github = open.clone();
+    let open_stars = open.clone();
+    let open_recent = open.clone();
+
+    view()
+        .w(px(300.0))
+        .flex_col()
+        .gap_3()
+        .child(
+            view()
+                .flex_col()
+                .gap_1()
+                .px_2()
+                .py_1()
+                .child(
+                    text(clock)
+                        .text_size(px(44.0))
+                        .font_weight(FontWeight::BOLD),
+                )
+                .child(
+                    text(date)
+                        .text_size(px(11.0))
+                        .text_color(move || theme().muted_foreground),
+                ),
+        )
+        .child(
+            compact_card(
+                "repo",
+                "GitHub",
+                move || match auth_login.get() {
+                    Some(login) => format!("@{login}"),
+                    None => "未连接".into(),
+                },
+                move || auth_status.get(),
+            )
+            .squircle()
+            .transition()
+            .on_press(move || open_github("settings")),
+        )
+        .child(
+            compact_card(
+                "bookmark",
+                "收藏",
+                move || {
+                    stars_data
+                        .get()
+                        .map(|list| format!("{}", list.len()))
+                        .unwrap_or_else(|| "—".into())
+                },
+                || "个星标".to_string(),
+            )
+            .squircle()
+            .transition()
+            .on_press(move || open_stars("stars-search")),
+        )
+        .child(
+            view()
+                .flex_col()
+                .gap_2()
+                .p_3()
+                .bg(move || theme().card)
+                .border_1()
+                .border_color(move || theme().border)
+                .rounded(px(16.0))
+                .squircle()
+                .child(
+                    text("最近使用")
+                        .text_size(px(11.0))
+                        .text_color(move || theme().muted_foreground),
+                )
+                .children(recent.get().into_iter().take(3).filter_map(|id| {
+                    let app = crate::apps::find_app(id)?;
+                    let open_item = open_recent.clone();
+                    Some(
+                        view()
+                            .flex_row()
+                            .items_center()
+                            .gap_2()
+                            .py_1()
+                            .rounded(px(8.0))
+                            .squircle()
+                            .transition()
+                            .active(|s| s.opacity(0.7))
+                            .on_press(move || open_item(app.id))
+                            .child(crate::ui::icon_at(app.icon(), 16.0))
+                            .child(text(app.name).text_size(px(11.0))),
+                    )
+                })),
+        )
+}
+
+fn compact_card(
+    icon: &'static str,
+    title: &'static str,
+    value: impl Fn() -> String + 'static,
+    meta: impl Fn() -> String + 'static,
+) -> View {
+    view()
+        .flex_col()
+        .gap_1()
+        .p_3()
         .bg(move || theme().card)
-        .border_r_1()
+        .border_1()
         .border_color(move || theme().border)
+        .rounded(px(16.0))
         .child(
             view()
                 .flex_row()
                 .items_center()
                 .gap_2()
-                .px_4()
-                .py_4()
-                .child(
-                    view()
-                        .w(px(28.0))
-                        .h(px(28.0))
-                        .items_center()
-                        .justify_center()
-                        .rounded(px(8.0))
-                        .bg(move || theme().primary)
-                        .child(
-                            text("g")
-                                .text_size(px(15.0))
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(move || theme().primary_foreground),
-                        ),
-                )
-                .child(
-                    view()
-                        .flex_col()
-                        .gap_1()
-                        .child(
-                            text("gaubee-x")
-                                .text_size(px(13.0))
-                                .font_weight(FontWeight::BOLD),
-                        )
-                        .child(
-                            text("个人命令中心")
-                                .text_size(px(10.0))
-                                .text_color(move || theme().muted_foreground),
-                        ),
-                ),
+                .text_color(move || theme().muted_foreground)
+                .child(crate::ui::icon_at(icon, 16.0))
+                .child(text(title).text_size(px(11.0))),
         )
         .child(
-            view().px_3().pb_2().child(
-                view()
-                    .flex_row()
-                    .items_center()
-                    .gap_2()
-                    .px_2()
-                    .py_2()
-                    .rounded(px(8.0))
-                    .bg(move || {
-                        if active_app.get().is_none() {
-                            theme().accent
-                        } else {
-                            theme().card
-                        }
-                    })
-                    .text_color(move || {
-                        if active_app.get().is_none() {
-                            theme().accent_foreground
-                        } else {
-                            theme().foreground
-                        }
-                    })
-                    .active(|s| s.opacity(0.7))
-                    .on_press(move || active_app.set(None))
-                    .child(crate::ui::icon_at("home", 16.0))
-                    .child(text("命令中心").text_size(px(12.0))),
-            ),
+            text(value)
+                .text_size(px(20.0))
+                .font_weight(FontWeight::BOLD),
         )
         .child(
-            scroll()
-                .flex_1()
-                .child(view().flex_col().gap_4().px_3().py_2().children(
-                    crate::apps::Group::ALL.iter().map(|group| {
-                        let apps = crate::apps::apps_in(*group);
-                        view()
-                            .flex_col()
-                            .gap_1()
-                            .child(
-                                text(group.label())
-                                    .text_size(px(10.0))
-                                    .text_color(move || theme().muted_foreground)
-                                    .px_2()
-                                    .py_1(),
-                            )
-                            .children(apps.into_iter().map(|app| {
-                                let open_item = open_nav.clone();
-                                view()
-                                    .flex_row()
-                                    .items_center()
-                                    .gap_2()
-                                    .px_2()
-                                    .py_2()
-                                    .rounded(px(8.0))
-                                    .bg(move || {
-                                        if active_app.get() == Some(app.id) {
-                                            theme().accent
-                                        } else {
-                                            theme().card
-                                        }
-                                    })
-                                    .text_color(move || {
-                                        if active_app.get() == Some(app.id) {
-                                            theme().accent_foreground
-                                        } else {
-                                            theme().foreground
-                                        }
-                                    })
-                                    .active(|s| s.opacity(0.7))
-                                    .on_press(move || open_item(app.id))
-                                    .child(crate::ui::icon_at(app.icon(), 16.0))
-                                    .child(text(app.name).text_size(px(12.0)))
-                            }))
-                    }),
-                )),
-        )
-        .child(
-            view()
-                .flex_col()
-                .gap_1()
-                .p_2()
-                .border_t_1()
-                .border_color(move || theme().border)
-                .child({
-                    let open_settings = open_foot.clone();
-                    view()
-                        .flex_row()
-                        .items_center()
-                        .gap_2()
-                        .px_2()
-                        .py_2()
-                        .rounded(px(8.0))
-                        .bg(move || {
-                            if active_app.get() == Some("settings") {
-                                theme().accent
-                            } else {
-                                theme().card
-                            }
-                        })
-                        .active(|s| s.opacity(0.7))
-                        .on_press(move || open_settings("settings"))
-                        .child(crate::ui::icon_at("settings", 16.0))
-                        .child(text("设置").text_size(px(12.0)))
-                })
-                .child(
-                    view()
-                        .flex_row()
-                        .items_center()
-                        .gap_2()
-                        .px_2()
-                        .py_2()
-                        .child(crate::ui::icon_at("repo", 16.0))
-                        .child(
-                            text(move || match auth_login.get() {
-                                Some(login) => format!("@{login}"),
-                                None => "GitHub 未登录".into(),
-                            })
-                            .text_size(px(11.0))
-                            .text_color(move || theme().muted_foreground),
-                        ),
-                ),
+            text(meta)
+                .text_size(px(10.0))
+                .text_color(move || theme().muted_foreground),
         )
 }
 

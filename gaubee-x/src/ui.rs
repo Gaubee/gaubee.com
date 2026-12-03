@@ -7,6 +7,17 @@ use nsh_base::theme;
 use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
+/// 超椭圆圆角（Apple continuous corners）：所有卡片/按钮的圆角都走它。
+pub trait Squircle: Sized {
+    fn squircle(self) -> Self;
+}
+
+impl<T: Styled> Squircle for T {
+    fn squircle(self) -> Self {
+        self.border_curve(BorderCurve::Continuous)
+    }
+}
+
 /// 24×24 视框的线性图标标记。
 pub fn icon(name: &str) -> &'static str {
     match name {
