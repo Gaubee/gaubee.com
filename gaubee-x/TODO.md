@@ -8,7 +8,7 @@
 - [ ] 按设计稿继续细化各应用面板（列表行、加载脚注、剩余空态）
 - [x] nshpkg 首个真实包：`packages/llm-mem-fit`（`com.gaubee.x.llm-mem-fit`，build 1）已打包并验签；`nsh test` 1/1
 - [x] Web 版部署到 `x.gaubee.com`（NSH wasm，5.9MB，线上 19 应用渲染验证）
-- [x] Android arm64 APK（19MB，debug 签名）已放 `x.gaubee.com/download/gaubee-x.apk`
+- [x] Android arm64 APK（22MB，debug 签名）已放 `x.gaubee.com/download/gaubee-x.apk`
 - [x] nshpkg 宿主加载（桌面）：本地包扫描 + root 验签 + `--open-package` 独立进程/窗口（commit 08e93964）
 - [ ] nshpkg 宿主加载（移动/Web）：Android 通用 MiniAppActivity、Web iframe/player
 
