@@ -6,8 +6,9 @@ use nsh_core::prelude::*;
 
 use crate::engine;
 use crate::engine::deps::{DepRepo, DepsChanges};
-use crate::views::remote::{header, RemoteState};
+use crate::views::remote::{RemoteState, header};
 
+use crate::ui::Squircle;
 pub fn why(state: RemoteState<Vec<DepRepo>>, query: Signal<String>) -> impl IntoElement {
     let data = state.data;
     view()
@@ -17,7 +18,8 @@ pub fn why(state: RemoteState<Vec<DepRepo>>, query: Signal<String>) -> impl Into
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&state, "加载依赖数据"))
         .child(
             input()
@@ -29,7 +31,8 @@ pub fn why(state: RemoteState<Vec<DepRepo>>, query: Signal<String>) -> impl Into
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
-                .rounded(px(8.0))
+                .rounded(px(12.0))
+                .squircle()
                 .on_change(move |text: &str| query.set(text.to_string())),
         )
         .child(
@@ -37,7 +40,8 @@ pub fn why(state: RemoteState<Vec<DepRepo>>, query: Signal<String>) -> impl Into
                 if query.get().trim().is_empty() {
                     "查某个依赖被哪些公开项目使用".to_string()
                 } else {
-                    let hits = engine::deps::find_dep(&data.get().unwrap_or_default(), &query.get());
+                    let hits =
+                        engine::deps::find_dep(&data.get().unwrap_or_default(), &query.get());
                     format!("{} 个公开项目用到", hits.len())
                 }
             })
@@ -95,7 +99,8 @@ pub fn digest(state: RemoteState<DepsChanges>) -> impl IntoElement {
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&state, "加载变更快照"))
         .child(when(
             move || data.get().is_some(),
@@ -152,11 +157,7 @@ fn change_line(change: ReadSignal<crate::engine::deps::DepChange>) -> impl IntoE
     text(move || {
         let change = change.get();
         match change.kind.as_str() {
-            "added" => format!(
-                "+{}@{}",
-                change.name,
-                change.to.clone().unwrap_or_default()
-            ),
+            "added" => format!("+{}@{}", change.name, change.to.clone().unwrap_or_default()),
             "removed" => format!(
                 "-{}@{}",
                 change.name,

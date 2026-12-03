@@ -4,7 +4,7 @@ use nsh_base::theme;
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
-use crate::engine::llm_mem::{estimate, MemFitInput};
+use crate::engine::llm_mem::{MemFitInput, estimate};
 
 /// 八个输入框的原始文本（解析失败时回退默认值）。
 #[derive(Clone, Copy)]
@@ -58,6 +58,7 @@ fn parse(value: Signal<String>, fallback: f64) -> f64 {
     value.get().trim().parse().unwrap_or(fallback)
 }
 
+use crate::ui::Squircle;
 pub fn panel(fields: Fields) -> impl IntoElement {
     view()
         .flex_col()
@@ -66,7 +67,8 @@ pub fn panel(fields: Fields) -> impl IntoElement {
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(
             text("按参数量、位宽、KV 与上下文估算显存/内存。")
                 .text_size(px(12.0))
@@ -85,7 +87,8 @@ pub fn panel(fields: Fields) -> impl IntoElement {
                 .flex_col()
                 .gap_1()
                 .p_3()
-                .rounded(px(8.0))
+                .rounded(px(12.0))
+                .squircle()
                 .bg(move || theme().muted)
                 .child(
                     text(move || {
@@ -147,7 +150,8 @@ fn field_row(label: &'static str, value: Signal<String>) -> impl IntoElement {
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
-                .rounded(px(6.0))
+                .rounded(px(8.0))
+                .squircle()
                 .on_change(move |text: &str| value.set(text.to_string())),
         )
 }

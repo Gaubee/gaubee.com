@@ -5,11 +5,12 @@ use nsh_core::prelude::*;
 
 use crate::engine;
 use crate::engine::stars::StarRepo;
-use crate::views::remote::{header, RemoteState};
+use crate::views::remote::{RemoteState, header};
 
 use super::fmt_stars;
 
 /// 0 = 全部问题，1 = 已归档，2 = 5 年未推送。
+use crate::ui::Squircle;
 pub fn panel(state: RemoteState<Vec<StarRepo>>, mode: Signal<u8>) -> impl IntoElement {
     let data = state.data;
     let report = move || engine::stars::stale_repos(&data.get().unwrap_or_default(), 5);
@@ -20,7 +21,8 @@ pub fn panel(state: RemoteState<Vec<StarRepo>>, mode: Signal<u8>) -> impl IntoEl
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&state, "加载收藏"))
         .child(
             view()
@@ -65,17 +67,13 @@ fn tab(mode: Signal<u8>, value: u8, label: impl Fn() -> String + 'static) -> imp
             }
         })
         .on_press(move || mode.set(value))
-        .child(
-            text(label)
-                .text_size(px(11.0))
-                .text_color(move || {
-                    if mode.get() == value {
-                        theme().accent_foreground
-                    } else {
-                        theme().muted_foreground
-                    }
-                }),
-        )
+        .child(text(label).text_size(px(11.0)).text_color(move || {
+            if mode.get() == value {
+                theme().accent_foreground
+            } else {
+                theme().muted_foreground
+            }
+        }))
 }
 
 fn stale_row(repo: ReadSignal<StarRepo>) -> impl IntoElement {

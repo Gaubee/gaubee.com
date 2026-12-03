@@ -7,10 +7,11 @@ use nsh_core::prelude::*;
 use crate::engine;
 use crate::engine::stars::StarRepo;
 use crate::engine::taxonomy::{SectionHit, TaxonomySection};
-use crate::views::remote::{header, RemoteState};
+use crate::views::remote::{RemoteState, header};
 
 use super::repo_row;
 
+use crate::ui::Squircle;
 pub fn panel(
     stars: RemoteState<Vec<StarRepo>>,
     taxonomy: RemoteState<Vec<TaxonomySection>>,
@@ -26,7 +27,8 @@ pub fn panel(
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&stars, "加载收藏"))
         .child(header(&taxonomy, "加载分类"))
         .child(
@@ -39,7 +41,8 @@ pub fn panel(
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
-                .rounded(px(8.0))
+                .rounded(px(12.0))
+                .squircle()
                 .on_change(move |text: &str| query.set(text.to_string())),
         )
         .child(
@@ -105,7 +108,8 @@ fn section_chip(section: Signal<String>, value: String, label: String) -> impl I
     view()
         .px_2()
         .py_1()
-        .rounded(px(6.0))
+        .rounded(px(8.0))
+        .squircle()
         .bg(move || {
             if section.get() == bg_value {
                 theme().primary
@@ -114,15 +118,11 @@ fn section_chip(section: Signal<String>, value: String, label: String) -> impl I
             }
         })
         .on_press(move || section.set(value.clone()))
-        .child(
-            text(label)
-                .text_size(px(11.0))
-                .text_color(move || {
-                    if section.get() == fg_value {
-                        theme().primary_foreground
-                    } else {
-                        theme().muted_foreground
-                    }
-                }),
-        )
+        .child(text(label).text_size(px(11.0)).text_color(move || {
+            if section.get() == fg_value {
+                theme().primary_foreground
+            } else {
+                theme().muted_foreground
+            }
+        }))
 }

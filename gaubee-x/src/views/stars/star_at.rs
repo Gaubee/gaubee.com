@@ -6,10 +6,11 @@ use nsh_core::prelude::*;
 
 use crate::engine;
 use crate::engine::stars::StarRepo;
-use crate::views::remote::{header, RemoteState};
+use crate::views::remote::{RemoteState, header};
 
 use super::fmt_stars;
 
+use crate::ui::Squircle;
 pub fn panel(state: RemoteState<Vec<StarRepo>>, query: Signal<String>) -> impl IntoElement {
     let data = state.data;
     view()
@@ -19,7 +20,8 @@ pub fn panel(state: RemoteState<Vec<StarRepo>>, query: Signal<String>) -> impl I
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&state, "加载收藏"))
         .child(
             input()
@@ -31,7 +33,8 @@ pub fn panel(state: RemoteState<Vec<StarRepo>>, query: Signal<String>) -> impl I
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
-                .rounded(px(8.0))
+                .rounded(px(12.0))
+                .squircle()
                 .on_change(move |text: &str| query.set(text.to_string())),
         )
         .child(
@@ -56,7 +59,8 @@ pub fn panel(state: RemoteState<Vec<StarRepo>>, query: Signal<String>) -> impl I
                     .flex_col()
                     .gap_1()
                     .p_3()
-                    .rounded(px(8.0))
+                    .rounded(px(12.0))
+                    .squircle()
                     .bg(move || theme().muted)
                     .child(
                         text(move || match repo_now() {

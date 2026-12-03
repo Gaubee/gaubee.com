@@ -5,8 +5,9 @@ use nsh_core::prelude::*;
 
 use crate::engine;
 use crate::engine::stars::{StarRepo, TimelinePoint};
-use crate::views::remote::{header, RemoteState};
+use crate::views::remote::{RemoteState, header};
 
+use crate::ui::Squircle;
 pub fn panel(state: RemoteState<Vec<StarRepo>>) -> impl IntoElement {
     let data = state.data;
     view()
@@ -16,7 +17,8 @@ pub fn panel(state: RemoteState<Vec<StarRepo>>) -> impl IntoElement {
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&state, "加载收藏"))
         .child(
             text("最近 120 天，每天新增与期末累计。")

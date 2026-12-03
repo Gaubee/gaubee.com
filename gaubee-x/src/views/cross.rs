@@ -7,8 +7,9 @@ use nsh_core::prelude::*;
 use crate::engine;
 use crate::engine::stars::StarRepo;
 use crate::engine::xposts::XItem;
-use crate::views::remote::{header, RemoteState};
+use crate::views::remote::{RemoteState, header};
 
+use crate::ui::Squircle;
 pub fn panel(
     stars: RemoteState<Vec<StarRepo>>,
     posts: RemoteState<Vec<XItem>>,
@@ -23,7 +24,8 @@ pub fn panel(
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&stars, "加载收藏"))
         .child(header(&posts, "加载 X 动态"))
         .child(
@@ -36,7 +38,8 @@ pub fn panel(
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
-                .rounded(px(8.0))
+                .rounded(px(12.0))
+                .squircle()
                 .on_change(move |text: &str| query.set(text.to_string())),
         )
         .child(
@@ -48,7 +51,11 @@ pub fn panel(
                 );
                 format!(
                     "收藏 {} · X {} 条 · 交叉命中 {} 个仓库 / {} 条动态 · 未收藏候选 {}",
-                    cross.stars, cross.posts, cross.hit_count, cross.mention_count, cross.candidates.len()
+                    cross.stars,
+                    cross.posts,
+                    cross.hit_count,
+                    cross.mention_count,
+                    cross.candidates.len()
                 )
             })
             .text_size(px(11.0))

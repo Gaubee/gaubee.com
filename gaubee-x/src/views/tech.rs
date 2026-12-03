@@ -6,8 +6,9 @@ use nsh_core::prelude::*;
 
 use crate::engine;
 use crate::engine::graph::SkillGraph;
-use crate::views::remote::{header, RemoteState};
+use crate::views::remote::{RemoteState, header};
 
+use crate::ui::Squircle;
 pub fn panel(state: RemoteState<SkillGraph>, query: Signal<String>) -> impl IntoElement {
     let data = state.data;
     view()
@@ -17,7 +18,8 @@ pub fn panel(state: RemoteState<SkillGraph>, query: Signal<String>) -> impl Into
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&state, "加载技术图谱"))
         .child(
             input()
@@ -29,7 +31,8 @@ pub fn panel(state: RemoteState<SkillGraph>, query: Signal<String>) -> impl Into
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
-                .rounded(px(8.0))
+                .rounded(px(12.0))
+                .squircle()
                 .on_change(move |text: &str| query.set(text.to_string())),
         )
         .child(when(
@@ -134,9 +137,7 @@ pub fn panel(state: RemoteState<SkillGraph>, query: Signal<String>) -> impl Into
                                             .get()
                                             .techs
                                             .iter()
-                                            .map(|tech| {
-                                                format!("{}@{}", tech.tech, tech.version)
-                                            })
+                                            .map(|tech| format!("{}@{}", tech.tech, tech.version))
                                             .collect::<Vec<_>>()
                                             .join(" · ")
                                     })

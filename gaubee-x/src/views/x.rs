@@ -6,8 +6,9 @@ use nsh_core::prelude::*;
 
 use crate::engine;
 use crate::engine::xposts::{XItem, by_author, top_authors};
-use crate::views::remote::{header, RemoteState};
+use crate::views::remote::{RemoteState, header};
 
+use crate::ui::Squircle;
 pub fn search(
     state: RemoteState<Vec<XItem>>,
     query: Signal<String>,
@@ -21,7 +22,8 @@ pub fn search(
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&state, "加载 X 动态"))
         .child(
             input()
@@ -33,7 +35,8 @@ pub fn search(
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
-                .rounded(px(8.0))
+                .rounded(px(12.0))
+                .squircle()
                 .on_change(move |text: &str| query.set(text.to_string())),
         )
         .child(when(
@@ -42,7 +45,8 @@ pub fn search(
                 view()
                     .px_2()
                     .py_1()
-                    .rounded(px(6.0))
+                    .rounded(px(8.0))
+                    .squircle()
                     .bg(move || theme().accent)
                     .on_press(move || author.set(String::new()))
                     .child(
@@ -57,7 +61,8 @@ pub fn search(
                 if query.get().trim().is_empty() && author.get().is_empty() {
                     "输入关键词开始搜索".to_string()
                 } else {
-                    let items = engine::xposts::search(&data.get().unwrap_or_default(), &query.get());
+                    let items =
+                        engine::xposts::search(&data.get().unwrap_or_default(), &query.get());
                     let filtered = items
                         .into_iter()
                         .filter(|it| {
@@ -96,7 +101,8 @@ pub fn authors(state: RemoteState<Vec<XItem>>, selected: Signal<String>) -> impl
         .bg(move || theme().card)
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(10.0))
+        .rounded(px(16.0))
+        .squircle()
         .child(header(&state, "加载 X 动态"))
         .child(
             text("按出现次数排序；点作者看他/她的动态。")
