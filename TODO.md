@@ -1357,6 +1357,7 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] NSH 落地设计系统与外壳：石墨/钴蓝主题、桌面侧栏、命令中心首页（搜索/最近/分组图标网格）、设置页、应用顶栏；cargo test 与 48 项 NSH 测试全绿
 - [x] 应用面板第一轮细化：未加载空态居中（图标+说明+加载按钮），收藏/保鲜/Issues 筛选 chip 改胶囊 accent 样式（commit 012b8cb2）
 - [x] Owner iOS 方向：首页 2×2 网格小组件 + 应用图标网格 + 底部固定 Dock（commit ab70e7bf）
+- [x] Owner iPad/超椭圆/动画反馈：桌面改 iPad 分栏（左负一屏 + 右应用网格，去掉侧栏）、全站 squircle、transition + 按压缩放 + LayoutAnimation::SPRING（commit fb540100）
 - [ ] 按设计稿继续细化各应用面板（列表行、加载脚注、剩余空态）
 - [ ] 站点门禁遗留：`publish-helper.test.ts` 2 项失败（期望 `/app/account`、`/app/settings`，实际 `/`，与本次 gaubee-x 改动无关）；client project 因 Playwright chromium-1228 未安装未跑
 - [x] 实施 SSG B+C（commit 4c74bad5）：`csr=dev` 去掉生产 hydration；reader island 打包 photoswipe/xvideo/xhighlight；app.html 补主题/启动屏/SW 无框架兜底
