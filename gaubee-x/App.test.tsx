@@ -13,7 +13,7 @@ test("首页列出应用", async () => {
 
 test("收藏速查面板打开", async () => {
   const app = await open(".");
-  await app.press("收藏速查");
+  await app.press("id:stars-search");
   await app.waitFor("加载收藏");
   expect(app.texts()).toContain("全部");
   expect(app.texts()).toContain("点「加载收藏」拉取公开星标数据");

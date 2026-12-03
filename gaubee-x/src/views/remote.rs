@@ -34,12 +34,7 @@ where
     T: Clone + PartialEq + Send + 'static,
 {
     /// `fetch` 在线程里的 Tokio runtime 上执行；`success` 生成状态行文案。
-    pub fn new<F, S>(
-        platform: Arc<dyn Platform>,
-        idle: &'static str,
-        fetch: F,
-        success: S,
-    ) -> Self
+    pub fn new<F, S>(platform: Arc<dyn Platform>, idle: &'static str, fetch: F, success: S) -> Self
     where
         F: Fn(Arc<dyn HttpClient>) -> BoxFuture<T> + Send + Sync + 'static,
         S: Fn(&T) -> String + 'static,
@@ -149,6 +144,7 @@ where
             move || {
                 let load = loader.clone();
                 view()
+                    .self_start()
                     .px_4()
                     .py_2()
                     .rounded(px(8.0))

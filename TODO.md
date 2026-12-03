@@ -1353,4 +1353,7 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] Owner 裁决 #3：桌面 OAuth scope 与 Web 一致（`repo user read:org`）
 - [x] 部署 auth-server 新二进制（已验证桌面授权 scope=repo user read:org）
 - [x] Owner 裁决 #4：SSG 去 hydration（`csr = dev`）+ events 媒体 island
+- [x] OpenDesign 完成 gaubee-x「安静的个人命令台」重设计（`gaubee-x/design/prototype.html` + `DESIGN.md`）
+- [x] NSH 落地设计系统与外壳：石墨/钴蓝主题、桌面侧栏、命令中心首页（搜索/最近/分组图标网格）、设置页、应用顶栏；cargo test 与 48 项 NSH 测试全绿
+- [ ] 按设计稿继续细化各应用面板（空态、列表行、筛选芯片、加载脚注）
 - [ ] 实施 SSG B+C 并跑 build + no-JS/SW E2E

@@ -6,6 +6,7 @@
 pub mod apps;
 pub mod engine;
 pub mod platform;
+pub mod ui;
 pub mod views;
 
 use std::rc::Rc;
@@ -16,7 +17,7 @@ use nsh_core::element::desktop::window as app_window;
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
-use crate::engine::model::{human_duration, Format, MediaInfo};
+use crate::engine::model::{Format, MediaInfo, human_duration};
 use crate::platform::{Platform, Progress};
 use crate::views::remote::RemoteState;
 use crate::views::{cross, deps, github, llm, stars, tech, x};
@@ -67,6 +68,28 @@ pub fn App() -> impl IntoElement {
     let waiting = signal(false);
     // 当前打开的应用：None = 应用首页。
     let active_app = signal(None::<&'static str>);
+    // 首页：应用搜索与最近使用。
+    let home_query = signal(String::new());
+    let recent_apps = signal(vec![
+        "stars-search",
+        "github-repos",
+        "x-video-download",
+        "star-timeline",
+    ]);
+    // 外观偏好：0 跟随系统 / 1 浅色 / 2 深色。
+    let appearance = signal(0u8);
+
+    let open_app: Rc<dyn Fn(&'static str)> = {
+        let recent_apps = recent_apps;
+        Rc::new(move |id| {
+            let mut list = recent_apps.get();
+            list.retain(|item| *item != id);
+            list.insert(0, id);
+            list.truncate(4);
+            recent_apps.set(list);
+            active_app.set(Some(id));
+        })
+    };
 
     // 收藏类应用共享的数据：一次拉取后常驻内存，各面板在本地筛选。
     let stars = RemoteState::new(
@@ -376,7 +399,6 @@ pub fn App() -> impl IntoElement {
     // 结果投槽，组件作用域的 interval 取回信号（详见该模块注释）。
 
     let parse: Rc<dyn Fn()> = {
-
         let platform = platform.clone();
         Rc::new(move || {
             let raw = url.get();
@@ -415,133 +437,513 @@ pub fn App() -> impl IntoElement {
         let parse_button = parse.clone();
         let parse_submit = parse.clone();
         let start_auth = start_login.clone();
+        let open_home = open_app.clone();
+        let open_recent = open_app.clone();
+        let open_settings = open_app.clone();
+        let is_desktop = move || window().width.0 >= 1024.0;
         view()
-            .flex_col()
+            .flex_row()
             .flex_1()
             .bg(move || theme().background)
             .text_color(move || theme().foreground)
             .p_safe_area()
-            // 固定顶栏：标题与返回入口不随内容滚动。
+            .child(when(is_desktop, {
+                let open_side = open_app.clone();
+                move || sidebar(active_app, open_side.clone(), auth_login)
+            }))
             .child(
                 view()
                     .flex_col()
-                    .gap_1()
-                    .px_5()
-                    .pt_3()
-                    .pb_2()
-                    .child(
-                        view()
-                            .flex_row()
-                            .items_center()
-                            .justify_between()
-                            .child(
-                                text("gaubee-x")
-                                    .text_size(px(26.0))
-                                    .font_weight(FontWeight::BOLD),
-                            )
-                            .child(when(
-                                move || active_app.get().is_some(),
-                                move || {
-                                    view()
-                                        .px_3()
-                                        .py_1()
-                                        .rounded(px(6.0))
-                                        .bg(move || theme().muted)
-                                        .on_press(move || active_app.set(None))
-                                        .child(
-                                            text("← 应用")
-                                                .text_size(px(12.0))
-                                                .text_color(move || {
-                                                    theme().muted_foreground
-                                                }),
-                                        )
-                                },
-                            )),
-                    )
-                    .child(
-                        text(move || match active_app.get() {
-                            Some(id) => crate::apps::find_app(id)
-                                .map(|a| a.name.to_string())
-                                .unwrap_or_else(|| "gaubee-x".into()),
-                            None => {
-                                let platform = if platform_name == "desktop" {
-                                    "桌面"
-                                } else {
-                                    platform_name
-                                };
-                                format!(
-                                    "{} 个应用 · {platform}",
-                                    crate::apps::APPS.len()
-                                )
-                            }
-                        })
-                        .text_size(px(13.0))
-                        .text_color(move || theme().muted_foreground),
-                    ),
-            )
+                    .flex_1()
+                    // 应用页顶栏：返回 + 标题；首页用大标题，不出现这条。
+            .child(when(
+                move || active_app.get().is_some(),
+                move || {
+                    let title = active_app
+                        .get()
+                        .and_then(crate::apps::find_app)
+                        .map(|app| app.name.to_string())
+                        .unwrap_or_else(|| "gaubee-x".into());
+                    view()
+                        .flex_row()
+                        .items_center()
+                        .gap_2()
+                        .px_4()
+                        .h(px(56.0))
+                        .border_b_1()
+                        .border_color(move || theme().border)
+                        .child(
+                            view()
+                                .flex_row()
+                                .items_center()
+                                .gap_1()
+                                .px_2()
+                                .py_1()
+                                .rounded(px(8.0))
+                                .active(|s| s.opacity(0.6))
+                                .test_id("back")
+                                .on_press(move || active_app.set(None))
+                                .text_color(move || theme().muted_foreground)
+                                .child(crate::ui::icon_at("chevron-left", 18.0))
+                                .child(text("应用").text_size(px(12.0))),
+                        )
+                        .child(
+                            text(title)
+                                .text_size(px(20.0))
+                                .font_weight(FontWeight::BOLD),
+                        )
+                },
+            ))
             .child(
                 scroll().flex_1().test_id("app-scroll").child(
                     view()
                         .flex_col()
-                        .gap_4()
-                        .p_5()
+                        .gap_6()
+                        .p_4()
                         .w_full()
-                        // 应用目录：点卡片切到对应应用（目前只有视频下载有界面）。
+                        .max_w(px(1000.0))
+                        .self_center()
+                        // 首页 = 命令中心：搜索、最近使用、分组图标网格。
                         .child(when(
                             move || active_app.get().is_none(),
                             move || {
+                                use chrono::Datelike;
+                                let open_home = open_home.clone();
+                                let open_recent = open_recent.clone();
+                                let open_settings = open_settings.clone();
+                                let now = chrono::Local::now();
+                                let weekday = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+                                    [now.weekday().num_days_from_monday() as usize];
+                                let eyebrow =
+                                    format!("GAUBEE-X · {}月{}日 {}", now.month(), now.day(), weekday);
+                                let query = home_query.get().trim().to_lowercase();
+                                let matched = move |app: &crate::apps::AppDef| -> bool {
+                                    query.is_empty()
+                                        || app.name.to_lowercase().contains(&query)
+                                        || app.summary.to_lowercase().contains(&query)
+                                        || app.keywords().contains(query.as_str())
+                                        || app.id.contains(query.as_str())
+                                };
+                                let any_match = crate::apps::APPS
+                                    .iter()
+                                    .any(|app| matched(app));
                                 view()
                                     .flex_col()
-                                    .gap_3()
-                                    .children(crate::apps::Group::ALL.iter().filter_map(|group| {
-                                        let apps = crate::apps::apps_in(*group);
-                                        if apps.is_empty() {
-                                            return None;
-                                        }
-                                        Some(
-                                            view()
-                                                .flex_col()
-                                                .gap_2()
-                                                .child(
-                                                    text(group.label())
-                                                        .text_size(px(12.0))
-                                                        .text_color(move || theme().muted_foreground),
-                                                )
-                                                .children(apps.into_iter().map(|app| {
+                                    .gap_6()
+                                    .child(
+                                        view()
+                                            .flex_col()
+                                            .gap_3()
+                                            .child(
+                                                view()
+                                                    .flex_row()
+                                                    .items_end()
+                                                    .justify_between()
+                                                    .child(
+                                                        view()
+                                                            .flex_col()
+                                                            .gap_1()
+                                                            .child(
+                                                                text(eyebrow)
+                                                                    .text_size(px(11.0))
+                                                                    .text_color(move || {
+                                                                        theme()
+                                                                            .muted_foreground
+                                                                    }),
+                                                            )
+                                                            .child(
+                                                                text("命令中心")
+                                                                    .text_size(px(28.0))
+                                                                    .font_weight(FontWeight::BOLD),
+                                                            ),
+                                                    )
+                                                    .child({
+                                                        let open_settings =
+                                                            open_settings.clone();
+                                                        view()
+                                                            .w(px(44.0))
+                                                            .h(px(44.0))
+                                                            .items_center()
+                                                            .justify_center()
+                                                            .rounded(px(10.0))
+                                                            .active(|s| s.opacity(0.6))
+                                                            .text_color(move || {
+                                                                theme().muted_foreground
+                                                            })
+                                                            .on_press(move || {
+                                                                open_settings("settings")
+                                                            })
+                                                            .child(crate::ui::icon_at(
+                                                                "settings",
+                                                                20.0,
+                                                            ))
+                                                    }),
+                                            )
+                                            .child(
+                                                view()
+                                                    .flex_row()
+                                                    .items_center()
+                                                    .gap_2()
+                                                    .px_3()
+                                                    .py_1()
+                                                    .bg(move || theme().card)
+                                                    .border_1()
+                                                    .border_color(move || theme().border)
+                                                    .rounded(px(12.0))
+                                                    .text_color(move || {
+                                                        theme().muted_foreground
+                                                    })
+                                                    .child(crate::ui::icon_at("search", 18.0))
+                                                    .child(
+                                                        input()
+                                                            .flex_1()
+                                                            .value(move || home_query.get())
+                                                            .placeholder(
+                                                                "搜索应用，例如收藏、GitHub",
+                                                            )
+                                                            .py_2()
+                                                            .bg(move || theme().card)
+                                                            .text_color(move || {
+                                                                theme().foreground
+                                                            })
+                                                            .on_change(move |text: &str| {
+                                                                home_query.set(text.to_string())
+                                                            }),
+                                                    )
+                                                    .child(when(
+                                                        move || !home_query.get().is_empty(),
+                                                        move || {
+                                                            view()
+                                                                .w(px(28.0))
+                                                                .h(px(28.0))
+                                                                .items_center()
+                                                                .justify_center()
+                                                                .rounded(px(14.0))
+                                                                .active(|s| s.opacity(0.5))
+                                                                .on_press(move || {
+                                                                    home_query.set(String::new())
+                                                                })
+                                                                .child(crate::ui::icon_at(
+                                                                    "x", 14.0,
+                                                                ))
+                                                        },
+                                                    )),
+                                            )
+                                            .child(
+                                                {
+                                                    let open_settings =
+                                                        open_settings.clone();
                                                     view()
-                                                        .flex_col()
-                                                        .gap_1()
+                                                        .flex_row()
+                                                        .items_center()
+                                                        .gap_2()
                                                         .px_3()
-                                                        .py_2()
-                                                        .rounded(px(8.0))
-                                                        .bg(move || {
-                                                            if active_app.get() == Some(app.id) {
-                                                                theme().accent
-                                                            } else {
-                                                                theme().card
-                                                            }
-                                                        })
+                                                        .py_3()
+                                                        .bg(move || theme().card)
                                                         .border_1()
                                                         .border_color(move || theme().border)
-                                                        .active(|s| s.opacity(0.7))
-                                                        .on_press(move || active_app.set(Some(app.id)))
+                                                        .rounded(px(12.0))
+                                                        .active(|s| s.opacity(0.75))
+                                                        .on_press(move || {
+                                                            open_settings("settings")
+                                                        })
+                                                        .child(crate::ui::icon_at("repo", 18.0))
                                                         .child(
-                                                            text(app.name)
-                                                                .text_size(px(14.0))
-                                                                .font_weight(FontWeight::SEMIBOLD),
+                                                            view()
+                                                                .flex_col()
+                                                                .flex_1()
+                                                                .gap_1()
+                                                                .child(
+                                                                    text(move || match auth_login
+                                                                        .get()
+                                                                    {
+                                                                        Some(login) => format!(
+                                                                            "GitHub · @{login}"
+                                                                        ),
+                                                                        None => {
+                                                                            "GitHub · 未登录".into()
+                                                                        }
+                                                                    })
+                                                                    .text_size(px(13.0))
+                                                                    .font_weight(
+                                                                        FontWeight::SEMIBOLD,
+                                                                    ),
+                                                                )
+                                                                .child(
+                                                                    text(move || auth_status.get())
+                                                                        .text_size(px(11.0))
+                                                                        .text_color(move || {
+                                                                            theme()
+                                                                                .muted_foreground
+                                                                        }),
+                                                                ),
                                                         )
-                                                        .child(
-                                                            text(app.summary)
+                                                        .child(when(
+                                                            move || auth_login.get().is_some(),
+                                                            move || {
+                                                                text("已连接")
+                                                                    .text_size(px(11.0))
+                                                                    .text_color(move || {
+                                                                        theme().chart_2
+                                                                    })
+                                                            },
+                                                        ))
+                                                        .child(crate::ui::icon_at(
+                                                            "chevron-right",
+                                                            16.0,
+                                                        ))
+                                                },
+                                            ),
+                                    )
+                                    // 最近使用
+                                    .child(
+                                        view()
+                                            .flex_col()
+                                            .gap_2()
+                                            .child(
+                                                view()
+                                                    .flex_row()
+                                                    .items_center()
+                                                    .justify_between()
+                                                    .child(
+                                                        text("最近使用")
+                                                            .text_size(px(13.0))
+                                                            .font_weight(FontWeight::SEMIBOLD),
+                                                    )
+                                                    .child(
+                                                        text(format!(
+                                                            "{}",
+                                                            recent_apps.get().len()
+                                                        ))
+                                                        .text_size(px(11.0))
+                                                        .text_color(move || {
+                                                            theme().muted_foreground
+                                                        }),
+                                                    ),
+                                            )
+                                            .child(
+                                                view()
+                                                    .grid()
+                                                    .grid_cols(move || {
+                                                        if is_desktop() { 4u16 } else { 2u16 }
+                                                    })
+                                                    .gap_2()
+                                                    .children(
+                                                        recent_apps
+                                                            .get()
+                                                            .into_iter()
+                                                            .filter_map(|id| {
+                                                                let app = crate::apps::find_app(id)?;
+                                                                if !matched(&app) {
+                                                                    return None;
+                                                                }
+                                                                let open_recent =
+                                                                    open_recent.clone();
+                                                                Some(
+                                                                    view()
+                                                                        .flex_row()
+                                                                        .items_center()
+                                                                        .gap_2()
+                                                                        .p_2()
+                                                                        .bg(move || theme().card)
+                                                                        .border_1()
+                                                                        .border_color(move || {
+                                                                            theme().border
+                                                                        })
+                                                                        .rounded(px(12.0))
+                                                                        .active(|s| s.opacity(0.7))
+                                                                        .on_press(move || {
+                                                                            open_recent(app.id)
+                                                                        })
+                                                                        .child(
+                                                                            view()
+                                                                                .w(px(36.0))
+                                                                                .h(px(36.0))
+                                                                                .items_center()
+                                                                                .justify_center()
+                                                                                .rounded(px(9.0))
+                                                                                .bg(move || {
+                                                                                    theme().muted
+                                                                                })
+                                                                                .text_color(
+                                                                                    move || {
+                                                                                        theme()
+                                                                                            .muted_foreground
+                                                                                    },
+                                                                                )
+                                                                                .child(
+                                                                                    crate::ui::icon_at(
+                                                                                        app.icon(),
+                                                                                        18.0,
+                                                                                    ),
+                                                                                ),
+                                                                        )
+                                                                        .child(
+                                                                            view()
+                                                                                .flex_col()
+                                                                                .flex_1()
+                                                                                .gap_1()
+                                                                                .child(
+                                                                                    text(app.name)
+                                                                                        .text_size(
+                                                                                            px(12.0),
+                                                                                        )
+                                                                                        .font_weight(
+                                                                                            FontWeight::SEMIBOLD,
+                                                                                        ),
+                                                                                )
+                                                                                .child(
+                                                                                    text("最近打开")
+                                                                                        .text_size(
+                                                                                            px(10.0),
+                                                                                        )
+                                                                                        .text_color(move || {
+                                                                                            theme().muted_foreground
+                                                                                        }),
+                                                                                ),
+                                                                        ),
+                                                                )
+                                                            }),
+                                                    ),
+                                            ),
+                                    )
+                                    // 分组图标网格
+                                    .children(crate::apps::Group::ALL.iter().filter_map(
+                                        |group| {
+                                            let apps: Vec<_> = crate::apps::apps_in(*group)
+                                                .into_iter()
+                                                .filter(|app| matched(app))
+                                                .collect();
+                                            if apps.is_empty() {
+                                                return None;
+                                            }
+                                            let open_tile = open_home.clone();
+                                            Some(
+                                                view()
+                                                    .flex_col()
+                                                    .gap_2()
+                                                    .child(
+                                                        view()
+                                                            .flex_row()
+                                                            .items_center()
+                                                            .justify_between()
+                                                            .child(
+                                                                text(group.label())
+                                                                    .text_size(px(13.0))
+                                                                    .font_weight(
+                                                                        FontWeight::SEMIBOLD,
+                                                                    ),
+                                                            )
+                                                            .child(
+                                                                text(format!(
+                                                                    "{}",
+                                                                    apps.len()
+                                                                ))
                                                                 .text_size(px(11.0))
-                                                                .text_color(move || theme().muted_foreground),
-                                                        )
-                                                }))
-                                        )
-                                    }))
+                                                                .text_color(move || {
+                                                                    theme().muted_foreground
+                                                                }),
+                                                            ),
+                                                    )
+                                                    .child(
+                                                        view()
+                                                            .grid()
+                                                            .grid_cols(move || {
+                                                                if is_desktop() { 6u16 } else { 4u16 }
+                                                            })
+                                                            .gap_2()
+                                                            .children(apps.into_iter().map(
+                                                                move |app| {
+                                                                    let open_tile =
+                                                                        open_tile.clone();
+                                                                    view()
+                                                                        .flex_col()
+                                                                        .items_center()
+                                                                        .justify_center()
+                                                                        .gap_2()
+                                                                        .py_2()
+                                                                        .rounded(px(12.0))
+                                                                        .active(|s| s.opacity(0.7))
+                                                                        .test_id(app.id)
+                                                                        .on_press(move || {
+                                                                            open_tile(app.id)
+                                                                        })
+                                                                        .child(
+                                                                            view()
+                                                                                .w(px(52.0))
+                                                                                .h(px(52.0))
+                                                                                .items_center()
+                                                                                .justify_center()
+                                                                                .rounded(px(14.0))
+                                                                                .bg(move || {
+                                                                                    theme().muted
+                                                                                })
+                                                                                .text_color(
+                                                                                    move || {
+                                                                                        theme()
+                                                                                            .muted_foreground
+                                                                                    },
+                                                                                )
+                                                                                .child(
+                                                                                    crate::ui::icon_at(
+                                                                                        app.icon(),
+                                                                                        22.0,
+                                                                                    ),
+                                                                                ),
+                                                                        )
+                                                                        .child(
+                                                                            text(app.name)
+                                                                                .text_size(
+                                                                                    px(11.0),
+                                                                                )
+                                                                                .font_weight(
+                                                                                    FontWeight::MEDIUM,
+                                                                                )
+                                                                                .text_center(),
+                                                                        )
+                                                                },
+                                                            )),
+                                                    ),
+                                            )
+                                        },
+                                    ))
+                                    .child(when(
+                                        move || {
+                                            let query =
+                                                home_query.get().trim().to_lowercase();
+                                            !query.is_empty()
+                                                && !crate::apps::APPS.iter().any(|app| {
+                                                    app.name.to_lowercase().contains(&query)
+                                                        || app
+                                                            .summary
+                                                            .to_lowercase()
+                                                            .contains(&query)
+                                                        || app
+                                                            .keywords()
+                                                            .contains(query.as_str())
+                                                        || app.id.contains(query.as_str())
+                                                })
+                                        },
+                                        move || {
+                                            crate::ui::empty_state(
+                                                "search",
+                                                "没有匹配的应用",
+                                                "换一个关键词，或清除搜索查看全部。",
+                                            )
+                                        },
+                                    ))
+                                    .child(
+                                        text(format!(
+                                            "{} 个应用 · GitHub 只读连接 · 数据来自 gaubee.com 公开投影",
+                                            crate::apps::APPS.len()
+                                        ))
+                                        .text_size(px(10.0))
+                                        .text_color(move || theme().muted_foreground),
+                                    )
                             },
                         ))
                         .child(when(
-                            move || active_app.get().is_none(),
+                            move || active_app.get() == Some("settings"),
                             move || {
                             let start_auth = start_auth.clone();
                             view()
@@ -591,6 +993,203 @@ pub fn App() -> impl IntoElement {
                                             )
                                     },
                                 ))
+                            },
+                        ))
+                        // 设置：外观、数据来源与关于。
+                        .child(when(
+                            move || active_app.get() == Some("settings"),
+                            move || {
+                                view()
+                                    .flex_col()
+                                    .gap_4()
+                                    .child(
+                                        view()
+                                            .flex_col()
+                                            .gap_2()
+                                            .child(
+                                                text("外观")
+                                                    .text_size(px(13.0))
+                                                    .font_weight(FontWeight::SEMIBOLD),
+                                            )
+                                            .child(
+                                                view()
+                                                    .flex_col()
+                                                    .gap_3()
+                                                    .p_4()
+                                                    .bg(move || theme().card)
+                                                    .border_1()
+                                                    .border_color(move || theme().border)
+                                                    .rounded(px(12.0))
+                                                    .child(
+                                                        view()
+                                                            .flex_col()
+                                                            .gap_1()
+                                                            .child(
+                                                                text("主题")
+                                                                    .text_size(px(14.0))
+                                                                    .font_weight(
+                                                                        FontWeight::SEMIBOLD,
+                                                                    ),
+                                                            )
+                                                            .child(
+                                                                text("默认跟随系统，也可固定为浅色或深色。")
+                                                                    .text_size(px(11.0))
+                                                                    .text_color(move || {
+                                                                        theme()
+                                                                            .muted_foreground
+                                                                    }),
+                                                            ),
+                                                    )
+                                                    .child(
+                                                        view()
+                                                            .flex_row()
+                                                            .gap_1()
+                                                            .p_1()
+                                                            .rounded(px(10.0))
+                                                            .bg(move || theme().muted)
+                                                            .children(
+                                                                [
+                                                                    (0u8, "跟随系统"),
+                                                                    (1, "浅色"),
+                                                                    (2, "深色"),
+                                                                ]
+                                                                .into_iter()
+                                                                .map(|(value, label)| {
+                                                                    view()
+                                                                        .flex_1()
+                                                                        .items_center()
+                                                                        .py_2()
+                                                                        .rounded(px(8.0))
+                                                                        .bg(move || {
+                                                                            if appearance.get()
+                                                                                == value
+                                                                            {
+                                                                                theme().card
+                                                                            } else {
+                                                                                theme().muted
+                                                                            }
+                                                                        })
+                                                                        .active(|s| {
+                                                                            s.opacity(0.7)
+                                                                        })
+                                                                        .on_press(move || {
+                                                                            appearance.set(value);
+                                                                            set_color_scheme(
+                                                                                match value {
+                                                                                    1 => Appearance::Light,
+                                                                                    2 => Appearance::Dark,
+                                                                                    _ => Appearance::System,
+                                                                                },
+                                                                            );
+                                                                        })
+                                                                        .child(
+                                                                            text(label)
+                                                                                .text_size(px(12.0))
+                                                                                .font_weight(
+                                                                                    FontWeight::MEDIUM,
+                                                                                )
+                                                                                .text_color(
+                                                                                    move || {
+                                                                                        if appearance
+                                                                                            .get()
+                                                                                            == value
+                                                                                        {
+                                                                                            theme()
+                                                                                                .foreground
+                                                                                        } else {
+                                                                                            theme()
+                                                                                                .muted_foreground
+                                                                                        }
+                                                                                    },
+                                                                                ),
+                                                                        )
+                                                                }),
+                                                            ),
+                                                    ),
+                                            ),
+                                    )
+                                    .child(
+                                        view()
+                                            .flex_col()
+                                            .gap_2()
+                                            .child(
+                                                text("数据")
+                                                    .text_size(px(13.0))
+                                                    .font_weight(FontWeight::SEMIBOLD),
+                                            )
+                                            .child(
+                                                view()
+                                                    .flex_col()
+                                                    .gap_1()
+                                                    .p_4()
+                                                    .bg(move || theme().card)
+                                                    .border_1()
+                                                    .border_color(move || theme().border)
+                                                    .rounded(px(12.0))
+                                                    .child(
+                                                        text("数据来源")
+                                                            .text_size(px(13.0))
+                                                            .font_weight(
+                                                                FontWeight::SEMIBOLD,
+                                                            ),
+                                                    )
+                                                    .child(
+                                                        text("gaubee.com 公开投影 + GitHub 只读 API")
+                                                            .text_size(px(11.0))
+                                                            .text_color(move || {
+                                                                theme().muted_foreground
+                                                            }),
+                                                    ),
+                                            ),
+                                    )
+                                    .child(
+                                        view()
+                                            .flex_col()
+                                            .gap_2()
+                                            .child(
+                                                text("关于")
+                                                    .text_size(px(13.0))
+                                                    .font_weight(FontWeight::SEMIBOLD),
+                                            )
+                                            .child(
+                                                view()
+                                                    .flex_row()
+                                                    .items_center()
+                                                    .justify_between()
+                                                    .p_4()
+                                                    .bg(move || theme().card)
+                                                    .border_1()
+                                                    .border_color(move || theme().border)
+                                                    .rounded(px(12.0))
+                                                    .child(
+                                                        view()
+                                                            .flex_col()
+                                                            .gap_1()
+                                                            .child(
+                                                                text("gaubee-x")
+                                                                    .text_size(px(14.0))
+                                                                    .font_weight(
+                                                                        FontWeight::SEMIBOLD,
+                                                                    ),
+                                                            )
+                                                            .child(
+                                                                text("个人多端工具入口 · Rust + NSH 原生 UI")
+                                                                    .text_size(px(11.0))
+                                                                    .text_color(move || {
+                                                                        theme()
+                                                                            .muted_foreground
+                                                                    }),
+                                                            ),
+                                                    )
+                                                    .child(
+                                                        text("NSH")
+                                                            .text_size(px(11.0))
+                                                            .text_color(move || {
+                                                                theme().muted_foreground
+                                                            }),
+                                                    ),
+                                            ),
+                                    )
                             },
                         ))
                         .child(when(
@@ -887,9 +1486,187 @@ pub fn App() -> impl IntoElement {
                         )),
                 ),
             )
+            )
     };
 
     app_window().id("main").content(content)
+}
+
+/// 桌面侧栏：品牌、分组导航、设置与账号。
+fn sidebar(
+    active_app: Signal<Option<&'static str>>,
+    open: Rc<dyn Fn(&'static str)>,
+    auth_login: Signal<Option<String>>,
+) -> impl IntoElement {
+    let open_nav = open.clone();
+    let open_foot = open.clone();
+    view()
+        .flex_col()
+        .w(px(248.0))
+        .h_full()
+        .bg(move || theme().card)
+        .border_r_1()
+        .border_color(move || theme().border)
+        .child(
+            view()
+                .flex_row()
+                .items_center()
+                .gap_2()
+                .px_4()
+                .py_4()
+                .child(
+                    view()
+                        .w(px(28.0))
+                        .h(px(28.0))
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(8.0))
+                        .bg(move || theme().primary)
+                        .child(
+                            text("g")
+                                .text_size(px(15.0))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(move || theme().primary_foreground),
+                        ),
+                )
+                .child(
+                    view()
+                        .flex_col()
+                        .gap_1()
+                        .child(
+                            text("gaubee-x")
+                                .text_size(px(13.0))
+                                .font_weight(FontWeight::BOLD),
+                        )
+                        .child(
+                            text("个人命令中心")
+                                .text_size(px(10.0))
+                                .text_color(move || theme().muted_foreground),
+                        ),
+                ),
+        )
+        .child(
+            view().px_3().pb_2().child(
+                view()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .px_2()
+                    .py_2()
+                    .rounded(px(8.0))
+                    .bg(move || {
+                        if active_app.get().is_none() {
+                            theme().accent
+                        } else {
+                            theme().card
+                        }
+                    })
+                    .text_color(move || {
+                        if active_app.get().is_none() {
+                            theme().accent_foreground
+                        } else {
+                            theme().foreground
+                        }
+                    })
+                    .active(|s| s.opacity(0.7))
+                    .on_press(move || active_app.set(None))
+                    .child(crate::ui::icon_at("home", 16.0))
+                    .child(text("命令中心").text_size(px(12.0))),
+            ),
+        )
+        .child(
+            scroll()
+                .flex_1()
+                .child(view().flex_col().gap_4().px_3().py_2().children(
+                    crate::apps::Group::ALL.iter().map(|group| {
+                        let apps = crate::apps::apps_in(*group);
+                        view()
+                            .flex_col()
+                            .gap_1()
+                            .child(
+                                text(group.label())
+                                    .text_size(px(10.0))
+                                    .text_color(move || theme().muted_foreground)
+                                    .px_2()
+                                    .py_1(),
+                            )
+                            .children(apps.into_iter().map(|app| {
+                                let open_item = open_nav.clone();
+                                view()
+                                    .flex_row()
+                                    .items_center()
+                                    .gap_2()
+                                    .px_2()
+                                    .py_2()
+                                    .rounded(px(8.0))
+                                    .bg(move || {
+                                        if active_app.get() == Some(app.id) {
+                                            theme().accent
+                                        } else {
+                                            theme().card
+                                        }
+                                    })
+                                    .text_color(move || {
+                                        if active_app.get() == Some(app.id) {
+                                            theme().accent_foreground
+                                        } else {
+                                            theme().foreground
+                                        }
+                                    })
+                                    .active(|s| s.opacity(0.7))
+                                    .on_press(move || open_item(app.id))
+                                    .child(crate::ui::icon_at(app.icon(), 16.0))
+                                    .child(text(app.name).text_size(px(12.0)))
+                            }))
+                    }),
+                )),
+        )
+        .child(
+            view()
+                .flex_col()
+                .gap_1()
+                .p_2()
+                .border_t_1()
+                .border_color(move || theme().border)
+                .child({
+                    let open_settings = open_foot.clone();
+                    view()
+                        .flex_row()
+                        .items_center()
+                        .gap_2()
+                        .px_2()
+                        .py_2()
+                        .rounded(px(8.0))
+                        .bg(move || {
+                            if active_app.get() == Some("settings") {
+                                theme().accent
+                            } else {
+                                theme().card
+                            }
+                        })
+                        .active(|s| s.opacity(0.7))
+                        .on_press(move || open_settings("settings"))
+                        .child(crate::ui::icon_at("settings", 16.0))
+                        .child(text("设置").text_size(px(12.0)))
+                })
+                .child(
+                    view()
+                        .flex_row()
+                        .items_center()
+                        .gap_2()
+                        .px_2()
+                        .py_2()
+                        .child(crate::ui::icon_at("repo", 16.0))
+                        .child(
+                            text(move || match auth_login.get() {
+                                Some(login) => format!("@{login}"),
+                                None => "GitHub 未登录".into(),
+                            })
+                            .text_size(px(11.0))
+                            .text_color(move || theme().muted_foreground),
+                        ),
+                ),
+        )
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -4,5 +4,66 @@
   "version": "0.1.0",
   "build": 1,
   "rust": ".",
-  "root": "App"
+  "root": "App",
+  "theme": {
+    "cssVars": {
+      "theme": {
+        "radius": "12px",
+        "font-sans": "PingFang SC, Hiragino Sans GB, Microsoft YaHei, system-ui, sans-serif",
+        "font-mono": "SF Mono, Menlo, Consolas, monospace"
+      },
+      "light": {
+        "background": "#F3F4F6",
+        "foreground": "#111419",
+        "card": "#FFFFFF",
+        "card-foreground": "#111419",
+        "popover": "#FFFFFF",
+        "popover-foreground": "#111419",
+        "primary": "#2456D8",
+        "primary-foreground": "#FFFFFF",
+        "secondary": "#ECEEF2",
+        "secondary-foreground": "#4F5764",
+        "muted": "#ECEEF2",
+        "muted-foreground": "#606978",
+        "accent": "#E7EDFB",
+        "accent-foreground": "#1C43AF",
+        "destructive": "#B42318",
+        "destructive-foreground": "#FFFFFF",
+        "border": "#E2E5EA",
+        "input": "#D2D7DF",
+        "ring": "#2456D8",
+        "chart-1": "#2456D8",
+        "chart-2": "#166F45",
+        "chart-3": "#8A5A00",
+        "chart-4": "#6B4FBB",
+        "chart-5": "#B42318"
+      },
+      "dark": {
+        "background": "#0B0D11",
+        "foreground": "#F2F4F8",
+        "card": "#15181F",
+        "card-foreground": "#F2F4F8",
+        "popover": "#15181F",
+        "popover-foreground": "#F2F4F8",
+        "primary": "#2F5BE7",
+        "primary-foreground": "#FFFFFF",
+        "secondary": "#1C2029",
+        "secondary-foreground": "#AAB2C0",
+        "muted": "#1C2029",
+        "muted-foreground": "#8D95A4",
+        "accent": "#232B3D",
+        "accent-foreground": "#B7C6FF",
+        "destructive": "#FF8A80",
+        "destructive-foreground": "#0B0D11",
+        "border": "#232833",
+        "input": "#333A48",
+        "ring": "#8FA9FF",
+        "chart-1": "#8FA9FF",
+        "chart-2": "#5FD08F",
+        "chart-3": "#D6A84F",
+        "chart-4": "#B7A6FF",
+        "chart-5": "#FF8A80"
+      }
+    }
+  }
 }

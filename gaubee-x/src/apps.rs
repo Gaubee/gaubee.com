@@ -183,7 +183,68 @@ pub const APPS: &[AppDef] = &[
         group: Group::System,
         needs_auth: true,
     },
+    AppDef {
+        id: "settings",
+        name: "设置",
+        summary: "账号、外观与数据来源。",
+        group: Group::System,
+        needs_auth: false,
+    },
 ];
+
+impl AppDef {
+    /// 线性图标名（见 `ui::icon`）。
+    pub fn icon(self) -> &'static str {
+        match self.id {
+            "x-video-download" => "download",
+            "stars-search" => "bookmark",
+            "star-at" => "hash",
+            "stale-check" => "archive",
+            "star-browse" => "grid",
+            "star-timeline" => "activity",
+            "stars-drift" => "trending",
+            "youtube-download" => "play",
+            "deps-why" => "branch",
+            "deps-digest" => "compare",
+            "tech-adoption" => "target",
+            "x-search" => "at",
+            "x-top-authors" => "users",
+            "star-x-cross" => "link",
+            "llm-mem-fit" => "cpu",
+            "github-repos" => "repo",
+            "github-files" => "file",
+            "github-issues" => "issue",
+            "settings" => "settings",
+            _ => "grid",
+        }
+    }
+
+    /// 首页搜索的额外关键词（名称与摘要之外）。
+    pub fn keywords(self) -> &'static str {
+        match self.id {
+            "x-video-download" => "x twitter video mp4 视频 下载 解析",
+            "stars-search" => "stars 收藏 搜索 星标",
+            "star-at" => "序号 收藏 反查",
+            "stale-check" => "归档 保鲜 过期 推送",
+            "star-browse" => "分类 语言 浏览",
+            "star-timeline" => "时间线 增长 累计",
+            "stars-drift" => "兴趣 主题 漂移",
+            "youtube-download" => "youtube 视频 下载 解析",
+            "deps-why" => "依赖 溯源 包",
+            "deps-digest" => "依赖 变更 快照",
+            "tech-adoption" => "技术 采用 项目",
+            "x-search" => "x 速查 动态 帖子",
+            "x-top-authors" => "x 作者 榜 排名",
+            "star-x-cross" => "收藏 x 交叉 匹配",
+            "llm-mem-fit" => "llm 内存 显存 估算",
+            "github-repos" => "github 仓库 repos",
+            "github-files" => "github 文件 readme",
+            "github-issues" => "github issues 问题 pr",
+            "settings" => "设置 账号 外观 主题 关于",
+            _ => "",
+        }
+    }
+}
 
 /// 按分组取应用。
 pub fn apps_in(group: Group) -> Vec<AppDef> {

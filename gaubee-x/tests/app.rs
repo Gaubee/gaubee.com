@@ -13,7 +13,7 @@ fn start() -> Headless {
 #[test]
 fn home_lists_the_apps() -> Result<(), String> {
     let mut app = start();
-    app.wait_for("gaubee-x")?;
+    app.wait_for("命令中心")?;
     app.wait_for("X 视频下载")?;
     app.wait_for("YouTube 下载")?;
     app.wait_for("收藏速查")?;
@@ -24,7 +24,7 @@ fn home_lists_the_apps() -> Result<(), String> {
 fn stars_panel_opens_with_load_button() -> Result<(), String> {
     let mut app = start();
     app.wait_for("收藏速查")?;
-    app.press("收藏速查")?;
+    app.press("id:stars-search")?;
     app.wait_for("点「加载收藏」拉取公开星标数据")?;
     app.wait_for("关键词，空格分隔多个词")?;
     app.wait_for("全部")?;
