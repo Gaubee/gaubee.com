@@ -1361,4 +1361,5 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [ ] 站点门禁遗留：`publish-helper.test.ts` 2 项失败（期望 `/app/account`、`/app/settings`，实际 `/`，与本次 gaubee-x 改动无关）；client project 因 Playwright chromium-1228 未安装未跑
 - [x] 实施 SSG B+C（commit 4c74bad5）：`csr=dev` 去掉生产 hydration；reader island 打包 photoswipe/xvideo/xhighlight；app.html 补主题/启动屏/SW 无框架兜底
 - [x] SSG 门禁：`pnpm build` 通过；文章页无 `_app/immutable/*.js` 请求；SSG E2E 11/11（含 no-JS、SW 离线、无 hydration、island 增强）
-- [ ] CI 镜像发布后线上验证 `/pages` 无 hydration、SW 注册与媒体交互（preview 已验证，生产待部署）
+- [x] 线上验证 SSG B+C（2026-12-03 07:00 UTC）：生产 article 40.5KB、island=1、hydration JS=0；live Playwright 8/8（无 hydration/启动屏/island/video/深色/no-JS）
+- [ ] 运维回归：服务器 `gaubeeos` 的 compose 已无 watchtower 容器（label 仍在），CI 绿不会自动上线；本次手动 `docker pull ghcr.io` + `docker compose up -d gaubeeos` 完成部署（image `abadba9a`，revision `d2e9d898`）。需恢复 watchtower 或改回 CI notify
