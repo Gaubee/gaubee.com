@@ -972,25 +972,6 @@ pub fn App() -> impl IntoElement {
                                                 )
                                         },
                                     ))
-                                    // 顶部只保留右上角设置入口。
-                                    .child(
-                                        view()
-                                            .flex_row()
-                                            .justify_end()
-                                            .child({
-                                                let open_settings = open_settings.clone();
-                                                view()
-                                                    .w(px(44.0))
-                                                    .h(px(44.0))
-                                                    .items_center()
-                                                    .justify_center()
-                                                    .rounded(px(10.0)).squircle()
-                                                    .transition().active(|s| s.opacity(0.6))
-                                                    .text_color(move || theme().muted_foreground)
-                                                    .on_press(move || open_settings("settings"))
-                                                    .child(crate::ui::icon_at("settings", 20.0))
-                                            }),
-                                    )
                                     // 搜索应用。
                                     .child(
                                         view()

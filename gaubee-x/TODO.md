@@ -32,6 +32,7 @@
 - [x] 更新中心 UI（v0.1.9）：`UpdateState`（Idle/Checking/UpToDate/Available/Failed）驱动首页玻璃横条与设置页“关于”；Android “下载 APK”（gh-proxy），桌面“打开发布页”，Web 不展示；支持稍后/重试/手动检查；移除 v0.1.8 临时 `gaubee-x://selftest` 入口；v0.1.9（sha256 `206acea6…`，Release `gaubee-x-v0.1.9`），Web 已部署，真机 API 33 安装启动正常
 - [x] UI 细节（v0.1.10，issue #7）：暗色玻璃滤镜反转为 brightness 0.8 / contrast 1.2；“下载 Android APK”移入设置页“关于”（Web 显示“Android 版 + 下载”，Android 更新按钮改为“升级”）；首页搜索框去内层玻璃；应用网格图标 44px；Dock 去文字并与网格同尺寸；Tabs 改玻璃分段控件；首页删除 eyebrow / 命令中心大标题 / “全部应用”标题 / 底部说明；v0.1.10（sha256 `7567013e…`，Release `gaubee-x-v0.1.10`），Web 已部署，真机 API 33 安装启动正常，截图已附 issue #7
 - [x] 登录体验（v0.1.11，issue #7 第 8/9 条）：验证账号期间隐藏登录按钮并显示 loading 圆环；Web 授权改同标签跳转，回跳后清掉地址栏 `#auth_token` fragment；Web headless 已验证单页面与 spinner；v0.1.11（sha256 `500a5b9a…`，Release `gaubee-x-v0.1.11`），Web 已部署，真机 API 33 安装启动正常
+- [x] 首页清理（v0.1.12，issue #7）：移除首页右上角仅含设置图标的入口，首页第一个可见元素回到搜索框；设置应用仍可从应用网格与 Dock 进入；macOS 平台截图 `tests/screens/issue7-home-no-settings.png` 已确认顶部无设置图标、搜索框位置正常
 - [ ] Android 平台层：薄 Kotlin AAR（分享 intent / 前台服务 / SAF）：
       SDK 35 / NDK 27 / JDK 21 已就绪，APK 可构建；仍需真实设备验证分享
 - [ ] 设备联动 / 访客模式
