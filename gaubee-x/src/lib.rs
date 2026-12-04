@@ -154,13 +154,18 @@ pub fn App() -> impl IntoElement {
     // 本地 nshpkg（启动时扫描一次；放到 ~/.gaubee-x/packages/）。
     let local_packages = signal(crate::packages::scan());
     let package_status = signal(String::new());
+    // Android 预测性返回：应用页跟随手指右移，取消时弹回。
+    let page_back_x = animated_value(0.0);
 
     let open_app: Rc<dyn Fn(&'static str)> = {
         let recent_apps = recent_apps;
         let stars_section = stars_section;
         Rc::new(move |id| {
             #[cfg(not(target_arch = "wasm32"))]
-            app_page_transition();
+            {
+                page_back_x.set(0.0);
+                app_page_transition();
+            }
             #[cfg(target_arch = "wasm32")]
             animate_layout(nsh_core::LayoutAnimation::SPRING);
             let (target, section) = if crate::apps::is_star_section(id) {
@@ -189,9 +194,28 @@ pub fn App() -> impl IntoElement {
         if active_app.get_untracked().is_none() {
             return false;
         }
+        page_back_x.set(0.0);
         app_page_transition();
         active_app.set(None);
         true
+    });
+
+    // Android 14+ 预测性返回：手指移动时应用页跟手右移；取消/完成时收尾。
+    #[cfg(not(target_arch = "wasm32"))]
+    on_back_progress(move |event: &BackProgressEvent| {
+        if active_app.get_untracked().is_none() {
+            return;
+        }
+        match event.phase {
+            BackPhase::Start | BackPhase::Move => {
+                let width = window().width.0;
+                page_back_x.set(width * 0.22 * event.progress.0);
+            }
+            BackPhase::Cancel => {
+                drop(page_back_x.spring(0.0, Spring::default()));
+            }
+            _ => {}
+        }
     });
 
     // 收藏类应用共享的数据：一次拉取后常驻内存，各面板在本地筛选。
@@ -654,6 +678,7 @@ pub fn App() -> impl IntoElement {
                     .flex_1()
                     .relative()
                     .pb(px(88.0))
+                    .bind_translate_x(&page_back_x)
                     // 应用页顶栏：返回 + 标题；首页用大标题，不出现这条。
             .child(when(
                 move || active_app.get().is_some(),
@@ -682,6 +707,7 @@ pub fn App() -> impl IntoElement {
                                 .transition().active(|s| s.opacity(0.6))
                                 .test_id("back")
                                 .on_press(move || {
+                                    page_back_x.set(0.0);
                                     #[cfg(not(target_arch = "wasm32"))]
                                     app_page_transition();
                                     #[cfg(target_arch = "wasm32")]
