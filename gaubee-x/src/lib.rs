@@ -18,6 +18,28 @@ use nsh_core::element::desktop::window as app_window;
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
+/// 应用页进出：新页面轻微放大淡入，离开淡出，位移用弹簧。
+/// 比默认的纯布局弹簧更接近 iOS 的“页面接管屏幕”感。
+#[cfg(not(target_arch = "wasm32"))]
+fn app_page_transition() {
+    use nsh_core::element::{LayoutAnimation, LayoutCurve, LayoutProperty, LayoutTransition};
+
+    animate_layout(LayoutAnimation {
+        create: Some(LayoutTransition {
+            property: LayoutProperty::Scale,
+            ..LayoutTransition::new(LayoutCurve::EaseOut, 240.0)
+        }),
+        update: Some(LayoutTransition::new(
+            LayoutCurve::FittedSpring { damping_ratio: 0.9 },
+            300.0,
+        )),
+        delete: Some(LayoutTransition {
+            property: LayoutProperty::Opacity,
+            ..LayoutTransition::new(LayoutCurve::EaseIn, 140.0)
+        }),
+    });
+}
+
 use crate::engine::model::{Format, MediaInfo, human_duration};
 use crate::platform::{Platform, Progress};
 use crate::ui::Squircle;
@@ -137,6 +159,9 @@ pub fn App() -> impl IntoElement {
         let recent_apps = recent_apps;
         let stars_section = stars_section;
         Rc::new(move |id| {
+            #[cfg(not(target_arch = "wasm32"))]
+            app_page_transition();
+            #[cfg(target_arch = "wasm32")]
             animate_layout(nsh_core::LayoutAnimation::SPRING);
             let (target, section) = if crate::apps::is_star_section(id) {
                 ("stars-search", Some(id))
@@ -156,6 +181,18 @@ pub fn App() -> impl IntoElement {
             active_app.set(Some(target));
         })
     };
+
+    // Android 返回手势/返回键：应用页先回首页，只有首页才交给系统退出。
+    // 注册在组件作用域，跟随 App 生命周期；返回 true 表示这次返回已消费。
+    #[cfg(not(target_arch = "wasm32"))]
+    on_back_press(move || {
+        if active_app.get_untracked().is_none() {
+            return false;
+        }
+        app_page_transition();
+        active_app.set(None);
+        true
+    });
 
     // 收藏类应用共享的数据：一次拉取后常驻内存，各面板在本地筛选。
     let stars = RemoteState::new(
@@ -644,7 +681,13 @@ pub fn App() -> impl IntoElement {
                                 .rounded(px(8.0)).squircle()
                                 .transition().active(|s| s.opacity(0.6))
                                 .test_id("back")
-                                .on_press(move || { animate_layout(nsh_core::LayoutAnimation::SPRING); active_app.set(None); })
+                                .on_press(move || {
+                                    #[cfg(not(target_arch = "wasm32"))]
+                                    app_page_transition();
+                                    #[cfg(target_arch = "wasm32")]
+                                    animate_layout(nsh_core::LayoutAnimation::SPRING);
+                                    active_app.set(None);
+                                })
                                 .text_color(move || theme().muted_foreground)
                                 .child(crate::ui::icon_at("chevron-left", 18.0))
                                 .child(text("应用").text_size(px(12.0))),

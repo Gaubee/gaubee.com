@@ -1385,3 +1385,11 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] v0.1.1 APK（build 2，arm64-v8a，debug 签名）已更新到 `x.gaubee.com/download/gaubee-x.apk` 与 GitHub Release `gaubee-x-v0.1.1`，sha256 `657a0e3351b37e261f7d236a77a305da7dad33e6fe30c39a8e1c91ef20b534a5`
 - [x] 验证：auth-server 29 项测试通过；`cargo test` 56 项（48 单元 + 8 无头 UI）通过；线上 `/auth/github?scheme=…` 302、非法 scheme 400、回调错误落地页含 intent URL
 
+## 2026-12-04：gaubee-x 返回手势与过渡
+
+- [x] Owner 反馈（#5，02:50 UTC）：打开应用后返回手势会关闭整个 App；动画距离 iOS 体验仍远
+- [x] Android 返回接入 `on_back_press`：有应用页时消费返回并回首页，首页才交给系统退出；新增无头 UI 回归 `back_from_app_returns_home`（4/4 通过）
+- [x] 应用页进出过渡改为 create 缩放淡入（EaseOut 240ms）/ delete 淡出（EaseIn 140ms）/ update 弹簧（damping 0.9，300ms），替换单一 `LayoutAnimation::SPRING`
+- [x] v0.1.2 APK（build 3，arm64-v8a，debug 签名）已构建，sha256 `aeb1c474d9cbab738a1a61d034194c8b506e100bb8f9bb28ddc238708a200a29`；待发布
+- [ ] 下一步：把应用页迁到 NSH `nav_stack` / `nav_page`，获得原生滑入/滑出与预测性返回动画；继续迁移剩余站点应用
+

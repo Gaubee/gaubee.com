@@ -46,3 +46,15 @@ fn settings_shows_the_local_packages_section() -> Result<(), String> {
     app.wait_for("~/.gaubee-x/packages/")?;
     Ok(())
 }
+
+#[test]
+fn back_from_app_returns_home() -> Result<(), String> {
+    let mut app = start();
+    app.wait_for("命令中心")?;
+    app.press("id:settings")?;
+    app.wait_for("本地包")?;
+    // Android 返回手势/返回键应消费在应用内，而不是退出 App。
+    app.back()?;
+    app.wait_for("命令中心")?;
+    Ok(())
+}
