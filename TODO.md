@@ -1399,5 +1399,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] Web 登录门禁（v0.1.7）：auth-server 增加 `?origin=https://x.gaubee.com` portal 回跳与 x.gaubee.com CORS；Web 用 NSH Storage 持久化 token，锁屏强制登录，且仍由 `/auth/whoami` 验证 Gaubee Owner 身份；APK v0.1.7（sha256 `fdc90920c5b132cef75267253392e306d13473e5bbc7ea0036305476de539c81`，Release `gaubee-x-v0.1.7`）
 - [x] 应用自动加载（v0.1.7）：RemoteState 面板进入即 `ensure_loaded()`，不再要求二次点「加载」；保留失败重试按钮
 - [x] X 应用聚合（v0.1.7）：搜索/作者榜/收藏交叉合并为一个「X 动态」应用 + 内部分区 tabs，首页不再各占一格
-- [ ] 下一步：继续补齐 iOS 页面转场细节（页面间手势、首页/应用页动画关系），并迁移剩余站点应用
+- [x] Android 下载落盘（v0.1.8）：下载完成经纯 JNI `MediaStore.Downloads` 发布到公共 `Download/gaubee-x/`（API 29+），UI 显示 `下载/gaubee-x/<文件名>`；Android 10 以下保留应用内暂存并明确提示；NSH 全系升级 0.8.1；APK v0.1.8（sha256 `2e5ddd30dbccd086cc0b2d02efe14716b740f8c1f7ba0c8e408a1eadf7da8248`，Release `gaubee-x-v0.1.8`）；真机 API 33 自检落盘 + MediaStore 行验证
+- [ ] 下一步：自动升级 UI（NSH updater 能力调研已完成：Android 只能打开链接，桌面需签名清单 + 归档；按真实能力做中文状态与降级提示），继续补齐 iOS 页面转场细节，并迁移剩余站点应用
 
