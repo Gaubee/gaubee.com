@@ -26,7 +26,7 @@ tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros", 
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 tokio = { version = "1", features = ["sync"] }
-web-sys = { version = "0.3", features = ["Window", "Location", "History"] }
+web-sys = { version = "=0.3.106", features = ["Window", "Location", "History"] }
 
 [dev-dependencies]
 nsh-engine = { version = "0.8.1", default-features = false, features = ["js-core"] }
