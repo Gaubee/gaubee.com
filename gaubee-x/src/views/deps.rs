@@ -10,6 +10,8 @@ use crate::views::remote::{RemoteState, header};
 
 use crate::ui::{Glass, Squircle};
 pub fn why(state: RemoteState<Vec<DepRepo>>, query: Signal<String>) -> impl IntoElement {
+    state.ensure_loaded();
+
     let data = state.data;
     view()
         .flex_col()
@@ -91,6 +93,8 @@ pub fn why(state: RemoteState<Vec<DepRepo>>, query: Signal<String>) -> impl Into
 }
 
 pub fn digest(state: RemoteState<DepsChanges>) -> impl IntoElement {
+    state.ensure_loaded();
+
     let data = state.data;
     view()
         .flex_col()

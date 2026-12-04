@@ -14,6 +14,8 @@ pub fn panel(
     query: Signal<String>,
     lang: Signal<String>,
 ) -> impl IntoElement {
+    state.ensure_loaded();
+
     let data = state.data;
     view()
         .flex_col()

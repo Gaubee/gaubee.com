@@ -10,6 +10,8 @@ use crate::views::remote::{RemoteState, header};
 
 use crate::ui::{Glass, Squircle};
 pub fn panel(state: RemoteState<SkillGraph>, query: Signal<String>) -> impl IntoElement {
+    state.ensure_loaded();
+
     let data = state.data;
     view()
         .flex_col()

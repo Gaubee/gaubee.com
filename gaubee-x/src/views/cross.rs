@@ -15,6 +15,9 @@ pub fn panel(
     posts: RemoteState<Vec<XItem>>,
     query: Signal<String>,
 ) -> impl IntoElement {
+    stars.ensure_loaded();
+    posts.ensure_loaded();
+
     let star_data = stars.data;
     let post_data = posts.data;
     view()

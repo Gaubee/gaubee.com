@@ -96,12 +96,36 @@ export function desktopSchemeAllowed(env: Env, scheme: string | undefined): stri
  * 由服务端渲染 `intent://` 落地页，把 token 通过自定义 scheme 交还给 App。
  */
 export function parseSchemeState(state: string): { scheme: string; nonce: string } | null {
-  const parts = state.split(":");
-  if (parts.length !== 4 || parts[1] !== "scheme") return null;
-  const [, , scheme, nonce] = parts;
-  if (!/^[a-z][a-z0-9+.-]{1,31}$/.test(scheme)) return null;
-  if (!/^[A-Za-z0-9_-]{8,64}$/.test(nonce)) return null;
-  return { scheme, nonce };
+	const parts = state.split(":");
+	if (parts.length !== 4 || parts[1] !== "scheme") return null;
+	const [, , scheme, nonce] = parts;
+	if (!/^[a-z][a-z0-9+.-]{1,31}$/.test(scheme)) return null;
+	if (!/^[A-Za-z0-9_-]{8,64}$/.test(nonce)) return null;
+	return { scheme, nonce };
+}
+
+/** Web OAuth 允许回跳的 origin 列表（精确匹配）。 */
+export function portalOrigins(env: Env): string[] {
+	const spec = (env.PORTAL_ORIGINS ?? "https://x.gaubee.com").trim();
+	if (!spec || spec === "none") return [];
+	return spec
+		.split(",")
+		.map((part) => part.trim())
+		.filter((part) => /^https?:\/\/[^/]+$/.test(part));
+}
+
+export function portalOriginAllowed(env: Env, origin: string | undefined): string | null {
+	if (!origin) return null;
+	return portalOrigins(env).includes(origin) ? origin : null;
+}
+
+/** state：`<uuid>:portal:<origin 在 PORTAL_ORIGINS 里的下标>`。 */
+export function parsePortalState(state: string): { index: number } | null {
+	const parts = state.split(":");
+	if (parts.length !== 3 || parts[1] !== "portal") return null;
+	const index = Number(parts[2]);
+	if (!Number.isInteger(index) || index < 0 || index > 32) return null;
+	return { index };
 }
 
 /** HTML 属性/文本转义（token 已 URL 编码，这里再兜一层）。 */
@@ -209,9 +233,10 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
           return origin;
         }
         const allowed = c.env.APP_ORIGIN;
-        return allowed === origin ? allowed : null;
+        if (allowed === origin) return allowed;
+        return portalOriginAllowed(c.env, origin);
       },
-      allowHeaders: ["Content-Type", "Authorization"],
+      allowHeaders: ["Content-Type", "Authorization", "X-GitHub-Api-Version"],
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       credentials: true,
     }),
@@ -295,8 +320,17 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
     if (requestedScheme && !mobileScheme) {
       return c.text("unsupported scheme", 400);
     }
+    // Web 端：`?origin=https://x.gaubee.com`，授权后回该 origin 的 fragment。
+    const requestedOrigin = c.req.query("origin");
+    const portalOrigin = portalOriginAllowed(c.env, requestedOrigin);
+    if (requestedOrigin && !portalOrigin) {
+      return c.text("unsupported origin", 400);
+    }
     let stateValue = state;
-    if (mobileScheme) {
+    if (portalOrigin) {
+      const index = portalOrigins(c.env).indexOf(portalOrigin);
+      stateValue = `${state}:portal:${index}`;
+    } else if (mobileScheme) {
       const nonce = c.req.query("nonce") ?? "";
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(nonce)) {
         return c.text("invalid nonce", 400);
@@ -348,6 +382,11 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
     if (mobile && desktopSchemeAllowed(c.env, mobile.scheme) === null) {
       return c.text("unsupported scheme", 400);
     }
+    const portal = parsePortalState(state);
+    const portalOrigin = portal ? (portalOrigins(c.env)[portal.index] ?? null) : null;
+    if (portal && !portalOrigin) {
+      return c.text("unsupported portal", 400);
+    }
 
     const tokenResp = await fetch(GITHUB_TOKEN_URL, {
       method: "POST",
@@ -366,6 +405,7 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
       const reason = `token_exchange_${tokenResp.status}`;
       if (desktop) return desktopLanding(c.env, reason, null, desktop.port);
       if (mobile) return schemeLanding(c.env, reason, mobile);
+      if (portalOrigin) return c.redirect(`${portalOrigin}/?auth_error=token_exchange`);
       return c.redirect(`${c.env.APP_ORIGIN}/?auth_error=token_exchange`);
     }
     let tokenData: {
@@ -378,12 +418,16 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
     } catch {
       if (desktop) return desktopLanding(c.env, "token_response_not_json", null, desktop.port);
       if (mobile) return schemeLanding(c.env, "token_response_not_json", mobile);
+      if (portalOrigin) return c.redirect(`${portalOrigin}/?auth_error=token_exchange`);
       return c.redirect(`${c.env.APP_ORIGIN}/?auth_error=token_exchange`);
     }
     if (!tokenData.access_token) {
       const reason = tokenData.error ?? "no_token";
       if (desktop) return desktopLanding(c.env, reason, null, desktop.port);
       if (mobile) return schemeLanding(c.env, reason, mobile);
+      if (portalOrigin) {
+        return c.redirect(`${portalOrigin}/?auth_error=${encodeURIComponent(reason)}`);
+      }
       return c.redirect(`${c.env.APP_ORIGIN}/?auth_error=no_token`);
     }
 
@@ -398,6 +442,9 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
       // Android：落地页用 intent:// 打开 App，token 放在 query 里交给
       // gaubee-x scheme 监听器；nonce 防止其它页面伪造回调。
       return schemeLanding(c.env, null, { ...mobile, token });
+    }
+    if (portalOrigin) {
+      return c.redirect(`${portalOrigin}/#auth_token=${token}`);
     }
     return c.redirect(`${c.env.APP_ORIGIN}/#auth_token=${token}`);
   });

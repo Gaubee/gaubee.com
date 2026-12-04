@@ -20,6 +20,8 @@ pub fn panel(
     selected_repo: Arc<Mutex<String>>,
     logged_in: bool,
 ) -> impl IntoElement {
+    repos.ensure_loaded();
+
     let repo_data = repos.data;
     let commit_data = commits.data;
     let commits_for_rows = commits.clone();
@@ -199,6 +201,8 @@ pub fn files_panel(
     file_ref: Arc<Mutex<String>>,
     logged_in: bool,
 ) -> impl IntoElement {
+    repos.ensure_loaded();
+
     let repo_data = repos.data;
     let entry_data = entries.data;
     let file_data = file.data;
@@ -480,6 +484,8 @@ pub fn issues_panel(
     open_url: Rc<dyn Fn(String)>,
     logged_in: bool,
 ) -> impl IntoElement {
+    repos.ensure_loaded();
+
     let repo_data = repos.data;
     let issue_data = issues.data;
     let issues_for_pick = issues.clone();

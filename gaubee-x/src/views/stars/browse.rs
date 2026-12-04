@@ -18,6 +18,9 @@ pub fn panel(
     query: Signal<String>,
     section: Signal<String>,
 ) -> impl IntoElement {
+    stars.ensure_loaded();
+    taxonomy.ensure_loaded();
+
     let star_data = stars.data;
     let tax_data = taxonomy.data;
     view()

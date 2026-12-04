@@ -14,6 +14,8 @@ pub fn search(
     query: Signal<String>,
     author: Signal<String>,
 ) -> impl IntoElement {
+    state.ensure_loaded();
+
     let data = state.data;
     view()
         .flex_col()
@@ -93,6 +95,8 @@ pub fn search(
 }
 
 pub fn authors(state: RemoteState<Vec<XItem>>, selected: Signal<String>) -> impl IntoElement {
+    state.ensure_loaded();
+
     let data = state.data;
     view()
         .flex_col()

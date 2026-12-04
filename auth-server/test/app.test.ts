@@ -250,6 +250,45 @@ describe("桌面客户端登录（loopback 回调）", () => {
   });
 });
 
+describe("Web 客户端登录（portal 回调）", () => {
+  it("origin 在白名单：state 带 portal 标记，仍申请相同 scope", async () => {
+    const rq = makeApp();
+    const res = await rq("/auth/github?origin=https%3A%2F%2Fx.gaubee.com");
+    expect(res.status).toBe(302);
+    const location = decodeURIComponent(res.headers.get("location") ?? "");
+    expect(location).toContain("scope=repo+user+read:org");
+    expect(location).toContain(":portal:0");
+    expect(location).not.toContain(":desktop:");
+  });
+
+  it("origin 不在白名单 → 400，不发起 OAuth", async () => {
+    const rq = makeApp();
+    expect(
+      (await rq("/auth/github?origin=https%3A%2F%2Fevil.example")).status,
+    ).toBe(400);
+  });
+
+  it("回调带 portal state：token 回 x.gaubee.com 的 fragment", async () => {
+    const rq = makeApp();
+    const start = await rq("/auth/github?origin=https%3A%2F%2Fx.gaubee.com");
+    const raw = (start.headers.get("set-cookie") ?? "").match(/gh_oauth_state=([^;]+)/)?.[1] ?? "";
+    const state = decodeURIComponent(raw);
+    const res = await rq(`/auth/github/callback?code=abc&state=${encodeURIComponent(state)}`, {
+      headers: { Cookie: `gh_oauth_state=${encodeURIComponent(state)}` },
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("https://x.gaubee.com/#auth_token=tok-123");
+  });
+
+  it("parsePortalState / portalOrigins：白名单与形状校验", async () => {
+    const { parsePortalState, portalOrigins } = await import("../src/app");
+    expect(parsePortalState("a:portal:0")).toEqual({ index: 0 });
+    expect(parsePortalState("a:portal:99")).toBeNull();
+    expect(parsePortalState("a:desktop:36123")).toBeNull();
+    expect(portalOrigins(env)).toEqual(["https://x.gaubee.com"]);
+  });
+});
+
 describe("Android 客户端登录（自定义 scheme 回调）", () => {
   it("scheme + nonce：state 带 scheme 标记，仍申请相同 scope", async () => {
     const rq = makeApp();

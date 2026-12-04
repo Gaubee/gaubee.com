@@ -136,8 +136,8 @@ pub const APPS: &[AppDef] = &[
     },
     AppDef {
         id: "x-search",
-        name: "X 速查",
-        summary: "在收藏的 X 动态里做多关键词搜索。",
+        name: "X 动态",
+        summary: "搜索收藏动态、作者榜与收藏交叉。",
         group: Group::X,
         needs_auth: false,
     },
@@ -261,7 +261,18 @@ pub fn is_star_section(id: &str) -> bool {
     STAR_SECTIONS.iter().any(|(section, _, _)| *section == id)
 }
 
-/// 首页可见应用：收藏 6 个与视频 2 个已合并，不再各自占一格。
+/// X 类子页面（合并到「X 动态」一个应用里）。
+pub const X_SECTIONS: [(&str, &str, &str); 3] = [
+    ("x-search", "搜索", "x-tab-search"),
+    ("x-top-authors", "作者", "x-tab-authors"),
+    ("star-x-cross", "交叉", "x-tab-cross"),
+];
+
+pub fn is_x_section(id: &str) -> bool {
+    X_SECTIONS.iter().any(|(section, _, _)| *section == id)
+}
+
+/// 首页可见应用：收藏 6 个、X 3 个与视频 2 个已合并，不再各自占一格。
 pub fn visible_apps() -> Vec<AppDef> {
     APPS.iter()
         .copied()
@@ -273,6 +284,8 @@ pub fn visible_apps() -> Vec<AppDef> {
                     | "star-browse"
                     | "star-timeline"
                     | "stars-drift"
+                    | "x-top-authors"
+                    | "star-x-cross"
                     | "youtube-download"
             )
         })

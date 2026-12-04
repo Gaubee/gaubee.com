@@ -10,6 +10,9 @@ use nsh_core::platform::HttpRequest;
 
 use super::{HttpClient, Platform, Progress, Result};
 
+/// Web 登录态与其他平台分开存放；NSH Storage 在浏览器里落到 localStorage。
+const TOKEN_KEY: &str = "gaubee_x_token";
+
 pub struct WebPlatform {
     client: Arc<dyn HttpClient>,
 }
@@ -42,11 +45,18 @@ impl Platform for WebPlatform {
     }
 
     fn load_token(&self) -> Option<String> {
-        None
+        nsh_core::storage::Storage::get_item(TOKEN_KEY)
     }
 
-    fn save_token(&self, _token: Option<&str>) -> Result<()> {
-        Err("Web 预览版暂不支持保存登录态".into())
+    fn save_token(&self, token: Option<&str>) -> Result<()> {
+        match token {
+            Some(token) => nsh_core::storage::Storage::set_item(TOKEN_KEY, token.to_string())
+                .map_err(|_| "浏览器存储空间不足，登录态未保存".to_string()),
+            None => {
+                nsh_core::storage::Storage::remove_item(TOKEN_KEY);
+                Ok(())
+            }
+        }
     }
 
     fn open_url(&self, url: &str) -> Result<()> {

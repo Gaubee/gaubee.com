@@ -170,8 +170,6 @@ fn load_search_and_language_filter_work_through_the_ui() -> Result<(), String> {
 
     app.wait_for("收藏")?;
     app.press("id:stars-search")?;
-    app.wait_for("加载收藏")?;
-    app.press("加载收藏")?;
 
     // 线程 + 槽 + 200ms 轮询：状态必须离开「加载中…」。
     app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
@@ -204,7 +202,6 @@ fn star_apps_render_their_reports() -> Result<(), String> {
     // 先在收藏速查里载入共享数据。
     app.wait_for("收藏")?;
     app.press("id:stars-search")?;
-    app.press("加载收藏")?;
     app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
 
     // 收藏序号：纯数字按 order 反查；追加数字时卡片必须跟着更新（回砖 #1 的回归）。
@@ -226,8 +223,6 @@ fn star_apps_render_their_reports() -> Result<(), String> {
 
     // 分类浏览：分类数据按需加载。
     app.press("id:stars-tab-browse")?;
-    app.wait_for("加载分类")?;
-    app.press("加载分类")?;
     app.wait_for("AI（2）")?;
     app.wait_for("Web（1）")?;
 
@@ -252,7 +247,6 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
     // 依赖溯源。
     app.wait_for("依赖溯源")?;
     app.press("id:deps-why")?;
-    app.press("加载依赖数据")?;
     app.wait_for_within("已加载 2 个公开项目", std::time::Duration::from_secs(10))?;
     app.type_text("输入包名，如 svelte、zod、@codemirror/view", "svelte")?;
     app.wait_for("1 个公开项目用到")?;
@@ -263,34 +257,26 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
 
     // 依赖变更。
     app.press("id:deps-digest")?;
-    app.press("加载变更快照")?;
     app.wait_for("快照 2026-11-30 → 2026-12-01，1 个公开项目有变化。")?;
     assert!(app.shows("svelte 4.0.0→5.0.0"));
 
     app.press("id:back")?;
 
-    // X 速查：检索译文。
+    // X 动态：搜索、作者、收藏交叉合并在一个应用里。
     app.press("id:x-search")?;
-    app.press("加载 X 动态")?;
     app.wait_for_within("已加载 3 条动态", std::time::Duration::from_secs(10))?;
     app.type_text("搜索 X 动态正文与译文，空格分隔多关键词", "符文")?;
     app.wait_for("命中 1 条")?;
     assert!(app.shows("svelte 5 符文"));
 
-    app.press("id:back")?;
-
     // X 作者榜：点作者展开动态。
-    app.press("id:x-top-authors")?;
+    app.press("id:x-tab-authors")?;
     app.wait_for("@bob")?;
     app.press("@bob")?;
     app.wait_for("@bob 的动态")?;
 
-    app.press("id:back")?;
-
     // 收藏 × X：共享的 stars / x 数据已经加载。
-    app.press("id:star-x-cross")?;
-    app.wait_for("加载收藏")?;
-    app.press("加载收藏")?;
+    app.press("id:x-tab-cross")?;
     app.wait_for_within("已加载 4 个收藏", std::time::Duration::from_secs(10))?;
     app.wait_for("已加载 3 条动态")?;
     app.wait_for("收藏 4 · X 3 条 · 交叉命中 1 个仓库 / 1 条动态 · 未收藏候选 1")?;
@@ -301,7 +287,6 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
 
     // 技术采用。
     app.press("id:tech-adoption")?;
-    app.press("加载技术图谱")?;
     app.wait_for_within(
         "已加载 1 个技术、1 个项目",
         std::time::Duration::from_secs(10),
@@ -331,7 +316,6 @@ fn github_repos_commits_and_files_work_through_the_ui() -> Result<(), String> {
     // 仓库列表 → 最近提交。
     app.wait_for("GitHub 仓库")?;
     app.press("id:github-repos")?;
-    app.press("加载我的仓库")?;
     app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
     assert!(app.shows("Gaubee/gaubee.com"));
     app.press("Gaubee/gaubee.com")?;

@@ -12,6 +12,8 @@ use super::fmt_stars;
 
 use crate::ui::{Glass, Squircle};
 pub fn panel(state: RemoteState<Vec<StarRepo>>, query: Signal<String>) -> impl IntoElement {
+    state.ensure_loaded();
+
     let data = state.data;
     view()
         .flex_col()

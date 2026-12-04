@@ -29,11 +29,10 @@ fn stars_panel_opens_with_load_button() -> Result<(), String> {
     let mut app = start();
     app.wait_for("收藏")?;
     app.press("id:stars-search")?;
-    app.wait_for("点「加载收藏」拉取公开星标数据")?;
     app.wait_for("关键词，空格分隔多个词")?;
     app.wait_for("全部")?;
-    // 尚未加载时不应出现结果计数。
-    assert!(!app.shows("命中 0 个（最多显示 200）"));
+    // 进入应用即自动加载，不再要求用户再点一次「加载收藏」。
+    app.wait_for_within("text:/已加载/", std::time::Duration::from_secs(10))?;
     Ok(())
 }
 

@@ -124,6 +124,7 @@ pub fn App() -> impl IntoElement {
     // 首页：应用搜索与最近使用。
     let home_query = signal(String::new());
     let stars_section = signal("stars-search");
+    let x_section = signal("x-search");
     let recent_apps = signal(vec![
         "stars-search",
         "github-repos",
@@ -139,17 +140,24 @@ pub fn App() -> impl IntoElement {
     let open_app: Rc<dyn Fn(&'static str)> = {
         let recent_apps = recent_apps;
         let stars_section = stars_section;
+        let x_section = x_section;
         let routes = routes;
         Rc::new(move |id| {
             let (target, section) = if crate::apps::is_star_section(id) {
                 ("stars-search", Some(id))
+            } else if crate::apps::is_x_section(id) {
+                ("x-search", Some(id))
             } else if id == "youtube-download" {
                 ("x-video-download", None)
             } else {
                 (id, None)
             };
             if let Some(section) = section {
-                stars_section.set(section);
+                if crate::apps::is_star_section(section) {
+                    stars_section.set(section);
+                } else if crate::apps::is_x_section(section) {
+                    x_section.set(section);
+                }
             }
             let mut list = recent_apps.get();
             list.retain(|item| *item != target);
@@ -520,6 +528,44 @@ pub fn App() -> impl IntoElement {
         });
     }
 
+    // Web：读取 OAuth 回跳 fragment，并监听其他标签页写入的登录态。
+    #[cfg(target_arch = "wasm32")]
+    {
+        let slot = login_slot.clone();
+        nsh_core::storage::Storage::on_change(move |change| {
+            let same_key = change.key().is_none() || change.key() == Some("gaubee_x_token");
+            if !same_key {
+                return;
+            }
+            if let Some(token) = change.value() {
+                if let Ok(mut guard) = slot.lock() {
+                    *guard = Some(Ok(token.to_string()));
+                }
+            }
+        });
+        let slot = login_slot.clone();
+        spawn(async move {
+            let Some(url) = app_url().await else {
+                return;
+            };
+            let Some(callback) = engine::browser_login::parse_web_callback(&url) else {
+                return;
+            };
+            match (callback.token, callback.error) {
+                (Some(token), _) if !token.is_empty() => {
+                    if let Ok(mut guard) = slot.lock() {
+                        *guard = Some(Ok(token));
+                    }
+                }
+                (_, Some(error)) => {
+                    auth_status.set(format!("登录失败：{error}"));
+                    waiting.set(false);
+                }
+                _ => {}
+            }
+        });
+    }
+
     // 浏览器授权：桌面走 loopback，Android 走自定义 scheme（Chrome 拦截 HTTPS→HTTP）。
     #[cfg(not(target_arch = "wasm32"))]
     let start_login: Rc<dyn Fn()> = {
@@ -568,10 +614,20 @@ pub fn App() -> impl IntoElement {
         })
     };
     #[cfg(target_arch = "wasm32")]
-    let start_login: Rc<dyn Fn()> = Rc::new(move || {
-        auth_status.set("Web 预览版请用桌面或 Android 登录".into());
-        waiting.set(false);
-    });
+    let start_login: Rc<dyn Fn()> = {
+        let platform = platform.clone();
+        Rc::new(move || {
+            auth_status.set("正在打开 GitHub 授权…".into());
+            waiting.set(true);
+            let origin = engine::browser_login::web_origin();
+            let url = engine::browser_login::authorize_url_portal(&origin);
+            auth_url.set(Some(url.clone()));
+            if let Err(error) = platform.open_url(&url) {
+                auth_status.set(error);
+                waiting.set(false);
+            }
+        })
+    };
 
     // 收藏数据由 `views::remote::RemoteState` 统一管理：线程跑请求，
     // 结果投槽，组件作用域的 interval 取回信号（详见该模块注释）。
@@ -1692,31 +1748,25 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                         .child(when(
-                            move || page_app.get() == Some("x-search"),
+                            move || page_app.get() == Some("x-search") && x_section.get() == "x-search",
                             {
                                 let state = x_items.clone();
-                                move || x::search(state.clone(), x_query, x_author)
+                                move || view().flex_col().gap_2().child(x_tabs(x_section)).child(x::search(state.clone(), x_query, x_author))
                             },
                         ))
                         .child(when(
-                            move || page_app.get() == Some("x-top-authors"),
+                            move || page_app.get() == Some("x-search") && x_section.get() == "x-top-authors",
                             {
                                 let state = x_items.clone();
-                                move || x::authors(state.clone(), x_author)
+                                move || view().flex_col().gap_2().child(x_tabs(x_section)).child(x::authors(state.clone(), x_author))
                             },
                         ))
                         .child(when(
-                            move || page_app.get() == Some("star-x-cross"),
+                            move || page_app.get() == Some("x-search") && x_section.get() == "star-x-cross",
                             {
                                 let stars_state = stars.clone();
                                 let posts_state = x_items.clone();
-                                move || {
-                                    cross::panel(
-                                        stars_state.clone(),
-                                        posts_state.clone(),
-                                        cross_query,
-                                    )
-                                }
+                                move || view().flex_col().gap_2().child(x_tabs(x_section)).child(cross::panel(stars_state.clone(), posts_state.clone(), cross_query))
                             },
                         ))
                         .child(when(
@@ -1904,7 +1954,7 @@ pub fn App() -> impl IntoElement {
                     )),
             )
             .child(when(
-                move || !cfg!(target_arch = "wasm32") && !unlocked.get(),
+                move || !unlocked.get(),
                 move || lock_screen(auth_status, waiting, auth_url, start_auth.clone()),
             ))
     };
@@ -1926,17 +1976,21 @@ fn lock_screen(
         .items_center()
         .justify_center()
         .p_safe_area()
-        .bg_linear_to_b()
-        .gradient_from(AdaptiveColor::rgb(0xe8f1ff, 0x060a13))
-        .gradient_via(AdaptiveColor::rgb(0xf6efff, 0x0d1220))
-        .gradient_to(AdaptiveColor::rgb(0xfff4ec, 0x181124))
+        .bg(AdaptiveColor::rgb(0xffffff, 0x000000).opacity(0.10))
+        .backdrop_blur(px(22.0))
+        .backdrop_contrast(2.0)
+        .backdrop_brightness(0.8)
+        .dark(|s| s.backdrop_contrast(0.8).backdrop_brightness(1.2))
         .child(
             view()
+                .glass()
                 .flex_col()
                 .items_center()
                 .gap_4()
                 .p_8()
                 .max_w(px(360.0))
+                .rounded(px(28.0))
+                .squircle()
                 .child(crate::ui::kubai_icon("settings", 72.0))
                 .child(
                     text("gaubee-x")
@@ -2003,48 +2057,55 @@ fn lock_screen(
         )
 }
 
-/// 收藏应用内的分区切换条。
-fn stars_tabs(current: Signal<&'static str>) -> impl IntoElement {
+/// 应用内分区切换条。
+fn section_tabs(
+    current: Signal<&'static str>,
+    sections: &'static [(&'static str, &'static str, &'static str)],
+) -> impl IntoElement {
     view()
         .flex_row()
         .gap_1()
         .px_4()
         .pb_2()
-        .children(
-            crate::apps::STAR_SECTIONS
-                .into_iter()
-                .map(|(id, label, test_id)| {
-                    view()
-                        .flex_1()
-                        .items_center()
-                        .py_1()
-                        .rounded(px(8.0))
-                        .squircle()
-                        .test_id(test_id)
-                        .bg(move || {
-                            if current.get() == id {
-                                theme().accent
-                            } else {
-                                theme().muted
-                            }
-                        })
-                        .text_color(move || {
-                            if current.get() == id {
-                                theme().accent_foreground
-                            } else {
-                                theme().muted_foreground
-                            }
-                        })
-                        .transition()
-                        .active(|s| s.opacity(0.7))
-                        .on_press(move || current.set(id))
-                        .child(
-                            text(label)
-                                .text_size(px(11.0))
-                                .font_weight(FontWeight::MEDIUM),
-                        )
-                }),
-        )
+        .children(sections.iter().copied().map(|(id, label, test_id)| {
+            view()
+                .flex_1()
+                .items_center()
+                .py_1()
+                .rounded(px(8.0))
+                .squircle()
+                .test_id(test_id)
+                .bg(move || {
+                    if current.get() == id {
+                        theme().accent
+                    } else {
+                        theme().muted
+                    }
+                })
+                .text_color(move || {
+                    if current.get() == id {
+                        theme().accent_foreground
+                    } else {
+                        theme().muted_foreground
+                    }
+                })
+                .transition()
+                .active(|s| s.opacity(0.7))
+                .on_press(move || current.set(id))
+                .child(
+                    text(label)
+                        .text_size(px(11.0))
+                        .font_weight(FontWeight::MEDIUM),
+                )
+        }))
+}
+
+fn stars_tabs(current: Signal<&'static str>) -> impl IntoElement {
+    section_tabs(current, &crate::apps::STAR_SECTIONS)
+}
+
+fn x_tabs(current: Signal<&'static str>) -> impl IntoElement {
+    section_tabs(current, &crate::apps::X_SECTIONS)
 }
 
 fn desktop() -> bool {

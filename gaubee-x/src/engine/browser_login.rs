@@ -14,9 +14,12 @@
 //!
 //! 好处：不需要 Device Flow、不需要把 client secret 放进客户端。
 
+#[cfg(not(target_arch = "wasm32"))]
 use std::io::{Read, Write};
+#[cfg(not(target_arch = "wasm32"))]
 use std::net::TcpListener;
 
+#[cfg(not(target_arch = "wasm32"))]
 use crate::platform::Result;
 
 /// App 在 `nsh.json` 里声明的自定义 scheme（Android 登录回跳用）。
@@ -31,6 +34,7 @@ pub struct LoginCallback {
 }
 
 /// 在 36100–36199 里找一个能绑上的本地端口。
+#[cfg(not(target_arch = "wasm32"))]
 pub fn bind_loopback() -> Result<(TcpListener, u16)> {
     for port in 36100u16..=36199 {
         if let Ok(listener) = TcpListener::bind(("127.0.0.1", port)) {
@@ -41,6 +45,7 @@ pub fn bind_loopback() -> Result<(TcpListener, u16)> {
 }
 
 /// 桌面授权页地址（由服务端负责换 token 并回跳 loopback）。
+#[cfg(not(target_arch = "wasm32"))]
 pub fn authorize_url(port: u16) -> String {
     format!("https://auth.gaubee.com/auth/github?port={port}")
 }
@@ -48,6 +53,29 @@ pub fn authorize_url(port: u16) -> String {
 /// Android 授权页地址：服务端换完 token 后用 `gaubee-x://` 回到 App。
 pub fn authorize_url_scheme(nonce: &str) -> String {
     format!("https://auth.gaubee.com/auth/github?scheme={SCHEME}&nonce={nonce}")
+}
+
+/// Web 版授权页地址：服务端换完 token 后回到前端的 fragment。
+pub fn web_origin() -> String {
+    std::env::var("GAUBEE_X_WEB_ORIGIN").unwrap_or_else(|_| "https://x.gaubee.com".into())
+}
+
+pub fn authorize_url_portal(origin: &str) -> String {
+    format!(
+        "https://auth.gaubee.com/auth/github?origin={}",
+        percent_encode(origin)
+    )
+}
+
+/// 解析 Web 回跳 URL：token/error 可能在 query 或 fragment。
+pub fn parse_web_callback(url: &str) -> Option<LoginCallback> {
+    let (before_fragment, fragment) = url.split_once('#').unwrap_or((url, ""));
+    let query = before_fragment
+        .split_once('?')
+        .map(|(_, value)| value)
+        .unwrap_or("");
+    let callback = parse_pairs(query, fragment);
+    (callback.token.is_some() || callback.error.is_some()).then_some(callback)
 }
 
 /// 解析自定义 scheme 回跳 URL。
@@ -65,6 +93,11 @@ pub fn parse_callback(url: &str) -> Option<LoginCallback> {
         .split_once('?')
         .map(|(_, value)| value)
         .unwrap_or("");
+    let callback = parse_pairs(query, fragment);
+    (callback.token.is_some() || callback.error.is_some()).then_some(callback)
+}
+
+fn parse_pairs(query: &str, fragment: &str) -> LoginCallback {
     let mut callback = LoginCallback::default();
     for pair in query.split('&').chain(fragment.split('&')) {
         let Some((key, value)) = pair.split_once('=') else {
@@ -78,7 +111,20 @@ pub fn parse_callback(url: &str) -> Option<LoginCallback> {
             _ => {}
         }
     }
-    (callback.token.is_some() || callback.error.is_some()).then_some(callback)
+    callback
+}
+
+fn percent_encode(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for byte in input.as_bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(*byte as char);
+            }
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
 }
 
 /// 阻塞等待浏览器回调，返回 token。
@@ -86,6 +132,7 @@ pub fn parse_callback(url: &str) -> Option<LoginCallback> {
 /// 浏览器会来好几次，顺序不保证：落地页本身、favicon、脚本的 POST /token。
 /// 所以这里循环处理请求，直到拿到带正确 nonce 的 token 或整体超时；
 /// 任何不是 POST /token 的请求都回落地页（幂等），不消耗「次数」。
+#[cfg(not(target_arch = "wasm32"))]
 pub fn wait_for_token(listener: TcpListener, nonce: &str) -> Result<String> {
     listener
         .set_nonblocking(false)
@@ -144,6 +191,7 @@ pub fn wait_for_token(listener: TcpListener, nonce: &str) -> Result<String> {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn extract_token(request: &str, nonce: &str) -> Option<String> {
     let body = request.split("\r\n\r\n").nth(1).unwrap_or("");
     let mut token = None;
@@ -189,6 +237,7 @@ fn percent_decode(input: &str) -> String {
     out
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn landing_page(nonce: &str) -> String {
     format!(
         r#"<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>gaubee-x 登录</title>
@@ -235,6 +284,25 @@ mod tests {
     }
 
     #[test]
+    fn web_callback_reads_fragment_and_error_query() {
+        let ok = parse_web_callback("https://x.gaubee.com/#auth_token=tok%2Dweb")
+            .expect("web token callback");
+        assert_eq!(ok.token.as_deref(), Some("tok-web"));
+
+        let err = parse_web_callback("https://x.gaubee.com/?auth_error=invalid_state")
+            .expect("web error callback");
+        assert_eq!(err.error.as_deref(), Some("invalid_state"));
+
+        assert!(parse_web_callback("https://x.gaubee.com/").is_none());
+    }
+
+    #[test]
+    fn portal_url_encodes_origin() {
+        let url = authorize_url_portal("https://x.gaubee.com");
+        assert!(url.contains("origin=https%3A%2F%2Fx.gaubee.com"));
+    }
+
+    #[test]
     fn callback_ignores_other_schemes() {
         assert!(parse_callback("https://auth.gaubee.com/?auth_token=x").is_none());
         assert!(parse_callback("other://auth?auth_token=x").is_none());
@@ -248,6 +316,7 @@ mod tests {
         assert!(url.contains("nonce=abc12345"));
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn loopback_round_trip_with_nonce() {
         let (listener, port) = bind_loopback().expect("bind");
@@ -277,6 +346,7 @@ mod tests {
         assert_eq!(handle.join().expect("join").expect("token"), "tok-xyz");
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn wrong_nonce_is_rejected_but_keeps_waiting() {
         let (listener, port) = bind_loopback().expect("bind");

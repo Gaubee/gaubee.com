@@ -12,6 +12,8 @@ use super::fmt_stars;
 /// 0 = 全部问题，1 = 已归档，2 = 5 年未推送。
 use crate::ui::{Glass, Squircle};
 pub fn panel(state: RemoteState<Vec<StarRepo>>, mode: Signal<u8>) -> impl IntoElement {
+    state.ensure_loaded();
+
     let data = state.data;
     let report = move || engine::stars::stale_repos(&data.get().unwrap_or_default(), 5);
     view()
