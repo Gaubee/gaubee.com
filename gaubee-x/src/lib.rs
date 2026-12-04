@@ -115,6 +115,7 @@ pub fn App() -> impl IntoElement {
     let waiting = signal(false);
     // 登录锁：桌面/Android 启动后先锁屏，验证 token 或完成 OAuth 才解锁。
     let unlocked = signal(std::env::var_os("GAUBEE_X_SKIP_LOGIN").is_some());
+    let auth_url = signal(None::<String>);
     // 当前打开的应用：None = 应用首页。
     let active_app = signal(None::<&'static str>);
     // 首页：应用搜索与最近使用。
@@ -460,6 +461,7 @@ pub fn App() -> impl IntoElement {
                 let (listener, port) = engine::browser_login::bind_loopback()?;
                 let nonce = engine::auth::make_nonce();
                 let url = engine::browser_login::authorize_url(port);
+                auth_url.set(Some(url.clone()));
                 platform.open_url(&url)?;
                 Ok((listener, nonce))
             })();
@@ -1758,7 +1760,7 @@ pub fn App() -> impl IntoElement {
             )
             .child(when(
                 move || !cfg!(target_arch = "wasm32") && !unlocked.get(),
-                move || lock_screen(auth_status, waiting, start_auth.clone()),
+                move || lock_screen(auth_status, waiting, auth_url, start_auth.clone()),
             ))
     };
 
@@ -1769,6 +1771,7 @@ pub fn App() -> impl IntoElement {
 fn lock_screen(
     status: Signal<String>,
     waiting: Signal<bool>,
+    auth_url: Signal<Option<String>>,
     start: Rc<dyn Fn()>,
 ) -> impl IntoElement {
     view()
@@ -1823,6 +1826,23 @@ fn lock_screen(
                             .font_weight(FontWeight::SEMIBOLD),
                         ),
                 )
+                .child(when(
+                    move || auth_url.get().is_some(),
+                    move || {
+                        let copy = auth_url.get().unwrap_or_default();
+                        view()
+                            .px_4()
+                            .py_2()
+                            .rounded(px(10.0))
+                            .squircle()
+                            .bg(move || theme().muted)
+                            .text_color(move || theme().muted_foreground)
+                            .on_press(move || {
+                                let _ = nsh_core::element::set_clipboard(copy.clone());
+                            })
+                            .child(text("浏览器没打开？复制授权链接").text_size(px(11.0)))
+                    },
+                ))
                 .child(
                     text(move || status.get())
                         .text_size(px(11.0))
