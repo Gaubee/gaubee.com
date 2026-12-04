@@ -116,9 +116,13 @@ impl Platform for DesktopPlatform {
 }
 
 fn home_dir() -> PathBuf {
+    // Android 不保证 HOME 可写；优先用 NSH 的 app data dir，token/下载落在
+    // 应用私有目录里，至少能跨重启保存。
     std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
+        .filter(|path| path.is_dir())
+        .or_else(nsh_core::element::data_dir)
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
