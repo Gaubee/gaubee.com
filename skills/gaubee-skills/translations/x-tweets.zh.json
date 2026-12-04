@@ -3429,5 +3429,11 @@
   "2128386663865024652": "我把分享的鱼 3D 模型增加到 200 种了！\n可自由再分发、修改、商用。\n\n日本的咸水鱼和淡水鱼也很齐全。我觉得属于相当轻量的 3D 模型。\n\n下载地址见↓",
   "2128468388473118979": "开源 Liquid Glass 3.0：Sweep。\n\n页面在翻转之前先弯下去：像受压的玻璃一样倾身，然后一道波纹或一条色带掠过屏幕。\n\n基于 @uisdk 构建。灵感来自 @Nomandsign 和 @jakubantalik。\n\nhttps://liquidglass.onemorethink.dev/docs/sweep",
   "2128595804424372333": "workerd cluster 的第一个版本发布了！\n\n所有在等 celld 新版的人，就是这个：自托管的分布式 Durable Objects。把多个 workerd 进程指向同一个对象存储桶（R2、S3、GCS），它们就组成一个集群\n\n不像 celld 那样只是模拟",
-  "2127945353873768523": "https://x.com/i/article/2127940073316388864"
+  "2127945353873768523": "https://x.com/i/article/2127940073316388864",
+  "2128519634122912187": "我问过要不要发布它。\n\n140 万次浏览之后：它出来了。\n\nRustCord。45 MB 内存里跑 Discord。Rust 写的。原生 UI。零 Electron。\n\nGitHub 开源。今天有 Windows 和 Linux，macOS 快了。\n\n#RustLanguage #Discord #OpenSource",
+  "2128772705256194488": "Gitly 出 beta 了——GitHub、GitLab、Gitea 的轻快替代品。\n\n\nhttps://\ngitly.org\n\n自托管非常简单。这个 Vendetta 玩家仓库只吃 24 MB 内存！（比 Gitea 少 10 倍）\n\n\nhttps://\ngitly.divio.city/me/vendetta",
+  "2128458937691496500": "塞尔维亚一名 14 岁少年，只用家里一张 8GB 的 RTX 3060 Ti 和区区 57 kWh 电（电费约 1800 日元），从零做出了对话式 AI「Lyra-326M」。\n\n老实说，在 GitHub 上发现这个项目（luka0x12）时，我「LLM 只能由拥有巨额资金和数万张 GPU 的巨头来做」的成见被一次推翻。\n\n它不是微调既有模型，也不是外部 API 的套壳。从 Transformer 架构设计到数据加载器、训练监控、终端聊天界面，全部从第 1 行自己写起，花了 180 小时训练 64 亿 token。\n\n没有服务器集群，也没有赞助商，就靠一张旧的消费级显卡。当然开发过程是接连的失败。但他不但没藏，还把踩过的 9 个致命 bug 当成「失败台账（Failure Ledger）」赤裸裸地记在 GitHub 上。\n\n训练中 Loss 飙到 35.2、以为一切崩了，结果是自己写的 UI 里一个除法 bug。\n敲下恢复命令却倒回 2 万步，10 小时的计算瞬间蒸发。\n到 15 亿 token 时进入「醉酒状态」，用流利的语法理直气壮地回答「法国的首都是卢森堡」。",
+  "2128762943647212011": "Rust 社区总能让我惊讶。🤯\n\n现在我们有了 OBS Studio 的轻量替代品，用 Rust 写的。\n\n它叫 Obs Lite，可以：\n\n~ 录屏幕和窗口。\n~ 采集桌面音频和麦克风。\n~ 用 GPU 硬件编码。\n~ 存即时回放。\n~ 加摄像头叠层。\n~ 暂停与继续录制。\n~ 崩溃后恢复录像。\n~ 在 Windows 上采集单个应用的音频。\n\nWindows 可执行文件只有 7 MB，Linux 包约 4 MB。\n\n我们很幸运见证这个时代。🔥\n\n关注我，看更多 AI、编码与 Web 开发的精彩内容 💎",
+  "2128781996117917798": "一个微观的凶案现场……",
+  "2128770021279289509": "用 CSS 新的 border-shape 属性，气泡对话框的角位置能轻松调整，真方便！"
 }

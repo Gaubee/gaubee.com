@@ -38057,5 +38057,113 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "github"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01949.github-daily-2026-12-03.md",
+    "collection": "events",
+    "filename": "01949.github-daily-2026-12-03.md",
+    "id": {
+      "seq": "01949",
+      "slug": "github-daily-2026-12-03",
+      "stem": "01949.github-daily-2026-12-03"
+    },
+    "title": "GitHub 日报：2026-12-03",
+    "date": "2026-12-03T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 没有新增也没有移除（总数 1840，与昨日持平）。 7 条元数据变更。pocketjs 把描述从「在手柄与桌面上画原生像素」扩成「给各处带来现代 JavaScript UI，默认内置 SolidJS 的开源原生 UI 运行时」，定位从像素渲染工具变成通用 UI 运行时；mailflare 的描述加上 Workspace，与开源属性。charmbrace",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-03",
+      "date": "2026-12-03T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01950.x-daily-2026-11-29.md",
+    "collection": "events",
+    "filename": "01950.x-daily-2026-11-29.md",
+    "id": {
+      "seq": "01950",
+      "slug": "x-daily-2026-11-29",
+      "stem": "01950.x-daily-2026-11-29"
+    },
+    "title": "X 日报：2026-11-29",
+    "date": "2026-11-29T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "1 条动态 · 图 0 · 视频 0 @gaubeebangeel 17:20 原推文 我有另外一个想法，如果现在只是为了做人才技术储备，我是认同的。你要真把它拿去跟市面上的模型比，确实没什么价值。 它的生存空间其实在于全国产产业链的生态下训练出来的模型。采购起来也方便。甚至可以军工。 国内做大模型训练的圈子也就这些人，多一个小团体，就多一个人才缓冲层。 引",
+    "metadata": {
+      "title": "X 日报：2026-11-29",
+      "date": "2026-11-29T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01951.x-daily-2026-12-02.md",
+    "collection": "events",
+    "filename": "01951.x-daily-2026-12-02.md",
+    "id": {
+      "seq": "01951",
+      "slug": "x-daily-2026-12-02",
+      "stem": "01951.x-daily-2026-12-02"
+    },
+    "title": "X 日报：2026-12-02",
+    "date": "2026-12-02T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "4 条动态 · 图 1 · 视频 0 @gaubeebangeel 11:37 原推文 我是 magpie 的第 1230 号贡献者：全栈喜鹊。 https:// usemagpie.ai/c/gaubeebangeel 引用 @yetone yetone 原帖 Magpie 的贡献者卡片是有防伪标识的，望周知 @gaubeebangeel 15:30 原推",
+    "metadata": {
+      "title": "X 日报：2026-12-02",
+      "date": "2026-12-02T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01952.x-daily-2026-12-03.md",
+    "collection": "events",
+    "filename": "01952.x-daily-2026-12-03.md",
+    "id": {
+      "seq": "01952",
+      "slug": "x-daily-2026-12-03",
+      "stem": "01952.x-daily-2026-12-03"
+    },
+    "title": "X 日报：2026-12-03",
+    "date": "2026-12-03T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "12 条动态 · 图 5 · 视频 5 @soybonjour 03:29 译 原 原推文 the little typewriter is finding its voice.. Darkmatter Edition 🖤 click, clack, ding! 🔔 best enjoyed with sound on :) 这台小打字机正在找到自己的声",
+    "metadata": {
+      "title": "X 日报：2026-12-03",
+      "date": "2026-12-03T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

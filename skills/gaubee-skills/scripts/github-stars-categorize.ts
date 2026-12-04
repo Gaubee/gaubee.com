@@ -69,7 +69,9 @@ export const CATEGORIES: Category[] = [
         "ai sre",
         "agents",
         "skills",
-      ),
+      ) ||
+      // 无 topics 的代码质量/收敛工具（2026-12-05：deterministic-machines/deslop-please）
+      inText(r, "sanity to your code", "deslop"),
   },
   {
     name: "AI/LLM 模型与应用",
@@ -117,6 +119,10 @@ export const CATEGORIES: Category[] = [
         "screenshot to code",
         "扩散模型",
         "大模型",
+        // 无 topics 的模型训练/推理仓库靠描述特征兜底（2026-12-05：luka0x12/Lyra）
+        "pretraining",
+        "decoder-only transformer",
+        "parameter decoder",
       ),
   },
   {
@@ -146,6 +152,8 @@ export const CATEGORIES: Category[] = [
         "programming language",
         "tree-sitter",
         "语法分析",
+        // 无 topics 的语言生态项目靠描述特征兜底（2026-12-05：gitlylabs/gitly，V 语言写的 GitHub 替代）
+        "written in v",
       ),
   },
   {
