@@ -6,12 +6,12 @@ use std::sync::{Arc, Mutex};
 use nsh_base::theme;
 use nsh_core::prelude::*;
 
-use crate::ui::{Squircle, empty_state};
+use crate::ui::{Glass, Squircle, empty_state};
 
 use crate::engine::github::{
     CommitSummary, ContentEntry, IssueItem, RepoSummary, first_line, short_sha,
 };
-use crate::views::remote::{header, RemoteState};
+use crate::views::remote::{RemoteState, header};
 
 pub fn panel(
     repos: RemoteState<Vec<RepoSummary>>,
@@ -28,10 +28,11 @@ pub fn panel(
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(16.0)).squircle()
+        .rounded(px(16.0))
+        .squircle()
         .child(when(
             move || !logged_in,
             move || {
@@ -163,7 +164,9 @@ pub fn panel(
                                             .commit
                                             .author
                                             .as_ref()
-                                            .map(|person| person.date.chars().take(10).collect::<String>())
+                                            .map(|person| {
+                                                person.date.chars().take(10).collect::<String>()
+                                            })
                                             .unwrap_or_default();
                                         format!("{author} · {date}")
                                     })
@@ -216,10 +219,11 @@ pub fn files_panel(
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(16.0)).squircle()
+        .rounded(px(16.0))
+        .squircle()
         .child(when(
             move || !logged_in,
             move || {
@@ -279,11 +283,9 @@ pub fn files_panel(
                                     .font_weight(FontWeight::SEMIBOLD),
                             )
                             .child(
-                                text(move || {
-                                    repo.get().description.clone().unwrap_or_default()
-                                })
-                                .text_size(px(11.0))
-                                .text_color(move || theme().muted_foreground),
+                                text(move || repo.get().description.clone().unwrap_or_default())
+                                    .text_size(px(11.0))
+                                    .text_color(move || theme().muted_foreground),
                             )
                     },
                 )
@@ -415,9 +417,7 @@ pub fn files_panel(
                                             .child(
                                                 text(meta)
                                                     .text_size(px(10.0))
-                                                    .text_color(move || {
-                                                        theme().muted_foreground
-                                                    }),
+                                                    .text_color(move || theme().muted_foreground),
                                             )
                                     },
                                 ))
@@ -496,10 +496,11 @@ pub fn issues_panel(
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
-        .rounded(px(16.0)).squircle()
+        .rounded(px(16.0))
+        .squircle()
         .child(when(
             move || !logged_in,
             move || {
@@ -553,11 +554,9 @@ pub fn issues_panel(
                                     .font_weight(FontWeight::SEMIBOLD),
                             )
                             .child(
-                                text(move || {
-                                    repo.get().description.clone().unwrap_or_default()
-                                })
-                                .text_size(px(11.0))
-                                .text_color(move || theme().muted_foreground),
+                                text(move || repo.get().description.clone().unwrap_or_default())
+                                    .text_size(px(11.0))
+                                    .text_color(move || theme().muted_foreground),
                             )
                     },
                 )
@@ -670,17 +669,13 @@ fn state_chip(
             current.set(value.to_string());
             issues.restart();
         })
-        .child(
-            text(label)
-                .text_size(px(11.0))
-                .text_color(move || {
-                    if current.get() == value {
-                        theme().accent_foreground
-                    } else {
-                        theme().muted_foreground
-                    }
-                }),
-        )
+        .child(text(label).text_size(px(11.0)).text_color(move || {
+            if current.get() == value {
+                theme().accent_foreground
+            } else {
+                theme().muted_foreground
+            }
+        }))
 }
 
 fn issue_row(item: ReadSignal<IssueItem>, open_url: Rc<dyn Fn(String)>) -> impl IntoElement {

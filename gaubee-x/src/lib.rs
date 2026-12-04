@@ -21,7 +21,7 @@ use nsh_core::prelude::*;
 
 use crate::engine::model::{Format, MediaInfo, human_duration};
 use crate::platform::{Platform, Progress};
-use crate::ui::Squircle;
+use crate::ui::{Glass, Squircle};
 use crate::views::remote::RemoteState;
 use crate::views::{cross, deps, github, llm, stars, tech, x};
 
@@ -36,6 +36,8 @@ const PINNED: [&'static str; 4] = [
 #[native_module("gaubee-x/native")]
 fn native(registry: &mut Registry) {
     registry.register::<App>();
+    // 壁纸与 Kubai 图标等静态资源随包分发。
+    registry.assets(assets!());
 }
 
 /// NSH 的 `background` 走宿主 runtime；桌面宿主没有预装 Tokio reactor，
@@ -628,7 +630,6 @@ pub fn App() -> impl IntoElement {
                 .flex_row()
                 .flex_1()
                 .relative()
-                .bg(move || theme().background)
                 .text_color(move || theme().foreground)
                 .p_safe_area()
                 .child(crate::ui::ios_background())
@@ -660,6 +661,7 @@ pub fn App() -> impl IntoElement {
                         .gap_2()
                         .px_4()
                         .h(px(56.0))
+                        .glass_bar()
                         .border_b_1()
                         .border_color(move || theme().border)
                         .child(
@@ -816,7 +818,7 @@ pub fn App() -> impl IntoElement {
                                             .gap_2()
                                             .px_3()
                                             .py_1()
-                                            .bg(move || theme().card)
+                                            .glass()
                                             .border_1()
                                             .border_color(move || theme().border)
                                             .rounded(px(12.0)).squircle()
@@ -828,7 +830,7 @@ pub fn App() -> impl IntoElement {
                                                     .value(move || home_query.get())
                                                     .placeholder("搜索应用，例如收藏、GitHub")
                                                     .py_2()
-                                                    .bg(move || theme().card)
+                                                    .glass()
                                                     .text_color(move || theme().foreground)
                                                     .on_change(move |text: &str| {
                                                         home_query.set(text.to_string())
@@ -875,7 +877,7 @@ pub fn App() -> impl IntoElement {
                                                         .justify_between()
                                                         .gap_2()
                                                         .p_4()
-                                                        .bg(move || theme().card)
+                                                        .glass()
                                                         .border_1()
                                                         .border_color(move || theme().border)
                                                         .rounded(px(16.0)).squircle()
@@ -943,7 +945,7 @@ pub fn App() -> impl IntoElement {
                                                         .justify_between()
                                                         .gap_2()
                                                         .p_4()
-                                                        .bg(move || theme().card)
+                                                        .glass()
                                                         .border_1()
                                                         .border_color(move || theme().border)
                                                         .rounded(px(16.0)).squircle()
@@ -1017,7 +1019,7 @@ pub fn App() -> impl IntoElement {
                                                         .flex_col()
                                                         .gap_2()
                                                         .p_4()
-                                                        .bg(move || theme().card)
+                                                        .glass()
                                                         .border_1()
                                                         .border_color(move || theme().border)
                                                         .rounded(px(16.0)).squircle()
@@ -1206,7 +1208,7 @@ pub fn App() -> impl IntoElement {
                                                     .flex_col()
                                                     .gap_3()
                                                     .p_4()
-                                                    .bg(move || theme().card)
+                                                    .glass()
                                                     .border_1()
                                                     .border_color(move || theme().border)
                                                     .rounded(px(12.0)).squircle()
@@ -1312,7 +1314,7 @@ pub fn App() -> impl IntoElement {
                                                     .flex_col()
                                                     .gap_1()
                                                     .p_4()
-                                                    .bg(move || theme().card)
+                                                    .glass()
                                                     .border_1()
                                                     .border_color(move || theme().border)
                                                     .rounded(px(12.0)).squircle()
@@ -1346,7 +1348,7 @@ pub fn App() -> impl IntoElement {
                                                     .flex_col()
                                                     .gap_2()
                                                     .p_4()
-                                                    .bg(move || theme().card)
+                                                    .glass()
                                                     .border_1()
                                                     .border_color(move || theme().border)
                                                     .rounded(px(12.0)).squircle()
@@ -1464,7 +1466,7 @@ pub fn App() -> impl IntoElement {
                                                     .items_center()
                                                     .justify_between()
                                                     .p_4()
-                                                    .bg(move || theme().card)
+                                                    .glass()
                                                     .border_1()
                                                     .border_color(move || theme().border)
                                                     .rounded(px(12.0)).squircle()
@@ -1509,7 +1511,7 @@ pub fn App() -> impl IntoElement {
                                 .flex_col()
                                 .gap_2()
                                 .p_4()
-                                .bg(move || theme().card)
+                                .glass()
                                 .border_1()
                                 .border_color(move || theme().border)
                                 .rounded(px(10.0)).squircle()
@@ -1525,7 +1527,7 @@ pub fn App() -> impl IntoElement {
                                         .placeholder("粘贴 X 或 YouTube 链接")
                                         .px_3()
                                         .py_2()
-                                        .bg(move || theme().card)
+                                        .glass()
                                         .text_color(move || theme().foreground)
                                         .border_1()
                                         .border_color(move || theme().border)
@@ -1562,7 +1564,7 @@ pub fn App() -> impl IntoElement {
                                     .flex_col()
                                     .gap_2()
                                     .p_4()
-                                    .bg(move || theme().card)
+                                    .glass()
                                     .border_1()
                                     .border_color(move || theme().border)
                                     .rounded(px(10.0)).squircle()
@@ -1819,7 +1821,7 @@ pub fn App() -> impl IntoElement {
                                 .p_2()
                                 .w_full()
                                 .max_w(px(520.0))
-                                .bg(move || theme().card)
+                                .glass()
                                 .border_1()
                                 .border_color(move || theme().border)
                                 .rounded(px(22.0)).squircle()
@@ -1873,28 +1875,34 @@ pub fn App() -> impl IntoElement {
         view()
             .flex_1()
             .relative()
-            .child(nav_stack().flex_1().child(each(
-                move || routes.get(),
-                |route: &Option<&'static str>| route.unwrap_or("home").to_string(),
-                move |route, index| {
-                    let app = route.get_untracked();
-                    let page_app = signal(app);
-                    let page_shell = shell_page.clone();
-                    let page_back = content_back.clone();
-                    let routes_for_dismiss = routes;
-                    nav_page()
-                        .header_visible(false)
-                        .child(page_shell(page_app, page_back))
-                        .on_dismiss(move || {
-                            let keep = index.get_untracked();
-                            // 栈顶被替换成另一个应用时，旧页面的 dismiss 不能把新页也截掉。
-                            if routes_for_dismiss.get().get(keep).copied() != Some(app) {
-                                return;
-                            }
-                            routes_for_dismiss.update(|stack| stack.truncate(keep));
-                        })
-                },
-            )))
+            .child(
+                nav_stack()
+                    .flex_1()
+                    .bg(AdaptiveColor::TRANSPARENT)
+                    .child(each(
+                        move || routes.get(),
+                        |route: &Option<&'static str>| route.unwrap_or("home").to_string(),
+                        move |route, index| {
+                            let app = route.get_untracked();
+                            let page_app = signal(app);
+                            let page_shell = shell_page.clone();
+                            let page_back = content_back.clone();
+                            let routes_for_dismiss = routes;
+                            nav_page()
+                                .header_visible(false)
+                                .bg(AdaptiveColor::TRANSPARENT)
+                                .child(page_shell(page_app, page_back))
+                                .on_dismiss(move || {
+                                    let keep = index.get_untracked();
+                                    // 栈顶被替换成另一个应用时，旧页面的 dismiss 不能把新页也截掉。
+                                    if routes_for_dismiss.get().get(keep).copied() != Some(app) {
+                                        return;
+                                    }
+                                    routes_for_dismiss.update(|stack| stack.truncate(keep));
+                                })
+                        },
+                    )),
+            )
             .child(when(
                 move || !cfg!(target_arch = "wasm32") && !unlocked.get(),
                 move || lock_screen(auth_status, waiting, auth_url, start_auth.clone()),
@@ -2188,7 +2196,7 @@ fn negative_panel(
                 .flex_col()
                 .gap_2()
                 .p_3()
-                .bg(move || theme().card)
+                .glass()
                 .border_1()
                 .border_color(move || theme().border)
                 .rounded(px(16.0))
@@ -2229,7 +2237,7 @@ fn compact_card(
         .flex_col()
         .gap_1()
         .p_3()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(16.0))
@@ -2324,7 +2332,7 @@ fn format_row(
         .gap_3()
         .px_4()
         .py_3()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(10.0))

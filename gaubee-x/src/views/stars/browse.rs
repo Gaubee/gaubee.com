@@ -11,7 +11,7 @@ use crate::views::remote::{RemoteState, header};
 
 use super::repo_row;
 
-use crate::ui::Squircle;
+use crate::ui::{Glass, Squircle};
 pub fn panel(
     stars: RemoteState<Vec<StarRepo>>,
     taxonomy: RemoteState<Vec<TaxonomySection>>,
@@ -24,7 +24,7 @@ pub fn panel(
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(16.0))
@@ -37,7 +37,7 @@ pub fn panel(
                 .placeholder("按仓库名/描述/topics 过滤")
                 .px_3()
                 .py_2()
-                .bg(move || theme().background)
+                .glass_field()
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)

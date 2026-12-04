@@ -6,8 +6,8 @@ use nsh_core::prelude::*;
 
 use crate::engine;
 use crate::engine::stars::StarRepo;
-use crate::ui::{Squircle, empty_state};
-use crate::views::remote::{header, RemoteState};
+use crate::ui::{Glass, Squircle, empty_state};
+use crate::views::remote::{RemoteState, header};
 
 pub fn panel(
     state: RemoteState<Vec<StarRepo>>,
@@ -19,7 +19,7 @@ pub fn panel(
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(16.0))
@@ -31,7 +31,7 @@ pub fn panel(
                 .placeholder("关键词，空格分隔多个词")
                 .px_3()
                 .py_2()
-                .bg(move || theme().background)
+                .glass_field()
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
@@ -40,55 +40,47 @@ pub fn panel(
                 .transition()
                 .on_change(move |text: &str| query.set(text.to_string())),
         )
-        .child(
-            view()
-                .flex_row()
-                .flex_wrap()
-                .gap_1()
-                .child(each(
-                    move || {
-                        // 第一枚是「全部」，用空语言值表示不过滤。
-                        let mut chips: Vec<(String, String)> =
-                            vec![(String::new(), "全部".to_string())];
-                        for (language, count) in
-                            engine::stars::languages(&data.get().unwrap_or_default())
-                                .into_iter()
-                                .take(8)
-                        {
-                            chips.push((language.clone(), format!("{language}（{count}）")));
+        .child(view().flex_row().flex_wrap().gap_1().child(each(
+            move || {
+                // 第一枚是「全部」，用空语言值表示不过滤。
+                let mut chips: Vec<(String, String)> = vec![(String::new(), "全部".to_string())];
+                for (language, count) in engine::stars::languages(&data.get().unwrap_or_default())
+                    .into_iter()
+                    .take(8)
+                {
+                    chips.push((language.clone(), format!("{language}（{count}）")));
+                }
+                chips
+            },
+            |chip: &(String, String)| chip.0.clone(),
+            move |chip: ReadSignal<(String, String)>, _| {
+                view()
+                    .px_3()
+                    .py_1()
+                    .rounded(px(999.0))
+                    .squircle()
+                    .transition()
+                    .bg(move || {
+                        if lang.get() == chip.get().0 {
+                            theme().accent
+                        } else {
+                            theme().muted
                         }
-                        chips
-                    },
-                    |chip: &(String, String)| chip.0.clone(),
-                    move |chip: ReadSignal<(String, String)>, _| {
-                        view()
-                            .px_3()
-                            .py_1()
-                            .rounded(px(999.0))
-                            .squircle()
-                            .transition()
-                            .bg(move || {
+                    })
+                    .on_press(move || lang.set(chip.get().0))
+                    .child(
+                        text(move || chip.get().1.clone())
+                            .text_size(px(11.0))
+                            .text_color(move || {
                                 if lang.get() == chip.get().0 {
-                                    theme().accent
+                                    theme().accent_foreground
                                 } else {
-                                    theme().muted
+                                    theme().muted_foreground
                                 }
-                            })
-                            .on_press(move || lang.set(chip.get().0))
-                            .child(
-                                text(move || chip.get().1.clone())
-                                    .text_size(px(11.0))
-                                    .text_color(move || {
-                                        if lang.get() == chip.get().0 {
-                                            theme().accent_foreground
-                                        } else {
-                                            theme().muted_foreground
-                                        }
-                                    }),
-                            )
-                    },
-                )),
-        )
+                            }),
+                    )
+            },
+        )))
         .child(
             text(move || {
                 let data = data.get().unwrap_or_default();
@@ -118,11 +110,7 @@ pub fn panel(
                         engine::stars::search(
                             &data,
                             &query.get(),
-                            if only.is_empty() {
-                                None
-                            } else {
-                                Some(&only)
-                            },
+                            if only.is_empty() { None } else { Some(&only) },
                         )
                         .into_iter()
                         .take(200)

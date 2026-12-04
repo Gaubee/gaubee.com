@@ -7,14 +7,14 @@ use crate::engine;
 use crate::engine::stars::{StarRepo, TimelinePoint};
 use crate::views::remote::{RemoteState, header};
 
-use crate::ui::Squircle;
+use crate::ui::{Glass, Squircle};
 pub fn panel(state: RemoteState<Vec<StarRepo>>) -> impl IntoElement {
     let data = state.data;
     view()
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(16.0))

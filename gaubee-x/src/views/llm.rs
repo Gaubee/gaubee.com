@@ -58,13 +58,13 @@ fn parse(value: Signal<String>, fallback: f64) -> f64 {
     value.get().trim().parse().unwrap_or(fallback)
 }
 
-use crate::ui::Squircle;
+use crate::ui::{Glass, Squircle};
 pub fn panel(fields: Fields) -> impl IntoElement {
     view()
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(16.0))
@@ -146,7 +146,7 @@ fn field_row(label: &'static str, value: Signal<String>) -> impl IntoElement {
                 .value(move || value.get())
                 .px_3()
                 .py_1()
-                .bg(move || theme().background)
+                .glass_field()
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)

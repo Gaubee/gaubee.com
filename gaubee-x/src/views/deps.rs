@@ -8,14 +8,14 @@ use crate::engine;
 use crate::engine::deps::{DepRepo, DepsChanges};
 use crate::views::remote::{RemoteState, header};
 
-use crate::ui::Squircle;
+use crate::ui::{Glass, Squircle};
 pub fn why(state: RemoteState<Vec<DepRepo>>, query: Signal<String>) -> impl IntoElement {
     let data = state.data;
     view()
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(16.0))
@@ -27,7 +27,7 @@ pub fn why(state: RemoteState<Vec<DepRepo>>, query: Signal<String>) -> impl Into
                 .placeholder("输入包名，如 svelte、zod、@codemirror/view")
                 .px_3()
                 .py_2()
-                .bg(move || theme().background)
+                .glass_field()
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
@@ -96,7 +96,7 @@ pub fn digest(state: RemoteState<DepsChanges>) -> impl IntoElement {
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(16.0))

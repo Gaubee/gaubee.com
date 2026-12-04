@@ -7,90 +7,43 @@ use nsh_base::theme;
 use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
-/// iOS 风格壁纸：浅色是晨曦蓝紫，深色是夜景靛蓝，后面再叠三团柔光。
-/// Android 上不做大半径模糊（低端 GPU 会掉帧/闪退），只保留渐变与无模糊柔光。
+/// iOS 26 官方 Dusk 壁纸（1290×2796，随包静态资源）。
+const IOS26_DUSK_LIGHT: ImageAsset = asset!("wallpapers/ios26-dusk-light.jpg");
+const IOS26_DUSK_DARK: ImageAsset = asset!("wallpapers/ios26-dusk-dark.jpg");
+
+/// iOS 风格壁纸：真实的 iOS 26 Dusk 明暗两套，跟随系统外观切换。
 pub fn ios_background() -> impl IntoElement {
-    #[cfg(target_os = "android")]
-    {
-        return view()
-            .absolute()
-            .inset_0()
-            .overflow_hidden()
-            .bg_linear_to_b()
-            .gradient_from(AdaptiveColor::rgb(0xe8f1ff, 0x060a13))
-            .gradient_via(AdaptiveColor::rgb(0xf6efff, 0x0d1220))
-            .gradient_to(AdaptiveColor::rgb(0xfff4ec, 0x181124))
-            .child(soft_blob(
-                -60.0,
-                -50.0,
-                230.0,
-                AdaptiveColor::rgb(0x9cc4ff, 0x1e3a8a).opacity(0.35),
-            ))
-            .child(soft_blob(
-                40.0,
-                -80.0,
-                260.0,
-                AdaptiveColor::rgb(0xffc9e5, 0x7a1e52).opacity(0.28),
-            ));
-    }
-    #[cfg(not(target_os = "android"))]
-    {
-        view()
-            .absolute()
-            .inset_0()
-            .overflow_hidden()
-            .bg_linear_to_b()
-            .gradient_from(AdaptiveColor::rgb(0xe8f1ff, 0x060a13))
-            .gradient_via(AdaptiveColor::rgb(0xf6efff, 0x0d1220))
-            .gradient_to(AdaptiveColor::rgb(0xfff4ec, 0x181124))
-            .child(blob(
-                -70.0,
-                -50.0,
-                250.0,
-                AdaptiveColor::rgb(0x9cc4ff, 0x1e3a8a).opacity(0.52),
-            ))
-            .child(blob(
-                40.0,
-                -80.0,
-                280.0,
-                AdaptiveColor::rgb(0xffc9e5, 0x7a1e52).opacity(0.42),
-            ))
-            .child(blob(
-                -120.0,
-                80.0,
-                330.0,
-                AdaptiveColor::rgb(0xcdbbff, 0x3b1d6e).opacity(0.34),
-            ))
-    }
-}
-
-/// 一团柔光。`top` / `right` 是相对父级的位置；负值表示伸出屏幕。
-#[cfg(not(target_os = "android"))]
-fn blob(top: f32, right: f32, size: f32, color: AdaptiveColor) -> impl IntoElement {
     view()
         .absolute()
-        .top(px(top))
-        .right(px(right))
-        .w(px(size))
-        .h(px(size))
-        .rounded(px(size / 2.0))
-        .bg(color)
-        .blur(px(size * 0.28))
-}
-
-/// Android：用径向渐变代替 blur，颜色向外透明。
-#[cfg(target_os = "android")]
-fn soft_blob(top: f32, right: f32, size: f32, color: AdaptiveColor) -> impl IntoElement {
-    view()
-        .absolute()
-        .top(px(top))
-        .right(px(right))
-        .w(px(size))
-        .h(px(size))
-        .rounded(px(size / 2.0))
-        .bg_radial()
-        .gradient_from(color)
-        .gradient_to(AdaptiveColor::TRANSPARENT)
+        .inset_0()
+        .overflow_hidden()
+        .bg(AdaptiveColor::rgb(0xdfe7f5, 0x060a13))
+        .child(when(dark, || {
+            image(IOS26_DUSK_DARK)
+                .absolute()
+                .inset_0()
+                .w_full()
+                .h_full()
+                .object_fit(ResizeMode::Cover)
+        }))
+        .child(when(
+            || !dark(),
+            || {
+                image(IOS26_DUSK_LIGHT)
+                    .absolute()
+                    .inset_0()
+                    .w_full()
+                    .h_full()
+                    .object_fit(ResizeMode::Cover)
+            },
+        ))
+        // 很轻的压暗层，保证壁纸亮部上的白字/玻璃材质仍有对比。
+        .child(
+            view()
+                .absolute()
+                .inset_0()
+                .bg(AdaptiveColor::rgb(0xffffff, 0x000000).opacity(0.04)),
+        )
 }
 
 /// 彩色应用图标（Kubai Icons，MIT；构建时展开为静态 SVG）。
@@ -181,6 +134,48 @@ pub trait Squircle: Sized {
 impl<T: Styled> Squircle for T {
     fn squircle(self) -> Self {
         self.border_curve(BorderCurve::Continuous)
+    }
+}
+
+/// iOS 26 Liquid Glass 容器：新版系统用原生材质，其余平台自动回退到
+/// `backdrop-filter` 高斯模糊 + 半透明底色（不是纯色块）。
+pub trait Glass: Sized {
+    /// 卡片/面板：半透明底 + 边框 + 高斯模糊。
+    fn glass(self) -> Self;
+    /// 导航条/悬浮栏：只保留材质与模糊，边框由调用方决定。
+    fn glass_bar(self) -> Self;
+    /// 输入框/小控件：更薄的一层半透明材质。
+    fn glass_field(self) -> Self;
+}
+
+impl<T: Styled> Glass for T {
+    fn glass(self) -> Self {
+        self.glass_bar()
+            .border_1()
+            .border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.58))
+            .dark(|s| s.border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.14)))
+    }
+
+    fn glass_bar(self) -> Self {
+        self.bg(AdaptiveColor::rgb(0xffffff, 0x0f141c).opacity(0.62))
+            .dark(|s| s.bg(AdaptiveColor::rgb(0x0f141c, 0x0f141c).opacity(0.46)))
+            .glass_effect(nsh_core::GlassEffect::Regular)
+            .glass_tint_color(AdaptiveColor::rgb(0xffffff, 0x1b2230).opacity(0.24))
+            .backdrop_blur(px(16.0))
+            .backdrop_contrast(2.0)
+            .backdrop_brightness(0.8)
+            .dark(|s| s.backdrop_contrast(0.8).backdrop_brightness(1.2))
+    }
+
+    fn glass_field(self) -> Self {
+        self.bg(AdaptiveColor::rgb(0xffffff, 0x10151d).opacity(0.52))
+            .dark(|s| s.bg(AdaptiveColor::rgb(0x10151d, 0x10151d).opacity(0.42)))
+            .glass_effect(nsh_core::GlassEffect::Regular)
+            .glass_tint_color(AdaptiveColor::rgb(0xffffff, 0x1b2230).opacity(0.16))
+            .backdrop_blur(px(12.0))
+            .backdrop_contrast(1.6)
+            .backdrop_brightness(0.9)
+            .dark(|s| s.backdrop_contrast(0.85).backdrop_brightness(1.15))
     }
 }
 

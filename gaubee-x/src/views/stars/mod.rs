@@ -5,8 +5,8 @@
 pub mod browse;
 pub mod drift;
 pub mod search;
-pub mod star_at;
 pub mod stale;
+pub mod star_at;
 pub mod timeline;
 
 use nsh_base::theme;

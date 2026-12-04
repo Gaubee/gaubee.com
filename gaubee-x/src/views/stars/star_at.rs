@@ -10,14 +10,14 @@ use crate::views::remote::{RemoteState, header};
 
 use super::fmt_stars;
 
-use crate::ui::Squircle;
+use crate::ui::{Glass, Squircle};
 pub fn panel(state: RemoteState<Vec<StarRepo>>, query: Signal<String>) -> impl IntoElement {
     let data = state.data;
     view()
         .flex_col()
         .gap_2()
         .p_4()
-        .bg(move || theme().card)
+        .glass()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(16.0))
@@ -29,7 +29,7 @@ pub fn panel(state: RemoteState<Vec<StarRepo>>, query: Signal<String>) -> impl I
                 .placeholder("输入收藏序号（如 1836）或仓库名")
                 .px_3()
                 .py_2()
-                .bg(move || theme().background)
+                .glass_field()
                 .text_color(move || theme().foreground)
                 .border_1()
                 .border_color(move || theme().border)
