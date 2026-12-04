@@ -382,6 +382,46 @@ pub fn App() -> impl IntoElement {
     // 登录线程与 UI 之间只通过这个槽交换结果。
     type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
     let login_slot: LoginSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
+    // Android scheme 回跳的一次性 nonce：开始登录时写入，回跳时比对。
+    let auth_nonce: Arc<std::sync::Mutex<Option<String>>> = Arc::new(std::sync::Mutex::new(None));
+
+    // Android 自定义 scheme 监听：浏览器授权完成后通过 intent:// 拉起 App。
+    // 冷启动时链接是 app 地址（`app_url`），运行中则由 `next_url_scheme_open_for` 收。
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let slot = login_slot.clone();
+        let nonce_slot = auth_nonce.clone();
+        spawn(async move {
+            let mut pending = Vec::new();
+            if let Some(url) = app_url().await {
+                pending.push(url);
+            }
+            loop {
+                let url = if let Some(url) = pending.pop() {
+                    url
+                } else {
+                    next_url_scheme_open_for(engine::browser_login::SCHEME).await
+                };
+                let Some(callback) = engine::browser_login::parse_callback(&url) else {
+                    continue;
+                };
+                let expected = nonce_slot.lock().ok().and_then(|guard| guard.clone());
+                if let Some(expected) = expected.as_deref() {
+                    if callback.nonce.as_deref() != Some(expected) {
+                        continue;
+                    }
+                }
+                let result = match (callback.token, callback.error) {
+                    (Some(token), _) if !token.is_empty() => Ok(token),
+                    (_, Some(error)) => Err(format!("授权未完成：{error}")),
+                    _ => continue,
+                };
+                if let Ok(mut guard) = slot.lock() {
+                    *guard = Some(result);
+                }
+            }
+        });
+    }
 
     // 常驻轮询必须注册在组件作用域：on_press 的 owner 在回调结束就失效，
     // 在那里注册的 set_interval 不会 tick（实测 0 次）。
@@ -395,21 +435,35 @@ pub fn App() -> impl IntoElement {
             };
             match result {
                 Ok(token) => {
-                    let _ = platform_poll.save_token(Some(&token));
-                    auth_login.set(Some("已登录".into()));
-                    auth_status.set("已登录，正在获取账号信息…".into());
-                    waiting.set(false);
-                    unlocked.set(true);
+                    // 先验证 token 确实属于 Owner 账号，再保存并解锁；
+                    // 不能只凭“拿到了 token”就进主界面。
+                    auth_status.set("登录成功，正在验证账号…".into());
                     let http = platform_poll.http();
-                    let handle = background(async move { engine::auth::user(http, &token).await });
+                    let platform_save = platform_poll.clone();
+                    let token_for_check = token.clone();
+                    let handle =
+                        background(async move { engine::auth::user(http, &token_for_check).await });
                     spawn(async move {
                         match handle.await {
                             Ok(Ok(user)) => {
+                                let _ = platform_save.save_token(Some(&token));
                                 auth_login.set(Some(user.login));
                                 auth_status.set("已登录".into());
+                                waiting.set(false);
+                                unlocked.set(true);
                             }
-                            Ok(Err(e)) => auth_status.set(format!("已登录（账号信息未取到：{e}）")),
-                            Err(e) => auth_status.set(format!("已登录（账号信息查询失败：{e}）")),
+                            Ok(Err(e)) => {
+                                let _ = platform_save.save_token(None);
+                                auth_status.set(format!("登录失败：{e}"));
+                                waiting.set(false);
+                                unlocked.set(false);
+                            }
+                            Err(e) => {
+                                let _ = platform_save.save_token(None);
+                                auth_status.set(format!("登录验证任务失败：{e}"));
+                                waiting.set(false);
+                                unlocked.set(false);
+                            }
                         }
                     });
                 }
@@ -447,26 +501,37 @@ pub fn App() -> impl IntoElement {
         });
     }
 
-    // 浏览器授权：本地 loopback 收 token，复用 gaubee.com 的 OAuth App。
+    // 浏览器授权：桌面走 loopback，Android 走自定义 scheme（Chrome 拦截 HTTPS→HTTP）。
     #[cfg(not(target_arch = "wasm32"))]
     let start_login: Rc<dyn Fn()> = {
         let platform = platform.clone();
         let login_slot = login_slot.clone();
+        let auth_nonce = auth_nonce.clone();
         Rc::new(move || {
             auth_status.set("正在打开浏览器…".into());
             waiting.set(true);
             // `open_url` 是 NSH 的引擎服务，必须在组件/引擎线程调用；
             // 放进 std::thread 里会静默失效（Android 上表现为一直“正在打开浏览器”）。
             let prepared = (|| -> std::result::Result<_, String> {
+                if cfg!(target_os = "android") {
+                    let nonce = engine::auth::make_nonce();
+                    if let Ok(mut guard) = auth_nonce.lock() {
+                        *guard = Some(nonce.clone());
+                    }
+                    let url = engine::browser_login::authorize_url_scheme(&nonce);
+                    auth_url.set(Some(url.clone()));
+                    platform.open_url(&url)?;
+                    return Ok(None);
+                }
                 let (listener, port) = engine::browser_login::bind_loopback()?;
                 let nonce = engine::auth::make_nonce();
                 let url = engine::browser_login::authorize_url(port);
                 auth_url.set(Some(url.clone()));
                 platform.open_url(&url)?;
-                Ok((listener, nonce))
+                Ok(Some((listener, nonce)))
             })();
             match prepared {
-                Ok((listener, nonce)) => {
+                Ok(Some((listener, nonce))) => {
                     let slot_for_thread = login_slot.clone();
                     std::thread::spawn(move || {
                         let result = engine::browser_login::wait_for_token(listener, &nonce);
@@ -475,6 +540,7 @@ pub fn App() -> impl IntoElement {
                         }
                     });
                 }
+                Ok(None) => {}
                 Err(error) => {
                     auth_status.set(error);
                     waiting.set(false);

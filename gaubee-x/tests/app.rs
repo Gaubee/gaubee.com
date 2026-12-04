@@ -6,6 +6,11 @@ use nsh_engine::{EngineConfig, Root};
 use nsh_testing::Headless;
 
 fn start() -> Headless {
+    static SKIP_LOGIN: std::sync::Once = std::sync::Once::new();
+    SKIP_LOGIN.call_once(|| {
+        // SAFETY: tests in one binary set the same value once, before any app starts.
+        unsafe { std::env::set_var("GAUBEE_X_SKIP_LOGIN", "1") };
+    });
     Headless::start(EngineConfig::new(Root::of::<nsh_app_gaubee_x::App>()))
         .expect("headless engine starts")
 }

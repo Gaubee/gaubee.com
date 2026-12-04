@@ -1376,3 +1376,12 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] nshpkg 宿主加载（桌面）：本地包扫描 + root 验签 + `--open-package` 独立进程/窗口（commit 08e93964）
 - [ ] nshpkg 宿主加载（移动/Web）：Android 通用 MiniAppActivity、Web iframe/player
 
+## 2026-12-04：gaubee-x Android 登录回跳
+
+- [x] 根因：auth-server 只把 token 回跳 `http://127.0.0.1:<port>`，Android Chrome 拦截 HTTPS→HTTP 本机跳转，落地页兜底链接把 Owner 带回 gaubee.com
+- [x] auth-server 新增移动端 scheme 登录：`/auth/github?scheme=gaubee-x&nonce=…`，state 编码为 `<uuid>:scheme:<scheme>:<nonce>`，回调渲染 `intent://auth?…#Intent;scheme=gaubee-x;package=com.gaubee.x;end` 落地页（自动尝试 + 可点按钮）；桌面 loopback 路径不变
+- [x] gaubee-x 声明 `nsh.json schemes: ["gaubee-x"]`，APK manifest 已核实含 `VIEW`/`DEFAULT`/`BROWSABLE` + `scheme=gaubee-x`
+- [x] App 端用 `next_url_scheme_open_for` 监听回跳（冷启动读 `app_url`），校验 nonce；拿到 token 后先调 `/auth/whoami` 验证 Owner，再保存并解锁（修复“任意 GitHub 账号可解锁”）
+- [x] v0.1.1 APK（build 2，arm64-v8a，debug 签名）已更新到 `x.gaubee.com/download/gaubee-x.apk` 与 GitHub Release `gaubee-x-v0.1.1`，sha256 `657a0e3351b37e261f7d236a77a305da7dad33e6fe30c39a8e1c91ef20b534a5`
+- [x] 验证：auth-server 29 项测试通过；`cargo test` 56 项（48 单元 + 8 无头 UI）通过；线上 `/auth/github?scheme=…` 302、非法 scheme 400、回调错误落地页含 intent URL
+

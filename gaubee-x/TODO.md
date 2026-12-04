@@ -9,6 +9,8 @@
 - [x] nshpkg 首个真实包：`packages/llm-mem-fit`（`com.gaubee.x.llm-mem-fit`，build 1）已打包并验签；`nsh test` 1/1
 - [x] Web 版部署到 `x.gaubee.com`（NSH wasm，5.9MB，线上 19 应用渲染验证）
 - [x] Android arm64 APK（22MB，debug 签名）已放 `x.gaubee.com/download/gaubee-x.apk`
+- [x] Android OAuth 回跳：`gaubee-x://` 自定义 scheme + `intent://` 落地页，登录后回到 App（v0.1.1，sha256 `657a0e33…`）
+- [x] 锁屏登录：未登录不渲染主界面；拿到 token 先验证 Owner 账号再保存/解锁
 - [x] nshpkg 宿主加载（桌面）：本地包扫描 + root 验签 + `--open-package` 独立进程/窗口（commit 08e93964）
 - [ ] nshpkg 宿主加载（移动/Web）：Android 通用 MiniAppActivity、Web iframe/player
 
@@ -20,7 +22,7 @@
 - [x] GitHub 只读文件浏览（目录 + 文件内容）与 Issues / PR 列表
 - [ ] GitHub 编辑器 / 终端应用迁移（需要写权限与本地能力）
 - [ ] Android 平台层：薄 Kotlin AAR（分享 intent / 前台服务 / SAF / MediaStore）：
-      当前本机无 Android 设备与 SDK、未装 rust android targets，等环境就绪
+      SDK 35 / NDK 27 / JDK 21 已就绪，APK 可构建；仍需真实设备验证下载落盘与分享
 - [ ] 设备联动 / 访客模式
 - [ ] 工具数据新鲜度：公开投影由站点手工生成；考虑显示生成时间或本地缓存策略
 

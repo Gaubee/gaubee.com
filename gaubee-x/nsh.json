@@ -1,10 +1,11 @@
 {
   "name": "gaubee-x",
   "id": "com.gaubee.x",
-  "version": "0.1.0",
-  "build": 1,
+  "version": "0.1.1",
+  "build": 2,
   "rust": ".",
   "root": "App",
+  "schemes": ["gaubee-x"],
   "theme": {
     "cssVars": {
       "theme": {

@@ -1,11 +1,16 @@
 //! 浏览器授权（复用 gaubee.com 已有的 OAuth App）。
 //!
-//! 流程：
+//! 桌面端流程：
 //! 1. 本地起一个 127.0.0.1 loopback（端口在 36100–36199 里挑一个空闲的）
 //! 2. 打开 `https://auth.gaubee.com/auth/github?port=<port>`
 //! 3. 服务端用已有的 client id/secret 换 token，再回到
 //!    `http://127.0.0.1:<port>/#auth_token=...`
 //! 4. 本地页把 token 通过一次性 nonce 交给内核，页面显示成功并可关闭
+//!
+//! Android 流程（Chrome 会拦截 HTTPS → HTTP loopback）：
+//! 2'. 打开 `https://auth.gaubee.com/auth/github?scheme=gaubee-x&nonce=...`
+//! 3'. 服务端渲染 `intent://` 落地页，用自定义 scheme 回到 App：
+//!     `gaubee-x://auth?auth_token=...&nonce=...`
 //!
 //! 好处：不需要 Device Flow、不需要把 client secret 放进客户端。
 
@@ -13,6 +18,17 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 
 use crate::platform::Result;
+
+/// App 在 `nsh.json` 里声明的自定义 scheme（Android 登录回跳用）。
+pub const SCHEME: &str = "gaubee-x";
+
+/// 从 `gaubee-x://...` 回跳地址里解析出的登录结果。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LoginCallback {
+    pub token: Option<String>,
+    pub error: Option<String>,
+    pub nonce: Option<String>,
+}
 
 /// 在 36100–36199 里找一个能绑上的本地端口。
 pub fn bind_loopback() -> Result<(TcpListener, u16)> {
@@ -24,9 +40,45 @@ pub fn bind_loopback() -> Result<(TcpListener, u16)> {
     Err("本机 36100–36199 端口都占用了，关掉一个再试".into())
 }
 
-/// 授权页地址（由服务端负责换 token 并回跳 loopback）。
+/// 桌面授权页地址（由服务端负责换 token 并回跳 loopback）。
 pub fn authorize_url(port: u16) -> String {
     format!("https://auth.gaubee.com/auth/github?port={port}")
+}
+
+/// Android 授权页地址：服务端换完 token 后用 `gaubee-x://` 回到 App。
+pub fn authorize_url_scheme(nonce: &str) -> String {
+    format!("https://auth.gaubee.com/auth/github?scheme={SCHEME}&nonce={nonce}")
+}
+
+/// 解析自定义 scheme 回跳 URL。
+///
+/// 兼容 query 与 fragment 两种位置（服务端 intent 落地页用 query，
+/// 手动测试时也可能用 `gaubee-x://auth#auth_token=...`）。
+pub fn parse_callback(url: &str) -> Option<LoginCallback> {
+    let prefix = url.get(0..SCHEME.len())?;
+    if !prefix.eq_ignore_ascii_case(SCHEME) {
+        return None;
+    }
+    let rest = url.get(SCHEME.len()..)?.strip_prefix("://")?;
+    let (before_fragment, fragment) = rest.split_once('#').unwrap_or((rest, ""));
+    let query = before_fragment
+        .split_once('?')
+        .map(|(_, value)| value)
+        .unwrap_or("");
+    let mut callback = LoginCallback::default();
+    for pair in query.split('&').chain(fragment.split('&')) {
+        let Some((key, value)) = pair.split_once('=') else {
+            continue;
+        };
+        let value = percent_decode(value);
+        match key {
+            "auth_token" | "token" => callback.token = Some(value),
+            "auth_error" | "error" => callback.error = Some(value),
+            "nonce" => callback.nonce = Some(value),
+            _ => {}
+        }
+    }
+    (callback.token.is_some() || callback.error.is_some()).then_some(callback)
 }
 
 /// 阻塞等待浏览器回调，返回 token。
@@ -47,7 +99,9 @@ pub fn wait_for_token(listener: TcpListener, nonce: &str) -> Result<String> {
         // accept 本身没有超时，用只读 + 轮询代替：先设短超时再 accept。
         match listener.accept() {
             Ok((mut stream, _)) => {
-                stream.set_read_timeout(Some(std::time::Duration::from_secs(10))).ok();
+                stream
+                    .set_read_timeout(Some(std::time::Duration::from_secs(10)))
+                    .ok();
                 let mut buf = [0u8; 16384];
                 let read = stream.read(&mut buf).unwrap_or(0);
                 let request = String::from_utf8_lossy(&buf[..read]).to_string();
@@ -103,11 +157,7 @@ fn extract_token(request: &str, nonce: &str) -> Option<String> {
             _ => {}
         }
     }
-    if saw_nonce {
-        token
-    } else {
-        None
-    }
+    if saw_nonce { token } else { None }
 }
 
 fn percent_decode(input: &str) -> String {
@@ -166,6 +216,37 @@ if (token) {{
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn callback_parses_query_and_fragment() {
+        let query = parse_callback("gaubee-x://auth?auth_token=tok%2D123&nonce=abc12345")
+            .expect("query callback");
+        assert_eq!(query.token.as_deref(), Some("tok-123"));
+        assert_eq!(query.nonce.as_deref(), Some("abc12345"));
+
+        let fragment = parse_callback("gaubee-x://auth#auth_token=tok-9&nonce=n1234567")
+            .expect("fragment callback");
+        assert_eq!(fragment.token.as_deref(), Some("tok-9"));
+
+        let error = parse_callback("gaubee-x://auth?auth_error=invalid_state&nonce=n1234567")
+            .expect("error callback");
+        assert!(error.token.is_none());
+        assert_eq!(error.error.as_deref(), Some("invalid_state"));
+    }
+
+    #[test]
+    fn callback_ignores_other_schemes() {
+        assert!(parse_callback("https://auth.gaubee.com/?auth_token=x").is_none());
+        assert!(parse_callback("other://auth?auth_token=x").is_none());
+        assert!(parse_callback("gaubee-x://auth").is_none());
+    }
+
+    #[test]
+    fn scheme_authorize_url_carries_nonce() {
+        let url = authorize_url_scheme("abc12345");
+        assert!(url.contains("scheme=gaubee-x"));
+        assert!(url.contains("nonce=abc12345"));
+    }
 
     #[test]
     fn loopback_round_trip_with_nonce() {
