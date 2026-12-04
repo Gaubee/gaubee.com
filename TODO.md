@@ -1401,5 +1401,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] X 应用聚合（v0.1.7）：搜索/作者榜/收藏交叉合并为一个「X 动态」应用 + 内部分区 tabs，首页不再各占一格
 - [x] Android 下载落盘（v0.1.8）：下载完成经纯 JNI `MediaStore.Downloads` 发布到公共 `Download/gaubee-x/`（API 29+），UI 显示 `下载/gaubee-x/<文件名>`；Android 10 以下保留应用内暂存并明确提示；NSH 全系升级 0.8.1；APK v0.1.8（sha256 `2e5ddd30dbccd086cc0b2d02efe14716b740f8c1f7ba0c8e408a1eadf7da8248`，Release `gaubee-x-v0.1.8`）；真机 API 33 自检落盘 + MediaStore 行验证
 - [x] 更新中心 UI（v0.1.9）：新增 `UpdateState`（Idle/Checking/UpToDate/Available/Failed）与首页玻璃横条 + 设置页“关于”状态行；Android 打开 gh-proxy APK 下载、桌面打开发布页、Web 不展示；支持“稍后”/重试/手动检查；移除 v0.1.8 临时 `gaubee-x://selftest` 自检入口；APK v0.1.9（sha256 `206acea6bb69c80f37db5456980cd0f4be8bedb05920e6c84a78bfc722b08ed9`，Release `gaubee-x-v0.1.9`），Web 已部署，真机 API 33 安装启动正常
+- [x] UI 细节（v0.1.10，issue #7）：暗色玻璃反转为 brightness 0.8 / contrast 1.2；APK 下载/升级入口移入设置；搜索框单层玻璃；网格与 Dock 图标 44px；Dock 去 label；Tabs 玻璃分段；首页去掉命令中心/全部应用/底部说明；APK v0.1.10（sha256 `7567013eecd339d7d8f661b7644e3e051ecf188575d2c008bb85cd0082619b8d`，Release `gaubee-x-v0.1.10`），Web 已部署，真机 API 33 安装启动正常
 - [ ] 下一步：桌面自动安装包（NSH updater 需签名 `latest.json` + 桌面归档），继续补齐 iOS 页面转场细节，并迁移剩余站点应用
 
