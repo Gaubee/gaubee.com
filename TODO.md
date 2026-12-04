@@ -1394,5 +1394,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 验证：`cargo test` 57 项（49 单元 + 8 无头 UI）全过；`pnpm check` 0 error；下载站 APK sha256 与构建产物一致
 - [x] Android 14+ 预测性返回：`on_back_progress` 让应用页跟手右移（22% 视口），取消时弹簧归位；v0.1.3 APK（build 4）已发布到下载站与 GitHub Release `gaubee-x-v0.1.3`，sha256 `33698b68747c66a3cc091230f1f2c4a6d268f255922b4e2a89b0d580c97b5fd3`
 - [x] 应用页结构升级（v0.1.4）：首页常驻底层，应用页改为全屏 `dialog` 页面层（原生 slide 进出、`on_cancel` 处理返回），首页滚动/输入状态保留；`cargo test` 57 项全过，Web 构建部署成功；APK 已发布（sha256 `58ee4c2e577ce57fb3b60d2405404f85ef9ce1ef9957f5401e75571a095a97d4`，Release `gaubee-x-v0.1.4`）
-- [ ] 下一步：把全屏 dialog 层替换为 NSH `nav_stack` / `nav_page`，获得页面级推入/拉出与系统预测性返回；继续迁移剩余站点应用
+- [x] 页面栈分层（v0.1.5）：首页/应用页成为 `nav_stack` 中独立的 `nav_page`，路由是唯一状态来源；系统返回/自定义返回都出栈，dock 只属于首页；`cargo test` 57 项全过，Web 构建部署成功
+- [ ] 下一步：继续补齐 iOS 页面转场细节（页面间手势、首页/应用页动画关系），并迁移剩余站点应用
 

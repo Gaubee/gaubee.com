@@ -14,6 +14,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use nsh_base::theme;
+use nsh_base::{nav_page, nav_stack};
 use nsh_core::element::desktop::window as app_window;
 use nsh_core::element::input;
 use nsh_core::prelude::*;
@@ -116,8 +117,8 @@ pub fn App() -> impl IntoElement {
     // 登录锁：桌面/Android 启动后先锁屏，验证 token 或完成 OAuth 才解锁。
     let unlocked = signal(std::env::var_os("GAUBEE_X_SKIP_LOGIN").is_some());
     let auth_url = signal(None::<String>);
-    // 当前打开的应用：None = 应用首页。
-    let active_app = signal(None::<&'static str>);
+    // 导航栈：None = 首页，Some(app) = 应用页。栈顶是当前页面，也是动画的唯一来源。
+    let routes = signal(vec![None::<&'static str>]);
     // 首页：应用搜索与最近使用。
     let home_query = signal(String::new());
     let stars_section = signal("stars-search");
@@ -136,6 +137,7 @@ pub fn App() -> impl IntoElement {
     let open_app: Rc<dyn Fn(&'static str)> = {
         let recent_apps = recent_apps;
         let stars_section = stars_section;
+        let routes = routes;
         Rc::new(move |id| {
             let (target, section) = if crate::apps::is_star_section(id) {
                 ("stars-search", Some(id))
@@ -152,9 +154,25 @@ pub fn App() -> impl IntoElement {
             list.insert(0, target);
             list.truncate(4);
             recent_apps.set(list);
-            active_app.set(Some(target));
+            // 首页 → 应用页是 push；应用页内换应用只替换栈顶。
+            routes.update(|stack| {
+                if stack.len() > 1 {
+                    *stack.last_mut().expect("stack top") = Some(target);
+                } else {
+                    stack.push(Some(target));
+                }
+            });
         })
     };
+
+    // 应用页自定义顶栏的返回：只负责出栈，系统返回键由 nav_stack 原生处理。
+    let go_back: Rc<dyn Fn()> = Rc::new(move || {
+        routes.update(|stack| {
+            if stack.len() > 1 {
+                stack.pop();
+            }
+        });
+    });
 
     // 收藏类应用共享的数据：一次拉取后常驻内存，各面板在本地筛选。
     let stars = RemoteState::new(
@@ -592,8 +610,9 @@ pub fn App() -> impl IntoElement {
     // 页面外壳：首页与应用页共用同一套布局，用 `page_app` 决定显示哪一层。
     // 用 Rc<Fn> 是为了同一帧里渲染两份（底层首页 + 上层应用页），
     // 各自保留自己的滚动位置与输入状态。
-    let shell: Rc<dyn Fn(Signal<Option<&'static str>>) -> AnyElement> = Rc::new(
-        move |page_app: Signal<Option<&'static str>>| {
+    let shell: Rc<dyn Fn(Signal<Option<&'static str>>, Rc<dyn Fn()>) -> AnyElement> = Rc::new(
+        move |page_app: Signal<Option<&'static str>>, back: Rc<dyn Fn()>| {
+            let back = back.clone();
             let platform = platform.clone();
             let platform_for_media = platform.clone();
             let parse_button = parse.clone();
@@ -618,16 +637,23 @@ pub fn App() -> impl IntoElement {
                     .flex_col()
                     .flex_1()
                     .relative()
-                    .pb(px(88.0))
+                    .pb(move || {
+                        if page_app.get().is_none() {
+                            px(88.0)
+                        } else {
+                            px(16.0)
+                        }
+                    })
                     // 应用页顶栏：返回 + 标题；首页用大标题，不出现这条。
             .child(when(
                 move || page_app.get().is_some(),
                 move || {
-                    let title = active_app
+                    let title = page_app
                         .get()
                         .and_then(crate::apps::find_app)
                         .map(|app| app.name.to_string())
                         .unwrap_or_else(|| "gaubee-x".into());
+                    let back = back.clone();
                     view()
                         .flex_row()
                         .items_center()
@@ -646,7 +672,7 @@ pub fn App() -> impl IntoElement {
                                 .rounded(px(8.0)).squircle()
                                 .transition().active(|s| s.opacity(0.6))
                                 .test_id("back")
-                                .on_press(move || active_app.set(None))
+                                .on_press(move || back())
                                 .text_color(move || theme().muted_foreground)
                                 .child(crate::ui::icon_at("chevron-left", 18.0))
                                 .child(text("应用").text_size(px(12.0))),
@@ -1594,7 +1620,7 @@ pub fn App() -> impl IntoElement {
                             move || page_app.get() == Some("stars-search"),
                             move || stars_tabs(stars_section),
                         ))
-                        // 收藏类应用：按 active_app 挂载对应面板；数据共享 StarsState。
+                        // 收藏类应用：按 page_app 挂载对应面板；数据共享 StarsState。
                         .child(when(
                             move || {
                                 page_app.get() == Some("stars-search")
@@ -1770,9 +1796,14 @@ pub fn App() -> impl IntoElement {
                         )),
                 ),
             )
-                // iOS 式悬浮 Dock：不占布局，浮在内容上方。
-                .child(
-                    view()
+                // iOS 式悬浮 Dock：只属于首页，不占布局，浮在内容上方。
+                .child(when(
+                    move || page_app.get().is_none(),
+                    {
+                        let open_dock = open_dock.clone();
+                        move || {
+                            let open_dock = open_dock.clone();
+                            view()
                         .absolute()
                         .bottom(px(14.0))
                         .left_0()
@@ -1824,32 +1855,46 @@ pub fn App() -> impl IntoElement {
                                         )
                                 }))
                         })
-                )
+                        }
+                    },
+                ))
             )
             .into_element()
         },
     );
 
-    // 首页常驻底层；应用页作为全屏页面层推入，返回时关闭，首页滚动/输入状态保留。
-    let home_page_app = signal(None::<&'static str>);
+    // 页面栈：首页是栈底，应用页是 push 进来的独立页面。
+    // 转场、系统返回、页面生命周期都由 nav_stack 统一管理，
+    // 首页与应用页不再共享同一棵条件树。
     let content = move || {
-        let shell_home = shell.clone();
-        let shell_app = shell.clone();
+        let shell_page = shell.clone();
         let start_auth = start_login.clone();
+        let content_back = go_back.clone();
         view()
             .flex_1()
             .relative()
-            .child(shell_home(home_page_app))
-            .child(when(
-                move || active_app.get().is_some(),
-                move || {
-                    let shell_app = shell_app.clone();
-                    nsh_base::dialog()
-                        .animation(ModalAnimation::Slide)
-                        .on_cancel(move || active_app.set(None))
-                        .child(view().flex_1().child(shell_app(active_app)))
+            .child(nav_stack().flex_1().child(each(
+                move || routes.get(),
+                |route: &Option<&'static str>| route.unwrap_or("home").to_string(),
+                move |route, index| {
+                    let app = route.get_untracked();
+                    let page_app = signal(app);
+                    let page_shell = shell_page.clone();
+                    let page_back = content_back.clone();
+                    let routes_for_dismiss = routes;
+                    nav_page()
+                        .header_visible(false)
+                        .child(page_shell(page_app, page_back))
+                        .on_dismiss(move || {
+                            let keep = index.get_untracked();
+                            // 栈顶被替换成另一个应用时，旧页面的 dismiss 不能把新页也截掉。
+                            if routes_for_dismiss.get().get(keep).copied() != Some(app) {
+                                return;
+                            }
+                            routes_for_dismiss.update(|stack| stack.truncate(keep));
+                        })
                 },
-            ))
+            )))
             .child(when(
                 move || !cfg!(target_arch = "wasm32") && !unlocked.get(),
                 move || lock_screen(auth_status, waiting, auth_url, start_auth.clone()),
