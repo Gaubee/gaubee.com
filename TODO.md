@@ -1400,5 +1400,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 应用自动加载（v0.1.7）：RemoteState 面板进入即 `ensure_loaded()`，不再要求二次点「加载」；保留失败重试按钮
 - [x] X 应用聚合（v0.1.7）：搜索/作者榜/收藏交叉合并为一个「X 动态」应用 + 内部分区 tabs，首页不再各占一格
 - [x] Android 下载落盘（v0.1.8）：下载完成经纯 JNI `MediaStore.Downloads` 发布到公共 `Download/gaubee-x/`（API 29+），UI 显示 `下载/gaubee-x/<文件名>`；Android 10 以下保留应用内暂存并明确提示；NSH 全系升级 0.8.1；APK v0.1.8（sha256 `2e5ddd30dbccd086cc0b2d02efe14716b740f8c1f7ba0c8e408a1eadf7da8248`，Release `gaubee-x-v0.1.8`）；真机 API 33 自检落盘 + MediaStore 行验证
-- [ ] 下一步：自动升级 UI（NSH updater 能力调研已完成：Android 只能打开链接，桌面需签名清单 + 归档；按真实能力做中文状态与降级提示），继续补齐 iOS 页面转场细节，并迁移剩余站点应用
+- [x] 更新中心 UI（v0.1.9）：新增 `UpdateState`（Idle/Checking/UpToDate/Available/Failed）与首页玻璃横条 + 设置页“关于”状态行；Android 打开 gh-proxy APK 下载、桌面打开发布页、Web 不展示；支持“稍后”/重试/手动检查；移除 v0.1.8 临时 `gaubee-x://selftest` 自检入口
+- [ ] 下一步：桌面自动安装包（NSH updater 需签名 `latest.json` + 桌面归档），继续补齐 iOS 页面转场细节，并迁移剩余站点应用
 

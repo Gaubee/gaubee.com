@@ -29,6 +29,7 @@
 - [x] GitHub 只读文件浏览（目录 + 文件内容）与 Issues / PR 列表
 - [ ] GitHub 编辑器 / 终端应用迁移（需要写权限与本地能力）
 - [x] Android 视频下载落盘公共 Downloads：下载完成后经 JNI MediaStore（API 29+）发布到 `Download/gaubee-x`，UI 显示 `下载/gaubee-x/<文件名>`；Android 10 以下保持应用内暂存；v0.1.8（sha256 `2e5ddd30…`，Release `gaubee-x-v0.1.8`）；真机 API 33 自检落盘 + MediaStore 行验证；Web v0.1.8 已部署
+- [x] 更新中心 UI（v0.1.9）：`UpdateState`（Idle/Checking/UpToDate/Available/Failed）驱动首页玻璃横条与设置页“关于”；Android “下载 APK”（gh-proxy），桌面“打开发布页”，Web 不展示；支持稍后/重试/手动检查；移除 v0.1.8 临时 `gaubee-x://selftest` 入口
 - [ ] Android 平台层：薄 Kotlin AAR（分享 intent / 前台服务 / SAF）：
       SDK 35 / NDK 27 / JDK 21 已就绪，APK 可构建；仍需真实设备验证分享
 - [ ] 设备联动 / 访客模式

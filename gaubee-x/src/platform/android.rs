@@ -9,64 +9,14 @@
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
-use std::sync::Arc;
 
 use jni::JNIEnv;
 use jni::objects::{JObject, JValue};
 
 use super::Result;
-use crate::platform::Platform;
 
 /// 分块复制的大小：64 KiB，和 `OutputStream.write(byte[])` 的常用块一致。
 const BUFFER_SIZE: usize = 64 * 1024;
-
-/// 隐藏诊断：写一个 1 KiB 的假 mp4 到应用私有目录，再走真实发布流程。
-/// 结果只写 logcat（tag `gaubee-x`），不弹 UI、不影响登录。
-pub fn run_selftest(platform: Arc<dyn Platform>) {
-    let file_name = "gaubee-x-selftest.mp4";
-    let path = platform.download_dir().join(file_name);
-    if let Some(parent) = path.parent() {
-        if let Err(error) = std::fs::create_dir_all(parent) {
-            log_i(&format!("SELFTEST_FAIL prepare dir: {error}"));
-            return;
-        }
-    }
-    if let Err(error) = std::fs::write(&path, vec![0u8; 1024]) {
-        log_i(&format!("SELFTEST_FAIL write staging: {error}"));
-        return;
-    }
-    match platform.publish_download(&path, file_name) {
-        Ok(display) => log_i(&format!("SELFTEST_OK display={display}")),
-        Err(error) => log_i(&format!("SELFTEST_FAIL publish: {error}")),
-    }
-}
-
-/// 写一行 Android logcat（tag `gaubee-x`）；诊断失败时静默，不影响主流程。
-pub fn log_i(message: &str) {
-    // SAFETY: 同 publish_download，ndk-context 由 NSH 进程级初始化。
-    let context = ndk_context::android_context();
-    let Ok(vm) = (unsafe { jni::JavaVM::from_raw(context.vm().cast()) }) else {
-        return;
-    };
-    let Ok(mut env) = vm.attach_current_thread() else {
-        return;
-    };
-    let result = (|| -> jni::errors::Result<()> {
-        let tag = env.new_string("gaubee-x")?;
-        let message = env.new_string(message)?;
-        env.call_static_method(
-            "android/util/Log",
-            "i",
-            "(Ljava/lang/String;Ljava/lang/String;)I",
-            &[JValue::Object(&tag), JValue::Object(&message)],
-        )?;
-        Ok(())
-    })();
-    if result.is_err() && env.exception_check().unwrap_or(false) {
-        let _ = env.exception_describe();
-        let _ = env.exception_clear();
-    }
-}
 
 /// 把私有下载文件发布到公共 Downloads，成功返回用户可见的保存位置。
 pub fn publish_download(path: &Path, file_name: &str) -> Result<String> {

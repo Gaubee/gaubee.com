@@ -89,18 +89,61 @@ pub fn App() -> impl IntoElement {
     ensure_tokio();
     let platform: Arc<dyn Platform> = platform::default_platform();
     let platform_name = platform.name();
-    let update_info = signal(None::<crate::engine::update::UpdateInfo>);
+    // 更新中心：首页横条与设置页“关于”共用同一份状态。
+    let update_state = signal(crate::engine::update::UpdateState::Idle);
+    // 同一版本被“稍后”隐藏后不再出现；检测到更高版本会重新显示。
+    let dismissed_version = signal(None::<String>);
     #[cfg(not(target_arch = "wasm32"))]
-    {
-        let http = platform.http();
-        spawn(async move {
-            if let Ok(Some(info)) =
-                crate::engine::update::check(http, env!("CARGO_PKG_VERSION")).await
-            {
-                update_info.set(Some(info));
+    let manual_check = signal(false);
+    #[cfg(not(target_arch = "wasm32"))]
+    let update_checking = signal(false);
+    #[cfg(not(target_arch = "wasm32"))]
+    let check_update: Rc<dyn Fn(bool)> = {
+        let platform = platform.clone();
+        Rc::new(move |manual: bool| {
+            // 启动静默检查与手动检查共用一条通道，避免并发把状态搅乱。
+            if update_checking.get() {
+                return;
             }
-        });
-    }
+            update_checking.set(true);
+            manual_check.set(manual);
+            if manual {
+                update_state.set(crate::engine::update::UpdateState::Checking);
+            }
+            let http = platform.http();
+            let handle = background(async move {
+                crate::engine::update::check(http, env!("CARGO_PKG_VERSION")).await
+            });
+            spawn(async move {
+                match handle.await {
+                    Ok(Ok(Some(info))) => {
+                        update_state.set(crate::engine::update::UpdateState::Available(info))
+                    }
+                    Ok(Ok(None)) => update_state.set(crate::engine::update::UpdateState::UpToDate),
+                    // 后台静默检查失败不打扰界面；手动检查才展示错误与重试。
+                    Ok(Err(error)) if manual_check.get() => {
+                        update_state.set(crate::engine::update::UpdateState::Failed(error))
+                    }
+                    Err(error) if manual_check.get() => {
+                        update_state.set(crate::engine::update::UpdateState::Failed(format!(
+                            "检查任务失败：{error}"
+                        )))
+                    }
+                    Ok(Err(_)) | Err(_) => {}
+                }
+                update_checking.set(false);
+            });
+        })
+    };
+    #[cfg(target_arch = "wasm32")]
+    let check_update: Rc<dyn Fn(bool)> = Rc::new(|_| {});
+    // 手动检查入口：设置页按钮只调用这一层，启动检查走 `check_update(false)`。
+    let check_update_manual: Rc<dyn Fn()> = {
+        let check_update = check_update.clone();
+        Rc::new(move || check_update(true))
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    check_update(false);
     let url = signal(String::new());
     let busy = signal(false);
     let status = signal("粘贴 X 或 YouTube 链接开始".to_string());
@@ -418,8 +461,6 @@ pub fn App() -> impl IntoElement {
     {
         let slot = login_slot.clone();
         let nonce_slot = auth_nonce.clone();
-        #[cfg(target_os = "android")]
-        let selftest_platform = platform.clone();
         spawn(async move {
             let mut pending = Vec::new();
             if let Some(url) = app_url().await {
@@ -431,17 +472,6 @@ pub fn App() -> impl IntoElement {
                 } else {
                     next_url_scheme_open_for(engine::browser_login::SCHEME).await
                 };
-                if engine::browser_login::is_selftest_url(&url) {
-                    // 隐藏诊断：只写 logcat（tag=gaubee-x），不碰登录与 UI。
-                    #[cfg(target_os = "android")]
-                    {
-                        let platform = selftest_platform.clone();
-                        spawn(async move {
-                            crate::platform::android::run_selftest(platform);
-                        });
-                    }
-                    continue;
-                }
                 let Some(callback) = engine::browser_login::parse_callback(&url) else {
                     continue;
                 };
@@ -689,6 +719,8 @@ pub fn App() -> impl IntoElement {
             let parse_button = parse.clone();
             let parse_submit = parse.clone();
             let open_update = open_url.clone();
+            let open_update_for_settings = open_update.clone();
+            let manual_update_check = check_update_manual.clone();
             let open_home = open_app.clone();
             let open_recent = open_app.clone();
             let open_settings = open_app.clone();
@@ -795,49 +827,139 @@ pub fn App() -> impl IntoElement {
                                     .flex_col()
                                     .gap_5()
                                     .child(when(
-                                        move || update_info.get().is_some(),
                                         move || {
-                                            let info = update_info.get().expect("update info");
+                                            match update_state.get() {
+                                                crate::engine::update::UpdateState::Available(
+                                                    info,
+                                                ) => dismissed_version.get().as_deref()
+                                                    != Some(info.version.as_str()),
+                                                _ => false,
+                                            }
+                                        },
+                                        move || {
+                                            let crate::engine::update::UpdateState::Available(
+                                                info,
+                                            ) = update_state.get()
+                                            else {
+                                                return view();
+                                            };
+                                            let summary =
+                                                crate::engine::update::summarize_notes(
+                                                    &info.notes, 120,
+                                                );
+                                            let version = info.version.clone();
+                                            let action_url = if cfg!(target_os = "android") {
+                                                crate::engine::update::download_url(
+                                                    &info.url, true,
+                                                )
+                                            } else {
+                                                info.release_url.clone()
+                                            };
                                             let open = open_update.clone();
-                                            let open_for_press = open.clone();
+                                            let has_summary = !summary.is_empty();
                                             view()
-                                                .flex_row()
-                                                .items_center()
-                                                .justify_between()
+                                                .flex_col()
                                                 .gap_2()
                                                 .p_3()
+                                                .glass()
+                                                .border_1()
+                                                .border_color(move || theme().border)
                                                 .rounded(px(12.0))
                                                 .squircle()
-                                                .bg(move || theme().accent)
-                                                .text_color(move || theme().accent_foreground)
-                                                .child(
-                                                    text(format!(
-                                                        "发现新版本 v{}",
-                                                        info.version
-                                                    ))
-                                                    .text_size(px(12.0))
-                                                    .font_weight(FontWeight::SEMIBOLD),
-                                                )
                                                 .child(
                                                     view()
-                                                        .px_3()
-                                                        .py_1()
-                                                        .rounded(px(8.0))
-                                                        .squircle()
-                                                        .bg(move || theme().primary)
-                                                        .text_color(move || {
-                                                            theme().primary_foreground
-                                                        })
-                                                        .on_press(move || {
-                                                            open_for_press(crate::engine::update::download_url(
-                                                                &info.url,
-                                                                cfg!(target_os = "android"),
-                                                            ))
-                                                        })
+                                                        .flex_row()
+                                                        .items_center()
+                                                        .justify_between()
+                                                        .gap_2()
                                                         .child(
-                                                            text("更新")
+                                                            view()
+                                                                .flex_row()
+                                                                .items_center()
+                                                                .gap_2()
+                                                                .child(crate::ui::icon_at(
+                                                                    "download", 16.0,
+                                                                ))
+                                                                .child(
+                                                                    text(format!(
+                                                                        "发现新版本 v{}",
+                                                                        info.version
+                                                                    ))
+                                                                    .text_size(px(12.0))
+                                                                    .font_weight(
+                                                                        FontWeight::SEMIBOLD,
+                                                                    ),
+                                                                ),
+                                                        )
+                                                        .child(
+                                                            view()
+                                                                .px_2()
+                                                                .py_1()
+                                                                .rounded(px(8.0))
+                                                                .squircle()
+                                                                .transition()
+                                                                .active(|s| s.opacity(0.6))
+                                                                .test_id("update-dismiss")
+                                                                .on_press(move || {
+                                                                    dismissed_version.set(Some(
+                                                                        version.clone(),
+                                                                    ))
+                                                                })
+                                                                .child(
+                                                                    text("稍后")
+                                                                        .text_size(px(11.0))
+                                                                        .text_color(move || {
+                                                                            theme()
+                                                                                .muted_foreground
+                                                                        }),
+                                                                ),
+                                                        ),
+                                                )
+                                                .child(when(
+                                                    move || has_summary,
+                                                    move || {
+                                                        view().child(
+                                                            text(summary.clone())
                                                                 .text_size(px(11.0))
-                                                                .font_weight(FontWeight::SEMIBOLD),
+                                                                .text_color(move || {
+                                                                    theme().muted_foreground
+                                                                }),
+                                                        )
+                                                    },
+                                                ))
+                                                .child(
+                                                    view()
+                                                        .flex_row()
+                                                        .items_center()
+                                                        .gap_2()
+                                                        .child(
+                                                            view()
+                                                                .px_3()
+                                                                .py_1()
+                                                                .rounded(px(8.0))
+                                                                .squircle()
+                                                                .bg(move || theme().primary)
+                                                                .transition()
+                                                                .active(|s| s.opacity(0.7))
+                                                                .test_id("update-download")
+                                                                .on_press(move || {
+                                                                    open(action_url.clone())
+                                                                })
+                                                                .child(
+                                                                    text(
+                                                                        crate::engine::update::release_action_label(
+                                                                            cfg!(target_os = "android"),
+                                                                        ),
+                                                                    )
+                                                                    .text_size(px(11.0))
+                                                                    .font_weight(
+                                                                        FontWeight::SEMIBOLD,
+                                                                    )
+                                                                    .text_color(move || {
+                                                                        theme()
+                                                                            .primary_foreground
+                                                                    }),
+                                                                ),
                                                         ),
                                                 )
                                         },
@@ -1260,6 +1382,8 @@ pub fn App() -> impl IntoElement {
                         .child(when(
                             move || page_app.get() == Some("settings"),
                             move || {
+                                let manual_update_check = manual_update_check.clone();
+                                let open_update = open_update_for_settings.clone();
                                 view()
                                     .flex_col()
                                     .gap_4()
@@ -1531,9 +1655,8 @@ pub fn App() -> impl IntoElement {
                                             )
                                             .child(
                                                 view()
-                                                    .flex_row()
-                                                    .items_center()
-                                                    .justify_between()
+                                                    .flex_col()
+                                                    .gap_3()
                                                     .p_4()
                                                     .glass()
                                                     .border_1()
@@ -1541,31 +1664,220 @@ pub fn App() -> impl IntoElement {
                                                     .rounded(px(12.0)).squircle()
                                                     .child(
                                                         view()
-                                                            .flex_col()
-                                                            .gap_1()
+                                                            .flex_row()
+                                                            .items_center()
+                                                            .justify_between()
+                                                            .gap_2()
                                                             .child(
-                                                                text("gaubee-x")
-                                                                    .text_size(px(14.0))
-                                                                    .font_weight(
-                                                                        FontWeight::SEMIBOLD,
+                                                                view()
+                                                                    .flex_col()
+                                                                    .gap_1()
+                                                                    .child(
+                                                                        text("gaubee-x")
+                                                                            .text_size(px(14.0))
+                                                                            .font_weight(
+                                                                                FontWeight::SEMIBOLD,
+                                                                            ),
+                                                                    )
+                                                                    .child(
+                                                                        text(format!(
+                                                                            "v{} · {} · Rust + NSH 原生 UI",
+                                                                            env!("CARGO_PKG_VERSION"),
+                                                                            platform_name
+                                                                        ))
+                                                                        .text_size(px(11.0))
+                                                                        .text_color(move || {
+                                                                            theme()
+                                                                                .muted_foreground
+                                                                        }),
                                                                     ),
                                                             )
                                                             .child(
-                                                                text("个人多端工具入口 · Rust + NSH 原生 UI")
+                                                                text("NSH")
                                                                     .text_size(px(11.0))
                                                                     .text_color(move || {
-                                                                        theme()
-                                                                            .muted_foreground
+                                                                        theme().muted_foreground
                                                                     }),
                                                             ),
                                                     )
-                                                    .child(
-                                                        text("NSH")
-                                                            .text_size(px(11.0))
-                                                            .text_color(move || {
-                                                                theme().muted_foreground
-                                                            }),
-                                                    ),
+                                                    // Web 不展示更新入口；桌面/Android 显示完整状态。
+                                                    .child(when(
+                                                        move || {
+                                                            cfg!(not(
+                                                                target_arch = "wasm32"
+                                                            ))
+                                                        },
+                                                        move || {
+                                                            let check_update =
+                                                                manual_update_check.clone();
+                                                            let open_update =
+                                                                open_update.clone();
+                                                            view()
+                                                                .flex_col()
+                                                                .gap_2()
+                                                                .pt_3()
+                                                                .border_t_1()
+                                                                .border_color(move || {
+                                                                    theme().border
+                                                                })
+                                                                .child(
+                                                                    view()
+                                                                        .flex_row()
+                                                                        .items_center()
+                                                                        .justify_between()
+                                                                        .gap_3()
+                                                                        .child(
+                                                                            text(move || {
+                                                                                match update_state
+                                                                                    .get()
+                                                                                {
+                                                                                    crate::engine::update::UpdateState::Idle => {
+                                                                                        "尚未检查更新".to_string()
+                                                                                    }
+                                                                                    crate::engine::update::UpdateState::Checking => {
+                                                                                        "正在检查更新…".to_string()
+                                                                                    }
+                                                                                    crate::engine::update::UpdateState::UpToDate => {
+                                                                                        "已是最新版本".to_string()
+                                                                                    }
+                                                                                    crate::engine::update::UpdateState::Available(info) => {
+                                                                                        format!("发现新版本 v{}", info.version)
+                                                                                    }
+                                                                                    crate::engine::update::UpdateState::Failed(error) => {
+                                                                                        format!("检查失败：{error}")
+                                                                                    }
+                                                                                }
+                                                                            })
+                                                                            .flex_1()
+                                                                            .text_size(px(12.0))
+                                                                            .font_weight(
+                                                                                FontWeight::SEMIBOLD,
+                                                                            )
+                                                                            .text_color(move || {
+                                                                                match update_state.get() {
+                                                                                    crate::engine::update::UpdateState::Failed(_) => {
+                                                                                        theme().destructive
+                                                                                    }
+                                                                                    _ => theme().muted_foreground,
+                                                                                }
+                                                                            }),
+                                                                        )
+                                                                        .child(
+                                                                            view()
+                                                                                .flex_shrink_0()
+                                                                                .px_3()
+                                                                                .py_1()
+                                                                                .rounded(px(8.0))
+                                                                                .squircle()
+                                                                                .bg(move || {
+                                                                                    if matches!(
+                                                                                        update_state.get(),
+                                                                                        crate::engine::update::UpdateState::Checking
+                                                                                    ) {
+                                                                                        theme().muted
+                                                                                    } else {
+                                                                                        theme().primary
+                                                                                    }
+                                                                                })
+                                                                                .text_color(move || {
+                                                                                    if matches!(
+                                                                                        update_state.get(),
+                                                                                        crate::engine::update::UpdateState::Checking
+                                                                                    ) {
+                                                                                        theme().muted_foreground
+                                                                                    } else {
+                                                                                        theme().primary_foreground
+                                                                                    }
+                                                                                })
+                                                                                .transition()
+                                                                                .active(|s| s.opacity(0.7))
+                                                                                .test_id("update-check")
+                                                                                .on_press(move || {
+                                                                                    match update_state.get() {
+                                                                                        crate::engine::update::UpdateState::Available(info) => {
+                                                                                            let url = if cfg!(target_os = "android") {
+                                                                                                crate::engine::update::download_url(
+                                                                                                    &info.url,
+                                                                                                    true,
+                                                                                                )
+                                                                                            } else {
+                                                                                                info.release_url.clone()
+                                                                                            };
+                                                                                            open_update(url);
+                                                                                        }
+                                                                                        crate::engine::update::UpdateState::Checking => {}
+                                                                                        _ => check_update(),
+                                                                                    }
+                                                                                })
+                                                                                .child(
+                                                                                    text(move || {
+                                                                                        match update_state.get() {
+                                                                                            crate::engine::update::UpdateState::Checking => {
+                                                                                                "检查中…"
+                                                                                            }
+                                                                                            crate::engine::update::UpdateState::Available(_) => {
+                                                                                                crate::engine::update::release_action_label(
+                                                                                                    cfg!(target_os = "android"),
+                                                                                                )
+                                                                                            }
+                                                                                            crate::engine::update::UpdateState::Failed(_) => {
+                                                                                                "重试"
+                                                                                            }
+                                                                                            _ => "检查更新",
+                                                                                        }
+                                                                                    })
+                                                                                    .text_size(px(11.0))
+                                                                                    .font_weight(
+                                                                                        FontWeight::SEMIBOLD,
+                                                                                    ),
+                                                                                ),
+                                                                        ),
+                                                                )
+                                                                .child(when(
+                                                                    move || {
+                                                                        matches!(
+                                                                            update_state.get(),
+                                                                            crate::engine::update::UpdateState::Available(_)
+                                                                        )
+                                                                    },
+                                                                    move || {
+                                                                        let crate::engine::update::UpdateState::Available(info) =
+                                                                            update_state.get()
+                                                                        else {
+                                                                            return view();
+                                                                        };
+                                                                        let summary =
+                                                                            crate::engine::update::summarize_notes(
+                                                                                &info.notes, 200,
+                                                                            );
+                                                                        if summary.is_empty() {
+                                                                            return view();
+                                                                        }
+                                                                        view().child(
+                                                                            text(summary)
+                                                                                .text_size(px(11.0))
+                                                                                .text_color(move || {
+                                                                                    theme()
+                                                                                        .muted_foreground
+                                                                                }),
+                                                                        )
+                                                                    },
+                                                                ))
+                                                                .child(
+                                                                    text(if cfg!(
+                                                                        target_os = "android"
+                                                                    ) {
+                                                                        "Android 会在浏览器中下载 APK，需由系统确认安装；应用内不会静默安装。"
+                                                                    } else {
+                                                                        "桌面自动安装包暂未提供，将打开发布页。"
+                                                                    })
+                                                                    .text_size(px(10.0))
+                                                                    .text_color(move || {
+                                                                        theme().muted_foreground
+                                                                    }),
+                                                                )
+                                                        },
+                                                    )),
                                             ),
                                     )
                             },
