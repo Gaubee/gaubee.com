@@ -804,16 +804,6 @@ pub fn App() -> impl IntoElement {
                                 let open_recent = open_recent.clone();
                                 let open_settings = open_settings.clone();
                                 let stars_home = stars_home.clone();
-                                #[cfg(not(target_arch = "wasm32"))]
-                                let eyebrow = {
-                                    use chrono::Datelike;
-                                    let now = chrono::Local::now();
-                                    let weekday = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
-                                        [now.weekday().num_days_from_monday() as usize];
-                                    format!("GAUBEE-X · {}月{}日 {}", now.month(), now.day(), weekday)
-                                };
-                                #[cfg(target_arch = "wasm32")]
-                                let eyebrow = "GAUBEE-X · WEB".to_string();
                                 let query = home_query.get().trim().to_lowercase();
                                 let matched = move |app: &crate::apps::AppDef| -> bool {
                                     query.is_empty()
@@ -964,29 +954,11 @@ pub fn App() -> impl IntoElement {
                                                 )
                                         },
                                     ))
-                                    // 顶部：日期 eyebrow + 大标题 + 设置。
+                                    // 顶部只保留右上角设置入口。
                                     .child(
                                         view()
                                             .flex_row()
-                                            .items_end()
-                                            .justify_between()
-                                            .child(
-                                                view()
-                                                    .flex_col()
-                                                    .gap_1()
-                                                    .child(
-                                                        text(eyebrow)
-                                                            .text_size(px(11.0))
-                                                            .text_color(move || {
-                                                                theme().muted_foreground
-                                                            }),
-                                                    )
-                                                    .child(
-                                                        text("命令中心")
-                                                            .text_size(px(28.0))
-                                                            .font_weight(FontWeight::BOLD),
-                                                    ),
-                                            )
+                                            .justify_end()
                                             .child({
                                                 let open_settings = open_settings.clone();
                                                 view()
@@ -1020,8 +992,9 @@ pub fn App() -> impl IntoElement {
                                                     .flex_1()
                                                     .value(move || home_query.get())
                                                     .placeholder("搜索应用，例如收藏、GitHub")
+                                                    .px_0()
                                                     .py_2()
-                                                    .glass()
+                                                    .bg(AdaptiveColor::TRANSPARENT)
                                                     .text_color(move || theme().foreground)
                                                     .on_change(move |text: &str| {
                                                         home_query.set(text.to_string())
@@ -1339,41 +1312,6 @@ pub fn App() -> impl IntoElement {
                                                 "没有匹配的应用",
                                                 "换一个关键词，或清除搜索查看全部。",
                                             )
-                                        },
-                                    ))
-                                    .child(
-                                        text(format!(
-                                            "{} 个应用 · GitHub 只读连接 · 数据来自 gaubee.com 公开投影",
-                                            crate::apps::visible_apps().len()
-                                        ))
-                                        .text_size(px(10.0))
-                                        .text_color(move || theme().muted_foreground),
-                                    )
-                                    .child(when(
-                                        move || cfg!(target_arch = "wasm32"),
-                                        move || {
-                                            view()
-                                                .flex_row()
-                                                .items_center()
-                                                .justify_center()
-                                                .gap_1()
-                                                .px_3()
-                                                .py_2()
-                                                .self_center()
-                                                .rounded(px(10.0))
-                                                .squircle()
-                                                .bg(move || theme().accent)
-                                                .text_color(move || theme().accent_foreground)
-                                                .transition()
-                                                .active(|s| s.opacity(0.7).scale(0.97))
-                                                .on_press(move || {
-                                                    let _ = nsh_core::element::open_url(
-                                                        "https://x.gaubee.com/download/gaubee-x.apk"
-                                                            .to_string(),
-                                                    );
-                                                })
-                                                .child(crate::ui::icon_at("download", 14.0))
-                                                .child(text("下载 Android APK").text_size(px(11.0)))
                                         },
                                     ))
                             },
@@ -1877,6 +1815,69 @@ pub fn App() -> impl IntoElement {
                                                                     }),
                                                                 )
                                                         },
+                                                    ))
+                                                    .child(when(
+                                                        move || {
+                                                            cfg!(target_arch = "wasm32")
+                                                        },
+                                                        move || {
+                                                            view()
+                                                                .flex_col()
+                                                                .gap_2()
+                                                                .pt_3()
+                                                                .border_t_1()
+                                                                .border_color(move || {
+                                                                    theme().border
+                                                                })
+                                                                .child(
+                                                                    view()
+                                                                        .flex_row()
+                                                                        .items_center()
+                                                                        .justify_between()
+                                                                        .gap_3()
+                                                                        .child(
+                                                                            view()
+                                                                                .flex_col()
+                                                                                .gap_1()
+                                                                                .child(
+                                                                                    text("Android 版")
+                                                                                        .text_size(px(12.0))
+                                                                                        .font_weight(FontWeight::SEMIBOLD),
+                                                                                )
+                                                                                .child(
+                                                                                    text("下载 APK 安装包，由系统确认安装。")
+                                                                                        .text_size(px(10.0))
+                                                                                        .text_color(move || {
+                                                                                            theme().muted_foreground
+                                                                                        }),
+                                                                                ),
+                                                                        )
+                                                                        .child(
+                                                                            view()
+                                                                                .flex_shrink_0()
+                                                                                .px_3()
+                                                                                .py_1()
+                                                                                .rounded(px(8.0))
+                                                                                .squircle()
+                                                                                .bg(move || theme().primary)
+                                                                                .text_color(move || theme().primary_foreground)
+                                                                                .transition()
+                                                                                .active(|s| s.opacity(0.7))
+                                                                                .test_id("download-android-apk")
+                                                                                .on_press(move || {
+                                                                                    let _ = nsh_core::element::open_url(
+                                                                                        "https://x.gaubee.com/download/gaubee-x.apk"
+                                                                                            .to_string(),
+                                                                                    );
+                                                                                })
+                                                                                .child(
+                                                                                    text("下载")
+                                                                                        .text_size(px(11.0))
+                                                                                        .font_weight(FontWeight::SEMIBOLD),
+                                                                                ),
+                                                                        ),
+                                                                )
+                                                        },
                                                     )),
                                             ),
                                     )
@@ -2205,10 +2206,8 @@ pub fn App() -> impl IntoElement {
                                     let open_item = open_dock.clone();
                                     view()
                                         .flex_1()
-                                        .flex_col()
                                         .items_center()
-                                        .gap_1()
-                                        .py_1()
+                                        .justify_center()
                                         .rounded(px(12.0)).squircle()
                                         .transition().active(|s| s.opacity(0.6).scale(0.94))
                                         .on_press(move || open_item(app.id))
@@ -2222,13 +2221,8 @@ pub fn App() -> impl IntoElement {
                                                     }
                                                 })
                                                 .child(crate::ui::app_icon_tile(
-                                                    app.id, 40.0, 22.0,
+                                                    app.id, 52.0, 44.0,
                                                 )),
-                                        )
-                                        .child(
-                                            text(app.name)
-                                                .text_size(px(9.0))
-                                                .text_center(),
                                         )
                                 }))
                         })
@@ -2305,7 +2299,7 @@ fn lock_screen(
         .backdrop_blur(px(22.0))
         .backdrop_contrast(2.0)
         .backdrop_brightness(0.8)
-        .dark(|s| s.backdrop_contrast(0.8).backdrop_brightness(1.2))
+        .dark(|s| s.backdrop_contrast(1.2).backdrop_brightness(0.8))
         .child(
             view()
                 .glass()
@@ -2382,47 +2376,64 @@ fn lock_screen(
         )
 }
 
-/// 应用内分区切换条。
+/// 应用内分区切换条：iOS 分段控件质感的玻璃胶囊轨道。
 fn section_tabs(
     current: Signal<&'static str>,
     sections: &'static [(&'static str, &'static str, &'static str)],
 ) -> impl IntoElement {
     view()
-        .flex_row()
-        .gap_1()
         .px_4()
         .pb_2()
-        .children(sections.iter().copied().map(|(id, label, test_id)| {
+        .child(
             view()
-                .flex_1()
-                .items_center()
-                .py_1()
-                .rounded(px(8.0))
+                .flex_row()
+                .gap_1()
+                .p_1()
+                .w_full()
+                .rounded(px(12.0))
                 .squircle()
-                .test_id(test_id)
-                .bg(move || {
-                    if current.get() == id {
-                        theme().accent
-                    } else {
-                        theme().muted
-                    }
-                })
-                .text_color(move || {
-                    if current.get() == id {
-                        theme().accent_foreground
-                    } else {
-                        theme().muted_foreground
-                    }
-                })
-                .transition()
-                .active(|s| s.opacity(0.7))
-                .on_press(move || current.set(id))
-                .child(
-                    text(label)
-                        .text_size(px(11.0))
-                        .font_weight(FontWeight::MEDIUM),
-                )
-        }))
+                .glass()
+                .children(sections.iter().copied().map(|(id, label, test_id)| {
+                    view()
+                        .flex_1()
+                        .items_center()
+                        .justify_center()
+                        .py_2()
+                        .rounded(px(8.0))
+                        .squircle()
+                        .border_1()
+                        .test_id(test_id)
+                        .bg(move || {
+                            if current.get() == id {
+                                theme().card
+                            } else {
+                                AdaptiveColor::TRANSPARENT
+                            }
+                        })
+                        .border_color(move || {
+                            if current.get() == id {
+                                theme().border
+                            } else {
+                                AdaptiveColor::TRANSPARENT
+                            }
+                        })
+                        .text_color(move || {
+                            if current.get() == id {
+                                theme().foreground
+                            } else {
+                                theme().muted_foreground
+                            }
+                        })
+                        .transition()
+                        .active(|s| s.opacity(0.7))
+                        .on_press(move || current.set(id))
+                        .child(
+                            text(label)
+                                .text_size(px(11.0))
+                                .font_weight(FontWeight::MEDIUM),
+                        )
+                })),
+        )
 }
 
 fn stars_tabs(current: Signal<&'static str>) -> impl IntoElement {
@@ -2440,24 +2451,6 @@ fn desktop() -> bool {
 /// 全部应用网格：iOS 主屏式图标（移动 4 列 / 桌面 6 列）。
 fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoElement {
     view()
-        .flex_col()
-        .gap_2()
-        .child(
-            view()
-                .flex_row()
-                .items_center()
-                .justify_between()
-                .child(
-                    text("全部应用")
-                        .text_size(px(13.0))
-                        .font_weight(FontWeight::SEMIBOLD),
-                )
-                .child(
-                    text(format!("{}", crate::apps::visible_apps().len()))
-                        .text_size(px(11.0))
-                        .text_color(move || theme().muted_foreground),
-                ),
-        )
         .child(
             view()
                 .grid()
@@ -2487,7 +2480,7 @@ fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoE
                             .active(|s| s.opacity(0.7).scale(0.97))
                             .test_id(app.id)
                             .on_press(move || open_tile(app.id))
-                            .child(crate::ui::app_icon_tile(app.id, 52.0, 28.0))
+                            .child(crate::ui::app_icon_tile(app.id, 52.0, 44.0))
                             .child(
                                 text(app.name)
                                     .text_size(px(11.0))

@@ -18,7 +18,7 @@ fn start() -> Headless {
 #[test]
 fn home_lists_the_apps() -> Result<(), String> {
     let mut app = start();
-    app.wait_for("命令中心")?;
+    app.wait_for("收藏")?;
     app.wait_for("视频下载")?;
     app.wait_for("收藏")?;
     Ok(())
@@ -39,7 +39,7 @@ fn stars_panel_opens_with_load_button() -> Result<(), String> {
 #[test]
 fn settings_shows_the_local_packages_section() -> Result<(), String> {
     let mut app = start();
-    app.wait_for("命令中心")?;
+    app.wait_for("收藏")?;
     app.press("id:settings")?;
     app.wait_for("本地包")?;
     app.wait_for("~/.gaubee-x/packages/")?;
@@ -49,11 +49,11 @@ fn settings_shows_the_local_packages_section() -> Result<(), String> {
 #[test]
 fn back_from_app_returns_home() -> Result<(), String> {
     let mut app = start();
-    app.wait_for("命令中心")?;
+    app.wait_for("收藏")?;
     app.press("id:settings")?;
     app.wait_for("本地包")?;
     // Android 返回手势/返回键应消费在应用内，而不是退出 App。
     app.back()?;
-    app.wait_for("命令中心")?;
+    app.wait_for("收藏")?;
     Ok(())
 }

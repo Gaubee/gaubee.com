@@ -145,10 +145,10 @@ pub fn summarize_notes(notes: &str, max_chars: usize) -> String {
     }
 }
 
-/// 首页/设置页更新按钮文案：Android 下载 APK，桌面打开发布页。
+/// 首页/设置页更新按钮文案：Android 升级 APK，桌面打开发布页。
 pub fn release_action_label(android: bool) -> &'static str {
     if android {
-        "下载 APK"
+        "升级"
     } else {
         "打开发布页"
     }
@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn labels_follow_the_platform() {
-        assert_eq!(release_action_label(true), "下载 APK");
+        assert_eq!(release_action_label(true), "升级");
         assert_eq!(release_action_label(false), "打开发布页");
     }
 }

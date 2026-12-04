@@ -92,7 +92,7 @@ pub fn app_icon_tile(app_id: &str, tile: f32, icon: f32) -> impl IntoElement {
             .backdrop_blur(px(12.0))
             .backdrop_contrast(2.0)
             .backdrop_brightness(0.8)
-            .dark(|s| s.backdrop_contrast(0.8).backdrop_brightness(1.2))
+            .dark(|s| s.backdrop_contrast(1.2).backdrop_brightness(0.8))
             .shadow_sm()
             .child(kubai_icon(app_id, icon))
     }
@@ -164,7 +164,7 @@ impl<T: Styled> Glass for T {
             .backdrop_blur(px(16.0))
             .backdrop_contrast(2.0)
             .backdrop_brightness(0.8)
-            .dark(|s| s.backdrop_contrast(0.8).backdrop_brightness(1.2))
+            .dark(|s| s.backdrop_contrast(1.2).backdrop_brightness(0.8))
     }
 
     fn glass_field(self) -> Self {
@@ -175,7 +175,7 @@ impl<T: Styled> Glass for T {
             .backdrop_blur(px(12.0))
             .backdrop_contrast(1.6)
             .backdrop_brightness(0.9)
-            .dark(|s| s.backdrop_contrast(0.85).backdrop_brightness(1.15))
+            .dark(|s| s.backdrop_contrast(1.15).backdrop_brightness(0.85))
     }
 }
 

@@ -30,6 +30,7 @@
 - [ ] GitHub 编辑器 / 终端应用迁移（需要写权限与本地能力）
 - [x] Android 视频下载落盘公共 Downloads：下载完成后经 JNI MediaStore（API 29+）发布到 `Download/gaubee-x`，UI 显示 `下载/gaubee-x/<文件名>`；Android 10 以下保持应用内暂存；v0.1.8（sha256 `2e5ddd30…`，Release `gaubee-x-v0.1.8`）；真机 API 33 自检落盘 + MediaStore 行验证；Web v0.1.8 已部署
 - [x] 更新中心 UI（v0.1.9）：`UpdateState`（Idle/Checking/UpToDate/Available/Failed）驱动首页玻璃横条与设置页“关于”；Android “下载 APK”（gh-proxy），桌面“打开发布页”，Web 不展示；支持稍后/重试/手动检查；移除 v0.1.8 临时 `gaubee-x://selftest` 入口；v0.1.9（sha256 `206acea6…`，Release `gaubee-x-v0.1.9`），Web 已部署，真机 API 33 安装启动正常
+- [x] UI 细节（v0.1.10，issue #7）：暗色玻璃滤镜反转为 brightness 0.8 / contrast 1.2；“下载 Android APK”移入设置页“关于”（Web 显示“Android 版 + 下载”，Android 更新按钮改为“升级”）；首页搜索框去内层玻璃；应用网格图标 44px；Dock 去文字并与网格同尺寸；Tabs 改玻璃分段控件；首页删除 eyebrow / 命令中心大标题 / “全部应用”标题 / 底部说明
 - [ ] Android 平台层：薄 Kotlin AAR（分享 intent / 前台服务 / SAF）：
       SDK 35 / NDK 27 / JDK 21 已就绪，APK 可构建；仍需真实设备验证分享
 - [ ] 设备联动 / 访客模式
