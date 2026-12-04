@@ -159,6 +159,8 @@ pub fn App() -> impl IntoElement {
         "未登录".to_string()
     });
     let waiting = signal(false);
+    // 已拿到 token、正在向 GitHub 校验账号。锁屏用它和 `waiting` 一起切换到 loading。
+    let verifying = signal(false);
     // 登录锁：桌面/Android 启动后先锁屏，验证 token 或完成 OAuth 才解锁。
     let unlocked = signal(std::env::var_os("GAUBEE_X_SKIP_LOGIN").is_some());
     let auth_url = signal(None::<String>);
@@ -508,6 +510,7 @@ pub fn App() -> impl IntoElement {
                     // 先验证 token 确实属于 Owner 账号，再保存并解锁；
                     // 不能只凭“拿到了 token”就进主界面。
                     auth_status.set("登录成功，正在验证账号…".into());
+                    verifying.set(true);
                     let http = platform_poll.http();
                     let platform_save = platform_poll.clone();
                     let token_for_check = token.clone();
@@ -519,18 +522,21 @@ pub fn App() -> impl IntoElement {
                                 let _ = platform_save.save_token(Some(&token));
                                 auth_login.set(Some(user.login));
                                 auth_status.set("已登录".into());
+                                verifying.set(false);
                                 waiting.set(false);
                                 unlocked.set(true);
                             }
                             Ok(Err(e)) => {
                                 let _ = platform_save.save_token(None);
                                 auth_status.set(format!("登录失败：{e}"));
+                                verifying.set(false);
                                 waiting.set(false);
                                 unlocked.set(false);
                             }
                             Err(e) => {
                                 let _ = platform_save.save_token(None);
                                 auth_status.set(format!("登录验证任务失败：{e}"));
+                                verifying.set(false);
                                 waiting.set(false);
                                 unlocked.set(false);
                             }
@@ -539,6 +545,7 @@ pub fn App() -> impl IntoElement {
                 }
                 Err(e) => {
                     auth_status.set(e);
+                    verifying.set(false);
                     waiting.set(false);
                 }
             }
@@ -550,21 +557,26 @@ pub fn App() -> impl IntoElement {
     if let Some(token) = platform.load_token() {
         let http = platform.http();
         let platform_for_token = platform.clone();
+        // 启动校验也走同一套 loading 体验：不闪现可点的登录按钮。
+        verifying.set(true);
         let handle = background(async move { engine::auth::user(http, &token).await });
         spawn(async move {
             match handle.await {
                 Ok(Ok(user)) => {
                     auth_login.set(Some(user.login));
                     auth_status.set("已登录".into());
+                    verifying.set(false);
                     unlocked.set(true);
                 }
                 Ok(Err(e)) => {
                     let _ = platform_for_token.save_token(None);
                     auth_status.set(format!("已保存的登录失效：{e}"));
+                    verifying.set(false);
                     unlocked.set(false);
                 }
                 Err(e) => {
                     auth_status.set(format!("验证登录失败：{e}"));
+                    verifying.set(false);
                     unlocked.set(false);
                 }
             }
@@ -594,6 +606,9 @@ pub fn App() -> impl IntoElement {
             let Some(callback) = engine::browser_login::parse_web_callback(&url) else {
                 return;
             };
+            // token 已经落在内存里的 callback 上；从地址栏和当前历史记录里清掉
+            // fragment，避免 `#auth_token=...` 被截图、分享或后退时重新暴露。
+            let _ = crate::platform::web::clear_auth_fragment();
             match (callback.token, callback.error) {
                 (Some(token), _) if !token.is_empty() => {
                     if let Ok(mut guard) = slot.lock() {
@@ -602,6 +617,7 @@ pub fn App() -> impl IntoElement {
                 }
                 (_, Some(error)) => {
                     auth_status.set(format!("登录失败：{error}"));
+                    verifying.set(false);
                     waiting.set(false);
                 }
                 _ => {}
@@ -618,6 +634,7 @@ pub fn App() -> impl IntoElement {
         Rc::new(move || {
             auth_status.set("正在打开浏览器…".into());
             waiting.set(true);
+            verifying.set(false);
             // `open_url` 是 NSH 的引擎服务，必须在组件/引擎线程调用；
             // 放进 std::thread 里会静默失效（Android 上表现为一直“正在打开浏览器”）。
             let prepared = (|| -> std::result::Result<_, String> {
@@ -658,14 +675,15 @@ pub fn App() -> impl IntoElement {
     };
     #[cfg(target_arch = "wasm32")]
     let start_login: Rc<dyn Fn()> = {
-        let platform = platform.clone();
         Rc::new(move || {
             auth_status.set("正在打开 GitHub 授权…".into());
             waiting.set(true);
+            verifying.set(false);
             let origin = engine::browser_login::web_origin();
             let url = engine::browser_login::authorize_url_portal(&origin);
             auth_url.set(Some(url.clone()));
-            if let Err(error) = platform.open_url(&url) {
+            // Web 使用同标签跳转：授权完成后回到的仍是这一个页面，不额外留一个标签。
+            if let Err(error) = crate::platform::web::navigate_same_tab(&url) {
                 auth_status.set(error);
                 waiting.set(false);
             }
@@ -2274,7 +2292,15 @@ pub fn App() -> impl IntoElement {
             )
             .child(when(
                 move || !unlocked.get(),
-                move || lock_screen(auth_status, waiting, auth_url, start_auth.clone()),
+                move || {
+                    lock_screen(
+                        auth_status,
+                        waiting,
+                        verifying,
+                        auth_url,
+                        start_auth.clone(),
+                    )
+                },
             ))
     };
 
@@ -2285,6 +2311,7 @@ pub fn App() -> impl IntoElement {
 fn lock_screen(
     status: Signal<String>,
     waiting: Signal<bool>,
+    verifying: Signal<bool>,
     auth_url: Signal<Option<String>>,
     start: Rc<dyn Fn()>,
 ) -> impl IntoElement {
@@ -2322,27 +2349,56 @@ fn lock_screen(
                         .text_color(move || theme().muted_foreground),
                 )
                 .child(
-                    view()
-                        .px_6()
-                        .py_3()
-                        .rounded(px(12.0))
-                        .squircle()
-                        .bg(move || theme().primary)
-                        .text_color(move || theme().primary_foreground)
-                        .transition()
-                        .active(|s| s.opacity(0.75).scale(0.97))
-                        .on_press(move || start())
-                        .child(
-                            text(move || {
-                                if waiting.get() {
-                                    "等待浏览器授权…".to_string()
-                                } else {
-                                    "GitHub 登录".to_string()
-                                }
-                            })
-                            .text_size(px(14.0))
-                            .font_weight(FontWeight::SEMIBOLD),
-                        ),
+                    when(
+                        move || waiting.get() || verifying.get(),
+                        move || {
+                            view()
+                                .flex_row()
+                                .items_center()
+                                .justify_center()
+                                .gap_2()
+                                .child(
+                                    view()
+                                        .w(px(16.0))
+                                        .h(px(16.0))
+                                        .rounded_full()
+                                        .border_2()
+                                        .border_color(move || theme().border)
+                                        .border_t_color(move || theme().primary)
+                                        .animate_spin(),
+                                )
+                                .child(
+                                    text(move || {
+                                        let message = status.get();
+                                        if message.is_empty() {
+                                            "正在验证账号…".to_string()
+                                        } else {
+                                            message
+                                        }
+                                    })
+                                    .text_size(px(12.0))
+                                    .text_color(move || theme().muted_foreground),
+                                )
+                        },
+                    )
+                    .otherwise(move || {
+                        let start = start.clone();
+                        view()
+                            .px_6()
+                            .py_3()
+                            .rounded(px(12.0))
+                            .squircle()
+                            .bg(move || theme().primary)
+                            .text_color(move || theme().primary_foreground)
+                            .transition()
+                            .active(|s| s.opacity(0.75).scale(0.97))
+                            .on_press(move || start())
+                            .child(
+                                text("GitHub 登录")
+                                    .text_size(px(14.0))
+                                    .font_weight(FontWeight::SEMIBOLD),
+                            )
+                    }),
                 )
                 .child(when(
                     move || auth_url.get().is_some(),
@@ -2361,12 +2417,15 @@ fn lock_screen(
                             .child(text("浏览器没打开？复制授权链接").text_size(px(11.0)))
                     },
                 ))
-                .child(
-                    text(move || status.get())
-                        .text_size(px(11.0))
-                        .text_color(move || theme().muted_foreground)
-                        .text_center(),
-                )
+                .child(when(
+                    move || !(waiting.get() || verifying.get()),
+                    move || {
+                        text(move || status.get())
+                            .text_size(px(11.0))
+                            .text_color(move || theme().muted_foreground)
+                            .text_center()
+                    },
+                ))
                 .child(
                     text("仅 Owner 账号可用；登录后数据只存在本机。")
                         .text_size(px(10.0))

@@ -31,6 +31,38 @@ impl Default for WebPlatform {
     }
 }
 
+/// 登录授权用同标签跳转，授权完成后回到的仍是当前页面，不会多留一个标签。
+pub fn navigate_same_tab(url: &str) -> Result<()> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err("只允许 http(s) 链接".into());
+    }
+    let window = web_sys::window().ok_or_else(|| "浏览器窗口不可用".to_string())?;
+    window
+        .location()
+        .set_href(url)
+        .map_err(|error| format!("打开授权页失败：{error:?}"))
+}
+
+/// 清掉 OAuth 回跳留在地址栏与当前历史记录里的 fragment。
+///
+/// token 已经从 URL 读出并交给登录槽；清理地址只动浏览器历史，不影响验证与 Storage 写入。
+pub fn clear_auth_fragment() -> Result<()> {
+    let window = web_sys::window().ok_or_else(|| "浏览器窗口不可用".to_string())?;
+    let location = window.location();
+    let path = location.pathname().unwrap_or_else(|_| "/".to_string());
+    let search = location.search().unwrap_or_default();
+    window
+        .history()
+        .and_then(|history| {
+            history.replace_state_with_url(
+                &web_sys::wasm_bindgen::JsValue::NULL,
+                "",
+                Some(&format!("{path}{search}")),
+            )
+        })
+        .map_err(|error| format!("清理登录地址失败：{error:?}"))
+}
+
 impl Platform for WebPlatform {
     fn name(&self) -> &'static str {
         "web"
