@@ -13,7 +13,7 @@
 - [x] Android 返回手势：应用页内先回首页，只在首页才退出 App（v0.1.2；v0.1.4 起由页面层原生处理）
 - [x] 应用页迁到 NSH `nav_stack` / `nav_page`：首页为栈底，应用页 push 入栈；返回/转场由页面栈统一处理，dock 只属于首页（v0.1.5）
 - [x] 应用页结构升级：v0.1.4 的全屏 `dialog` 层已由 `nav_stack` 取代，首页/应用页不再共享条件树（v0.1.5）
-- [x] 真实 iOS 26 Dusk 壁纸（明/暗随系统切换）+ Liquid Glass：`glassEffect` 原生材质，Android/旧系统回退 `backdrop-filter` 高斯模糊；卡片、导航条、输入框不再用纯色底（v0.1.6）
+- [x] 真实 iOS 26 Dusk 壁纸（明/暗随系统切换）+ Liquid Glass：`glassEffect` 原生材质，Android/旧系统回退 `backdrop-filter` 高斯模糊；卡片、导航条、输入框不再用纯色底（v0.1.6，sha256 `461011d4…`，Release `gaubee-x-v0.1.6`；Web 重建待并发构建空闲）
 - [x] 锁屏登录：未登录不渲染主界面；拿到 token 先验证 Owner 账号再保存/解锁
 - [x] nshpkg 宿主加载（桌面）：本地包扫描 + root 验签 + `--open-package` 独立进程/窗口（commit 08e93964）
 - [ ] nshpkg 宿主加载（移动/Web）：Android 通用 MiniAppActivity、Web iframe/player
