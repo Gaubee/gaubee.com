@@ -418,6 +418,8 @@ pub fn App() -> impl IntoElement {
     {
         let slot = login_slot.clone();
         let nonce_slot = auth_nonce.clone();
+        #[cfg(target_os = "android")]
+        let selftest_platform = platform.clone();
         spawn(async move {
             let mut pending = Vec::new();
             if let Some(url) = app_url().await {
@@ -429,6 +431,17 @@ pub fn App() -> impl IntoElement {
                 } else {
                     next_url_scheme_open_for(engine::browser_login::SCHEME).await
                 };
+                if engine::browser_login::is_selftest_url(&url) {
+                    // 隐藏诊断：只写 logcat（tag=gaubee-x），不碰登录与 UI。
+                    #[cfg(target_os = "android")]
+                    {
+                        let platform = selftest_platform.clone();
+                        spawn(async move {
+                            crate::platform::android::run_selftest(platform);
+                        });
+                    }
+                    continue;
+                }
                 let Some(callback) = engine::browser_login::parse_callback(&url) else {
                     continue;
                 };
@@ -2374,8 +2387,8 @@ fn format_row(
             });
             spawn(async move {
                 match handle.await {
-                    Ok(Ok(path)) => {
-                        saved.set(path.display().to_string());
+                    Ok(Ok(file)) => {
+                        saved.set(file.display);
                         status.set("下载完成".into());
                     }
                     Ok(Err(e)) => status.set(e),

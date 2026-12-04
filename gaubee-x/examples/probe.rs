@@ -64,7 +64,7 @@ async fn main() {
         })
     };
     match engine::download::download(platform, &meta, &format, progress).await {
-        Ok(path) => println!("\nsaved: {}", path.display()),
+        Ok(file) => println!("\nsaved: {}", file.display),
         Err(e) => {
             eprintln!("\ndownload failed: {e}");
             std::process::exit(1);

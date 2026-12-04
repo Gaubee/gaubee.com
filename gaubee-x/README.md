@@ -44,7 +44,8 @@ nsh run --target android
 nsh package --target android
 ```
 
-下载目录：`~/Downloads/gaubee-x/`。
+下载目录：桌面 `~/Downloads/gaubee-x/`；Android 10+ 通过 MediaStore 发布到公共
+`Download/gaubee-x/`（Android 10 以下留在应用私有目录，UI 会明确提示）。
 
 ## 测试
 
@@ -71,10 +72,14 @@ trait Platform: Send + Sync {
     fn name(&self) -> &'static str;
     fn download_dir(&self) -> PathBuf;
     fn http(&self) -> Arc<dyn HttpClient>;
+    fn publish_download(&self, path: &Path, file_name: &str) -> Result<String>;
 }
 ```
 
-Android 下一步实现同一组 trait：`download_dir` 走 SAF/MediaStore，`HttpClient` 可继续 reqwest 或换系统网络栈；分享入口、前台 Service、通知栏进度放在极薄的 Kotlin 平台层，通过 NSH `android.libraries` / `android.application` 接入。Web 端只保留解析与受支持的直链下载。
+Android 已实现同一组 trait：下载仍先落应用私有目录，完成后由 `publish_download`
+经纯 JNI `MediaStore.Downloads`（API 29+）复制到公共 `Download/gaubee-x/`；分享入口、
+前台 Service、通知栏进度仍可放在极薄的 Kotlin 平台层，通过 NSH `android.libraries` /
+`android.application` 接入。Web 端只保留解析与受支持的直链下载。
 
 ## GitHub 登录
 

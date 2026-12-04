@@ -35,7 +35,14 @@ impl Default for DesktopPlatform {
 
 impl Platform for DesktopPlatform {
     fn name(&self) -> &'static str {
-        "desktop"
+        #[cfg(target_os = "android")]
+        {
+            "android"
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            "desktop"
+        }
     }
 
     fn download_dir(&self) -> PathBuf {
@@ -112,6 +119,18 @@ impl Platform for DesktopPlatform {
             .spawn()
             .map(|_| ())
             .map_err(|e| format!("打开浏览器失败：{e}"))
+    }
+
+    fn publish_download(&self, path: &Path, file_name: &str) -> super::Result<String> {
+        #[cfg(target_os = "android")]
+        {
+            super::android::publish_download(path, file_name)
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = file_name;
+            Ok(path.display().to_string())
+        }
     }
 }
 

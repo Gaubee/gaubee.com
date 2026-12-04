@@ -7,12 +7,21 @@ use crate::platform::{Platform, Progress, Result};
 
 use super::model::{sanitize, MediaInfo, Source};
 
+/// 下载完成后的结果：内部落盘路径 + 给用户看的保存位置。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DownloadedFile {
+    /// 应用内最终落盘路径。Android 发布到公共 Downloads 后会清理该 staging 文件。
+    pub path: PathBuf,
+    /// 用户可见的保存位置；Android 为 `下载/gaubee-x/<文件名>`，桌面为原路径。
+    pub display: String,
+}
+
 pub async fn download(
     platform: Arc<dyn Platform>,
     info: &MediaInfo,
     format: &super::model::Format,
     progress: Progress,
-) -> Result<PathBuf> {
+) -> Result<DownloadedFile> {
     if !format.downloadable {
         return Err("这个档位是分轨视频，当前版本还不能直接下载".into());
     }
@@ -22,9 +31,11 @@ pub async fn download(
         80,
     );
 
-    match info.source {
+    let dest = match info.source {
         // YouTube 的直链带一次性签名，只能由 yt-dlp 现场解析并下载。
-        Source::YouTube => download_youtube(platform, info, format, &dir, &stem, progress).await,
+        Source::YouTube => {
+            download_youtube(platform.clone(), info, format, &dir, &stem, progress).await?
+        }
         Source::X => {
             let mut dest = dir.join(format!("{stem}.{}", format.ext));
             let mut n = 1;
@@ -36,9 +47,26 @@ pub async fn download(
                 .http()
                 .download(&format.url, &dest, progress)
                 .await?;
-            Ok(dest)
+            dest
         }
-    }
+    };
+
+    let file_name = dest
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or("下载文件名无效")?;
+    let display = platform
+        .publish_download(&dest, file_name)
+        .map_err(|error| {
+            format!(
+                "{error}；文件仍保留在 {}（未能发布到系统下载目录）",
+                dest.display()
+            )
+        })?;
+    Ok(DownloadedFile {
+        path: dest,
+        display,
+    })
 }
 
 /// 用 yt-dlp 直接把某个 format_id 落到目标文件，并按 `\r` 分隔的进度行回报。

@@ -1,14 +1,14 @@
 [package]
 name = "nsh-app-gaubee-x"
-version = "0.1.7"
+version = "0.1.8"
 edition = "2024"
 publish = false
 
 [workspace]
 
 [dependencies]
-nsh-core = "0.8.0"
-nsh-base = "0.8.0"
+nsh-core = "0.8.1"
+nsh-base = "0.8.1"
 env_logger = "0.11"
 async-trait = "0.1"
 base64 = "0.22"
@@ -18,8 +18,8 @@ serde_json = "1"
 
 # 桌面/移动端的网络与文件系统依赖；Web 走 NSH 的 fetch，不编译 reqwest。
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-nsh-engine = { version = "0.8.0", default-features = false, features = ["js-core"] }
-nsh-package = "0.8.0"
+nsh-engine = { version = "0.8.1", default-features = false, features = ["js-core"] }
+nsh-package = "0.8.1"
 futures-util = "0.3"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
 tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros", "time"] }
@@ -28,14 +28,20 @@ tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros", 
 tokio = { version = "1", features = ["sync"] }
 
 [dev-dependencies]
-nsh-engine = { version = "0.8.0", default-features = false, features = ["js-core"] }
-nsh-testing = { version = "0.8.0", default-features = false }
+nsh-engine = { version = "0.8.1", default-features = false, features = ["js-core"] }
+nsh-testing = { version = "0.8.1", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-nsh-platform-linux = { version = "0.8.0", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net", "sound"] }
+nsh-platform-linux = { version = "0.8.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net", "sound"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-nsh-platform-macos = { version = "0.8.0", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg"] }
+nsh-platform-macos = { version = "0.8.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-nsh-platform-windows = { version = "0.8.0", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net"] }
+nsh-platform-windows = { version = "0.8.1", default-features = false, features = ["shader", "editor", "emoji-picker", "highlight", "math", "plot", "rich-editor", "term", "websocket", "updater", "svg", "net"] }
+
+# Android 公共 Downloads：纯 JNI 调 MediaStore，不引入 Kotlin/Java 中间层。
+# NSH 启动时已把 JavaVM 与 application Context 放进 ndk-context。
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"

@@ -97,6 +97,16 @@ pub fn parse_callback(url: &str) -> Option<LoginCallback> {
     (callback.token.is_some() || callback.error.is_some()).then_some(callback)
 }
 
+/// 是否是隐藏的 Android 落盘自检入口（`gaubee-x://selftest`）。
+/// 只用于真机诊断 MediaStore，不影响登录回调与正常 UI。
+pub fn is_selftest_url(url: &str) -> bool {
+    url.split('?')
+        .next()
+        .unwrap_or(url)
+        .trim_end_matches('/')
+        .eq_ignore_ascii_case("gaubee-x://selftest")
+}
+
 fn parse_pairs(query: &str, fragment: &str) -> LoginCallback {
     let mut callback = LoginCallback::default();
     for pair in query.split('&').chain(fragment.split('&')) {
@@ -307,6 +317,17 @@ mod tests {
         assert!(parse_callback("https://auth.gaubee.com/?auth_token=x").is_none());
         assert!(parse_callback("other://auth?auth_token=x").is_none());
         assert!(parse_callback("gaubee-x://auth").is_none());
+    }
+
+    #[test]
+    fn selftest_url_is_hidden_entry() {
+        assert!(is_selftest_url("gaubee-x://selftest"));
+        assert!(is_selftest_url("gaubee-x://selftest/"));
+        assert!(is_selftest_url("GAUBEE-X://selftest?from=adb"));
+        assert!(!is_selftest_url("gaubee-x://auth?auth_token=x"));
+        assert!(!is_selftest_url(
+            "https://x.gaubee.com/download/gaubee-x.apk"
+        ));
     }
 
     #[test]

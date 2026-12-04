@@ -68,6 +68,10 @@ impl Platform for WebPlatform {
             Err("只允许 http(s) 链接".into())
         }
     }
+
+    fn publish_download(&self, _path: &Path, _file_name: &str) -> Result<String> {
+        Err("Web 预览版不支持保存到本地文件".into())
+    }
 }
 
 struct WebClient;

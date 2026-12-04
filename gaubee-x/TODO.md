@@ -28,8 +28,9 @@
 - [x] gaubee-x 已并入 gaubee.com 仓库 `./gaubee-x`（本目录为 canonical）
 - [x] GitHub 只读文件浏览（目录 + 文件内容）与 Issues / PR 列表
 - [ ] GitHub 编辑器 / 终端应用迁移（需要写权限与本地能力）
-- [ ] Android 平台层：薄 Kotlin AAR（分享 intent / 前台服务 / SAF / MediaStore）：
-      SDK 35 / NDK 27 / JDK 21 已就绪，APK 可构建；仍需真实设备验证下载落盘与分享
+- [x] Android 视频下载落盘公共 Downloads：下载完成后经 JNI MediaStore（API 29+）发布到 `Download/gaubee-x`，UI 显示 `下载/gaubee-x/<文件名>`；Android 10 以下保持应用内暂存（v0.1.8）
+- [ ] Android 平台层：薄 Kotlin AAR（分享 intent / 前台服务 / SAF）：
+      SDK 35 / NDK 27 / JDK 21 已就绪，APK 可构建；仍需真实设备验证分享
 - [ ] 设备联动 / 访客模式
 - [ ] 工具数据新鲜度：公开投影由站点手工生成；考虑显示生成时间或本地缓存策略
 
