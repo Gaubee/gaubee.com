@@ -10,9 +10,9 @@
 - [x] Web 版部署到 `x.gaubee.com`（NSH wasm，5.9MB，线上 19 应用渲染验证）
 - [x] Android arm64 APK（22MB，debug 签名）已放 `x.gaubee.com/download/gaubee-x.apk`
 - [x] Android OAuth 回跳：`gaubee-x://` 自定义 scheme + `intent://` 落地页，登录后回到 App（v0.1.1，sha256 `657a0e33…`）
-- [x] Android 返回手势：应用页内先回首页，只在首页才退出 App（`on_back_press`，v0.1.2，sha256 `aeb1c474…`）
-- [x] 应用页进出过渡：create 缩放淡入 / delete 淡出 / update 弹簧（v0.1.2）
-- [x] Android 14+ 预测性返回：应用页跟手右移，取消时弹回（v0.1.3）
+- [x] Android 返回手势：应用页内先回首页，只在首页才退出 App（v0.1.2；v0.1.4 起由页面层原生处理）
+- [x] 应用页改为全屏 `dialog` 页面层：原生 slide 进出，首页滚动/输入状态保留（v0.1.4，sha256 `58ee4c2e…`）
+- [x] Android 14+ 预测性返回：v0.1.3 的自定义跟手位移已由页面层取代，返回由 `dialog.on_cancel` 处理
 - [x] 锁屏登录：未登录不渲染主界面；拿到 token 先验证 Owner 账号再保存/解锁
 - [x] nshpkg 宿主加载（桌面）：本地包扫描 + root 验签 + `--open-package` 独立进程/窗口（commit 08e93964）
 - [ ] nshpkg 宿主加载（移动/Web）：Android 通用 MiniAppActivity、Web iframe/player

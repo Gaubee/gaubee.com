@@ -18,28 +18,6 @@ use nsh_core::element::desktop::window as app_window;
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
-/// 应用页进出：新页面轻微放大淡入，离开淡出，位移用弹簧。
-/// 比默认的纯布局弹簧更接近 iOS 的“页面接管屏幕”感。
-#[cfg(not(target_arch = "wasm32"))]
-fn app_page_transition() {
-    use nsh_core::element::{LayoutAnimation, LayoutCurve, LayoutProperty, LayoutTransition};
-
-    animate_layout(LayoutAnimation {
-        create: Some(LayoutTransition {
-            property: LayoutProperty::Scale,
-            ..LayoutTransition::new(LayoutCurve::EaseOut, 240.0)
-        }),
-        update: Some(LayoutTransition::new(
-            LayoutCurve::FittedSpring { damping_ratio: 0.9 },
-            300.0,
-        )),
-        delete: Some(LayoutTransition {
-            property: LayoutProperty::Opacity,
-            ..LayoutTransition::new(LayoutCurve::EaseIn, 140.0)
-        }),
-    });
-}
-
 use crate::engine::model::{Format, MediaInfo, human_duration};
 use crate::platform::{Platform, Progress};
 use crate::ui::Squircle;
@@ -154,20 +132,11 @@ pub fn App() -> impl IntoElement {
     // 本地 nshpkg（启动时扫描一次；放到 ~/.gaubee-x/packages/）。
     let local_packages = signal(crate::packages::scan());
     let package_status = signal(String::new());
-    // Android 预测性返回：应用页跟随手指右移，取消时弹回。
-    let page_back_x = animated_value(0.0);
 
     let open_app: Rc<dyn Fn(&'static str)> = {
         let recent_apps = recent_apps;
         let stars_section = stars_section;
         Rc::new(move |id| {
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                page_back_x.set(0.0);
-                app_page_transition();
-            }
-            #[cfg(target_arch = "wasm32")]
-            animate_layout(nsh_core::LayoutAnimation::SPRING);
             let (target, section) = if crate::apps::is_star_section(id) {
                 ("stars-search", Some(id))
             } else if id == "youtube-download" {
@@ -186,37 +155,6 @@ pub fn App() -> impl IntoElement {
             active_app.set(Some(target));
         })
     };
-
-    // Android 返回手势/返回键：应用页先回首页，只有首页才交给系统退出。
-    // 注册在组件作用域，跟随 App 生命周期；返回 true 表示这次返回已消费。
-    #[cfg(not(target_arch = "wasm32"))]
-    on_back_press(move || {
-        if active_app.get_untracked().is_none() {
-            return false;
-        }
-        page_back_x.set(0.0);
-        app_page_transition();
-        active_app.set(None);
-        true
-    });
-
-    // Android 14+ 预测性返回：手指移动时应用页跟手右移；取消/完成时收尾。
-    #[cfg(not(target_arch = "wasm32"))]
-    on_back_progress(move |event: &BackProgressEvent| {
-        if active_app.get_untracked().is_none() {
-            return;
-        }
-        match event.phase {
-            BackPhase::Start | BackPhase::Move => {
-                let width = window().width.0;
-                page_back_x.set(width * 0.22 * event.progress.0);
-            }
-            BackPhase::Cancel => {
-                drop(page_back_x.spring(0.0, Spring::default()));
-            }
-            _ => {}
-        }
-    });
 
     // 收藏类应用共享的数据：一次拉取后常驻内存，各面板在本地筛选。
     let stars = RemoteState::new(
@@ -651,37 +589,39 @@ pub fn App() -> impl IntoElement {
         })
     };
 
-    let content = move || {
-        let platform = platform.clone();
-        let platform_for_media = platform.clone();
-        let parse_button = parse.clone();
-        let parse_submit = parse.clone();
-        let start_auth = start_login.clone();
-        let open_update = open_url.clone();
-        let open_home = open_app.clone();
-        let open_recent = open_app.clone();
-        let open_settings = open_app.clone();
-        let open_dock = open_app.clone();
-        let stars_home = stars.clone();
-        let is_desktop = move || window().width.0 >= 1024.0;
-        view()
-            .flex_row()
-            .flex_1()
-            .relative()
-            .bg(move || theme().background)
-            .text_color(move || theme().foreground)
-            .p_safe_area()
-            .child(crate::ui::ios_background())
+    // 页面外壳：首页与应用页共用同一套布局，用 `page_app` 决定显示哪一层。
+    // 用 Rc<Fn> 是为了同一帧里渲染两份（底层首页 + 上层应用页），
+    // 各自保留自己的滚动位置与输入状态。
+    let shell: Rc<dyn Fn(Signal<Option<&'static str>>) -> AnyElement> = Rc::new(
+        move |page_app: Signal<Option<&'static str>>| {
+            let platform = platform.clone();
+            let platform_for_media = platform.clone();
+            let parse_button = parse.clone();
+            let parse_submit = parse.clone();
+            let open_update = open_url.clone();
+            let open_home = open_app.clone();
+            let open_recent = open_app.clone();
+            let open_settings = open_app.clone();
+            let open_dock = open_app.clone();
+            let stars_home = stars.clone();
+            let is_desktop = move || window().width.0 >= 1024.0;
+            view()
+                .flex_row()
+                .flex_1()
+                .relative()
+                .bg(move || theme().background)
+                .text_color(move || theme().foreground)
+                .p_safe_area()
+                .child(crate::ui::ios_background())
             .child(
                 view()
                     .flex_col()
                     .flex_1()
                     .relative()
                     .pb(px(88.0))
-                    .bind_translate_x(&page_back_x)
                     // 应用页顶栏：返回 + 标题；首页用大标题，不出现这条。
             .child(when(
-                move || active_app.get().is_some(),
+                move || page_app.get().is_some(),
                 move || {
                     let title = active_app
                         .get()
@@ -706,14 +646,7 @@ pub fn App() -> impl IntoElement {
                                 .rounded(px(8.0)).squircle()
                                 .transition().active(|s| s.opacity(0.6))
                                 .test_id("back")
-                                .on_press(move || {
-                                    page_back_x.set(0.0);
-                                    #[cfg(not(target_arch = "wasm32"))]
-                                    app_page_transition();
-                                    #[cfg(target_arch = "wasm32")]
-                                    animate_layout(nsh_core::LayoutAnimation::SPRING);
-                                    active_app.set(None);
-                                })
+                                .on_press(move || active_app.set(None))
                                 .text_color(move || theme().muted_foreground)
                                 .child(crate::ui::icon_at("chevron-left", 18.0))
                                 .child(text("应用").text_size(px(12.0))),
@@ -736,7 +669,7 @@ pub fn App() -> impl IntoElement {
                         .self_center()
                         // 首页 = iOS 式桌面：搜索 + 网格小组件 + 应用图标网格。
                         .child(when(
-                            move || active_app.get().is_none(),
+                            move || page_app.get().is_none(),
                             move || {
                                 let open_home = open_home.clone();
                                 let open_recent = open_recent.clone();
@@ -1228,7 +1161,7 @@ pub fn App() -> impl IntoElement {
                         ))
                         // 设置：外观、数据来源与关于。
                         .child(when(
-                            move || active_app.get() == Some("settings"),
+                            move || page_app.get() == Some("settings"),
                             move || {
                                 view()
                                     .flex_col()
@@ -1541,7 +1474,7 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("x-video-download"),
+                            move || page_app.get() == Some("x-video-download"),
                             move || {
                             let platform = platform_for_media.clone();
                             let parse_button = parse_button.clone();
@@ -1658,13 +1591,13 @@ pub fn App() -> impl IntoElement {
                         ))
                         // 收藏类应用：一个应用内切换 6 个分区。
                         .child(when(
-                            move || active_app.get() == Some("stars-search"),
+                            move || page_app.get() == Some("stars-search"),
                             move || stars_tabs(stars_section),
                         ))
                         // 收藏类应用：按 active_app 挂载对应面板；数据共享 StarsState。
                         .child(when(
                             move || {
-                                active_app.get() == Some("stars-search")
+                                page_app.get() == Some("stars-search")
                                     && stars_section.get() == "stars-search"
                             },
                             {
@@ -1673,21 +1606,21 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("stars-search") && stars_section.get() == "star-at",
+                            move || page_app.get() == Some("stars-search") && stars_section.get() == "star-at",
                             {
                                 let state = stars.clone();
                                 move || stars::star_at::panel(state.clone(), star_at_query)
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("stars-search") && stars_section.get() == "stale-check",
+                            move || page_app.get() == Some("stars-search") && stars_section.get() == "stale-check",
                             {
                                 let state = stars.clone();
                                 move || stars::stale::panel(state.clone(), stale_mode)
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("stars-search") && stars_section.get() == "star-browse",
+                            move || page_app.get() == Some("stars-search") && stars_section.get() == "star-browse",
                             {
                                 let state = stars.clone();
                                 let tax = taxonomy.clone();
@@ -1702,14 +1635,14 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("stars-search") && stars_section.get() == "star-timeline",
+                            move || page_app.get() == Some("stars-search") && stars_section.get() == "star-timeline",
                             {
                                 let state = stars.clone();
                                 move || stars::timeline::panel(state.clone())
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("stars-search") && stars_section.get() == "stars-drift",
+                            move || page_app.get() == Some("stars-search") && stars_section.get() == "stars-drift",
                             {
                                 let state = stars.clone();
                                 move || stars::drift::panel(state.clone())
@@ -1717,35 +1650,35 @@ pub fn App() -> impl IntoElement {
                         ))
                         // 依赖图谱 / X 检索 / 工具类。
                         .child(when(
-                            move || active_app.get() == Some("deps-why"),
+                            move || page_app.get() == Some("deps-why"),
                             {
                                 let state = deps_data.clone();
                                 move || deps::why(state.clone(), dep_query)
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("deps-digest"),
+                            move || page_app.get() == Some("deps-digest"),
                             {
                                 let state = deps_changes.clone();
                                 move || deps::digest(state.clone())
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("x-search"),
+                            move || page_app.get() == Some("x-search"),
                             {
                                 let state = x_items.clone();
                                 move || x::search(state.clone(), x_query, x_author)
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("x-top-authors"),
+                            move || page_app.get() == Some("x-top-authors"),
                             {
                                 let state = x_items.clone();
                                 move || x::authors(state.clone(), x_author)
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("star-x-cross"),
+                            move || page_app.get() == Some("star-x-cross"),
                             {
                                 let stars_state = stars.clone();
                                 let posts_state = x_items.clone();
@@ -1759,18 +1692,18 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("tech-adoption"),
+                            move || page_app.get() == Some("tech-adoption"),
                             {
                                 let state = graph.clone();
                                 move || tech::panel(state.clone(), tech_query)
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("llm-mem-fit"),
+                            move || page_app.get() == Some("llm-mem-fit"),
                             move || llm::panel(memo),
                         ))
                         .child(when(
-                            move || active_app.get() == Some("github-repos"),
+                            move || page_app.get() == Some("github-repos"),
                             {
                                 let repos = github_repos.clone();
                                 let commits = github_commits.clone();
@@ -1788,7 +1721,7 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("github-files"),
+                            move || page_app.get() == Some("github-files"),
                             {
                                 let repos = github_repos.clone();
                                 let entries = github_entries.clone();
@@ -1813,7 +1746,7 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                         .child(when(
-                            move || active_app.get() == Some("github-issues"),
+                            move || page_app.get() == Some("github-issues"),
                             {
                                 let repos = github_repos.clone();
                                 let issues = github_issues.clone();
@@ -1874,7 +1807,7 @@ pub fn App() -> impl IntoElement {
                                         .child(
                                             view()
                                                 .opacity(move || {
-                                                    if active_app.get() == Some(app.id) {
+                                                    if page_app.get() == Some(app.id) {
                                                         1.0_f32
                                                     } else {
                                                         0.84_f32
@@ -1893,6 +1826,30 @@ pub fn App() -> impl IntoElement {
                         })
                 )
             )
+            .into_element()
+        },
+    );
+
+    // 首页常驻底层；应用页作为全屏页面层推入，返回时关闭，首页滚动/输入状态保留。
+    let home_page_app = signal(None::<&'static str>);
+    let content = move || {
+        let shell_home = shell.clone();
+        let shell_app = shell.clone();
+        let start_auth = start_login.clone();
+        view()
+            .flex_1()
+            .relative()
+            .child(shell_home(home_page_app))
+            .child(when(
+                move || active_app.get().is_some(),
+                move || {
+                    let shell_app = shell_app.clone();
+                    nsh_base::dialog()
+                        .animation(ModalAnimation::Slide)
+                        .on_cancel(move || active_app.set(None))
+                        .child(view().flex_1().child(shell_app(active_app)))
+                },
+            ))
             .child(when(
                 move || !cfg!(target_arch = "wasm32") && !unlocked.get(),
                 move || lock_screen(auth_status, waiting, auth_url, start_auth.clone()),
