@@ -1392,6 +1392,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 应用页进出过渡改为 create 缩放淡入（EaseOut 240ms）/ delete 淡出（EaseIn 140ms）/ update 弹簧（damping 0.9，300ms），替换单一 `LayoutAnimation::SPRING`
 - [x] v0.1.2 APK（build 3，arm64-v8a，debug 签名）已发布到 `x.gaubee.com/download/gaubee-x.apk` 与 GitHub Release `gaubee-x-v0.1.2`，sha256 `aeb1c474d9cbab738a1a61d034194c8b506e100bb8f9bb28ddc238708a200a29`
 - [x] 验证：`cargo test` 57 项（49 单元 + 8 无头 UI）全过；`pnpm check` 0 error；下载站 APK sha256 与构建产物一致
-- [x] Android 14+ 预测性返回：`on_back_progress` 让应用页跟手右移（22% 视口），取消时弹簧归位；v0.1.3 APK 已构建，sha256 `33698b68…`
+- [x] Android 14+ 预测性返回：`on_back_progress` 让应用页跟手右移（22% 视口），取消时弹簧归位；v0.1.3 APK（build 4）已发布到下载站与 GitHub Release `gaubee-x-v0.1.3`，sha256 `33698b68747c66a3cc091230f1f2c4a6d268f255922b4e2a89b0d580c97b5fd3`
 - [ ] 下一步：把应用页迁到 NSH `nav_stack` / `nav_page`，获得原生滑入/滑出与系统预测性返回；继续迁移剩余站点应用
 
