@@ -775,7 +775,9 @@ pub fn App() -> impl IntoElement {
                     }
                 })
                 .text_color(move || theme().foreground)
-                .p_safe_area()
+                // 全屏底色由本视图铺满（背景绘制包含 padding 区域）。
+                // 安全区不在根视图统一加 padding：首页内容、应用页顶栏和
+                // 正文各自避让系统栏，顶栏材质才能铺到状态栏下（Edge-to-edge）。
                 // 壁纸只属于首页：应用页用不透明主题底色，转场时像实体
                 // 卡片一样盖住左移的首页，壁纸不再跟着应用页滑动。
                 .child(when(
@@ -791,7 +793,9 @@ pub fn App() -> impl IntoElement {
                         if page_app.get().is_none() {
                             px(88.0)
                         } else {
-                            px(16.0)
+                            // 应用页正文直接铺到窗口底边，底部安全区由正文
+                            // 内边距避让，滚动内容可以穿过系统导航栏。
+                            px(0.0)
                         }
                     })
                     // 应用页顶栏：返回 + 标题；首页用大标题，不出现这条。
@@ -804,12 +808,11 @@ pub fn App() -> impl IntoElement {
                         .map(|app| app.name.to_string())
                         .unwrap_or_else(|| "gaubee-x".into());
                     let back = back.clone();
+                    // 材质铺到状态栏下，只有返回/标题所在的一行避让安全区；
+                    // 底部分隔线也随之横贯全宽。
                     view()
-                        .flex_row()
-                        .items_center()
-                        .gap_2()
-                        .px_4()
-                        .h(px(56.0))
+                        .flex_col()
+                        .pt_safe_area()
                         .glass_bar()
                         .border_b_1()
                         .border_color(move || theme().border)
@@ -817,21 +820,30 @@ pub fn App() -> impl IntoElement {
                             view()
                                 .flex_row()
                                 .items_center()
-                                .gap_1()
-                                .px_2()
-                                .py_1()
-                                .rounded(px(8.0)).squircle()
-                                .transition().active(|s| s.opacity(0.6))
-                                .test_id("back")
-                                .on_press(move || back())
-                                .text_color(move || theme().muted_foreground)
-                                .child(crate::ui::icon_at("chevron-left", 18.0))
-                                .child(text("应用").text_size(px(12.0))),
-                        )
-                        .child(
-                            text(title)
-                                .text_size(px(20.0))
-                                .font_weight(FontWeight::BOLD),
+                                .gap_2()
+                                .pl(move || px(16.0 + safe_area().left.0))
+                                .pr(move || px(16.0 + safe_area().right.0))
+                                .h(px(56.0))
+                                .child(
+                                    view()
+                                        .flex_row()
+                                        .items_center()
+                                        .gap_1()
+                                        .px_2()
+                                        .py_1()
+                                        .rounded(px(8.0)).squircle()
+                                        .transition().active(|s| s.opacity(0.6))
+                                        .test_id("back")
+                                        .on_press(move || back())
+                                        .text_color(move || theme().muted_foreground)
+                                        .child(crate::ui::icon_at("chevron-left", 18.0))
+                                        .child(text("应用").text_size(px(12.0))),
+                                )
+                                .child(
+                                    text(title)
+                                        .text_size(px(20.0))
+                                        .font_weight(FontWeight::BOLD),
+                                ),
                         )
                 },
             ))
@@ -840,7 +852,20 @@ pub fn App() -> impl IntoElement {
                     view()
                         .flex_col()
                         .gap_6()
-                        .p_4()
+                        // 首页没有系统栏材质，标题区自己避让状态栏；
+                        // 应用页的顶部安全区已由顶栏承担。所有页面正文的
+                        // 底边都留出导航栏高度，最后一项能滚到系统栏上方。
+                        .pt(move || {
+                            px(16.0
+                                + if page_app.get().is_none() {
+                                    safe_area().top.0
+                                } else {
+                                    0.0
+                                })
+                        })
+                        .pb(move || px(16.0 + safe_area().bottom.0))
+                        .pl(move || px(16.0 + safe_area().left.0))
+                        .pr(move || px(16.0 + safe_area().right.0))
                         .w_full()
                         .max_w(px(1000.0))
                         .self_center()

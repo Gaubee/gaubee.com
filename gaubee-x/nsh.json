@@ -1,8 +1,8 @@
 {
   "name": "gaubee-x",
   "id": "com.gaubee.x",
-  "version": "0.1.18",
-  "build": 19,
+  "version": "0.1.19",
+  "build": 20,
   "rust": ".",
   "root": "App",
   "schemes": ["gaubee-x"],
