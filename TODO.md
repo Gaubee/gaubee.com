@@ -1415,5 +1415,5 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 
 ## 2026-12-06：gaubee-x 应用页分层与 Dock 系统层
 
-- [x] v0.1.17（build 18）：应用页 `nav_page` 改为不透明 `theme().background`（明暗跟随主题），首页壁纸只保留在首页页内，push/pop 时应用页像实体卡片覆盖左移的首页、壁纸不再跟入应用页；Dock 从首页内容移出，提升为 `nav_stack` 同级绝对定位系统层（z_index 30，低于锁屏 50），固定在底部安全区、仅页面栈只剩首页时渲染，空白区域事件透传、保留按压反馈；新增无头测试 `dock_opens_apps_from_home`；验证 `cargo check --all-targets`、`cargo check --target wasm32-unknown-unknown --lib`、`cargo test`（97 项）全绿；macOS 截图巡检见 `gaubee-x/tests/screens/`
+- [x] v0.1.17（build 18）：应用页 `nav_page` 改为不透明 `theme().background`（明暗跟随主题），首页壁纸只保留在首页页内，push/pop 时应用页像实体卡片覆盖左移的首页、壁纸不再跟入应用页；Dock 从首页内容移出，提升为 `nav_stack` 同级绝对定位系统层（z_index 30，低于锁屏 50），固定在底部安全区、仅页面栈只剩首页时渲染，空白区域事件透传、保留按压反馈；新增无头测试 `dock_opens_apps_from_home`；验证 `cargo check --all-targets`、`cargo check --target wasm32-unknown-unknown --lib`、`cargo test`（97 项）全绿；macOS 截图巡检见 `gaubee-x/tests/screens/`；APK v0.1.17（sha256 `7b80f74afe30336757542f359e2d836695bd9c689cf2a32baed6053c581da8d0`，Release `gaubee-x-v0.1.17`），Web 已部署并验证系统层 Dock 与不透明应用页，真机 API 33 安装启动正常
 
