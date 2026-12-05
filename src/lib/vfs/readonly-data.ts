@@ -38165,5 +38165,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01953.github-daily-2026-12-04.md",
+    "collection": "events",
+    "filename": "01953.github-daily-2026-12-04.md",
+    "id": {
+      "seq": "01953",
+      "slug": "github-daily-2026-12-04",
+      "stem": "01953.github-daily-2026-12-04"
+    },
+    "title": "GitHub 日报：2026-12-04",
+    "date": "2026-12-04T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 5 个（总数 1846）。 - [luka0x12/Lyra] — 在单张 RTX 3060 Ti 上用 6.4B token 从零训练的 3.26 亿参数 decoder-only Transformer，含完整预训练、SFT 与推理管线。 - [deterministic-machines/deslop-please] — 给代码「去屎」：把",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-04",
+      "date": "2026-12-04T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01954.x-daily-2026-12-04.md",
+    "collection": "events",
+    "filename": "01954.x-daily-2026-12-04.md",
+    "id": {
+      "seq": "01954",
+      "slug": "x-daily-2026-12-04",
+      "stem": "01954.x-daily-2026-12-04"
+    },
+    "title": "X 日报：2026-12-04",
+    "date": "2026-12-04T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "11 条动态 · 图 0 · 视频 2 @kalipusitkk 19:58 译 原 原推文 セルビアの14歳の少年が、自宅の8GBのRTX 3060 Ti 1枚と、わずか57kWhの電力（電気代約1,800円）だけで、ゼロから対話型AI「Lyra-326M」を作り上げた。 正直、GitHubでこのプロジェクト（luka0x12）を見つけたとき、LLMは莫大",
+    "metadata": {
+      "title": "X 日报：2026-12-04",
+      "date": "2026-12-04T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

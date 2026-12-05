@@ -376,7 +376,9 @@ export const CATEGORIES: Category[] = [
     match: (r) =>
       inTopics(r, "rust", "wasm", "webassembly", "systems-programming", "wasi") ||
       (inLang(r, "Rust", "Zig") && inText(r, "rust", "wasm", "webassembly", "系统编程")) ||
-      (inLang(r, "C", "C++") && inText(r, "wasm", "webassembly")),
+      (inLang(r, "C", "C++") && inText(r, "wasm", "webassembly")) ||
+      // 无 topics 的「内核/WASM」项目（2026-12-06：pithings/unkernel、lucasgelfond/xnu-metal-unkernel）
+      inText(r, "compiled to webassembly", "run macos", " in wasm"),
   },
   {
     name: "浏览器与 Web 平台",
