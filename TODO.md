@@ -1404,6 +1404,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] UI 细节（v0.1.10，issue #7）：暗色玻璃反转为 brightness 0.8 / contrast 1.2；APK 下载/升级入口移入设置；搜索框单层玻璃；网格与 Dock 图标 44px；Dock 去 label；Tabs 玻璃分段；首页去掉命令中心/全部应用/底部说明；APK v0.1.10（sha256 `7567013eecd339d7d8f661b7644e3e051ecf188575d2c008bb85cd0082619b8d`，Release `gaubee-x-v0.1.10`），Web 已部署，真机 API 33 安装启动正常
 - [x] 登录体验（v0.1.11，issue #7 第 8/9 条）：验证账号期间隐藏登录按钮改 loading；Web 授权同标签跳转 + 清 fragment；APK v0.1.11（sha256 `500a5b9a447cf06795dde498dcbc3edc71674b0dcc464d7fd216b65e4ecb1473`，Release `gaubee-x-v0.1.11`），Web 已部署，真机 API 33 安装启动正常
 - [x] 首页清理与压缩（v0.1.12，issue #7 收尾）：移除首页右上角设置入口；x.gaubee.com 启用 gzip（wasm 4.49MB→1.68MB，HTML 4.3KB→1.3KB），仓库 `deploy/x.gaubee.com.conf` 同步；APK v0.1.12（sha256 `3fa6751baeaa33d0030e89058a1a7ecc4a645b3e4f9c6b010335e2c3ad8b06d3`，Release `gaubee-x-v0.1.12`），Web 已部署，真机 API 33 安装启动正常
-- [x] 收藏分区迁入「周流」「速览」（v0.1.13，build 14）：gaubee-x 收藏应用新增 star-flow-weekly（7/30/90 天按策展分类聚合）与 star-readme（GitHub README API，base64 忽略换行 + 4000 字截断）；同时修复 Web `today_ymd` 从 1970 起算导致时间线/漂移/周流向窗口错误（改用 js-sys）
+- [x] 收藏分区迁入「周流」「速览」（v0.1.13，build 14）：gaubee-x 收藏应用新增 star-flow-weekly（7/30/90 天按策展分类聚合）与 star-readme（GitHub README API，base64 忽略换行 + 4000 字截断）；同时修复 Web `today_ymd` 从 1970 起算导致时间线/漂移/周流向窗口错误（改用 js-sys）；APK v0.1.13（sha256 `1c5c79777af4065741ef4a5c720b6fb79a2a1c597eb6d5cbcf491f59f32f4dae`，Release `gaubee-x-v0.1.13`），Web 已部署并验证 7 天新增 16 个与 README 拉取，真机 API 33 安装启动正常
 - [ ] 下一步：gaubee.com 剩余工具继续迁到 gaubee-x（star-flow-weekly / star-readme 已完成），gaubee.com 收敛为内容站；桌面自动安装包、iOS 转场与 nshpkg 移动/Web 宿主继续推进
 
