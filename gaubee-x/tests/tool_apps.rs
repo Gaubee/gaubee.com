@@ -55,7 +55,10 @@ const CONTENTS_ROOT: &str = r#"[
   {"name":"README.md","path":"README.md","type":"file","size":12}
 ]"#;
 
-const CONTENTS_SRC: &str = r#"[{"name":"main.ts","path":"src/main.ts","type":"file","size":5}]"#;
+const CONTENTS_SRC: &str = r#"[{"name":"main.ts","path":"src/main.ts","type":"file","size":7}]"#;
+
+/// 子目录文件：base64 的 "console"（7 字节），用于选择器进入 src 后读取。
+const MAIN_FILE: &str = r#"{"name":"main.ts","path":"src/main.ts","type":"file","size":7,"sha":"mainsha","encoding":"base64","content":"Y29uc29sZQ=="}"#;
 
 const README_FILE: &str = r#"{"name":"README.md","path":"README.md","type":"file","size":12,"sha":"oldsha","encoding":"base64","content":"aGVsbG8gcmVhZG1l"}"#;
 
@@ -170,6 +173,9 @@ fn fixtures() {
                     "/repos/Gaubee/gaubee.com/issues" => (ISSUES_OPEN.to_string(), "200 OK"),
                     "/repos/Gaubee/gaubee.com/contents/src" => {
                         (CONTENTS_SRC.to_string(), "200 OK")
+                    }
+                    "/repos/Gaubee/gaubee.com/contents/src/main.ts" => {
+                        (MAIN_FILE.to_string(), "200 OK")
                     }
                     "/repos/Gaubee/gaubee.com/contents/README.md" => {
                         (README_FILE.to_string(), "200 OK")
@@ -430,6 +436,65 @@ fn github_edit_reads_and_commits_a_file() -> Result<(), String> {
     let text =
         String::from_utf8(decoded).map_err(|error| format!("content 不是 UTF-8：{error}"))?;
     assert_eq!(text, "hello readme edited");
+
+    Ok(())
+}
+
+#[test]
+fn github_edit_picker_without_repo_shows_a_hint() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    // 未选仓库：选择器可以展开，但只给提示，不发起目录请求。
+    app.wait_for("GitHub 编辑")?;
+    app.press("id:github-edit")?;
+    app.wait_for("GitHub 编辑")?;
+    app.press("id:github-edit-picker-toggle")?;
+    app.wait_for("id:github-edit-picker")?;
+    app.wait_for("先在「GitHub 仓库」里选一个仓库")?;
+    assert!(!app.shows("2 项"));
+
+    Ok(())
+}
+
+#[test]
+fn github_edit_picker_browses_dirs_and_reads_a_file() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    // 先在「GitHub 仓库」里选中仓库（编辑应用共用这个槽）。
+    app.wait_for("GitHub 仓库")?;
+    app.press("id:github-repos")?;
+    app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
+    app.press("Gaubee/gaubee.com")?;
+    app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
+    app.press("id:back")?;
+
+    // 编辑：展开文件选择器 → 从仓库根目录加载。
+    app.press("id:github-edit")?;
+    app.wait_for("GitHub 编辑")?;
+    app.press("id:github-edit-picker-toggle")?;
+    app.wait_for_within("2 项", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("📁 src"));
+    assert!(app.shows("📄 README.md"));
+
+    // 进入 src → 父级返回 → 再进入 → 点 main.ts 回填并读取。
+    app.press("📁 src")?;
+    app.wait_for_within("1 项", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("📄 main.ts"));
+
+    app.press("id:github-edit-picker-parent")?;
+    app.wait_for_within("2 项", std::time::Duration::from_secs(10))?;
+    app.press("📁 src")?;
+    app.wait_for_within("1 项", std::time::Duration::from_secs(10))?;
+    app.press("📄 main.ts")?;
+    app.wait_for_within(
+        "已读取 src/main.ts（7 字）",
+        std::time::Duration::from_secs(10),
+    )?;
+    app.wait_for("src/main.ts（7 字）")?;
+    // 选中文件后选择器收起，回到编辑器。
+    app.wait_for_gone("id:github-edit-picker", std::time::Duration::from_secs(5))?;
 
     Ok(())
 }

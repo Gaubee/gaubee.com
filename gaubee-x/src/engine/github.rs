@@ -176,6 +176,26 @@ impl ContentEntry {
     }
 }
 
+/// 目录在前、文件在后；同类按名字大小写不敏感排序（稳定），
+/// 让文件选择器与浏览面板的展示顺序不受 API 返回顺序影响。
+pub fn sorted_entries(mut entries: Vec<ContentEntry>) -> Vec<ContentEntry> {
+    entries.sort_by(|left, right| {
+        right
+            .is_dir()
+            .cmp(&left.is_dir())
+            .then_with(|| left.name.to_lowercase().cmp(&right.name.to_lowercase()))
+    });
+    entries
+}
+
+/// 父目录路径；根目录或单段路径返回空字符串。
+pub fn parent_path(path: &str) -> String {
+    let path = path.trim().trim_matches('/');
+    path.rsplit_once('/')
+        .map(|(parent, _)| parent.to_string())
+        .unwrap_or_default()
+}
+
 pub async fn list_contents(
     http: Arc<dyn HttpClient>,
     token: &str,
@@ -526,6 +546,35 @@ mod tests {
         assert_eq!(decode_content("aGVsbG8=", "base64").unwrap(), "hello");
         assert_eq!(decode_content("aGVs\nbG8=", "base64").unwrap(), "hello");
         assert_eq!(decode_content("plain", "none").unwrap(), "plain");
+    }
+
+    #[test]
+    fn sorts_directories_first_and_names_case_insensitively() {
+        let entries: Vec<ContentEntry> = serde_json::from_str(
+            r#"[
+              {"name":"zebra","path":"zebra","type":"file"},
+              {"name":"Beta","path":"Beta","type":"dir"},
+              {"name":"alpha","path":"alpha","type":"dir"},
+              {"name":"Apple.md","path":"Apple.md","type":"file"}
+            ]"#,
+        )
+        .unwrap();
+        let names: Vec<String> = sorted_entries(entries)
+            .into_iter()
+            .map(|entry| entry.name)
+            .collect();
+        assert_eq!(names, ["alpha", "Beta", "Apple.md", "zebra"]);
+    }
+
+    #[test]
+    fn parent_path_walks_back_to_the_root() {
+        assert_eq!(parent_path(""), "");
+        assert_eq!(parent_path("README.md"), "");
+        assert_eq!(parent_path("/src"), "");
+        assert_eq!(parent_path("src"), "");
+        assert_eq!(parent_path("src/main.ts"), "src");
+        assert_eq!(parent_path("src/lib/mod.ts"), "src/lib");
+        assert_eq!(parent_path("src/lib/mod.ts/"), "src/lib");
     }
 
     #[test]

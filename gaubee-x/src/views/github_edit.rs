@@ -1,7 +1,8 @@
-//! GitHub 单文件编辑 v1：读取（带 blob sha）→ 修改 → 提交。
+//! GitHub 单文件编辑 v2：从已选仓库浏览文件（只读树）→ 选中路径 → 读取（带 blob
+//! sha）→ 修改 → 提交。
 //!
-//! 仓库复用「GitHub 仓库」应用共享的选中槽；只处理已存在的单文件，
-//! 文件树、多文件、删除与图片上传不在 v1 范围。
+//! 仓库复用「GitHub 仓库」应用共享的选中槽；v2 只做只读文件树与选择文件，
+//! 新建、删除、图片上传与分支切换不在范围内。
 
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -13,7 +14,7 @@ use nsh_base::theme;
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
-use crate::engine::github::{self, CommitResult};
+use crate::engine::github::{self, CommitResult, ContentEntry};
 use crate::platform::Platform;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::platform::Result;
@@ -31,6 +32,13 @@ struct ReadOutcome {
 
 struct CommitOutcome {
     result: CommitResult,
+}
+
+/// 一次目录加载的结果：仓库与目录都随响应返回，避免用户中途切换后串数据。
+struct DirOutcome {
+    repo: String,
+    dir: String,
+    entries: Vec<ContentEntry>,
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -52,6 +60,14 @@ struct CommitRequest {
     sha: String,
 }
 
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone)]
+struct DirRequest {
+    token: String,
+    repo: String,
+    dir: String,
+}
+
 /// 编辑器的全部状态。`new` 必须在组件作用域里调用（轮询/通道常驻）。
 #[derive(Clone)]
 pub struct EditState {
@@ -65,8 +81,22 @@ pub struct EditState {
     pub busy: Signal<bool>,
     pub submitting: Signal<bool>,
     pub commit_url: Signal<String>,
+    /// 文件选择器：是否展开。
+    pub picker_open: Signal<bool>,
+    /// 当前浏览目录（相对仓库根，空串表示根目录）。
+    pub picker_dir: Signal<String>,
+    /// 当前目录数据所属的仓库；与已选仓库不一致时提示刷新。
+    pub picker_repo: Signal<String>,
+    pub picker_entries: Signal<Vec<ContentEntry>>,
+    pub picker_loaded: Signal<bool>,
+    pub picker_busy: Signal<bool>,
+    pub picker_error: Signal<bool>,
+    pub picker_status: Signal<String>,
     read: Rc<dyn Fn()>,
     submit: Rc<dyn Fn()>,
+    load_dir: Rc<dyn Fn(String)>,
+    toggle_picker: Rc<dyn Fn()>,
+    pick_file: Rc<dyn Fn(String)>,
 }
 
 impl EditState {
@@ -81,14 +111,24 @@ impl EditState {
         let busy = signal(false);
         let submitting = signal(false);
         let commit_url = signal(String::new());
+        let picker_open = signal(false);
+        let picker_dir = signal(String::new());
+        let picker_repo = signal(String::new());
+        let picker_entries = signal(Vec::<ContentEntry>::new());
+        let picker_loaded = signal(false);
+        let picker_busy = signal(false);
+        let picker_error = signal(false);
+        let picker_status = signal("点「浏览文件」从已选仓库根目录选择".to_string());
 
         #[cfg(not(target_arch = "wasm32"))]
-        let (read, submit) = {
+        let (read, submit, load_dir) = {
             let read_slot: Arc<Mutex<Option<Result<ReadOutcome>>>> = Arc::new(Mutex::new(None));
             let commit_slot: Arc<Mutex<Option<Result<CommitOutcome>>>> = Arc::new(Mutex::new(None));
+            let dir_slot: Arc<Mutex<Option<Result<DirOutcome>>>> = Arc::new(Mutex::new(None));
             {
                 let read_slot = read_slot.clone();
                 let commit_slot = commit_slot.clone();
+                let dir_slot = dir_slot.clone();
                 let handle = set_interval(Duration::from_millis(200), move || {
                     let read_result = read_slot.lock().ok().and_then(|mut slot| slot.take());
                     if let Some(result) = read_result {
@@ -114,6 +154,28 @@ impl EditState {
                             Err(error) => status.set(format!("提交失败：{error}")),
                         }
                         submitting.set(false);
+                    }
+                    let dir_result = dir_slot.lock().ok().and_then(|mut slot| slot.take());
+                    if let Some(result) = dir_result {
+                        match result {
+                            Ok(outcome) => apply_dir(
+                                outcome,
+                                picker_entries,
+                                picker_dir,
+                                picker_repo,
+                                picker_loaded,
+                                picker_error,
+                                picker_status,
+                            ),
+                            Err(error) => apply_dir_error(
+                                error,
+                                picker_entries,
+                                picker_loaded,
+                                picker_error,
+                                picker_status,
+                            ),
+                        }
+                        picker_busy.set(false);
                     }
                 });
                 std::mem::forget(handle);
@@ -229,15 +291,64 @@ impl EditState {
                 })
             };
 
-            (read, submit)
+            let load_dir = {
+                let platform = platform.clone();
+                let repo = repo.clone();
+                let dir_slot = dir_slot.clone();
+                Rc::new(move |raw_dir: String| {
+                    if picker_busy.get() {
+                        return;
+                    }
+                    let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
+                    if repo_name.is_empty() {
+                        picker_loaded.set(false);
+                        picker_status.set("先在「GitHub 仓库」里选一个仓库".into());
+                        return;
+                    }
+                    let Some(token) = token_of(platform.as_ref()) else {
+                        picker_loaded.set(false);
+                        picker_status.set("请先登录 GitHub".into());
+                        return;
+                    };
+                    let dir = normalize_path(&raw_dir);
+                    picker_busy.set(true);
+                    picker_error.set(false);
+                    picker_loaded.set(false);
+                    picker_entries.set(Vec::new());
+                    picker_status.set(if dir.is_empty() {
+                        "正在加载仓库根目录…".to_string()
+                    } else {
+                        format!("正在加载 {dir}…")
+                    });
+                    let http = platform.http();
+                    let slot = dir_slot.clone();
+                    let rt = crate::runtime();
+                    let request_repo = repo_name.clone();
+                    std::thread::spawn(move || {
+                        let result =
+                            rt.block_on(github::list_contents(http, &token, &repo_name, &dir));
+                        let outcome = result.map(|entries| DirOutcome {
+                            repo: request_repo,
+                            dir,
+                            entries: github::sorted_entries(entries),
+                        });
+                        if let Ok(mut guard) = slot.lock() {
+                            *guard = Some(outcome);
+                        }
+                    });
+                })
+            };
+
+            (read, submit, load_dir)
         };
 
-        // Web 单线程：组件作用域里常驻两个任务；按钮只投递请求。
+        // Web 单线程：组件作用域里常驻三个任务；按钮只投递请求。
         #[cfg(target_arch = "wasm32")]
-        let (read, submit) = {
+        let (read, submit, load_dir) = {
             let (read_tx, mut read_rx) = tokio::sync::mpsc::unbounded_channel::<ReadRequest>();
             let (commit_tx, mut commit_rx) =
                 tokio::sync::mpsc::unbounded_channel::<CommitRequest>();
+            let (dir_tx, mut dir_rx) = tokio::sync::mpsc::unbounded_channel::<DirRequest>();
             {
                 let platform = platform.clone();
                 spawn(async move {
@@ -294,6 +405,44 @@ impl EditState {
                             Err(error) => status.set(format!("提交失败：{error}")),
                         }
                         submitting.set(false);
+                    }
+                });
+            }
+            {
+                let platform = platform.clone();
+                spawn(async move {
+                    while let Some(request) = dir_rx.recv().await {
+                        let http = platform.http();
+                        match github::list_contents(
+                            http,
+                            &request.token,
+                            &request.repo,
+                            &request.dir,
+                        )
+                        .await
+                        {
+                            Ok(entries) => apply_dir(
+                                DirOutcome {
+                                    repo: request.repo,
+                                    dir: request.dir,
+                                    entries: github::sorted_entries(entries),
+                                },
+                                picker_entries,
+                                picker_dir,
+                                picker_repo,
+                                picker_loaded,
+                                picker_error,
+                                picker_status,
+                            ),
+                            Err(error) => apply_dir_error(
+                                error,
+                                picker_entries,
+                                picker_loaded,
+                                picker_error,
+                                picker_status,
+                            ),
+                        }
+                        picker_busy.set(false);
                     }
                 });
             }
@@ -383,7 +532,64 @@ impl EditState {
                 })
             };
 
-            (read, submit)
+            let load_dir = {
+                let platform = platform.clone();
+                let repo = repo.clone();
+                Rc::new(move |raw_dir: String| {
+                    if picker_busy.get() {
+                        return;
+                    }
+                    let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
+                    if repo_name.is_empty() {
+                        picker_loaded.set(false);
+                        picker_status.set("先在「GitHub 仓库」里选一个仓库".into());
+                        return;
+                    }
+                    let Some(token) = token_of(platform.as_ref()) else {
+                        picker_loaded.set(false);
+                        picker_status.set("请先登录 GitHub".into());
+                        return;
+                    };
+                    let dir = normalize_path(&raw_dir);
+                    picker_busy.set(true);
+                    picker_error.set(false);
+                    picker_loaded.set(false);
+                    picker_entries.set(Vec::new());
+                    picker_status.set(if dir.is_empty() {
+                        "正在加载仓库根目录…".to_string()
+                    } else {
+                        format!("正在加载 {dir}…")
+                    });
+                    let _ = dir_tx.send(DirRequest {
+                        token,
+                        repo: repo_name,
+                        dir,
+                    });
+                })
+            };
+
+            (read, submit, load_dir)
+        };
+
+        let toggle_picker = {
+            let load_dir = load_dir.clone();
+            Rc::new(move || {
+                if picker_open.get() {
+                    picker_open.set(false);
+                    return;
+                }
+                picker_open.set(true);
+                load_dir(String::new());
+            })
+        };
+
+        let pick_file = {
+            let read = read.clone();
+            Rc::new(move |file_path: String| {
+                path.set(file_path);
+                picker_open.set(false);
+                read();
+            })
         };
 
         Self {
@@ -397,8 +603,19 @@ impl EditState {
             busy,
             submitting,
             commit_url,
+            picker_open,
+            picker_dir,
+            picker_repo,
+            picker_entries,
+            picker_loaded,
+            picker_busy,
+            picker_error,
+            picker_status,
             read,
             submit,
+            load_dir,
+            toggle_picker,
+            pick_file,
         }
     }
 
@@ -408,6 +625,21 @@ impl EditState {
 
     pub fn submit(&self) -> Rc<dyn Fn()> {
         self.submit.clone()
+    }
+
+    /// 进入某个目录（空串回到仓库根目录）。
+    pub fn load_dir(&self) -> Rc<dyn Fn(String)> {
+        self.load_dir.clone()
+    }
+
+    /// 展开 / 收起文件选择器；展开时从仓库根目录重新加载。
+    pub fn toggle_picker(&self) -> Rc<dyn Fn()> {
+        self.toggle_picker.clone()
+    }
+
+    /// 选中文件：填入路径输入框并立即读取（复用 read 流程）。
+    pub fn pick_file(&self) -> Rc<dyn Fn(String)> {
+        self.pick_file.clone()
     }
 }
 
@@ -450,6 +682,55 @@ fn apply_commit(
     status.set(format!("已提交 {}", github::short_sha(&result.commit_sha)));
 }
 
+/// 目录加载成功：更新列表与当前位置；仓库随响应写入，避免串数据。
+fn apply_dir(
+    outcome: DirOutcome,
+    entries: Signal<Vec<ContentEntry>>,
+    dir: Signal<String>,
+    repo: Signal<String>,
+    loaded: Signal<bool>,
+    error: Signal<bool>,
+    status: Signal<String>,
+) {
+    let count = outcome.entries.len();
+    let label = dir_label(&outcome.repo, &outcome.dir);
+    entries.set(outcome.entries);
+    dir.set(outcome.dir);
+    repo.set(outcome.repo);
+    loaded.set(true);
+    error.set(false);
+    status.set(if count == 0 {
+        format!("{label} 是空目录")
+    } else {
+        format!("{count} 项")
+    });
+}
+
+/// 目录加载失败：清空列表并把错误留在选择器内，不污染编辑器的读写状态。
+fn apply_dir_error(
+    error_text: String,
+    entries: Signal<Vec<ContentEntry>>,
+    loaded: Signal<bool>,
+    error: Signal<bool>,
+    status: Signal<String>,
+) {
+    entries.set(Vec::new());
+    loaded.set(false);
+    error.set(true);
+    status.set(format!("加载目录失败：{error_text}"));
+}
+
+/// 选择器标题：根目录显示仓库名，子目录拼相对路径。
+fn dir_label(repo: &str, dir: &str) -> String {
+    if repo.is_empty() {
+        "未选择仓库".to_string()
+    } else if dir.is_empty() {
+        format!("{repo}（根目录）")
+    } else {
+        format!("{repo}/{dir}")
+    }
+}
+
 fn token_of(platform: &dyn Platform) -> Option<String> {
     platform
         .load_token()
@@ -470,6 +751,9 @@ pub fn panel(
 ) -> impl IntoElement {
     let read = state.read();
     let submit = state.submit();
+    let load_dir = state.load_dir();
+    let toggle_picker = state.toggle_picker();
+    let pick_file = state.pick_file();
     let path = state.path;
     let content = state.content;
     let message = state.message;
@@ -479,10 +763,19 @@ pub fn panel(
     let busy = state.busy;
     let submitting = state.submitting;
     let commit_url = state.commit_url;
+    let picker_open = state.picker_open;
+    let picker_dir = state.picker_dir;
+    let picker_repo = state.picker_repo;
+    let picker_entries = state.picker_entries;
+    let picker_loaded = state.picker_loaded;
+    let picker_busy = state.picker_busy;
+    let picker_error = state.picker_error;
+    let picker_status = state.picker_status;
 
     let read_button = read.clone();
     let submit_button = submit.clone();
     let open_commit = open_url.clone();
+    let toggle_button = toggle_picker.clone();
 
     view()
         .flex_col()
@@ -568,6 +861,202 @@ pub fn panel(
                     read_button,
                 )),
         )
+        // 浏览文件：展开后从已选仓库根目录逐层选择。
+        .child(
+            view()
+                .flex_row()
+                .items_center()
+                .gap_2()
+                .flex_wrap()
+                .child(view().w(px(56.0)))
+                .child(
+                    view()
+                        .test_id("github-edit-picker-toggle")
+                        .px_3()
+                        .py_1()
+                        .rounded(px(8.0))
+                        .squircle()
+                        .transition()
+                        .bg(move || theme().muted)
+                        .active(|s| s.opacity(0.7))
+                        .on_press(move || toggle_button())
+                        .child(
+                            text(move || {
+                                if picker_open.get() {
+                                    "收起浏览".to_string()
+                                } else {
+                                    "浏览文件".to_string()
+                                }
+                            })
+                            .text_size(px(11.0))
+                            .text_color(move || theme().muted_foreground),
+                        ),
+                )
+                .child(
+                    text(if logged_in {
+                        "只读文件树：点目录进入，点文件填入路径并读取"
+                    } else {
+                        "需要登录后才能浏览仓库文件"
+                    })
+                    .text_size(px(10.0))
+                    .text_color(move || theme().muted_foreground),
+                ),
+        )
+        .child(when(move || picker_open.get(), {
+            let load_parent = load_dir.clone();
+            let load_refresh = load_dir.clone();
+            let load_rows = load_dir.clone();
+            let pick_rows = pick_file.clone();
+            move || {
+                let load_parent = load_parent.clone();
+                let load_refresh = load_refresh.clone();
+                view()
+                    .test_id("github-edit-picker")
+                    .flex_col()
+                    .gap_2()
+                    .p_3()
+                    .bg(move || theme().muted)
+                    .border_1()
+                    .border_color(move || theme().border)
+                    .rounded(px(10.0))
+                    .squircle()
+                    .child(
+                        view()
+                            .flex_row()
+                            .items_center()
+                            .gap_2()
+                            .child(
+                                text(move || {
+                                    let repo = selected.get();
+                                    if repo.is_empty() {
+                                        "未选择仓库".to_string()
+                                    } else {
+                                        dir_label(&repo, &picker_dir.get())
+                                    }
+                                })
+                                .flex_1()
+                                .font_family(MONO)
+                                .text_size(px(11.0))
+                                .font_weight(FontWeight::SEMIBOLD),
+                            )
+                            .child(when(
+                                move || {
+                                    !picker_dir.get().is_empty()
+                                        && picker_repo.get() == selected.get()
+                                },
+                                {
+                                    let load_parent = load_parent.clone();
+                                    move || {
+                                        let load = load_parent.clone();
+                                        small_button(
+                                            "↑ 上一级",
+                                            "github-edit-picker-parent",
+                                            Rc::new(move || {
+                                                load(github::parent_path(&picker_dir.get()))
+                                            }),
+                                        )
+                                    }
+                                },
+                            ))
+                            .child({
+                                let load_refresh = load_refresh.clone();
+                                small_button(
+                                    "刷新",
+                                    "github-edit-picker-refresh",
+                                    Rc::new(move || {
+                                        // 同仓库刷新当前目录；仓库已切换则回到新仓库根目录。
+                                        let dir = if picker_repo.get() == selected.get() {
+                                            picker_dir.get()
+                                        } else {
+                                            String::new()
+                                        };
+                                        load_refresh(dir);
+                                    }),
+                                )
+                            }),
+                    )
+                    .child(
+                        text(move || {
+                            if picker_busy.get() || picker_error.get() || !picker_loaded.get() {
+                                picker_status.get()
+                            } else if picker_repo.get() != selected.get() {
+                                "仓库已切换，点「刷新」从新仓库根目录浏览。".to_string()
+                            } else {
+                                let entries = picker_entries.get();
+                                if entries.is_empty() {
+                                    format!(
+                                        "{} 是空目录",
+                                        dir_label(&selected.get(), &picker_dir.get())
+                                    )
+                                } else {
+                                    format!("{} 项", entries.len())
+                                }
+                            }
+                        })
+                        .text_size(px(10.0))
+                        .text_color(move || theme().muted_foreground),
+                    )
+                    .child(when(move || picker_repo.get() == selected.get(), {
+                        let load_rows = load_rows.clone();
+                        let pick_rows = pick_rows.clone();
+                        move || {
+                            let load_rows = load_rows.clone();
+                            let pick_rows = pick_rows.clone();
+                            each(
+                                move || picker_entries.get(),
+                                |entry: &ContentEntry| entry.path.clone(),
+                                move |entry: ReadSignal<ContentEntry>, _| {
+                                    let item = entry.get();
+                                    let is_dir = item.is_dir();
+                                    let entry_path = item.path.clone();
+                                    let label = if is_dir {
+                                        format!("📁 {}", item.name)
+                                    } else {
+                                        format!("📄 {}", item.name)
+                                    };
+                                    let meta = if is_dir {
+                                        "目录".to_string()
+                                    } else if item.size > 0 {
+                                        format!("{} 字节", item.size)
+                                    } else {
+                                        "文件".to_string()
+                                    };
+                                    let load = load_rows.clone();
+                                    let pick = pick_rows.clone();
+                                    view()
+                                        .flex_row()
+                                        .items_center()
+                                        .gap_2()
+                                        .py_1()
+                                        .border_b_1()
+                                        .border_color(move || theme().border)
+                                        .transition()
+                                        .active(|s| s.opacity(0.7))
+                                        .on_press(move || {
+                                            if is_dir {
+                                                load(entry_path.clone());
+                                            } else {
+                                                pick(entry_path.clone());
+                                            }
+                                        })
+                                        .child(
+                                            text(label)
+                                                .flex_1()
+                                                .font_family(MONO)
+                                                .text_size(px(12.0))
+                                                .font_weight(FontWeight::SEMIBOLD),
+                                        )
+                                        .child(
+                                            text(meta)
+                                                .text_size(px(10.0))
+                                                .text_color(move || theme().muted_foreground),
+                                        )
+                                },
+                            )
+                        }
+                    }))
+            }
+        }))
         .child(
             text(move || status.get())
                 .text_size(px(11.0))
@@ -690,6 +1179,28 @@ pub fn panel(
         ))
 }
 
+fn small_button(
+    label: &'static str,
+    test_id: &'static str,
+    action: Rc<dyn Fn()>,
+) -> impl IntoElement {
+    view()
+        .test_id(test_id)
+        .px_2()
+        .py_1()
+        .rounded(px(6.0))
+        .squircle()
+        .transition()
+        .bg(move || theme().accent)
+        .active(|s| s.opacity(0.7))
+        .on_press(move || action())
+        .child(
+            text(label)
+                .text_size(px(10.0))
+                .text_color(move || theme().accent_foreground),
+        )
+}
+
 fn action_button(
     label: &'static str,
     test_id: &'static str,
@@ -713,4 +1224,29 @@ fn action_button(
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(move || theme().primary_foreground),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_edit_paths() {
+        assert_eq!(normalize_path("  README.md  "), "README.md");
+        assert_eq!(normalize_path("/src/main.ts/"), "src/main.ts");
+        assert_eq!(normalize_path("///"), "");
+    }
+
+    #[test]
+    fn picker_labels_name_the_current_directory() {
+        assert_eq!(dir_label("", ""), "未选择仓库");
+        assert_eq!(
+            dir_label("Gaubee/gaubee.com", ""),
+            "Gaubee/gaubee.com（根目录）"
+        );
+        assert_eq!(
+            dir_label("Gaubee/gaubee.com", "src"),
+            "Gaubee/gaubee.com/src"
+        );
+    }
 }

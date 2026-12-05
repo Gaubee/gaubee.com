@@ -1406,5 +1406,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 首页清理与压缩（v0.1.12，issue #7 收尾）：移除首页右上角设置入口；x.gaubee.com 启用 gzip（wasm 4.49MB→1.68MB，HTML 4.3KB→1.3KB），仓库 `deploy/x.gaubee.com.conf` 同步；APK v0.1.12（sha256 `3fa6751baeaa33d0030e89058a1a7ecc4a645b3e4f9c6b010335e2c3ad8b06d3`，Release `gaubee-x-v0.1.12`），Web 已部署，真机 API 33 安装启动正常
 - [x] 收藏分区迁入「周流」「速览」（v0.1.13，build 14）：gaubee-x 收藏应用新增 star-flow-weekly（7/30/90 天按策展分类聚合）与 star-readme（GitHub README API，base64 忽略换行 + 4000 字截断）；同时修复 Web `today_ymd` 从 1970 起算导致时间线/漂移/周流向窗口错误（改用 js-sys）；APK v0.1.13（sha256 `1c5c79777af4065741ef4a5c720b6fb79a2a1c597eb6d5cbcf491f59f32f4dae`，Release `gaubee-x-v0.1.13`），Web 已部署并验证 7 天新增 16 个与 README 拉取，真机 API 33 安装启动正常
 - [x] GitHub 编辑 v1（v0.1.14，build 15）：gaubee-x 新增「GitHub 编辑」应用，共用已选仓库，按路径读取 Contents API（带 blob sha）→ 编辑 → 提交；PUT 走 Bearer + GitHub 媒体类型，成功后显示短 sha 与提交链接；无头测试覆盖读取、编辑与 PUT 请求体（旧 sha、base64 正文、提交说明）；APK v0.1.14（sha256 `23c5c39192d7e83228b4d1cdacd8f69500db6c7ba076f4aa0121f6335c6bb71a`，Release `gaubee-x-v0.1.14`），Web 已部署并用真实 GitHub 登录读取 README 成功，真机 API 33 安装启动正常
-- [ ] 下一步：gaubee.com 剩余工具继续迁到 gaubee-x（GitHub 编辑 v1 已完成，文件树/完整编辑器/终端待做），gaubee.com 收敛为内容站；桌面自动安装包、iOS 转场与 nshpkg 移动/Web 宿主继续推进
+- [x] GitHub 编辑文件选择器 v2（v0.1.15，build 16）：gaubee-x 编辑面板新增可展开「浏览文件」，复用已选仓库从根目录加载 Contents API，目录逐层进入并支持父级返回，点文件自动填入路径并触发读取；只读文件树，未选仓库/未登录只提示不发请求，加载/失败/空目录有文案且请求期间防重复；engine 新增目录优先排序与父目录纯函数并补单测；无头测试覆盖未选仓库提示与进入 src 读取 main.ts；不含新建/删除/图片上传/分支切换
+- [ ] 下一步：gaubee.com 剩余工具继续迁到 gaubee-x（GitHub 编辑文件选择器已完成，完整编辑器/新建删除/终端待做），gaubee.com 收敛为内容站；桌面自动安装包、iOS 转场与 nshpkg 移动/Web 宿主继续推进
 
