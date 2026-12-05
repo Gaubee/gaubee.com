@@ -2426,7 +2426,7 @@ dependencies = [
 
 [[package]]
 name = "nsh-app-gaubee-x"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -2434,6 +2434,7 @@ dependencies = [
  "env_logger",
  "futures-util",
  "jni 0.21.1",
+ "js-sys",
  "ndk-context",
  "nsh-base",
  "nsh-core",

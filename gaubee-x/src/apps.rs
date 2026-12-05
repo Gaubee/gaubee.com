@@ -5,7 +5,7 @@
 //!
 //! 迁移进度（来自 gaubee.com）：
 //!   [x] 视频下载（X / YouTube）
-//!   [x] 收藏检索（stars-search / star-at / stale-check / star-browse / star-timeline / stars-drift）
+//!   [x] 收藏检索（stars-search / star-at / stale-check / star-browse / star-timeline / stars-drift / star-flow-weekly / star-readme）
 //!   [x] 依赖图谱（deps-why / deps-digest / tech-adoption）
 //!   [x] X 检索（x-search / x-top-authors / star-x-cross）
 //!   [x] 工具类（llm-mem-fit）
@@ -107,6 +107,20 @@ pub const APPS: &[AppDef] = &[
         needs_auth: false,
     },
     AppDef {
+        id: "star-flow-weekly",
+        name: "星标周流向",
+        summary: "最近 7 天新增收藏按分类聚合。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
+        id: "star-readme",
+        name: "README 速览",
+        summary: "搜索收藏仓库并拉取 README 首屏。",
+        group: Group::Stars,
+        needs_auth: false,
+    },
+    AppDef {
         id: "youtube-download",
         name: "YouTube 下载",
         summary: "解析 YouTube 视频档位，按质量下载。",
@@ -203,6 +217,8 @@ impl AppDef {
             "star-browse" => "grid",
             "star-timeline" => "activity",
             "stars-drift" => "trending",
+            "star-flow-weekly" => "activity",
+            "star-readme" => "file",
             "youtube-download" => "play",
             "deps-why" => "branch",
             "deps-digest" => "compare",
@@ -229,6 +245,8 @@ impl AppDef {
             "star-browse" => "分类 语言 浏览",
             "star-timeline" => "时间线 增长 累计",
             "stars-drift" => "兴趣 主题 漂移",
+            "star-flow-weekly" => "周流向 每周 分类 新增 收藏",
+            "star-readme" => "readme 速览 说明 文档",
             "youtube-download" => "youtube 视频 下载 解析",
             "deps-why" => "依赖 溯源 包",
             "deps-digest" => "依赖 变更 快照",
@@ -247,13 +265,15 @@ impl AppDef {
 }
 
 /// 收藏类子页面（合并到「收藏」一个应用里）。
-pub const STAR_SECTIONS: [(&str, &str, &str); 6] = [
+pub const STAR_SECTIONS: [(&str, &str, &str); 8] = [
     ("stars-search", "搜索", "stars-tab-search"),
     ("star-at", "序号", "stars-tab-order"),
     ("stale-check", "保鲜", "stars-tab-stale"),
     ("star-browse", "分类", "stars-tab-browse"),
     ("star-timeline", "时间线", "stars-tab-timeline"),
     ("stars-drift", "漂移", "stars-tab-drift"),
+    ("star-flow-weekly", "周流", "stars-tab-flow"),
+    ("star-readme", "速览", "stars-tab-readme"),
 ];
 
 /// 某个 id 是否是收藏类子页面。
@@ -284,6 +304,8 @@ pub fn visible_apps() -> Vec<AppDef> {
                     | "star-browse"
                     | "star-timeline"
                     | "stars-drift"
+                    | "star-flow-weekly"
+                    | "star-readme"
                     | "x-top-authors"
                     | "star-x-cross"
                     | "youtube-download"

@@ -231,9 +231,120 @@ pub fn decode_content(content: &str, encoding: &str) -> Result<String> {
     }
 }
 
+/// 一个仓库的 README 首屏。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Readme {
+    pub repo: String,
+    pub name: String,
+    pub text: String,
+}
+
+/// README 正文最多保留的字符数。
+pub const README_LIMIT: usize = 4000;
+
+/// 通过 GitHub README API 拉取默认分支的 README，并截断到 4000 字。
+///
+/// API 返回的 `content` 是 base64，且每 60 字符带换行；`decode_content`
+/// 会先忽略空白再解码。非 base64（超大文件）与空内容都返回中文错误。
+pub async fn repo_readme(
+    http: Arc<dyn HttpClient>,
+    token: &str,
+    full_name: &str,
+) -> Result<Readme> {
+    let full_name = full_name.trim();
+    if full_name.is_empty() {
+        return Err("先选一个收藏仓库".to_string());
+    }
+    if token.trim().is_empty() {
+        return Err("请先登录 GitHub 再拉取 README".to_string());
+    }
+    let url = format!("{}/repos/{full_name}/readme", api_base());
+    let value = http.get_json_bearer(&url, token).await.map_err(|error| {
+        if error.contains("401") {
+            format!("GitHub 登录已失效，请重新登录后再试（{error}）")
+        } else if error.contains("404") {
+            "没有找到这个仓库的 README".to_string()
+        } else {
+            error
+        }
+    })?;
+    parse_readme(value, full_name)
+}
+
+/// 解析 README API 的 JSON（纯函数，便于单测 base64 / 非 base64 / 空内容）。
+pub fn parse_readme(value: serde_json::Value, repo: &str) -> Result<Readme> {
+    let name = value
+        .get("name")
+        .and_then(|v| v.as_str())
+        .filter(|name| !name.is_empty())
+        .unwrap_or("README")
+        .to_string();
+    let encoding = value.get("encoding").and_then(|v| v.as_str()).unwrap_or("");
+    let content = value.get("content").and_then(|v| v.as_str()).unwrap_or("");
+    if content.trim().is_empty() {
+        return Err("README 内容为空（可能大于 1 MB 或没有权限读取）".to_string());
+    }
+    if encoding != "base64" {
+        return Err(format!("README 编码不受支持（{encoding}），无法解码"));
+    }
+    let text = decode_content(content, encoding)?;
+    let text: String = text.chars().take(README_LIMIT).collect();
+    Ok(Readme {
+        repo: repo.to_string(),
+        name,
+        text,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_readme_base64_with_line_breaks() {
+        let value = serde_json::json!({
+            "name": "README.md",
+            "encoding": "base64",
+            // "hello readme" 每 8 字符插入换行，覆盖 GitHub 的 60 字符换行格式。
+            "content": "aGVsbG8g\ncmVhZG1l\n"
+        });
+        let readme = parse_readme(value, "sveltejs/svelte").unwrap();
+        assert_eq!(readme.repo, "sveltejs/svelte");
+        assert_eq!(readme.name, "README.md");
+        assert_eq!(readme.text, "hello readme");
+    }
+
+    #[test]
+    fn rejects_non_base64_and_empty_readme() {
+        let plain = serde_json::json!({
+            "name": "README.md",
+            "encoding": "none",
+            "content": "plain text"
+        });
+        assert!(parse_readme(plain, "a/b").unwrap_err().contains("编码"));
+
+        let empty = serde_json::json!({
+            "name": "README.md",
+            "encoding": "base64",
+            "content": ""
+        });
+        let error = parse_readme(empty, "a/b").unwrap_err();
+        assert!(error.contains("内容为空"), "{error}");
+    }
+
+    #[test]
+    fn readme_text_is_truncated_to_limit() {
+        use base64::Engine as _;
+        let long = "字".repeat(README_LIMIT + 20);
+        let content = base64::engine::general_purpose::STANDARD.encode(long.as_bytes());
+        let value = serde_json::json!({
+            "name": "README.md",
+            "encoding": "base64",
+            "content": content
+        });
+        let readme = parse_readme(value, "a/b").unwrap();
+        assert_eq!(readme.text.chars().count(), README_LIMIT);
+    }
 
     #[test]
     fn parses_repos_and_commits() {
@@ -251,10 +362,7 @@ mod tests {
         .unwrap();
         assert_eq!(short_sha(&commits[0].sha), "abcdef1");
         assert_eq!(first_line(&commits[0].commit.message), "fix: thing");
-        assert_eq!(
-            commits[0].commit.author.as_ref().unwrap().name,
-            "Gaubee"
-        );
+        assert_eq!(commits[0].commit.author.as_ref().unwrap().name, "Gaubee");
     }
 
     #[test]
@@ -293,10 +401,7 @@ mod tests {
         assert!(!file.is_dir());
 
         assert_eq!(decode_content("aGVsbG8=", "base64").unwrap(), "hello");
-        assert_eq!(
-            decode_content("aGVs\nbG8=", "base64").unwrap(),
-            "hello"
-        );
+        assert_eq!(decode_content("aGVs\nbG8=", "base64").unwrap(), "hello");
         assert_eq!(decode_content("plain", "none").unwrap(), "plain");
     }
 }

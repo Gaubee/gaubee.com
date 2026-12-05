@@ -248,6 +248,8 @@ pub fn App() -> impl IntoElement {
     let stale_mode = signal(0u8);
     let browse_query = signal(String::new());
     let browse_section = signal(String::new());
+    let flow_days = signal(7u64);
+    let readme_state = stars::readme::ReadmeState::new(platform.clone());
 
     // 依赖 / X / 技术图谱：同样是公开投影，打开对应应用时按需加载。
     let deps_data = RemoteState::new(
@@ -2055,6 +2057,22 @@ pub fn App() -> impl IntoElement {
                             {
                                 let state = stars.clone();
                                 move || stars::drift::panel(state.clone())
+                            },
+                        ))
+                        .child(when(
+                            move || page_app.get() == Some("stars-search") && stars_section.get() == "star-flow-weekly",
+                            {
+                                let state = stars.clone();
+                                let tax = taxonomy.clone();
+                                move || stars::flow::panel(state.clone(), tax.clone(), flow_days)
+                            },
+                        ))
+                        .child(when(
+                            move || page_app.get() == Some("stars-search") && stars_section.get() == "star-readme",
+                            {
+                                let state = stars.clone();
+                                let readme = readme_state.clone();
+                                move || stars::readme::panel(state.clone(), readme.clone())
                             },
                         ))
                         // 依赖图谱 / X 检索 / 工具类。

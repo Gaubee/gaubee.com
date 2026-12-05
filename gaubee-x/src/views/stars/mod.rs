@@ -1,9 +1,11 @@
-//! 收藏类应用：搜索、序号、保鲜、分类、时间线、主题漂移。
+//! 收藏类应用：搜索、序号、保鲜、分类、时间线、主题漂移、周流向与 README 速览。
 //!
 //! 数据来自 `engine::stars` / `engine::taxonomy`，视图只做状态呈现与本地筛选。
 
 pub mod browse;
 pub mod drift;
+pub mod flow;
+pub mod readme;
 pub mod search;
 pub mod stale;
 pub mod star_at;

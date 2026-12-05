@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 
+use crate::engine::taxonomy::TaxonomySection;
 use crate::platform::{HttpClient, Result};
 
 pub const STARS_URL: &str = "https://gaubee.com/tools/data/stars.json";
@@ -309,6 +310,60 @@ pub fn topic_drift(repos: &[StarRepo], days: u64) -> TopicDrift {
     }
 }
 
+/// 周流向的一行：一个策展分类在窗口内新增了多少收藏。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WeeklyFlowRow {
+    pub section: String,
+    pub count: usize,
+}
+
+/// 最近 `days` 天（含今天）的新增收藏，按策展分类聚合。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WeeklyFlow {
+    pub total: usize,
+    pub rows: Vec<WeeklyFlowRow>,
+}
+
+/// 与站点 `weeklyStarFlow` 同语义：仓库按收藏日期窗口过滤，
+/// 分类取 taxonomy 里最后一次出现的位置；没有分类的归「未分类」。
+pub fn weekly_star_flow(repos: &[StarRepo], sections: &[TaxonomySection], days: u64) -> WeeklyFlow {
+    let cutoff = days_ago(&today_ymd(), days);
+    let mut repo_section: HashMap<&str, &str> = HashMap::new();
+    for section in sections {
+        for name in &section.repos {
+            repo_section.insert(name.as_str(), section.section.as_str());
+        }
+    }
+
+    let mut counts: HashMap<&str, usize> = HashMap::new();
+    let mut total = 0usize;
+    for repo in repos {
+        if repo.at.is_empty() || repo.at < cutoff {
+            continue;
+        }
+        total += 1;
+        let section = repo_section
+            .get(repo.name.as_str())
+            .copied()
+            .unwrap_or("未分类");
+        *counts.entry(section).or_default() += 1;
+    }
+
+    let mut rows: Vec<WeeklyFlowRow> = counts
+        .into_iter()
+        .map(|(section, count)| WeeklyFlowRow {
+            section: section.to_string(),
+            count,
+        })
+        .collect();
+    rows.sort_by(|a, b| {
+        b.count
+            .cmp(&a.count)
+            .then_with(|| a.section.cmp(&b.section))
+    });
+    WeeklyFlow { total, rows }
+}
+
 // ---------- 日期工具（UTC；不做时区转换） ----------
 
 /// 今天的 UTC 日期（YYYY-MM-DD）。
@@ -319,7 +374,7 @@ pub fn today_ymd() -> String {
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
     #[cfg(target_arch = "wasm32")]
-    let secs = 0i64;
+    let secs = (js_sys::Date::now() / 1000.0) as i64;
     format_days(secs.div_euclid(86_400))
 }
 
@@ -525,6 +580,76 @@ mod tests {
                 .iter()
                 .any(|(lang, recent, _)| lang == "Rust" && *recent == 1)
         );
+    }
+
+    #[test]
+    fn weekly_flow_groups_by_curated_section() {
+        let today = today_ymd();
+        let mut one = repo("a/one", "", "Rust");
+        one.at = days_ago(&today, 1);
+        let mut two = repo("b/two", "", "TypeScript");
+        two.at = days_ago(&today, 3);
+        let sections = vec![
+            TaxonomySection {
+                section: "AI".into(),
+                repos: vec!["a/one".into(), "b/two".into()],
+            },
+            TaxonomySection {
+                section: "Web".into(),
+                repos: vec!["b/two".into()],
+            },
+        ];
+
+        let flow = weekly_star_flow(&[one, two], &sections, 7);
+        assert_eq!(flow.total, 2);
+        // b/two 在 taxonomy 里最后归 Web；a/one 归 AI。
+        assert_eq!(
+            flow.rows,
+            vec![
+                WeeklyFlowRow {
+                    section: "AI".into(),
+                    count: 1
+                },
+                WeeklyFlowRow {
+                    section: "Web".into(),
+                    count: 1
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn weekly_flow_marks_unclassified() {
+        let today = today_ymd();
+        let mut item = repo("a/unclassified", "", "Go");
+        item.at = days_ago(&today, 2);
+
+        let flow = weekly_star_flow(&[item], &[], 7);
+        assert_eq!(flow.total, 1);
+        assert_eq!(flow.rows[0].section, "未分类");
+        assert_eq!(flow.rows[0].count, 1);
+    }
+
+    #[test]
+    fn weekly_flow_skips_repos_older_than_window() {
+        let today = today_ymd();
+        let mut recent = repo("a/recent", "", "Rust");
+        recent.at = days_ago(&today, 7);
+        let mut old = repo("a/old", "", "Rust");
+        old.at = days_ago(&today, 8);
+        let mut missing_date = repo("a/missing", "", "Rust");
+        missing_date.at = String::new();
+
+        let flow = weekly_star_flow(&[recent, old, missing_date], &[], 7);
+        // 窗口含第 7 天；第 8 天与没有收藏日期的都排除。
+        assert_eq!(flow.total, 1);
+    }
+
+    #[test]
+    fn weekly_flow_empty_data() {
+        let flow = weekly_star_flow(&[], &[], 7);
+        assert_eq!(flow.total, 0);
+        assert!(flow.rows.is_empty());
     }
 
     #[test]

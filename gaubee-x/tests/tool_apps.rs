@@ -56,6 +56,10 @@ const CONTENTS_SRC: &str = r#"[{"name":"main.ts","path":"src/main.ts","type":"fi
 
 const README_FILE: &str = r#"{"name":"README.md","path":"README.md","type":"file","size":12,"encoding":"base64","content":"aGVsbG8gcmVhZG1l"}"#;
 
+/// GitHub `/repos/{repo}/readme`：content 带换行，验证解码前忽略空白。
+const README_API: &str =
+    r#"{"name":"README.md","path":"README.md","encoding":"base64","content":"aGVsbG8gcmVh\nZG1l"}"#;
+
 const ISSUES_OPEN: &str = r#"[
   {"number":12,"title":"修复 bug","state":"open","user":{"login":"Gaubee"},"comments":2,"labels":[{"name":"bug"}],"html_url":"https://github.com/Gaubee/gaubee.com/issues/12"},
   {"number":13,"title":"新功能","state":"open","pull_request":{"url":"https://api.github.com/repos/Gaubee/gaubee.com/pulls/13"},"html_url":"https://github.com/Gaubee/gaubee.com/pull/13"}
@@ -123,6 +127,7 @@ fn fixtures() {
                     "/repos/Gaubee/gaubee.com/contents/README.md" => {
                         (README_FILE.to_string(), "200 OK")
                     }
+                    "/repos/sveltejs/svelte/readme" => (README_API.to_string(), "200 OK"),
                         _ => ("not found".to_string(), "404 Not Found"),
                     }
                 };
@@ -235,6 +240,29 @@ fn star_apps_render_their_reports() -> Result<(), String> {
     app.press("id:stars-tab-drift")?;
     app.wait_for("主题")?;
     assert!(app.shows("ai"));
+
+    // 星标周流向：默认 7 天窗口，svelte 归 Web、tokio 归 AI。
+    app.press("id:stars-tab-flow")?;
+    app.wait_for("最近 7 天新增 2 个，按策展分类：")?;
+    app.wait_for("AI")?;
+    app.wait_for("Web")?;
+    // 切到 30 天：归档仓库（30 天前）进入窗口，归未分类。
+    app.press("30 天")?;
+    app.wait_for("最近 30 天新增 3 个，按策展分类：")?;
+    app.wait_for("未分类")?;
+
+    // README 速览：空查询提示 → 搜索候选 → 拉取本地夹具 README。
+    app.press("id:stars-tab-readme")?;
+    app.wait_for("输入关键词搜索收藏仓库。")?;
+    app.type_text("搜索收藏仓库，然后点「看 README」", "svelte")?;
+    app.wait_for("命中 1 个，显示前 15 个")?;
+    assert!(app.shows("sveltejs/svelte"));
+    app.press("看 README")?;
+    app.wait_for_within(
+        "sveltejs/svelte 的 README（前 4000 字）",
+        std::time::Duration::from_secs(10),
+    )?;
+    assert!(app.shows("hello readme"));
 
     Ok(())
 }

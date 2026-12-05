@@ -18,6 +18,7 @@
 - [x] 应用进入自动加载：RemoteState 面板 `ensure_loaded()`，不再二次点加载（v0.1.7）
 - [x] X 搜索/作者/交叉合并为「X 动态」应用，内部分区 tabs（v0.1.7）
 - [x] 锁屏登录：未登录不渲染主界面；拿到 token 先验证 Owner 账号再保存/解锁
+- [x] 收藏分区迁入「周流」「速览」（v0.1.13，build 14）：星标周流向按 7/30/90 天聚合策展分类；README 速览走 GitHub README API（base64 忽略换行解码、截断 4000 字）；无头测试覆盖搜索候选与 fixture README；修复 Web `today_ymd` 从 1970 起算（js-sys）
 - [x] nshpkg 宿主加载（桌面）：本地包扫描 + root 验签 + `--open-package` 独立进程/窗口（commit 08e93964）
 - [ ] nshpkg 宿主加载（移动/Web）：Android 通用 MiniAppActivity、Web iframe/player
 
