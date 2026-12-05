@@ -1411,5 +1411,5 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 
 ## 2026-12-05：gaubee-x 终端应用命令面板
 
-- [x] v0.1.16（build 17）新增「终端」应用（Group::Tools）：三端同构的应用命令面板，明确不是系统 shell；命令集 help / clear / repo / use / ls / cat / readme / json format|minify，其中 ls 复用 Contents API 与 sorted_entries（目录在前、显示类型与大小），cat 复用带 sha 读取并截断 4000 字，readme 走 README API，json 本地 serde_json；use 同时更新共享 Arc 槽与 github_selected；未登录/未选仓库只提示不发请求；桌面线程+槽+interval、Web channel+spawn；无头测试覆盖命令序列、未选仓库提示与 use 格式校验；`cargo test` 96 项（82 单元 + 4 app + 1 lock + 9 工具应用）全过，`cargo check --all-targets` 与 `cargo check --target wasm32-unknown-unknown --lib` 通过
+- [x] v0.1.16（build 17）新增「终端」应用（Group::Tools）：三端同构的应用命令面板，明确不是系统 shell；命令集 help / clear / repo / use / ls / cat / readme / json format|minify，其中 ls 复用 Contents API 与 sorted_entries（目录在前、显示类型与大小），cat 复用带 sha 读取并截断 4000 字，readme 走 README API，json 本地 serde_json；use 同时更新共享 Arc 槽与 github_selected；未登录/未选仓库只提示不发请求；桌面线程+槽+interval、Web channel+spawn；无头测试覆盖命令序列、未选仓库提示与 use 格式校验；`cargo test` 96 项（82 单元 + 4 app + 1 lock + 9 工具应用）全过，`cargo check --all-targets` 与 `cargo check --target wasm32-unknown-unknown --lib` 通过；APK v0.1.16（sha256 `1049d0a2561993c6e2374db75a4b719fb10f3d11310482eacca2f8ee1775089f`，Release `gaubee-x-v0.1.16`），Web 已部署并真实登录跑通 help/use/ls/cat/readme/json，真机 API 33 安装启动正常
 
