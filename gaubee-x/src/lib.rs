@@ -229,6 +229,9 @@ pub fn App() -> impl IntoElement {
         });
     });
 
+    // 系统层 Dock 的点击入口：Dock 已移出首页内容，需要独立持有开应用函数。
+    let open_from_dock = open_app.clone();
+
     // 收藏类应用共享的数据：一次拉取后常驻内存，各面板在本地筛选。
     let stars = RemoteState::new(
         platform.clone(),
@@ -755,7 +758,6 @@ pub fn App() -> impl IntoElement {
             let open_home = open_app.clone();
             let open_recent = open_app.clone();
             let open_settings = open_app.clone();
-            let open_dock = open_app.clone();
             let stars_home = stars.clone();
             let is_desktop = move || window().width.0 >= 1024.0;
             view()
@@ -764,7 +766,12 @@ pub fn App() -> impl IntoElement {
                 .relative()
                 .text_color(move || theme().foreground)
                 .p_safe_area()
-                .child(crate::ui::ios_background())
+                // 壁纸只属于首页：应用页用不透明主题底色，转场时像实体
+                // 卡片一样盖住左移的首页，壁纸不再跟着应用页滑动。
+                .child(when(
+                    move || page_app.get().is_none(),
+                    crate::ui::ios_background,
+                ))
             .child(
                 view()
                     .flex_col()
@@ -2231,63 +2238,7 @@ pub fn App() -> impl IntoElement {
                             },
                         ))
                 ),
-            )
-                // iOS 式悬浮 Dock：只属于首页，不占布局，浮在内容上方。
-                .child(when(
-                    move || page_app.get().is_none(),
-                    {
-                        let open_dock = open_dock.clone();
-                        move || {
-                            let open_dock = open_dock.clone();
-                            view()
-                        .absolute()
-                        .bottom(px(14.0))
-                        .left_0()
-                        .right_0()
-                        .items_center()
-                        .px_3()
-                        .child({
-                            let open_dock = open_dock.clone();
-                            view()
-                                .flex_row()
-                                .items_center()
-                                .gap_1()
-                                .p_2()
-                                .w_full()
-                                .max_w(px(520.0))
-                                .glass()
-                                .border_1()
-                                .border_color(move || theme().border)
-                                .rounded(px(22.0)).squircle()
-                                .children(PINNED.iter().map(|id| {
-                                    let app = crate::apps::find_app(id).expect("pinned app");
-                                    let open_item = open_dock.clone();
-                                    view()
-                                        .flex_1()
-                                        .items_center()
-                                        .justify_center()
-                                        .rounded(px(12.0)).squircle()
-                                        .transition().active(|s| s.opacity(0.6).scale(0.94))
-                                        .on_press(move || open_item(app.id))
-                                        .child(
-                                            view()
-                                                .opacity(move || {
-                                                    if page_app.get() == Some(app.id) {
-                                                        1.0_f32
-                                                    } else {
-                                                        0.84_f32
-                                                    }
-                                                })
-                                                .child(crate::ui::app_icon_tile(
-                                                    app.id, 52.0, 44.0,
-                                                )),
-                                        )
-                                }))
-                        })
-                        }
-                    },
-                ))
-            )
+            ))
             .into_element()
         },
     );
@@ -2299,12 +2250,14 @@ pub fn App() -> impl IntoElement {
         let shell_page = shell.clone();
         let start_auth = start_login.clone();
         let content_back = go_back.clone();
+        let dock_open = open_from_dock.clone();
         view()
             .flex_1()
             .relative()
             .child(
                 nav_stack()
                     .flex_1()
+                    .z_index(20)
                     .bg(AdaptiveColor::TRANSPARENT)
                     .child(each(
                         move || routes.get(),
@@ -2315,9 +2268,18 @@ pub fn App() -> impl IntoElement {
                             let page_shell = shell_page.clone();
                             let page_back = content_back.clone();
                             let routes_for_dismiss = routes;
+                            // 首页保持透明透出壁纸；应用页用不透明主题底色，
+                            // push/pop 时像实体卡片盖住左移的首页。
+                            let is_home = app.is_none();
                             nav_page()
                                 .header_visible(false)
-                                .bg(AdaptiveColor::TRANSPARENT)
+                                .bg(move || {
+                                    if is_home {
+                                        AdaptiveColor::TRANSPARENT
+                                    } else {
+                                        theme().background
+                                    }
+                                })
                                 .child(page_shell(page_app, page_back))
                                 .on_dismiss(move || {
                                     let keep = index.get_untracked();
@@ -2330,6 +2292,13 @@ pub fn App() -> impl IntoElement {
                         },
                     )),
             )
+            // 系统层 Dock：与页面栈同级、绝对定位，只在首页显示；
+            // 不参与首页内容左移，进入应用页即消失（应用页不透明滑入覆盖）。
+            // z_index 低于锁屏（50），高于页面栈（20）。
+            .child(when(
+                move || routes.get().len() == 1,
+                move || home_dock(dock_open.clone()),
+            ))
             .child(when(
                 move || !unlocked.get(),
                 move || {
@@ -2345,6 +2314,62 @@ pub fn App() -> impl IntoElement {
     };
 
     app_window().id("main").content(content)
+}
+
+/// 首页 Dock（iOS 式底部固定应用栏）。
+///
+/// 系统层：挂在页面栈之外、窗口底部安全区之上，不随首页内容滚动/转场左移；
+/// 只在页面栈只剩首页时渲染，应用页不透明滑入时随之消失。
+fn home_dock(open: Rc<dyn Fn(&'static str)>) -> AnyElement {
+    view()
+        .absolute()
+        .inset_0()
+        .z_index(30)
+        // 外层只做定位与安全区，空白区域的事件继续落到首页内容。
+        .pointer_events(PointerEvents::BoxNone)
+        .p_safe_area()
+        .flex_col()
+        .justify_end()
+        .items_center()
+        .child(
+            view()
+                .flex_col()
+                .items_center()
+                .w_full()
+                .px(px(12.0))
+                .mb(px(14.0))
+                .child(
+                    view()
+                        .flex_row()
+                        .items_center()
+                        .gap_1()
+                        .p_2()
+                        .w_full()
+                        .max_w(px(520.0))
+                        .glass()
+                        .border_1()
+                        .border_color(move || theme().border)
+                        .rounded(px(22.0)).squircle()
+                        .children(PINNED.iter().map(|id| {
+                            let app = crate::apps::find_app(id).expect("pinned app");
+                            let open_item = open.clone();
+                            view()
+                                .flex_1()
+                                .items_center()
+                                .justify_center()
+                                .rounded(px(12.0)).squircle()
+                                .transition().active(|s| s.opacity(0.6).scale(0.94))
+                                .test_id(&format!("dock-{}", app.id))
+                                .on_press(move || open_item(app.id))
+                                .child(
+                                    view()
+                                        .opacity(0.84_f32)
+                                        .child(crate::ui::app_icon_tile(app.id, 52.0, 44.0)),
+                                )
+                        })),
+                ),
+        )
+        .into_element()
 }
 
 /// 启动锁屏：未登录时覆盖主界面，必须先完成 GitHub 授权。

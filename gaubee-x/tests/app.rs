@@ -57,3 +57,15 @@ fn back_from_app_returns_home() -> Result<(), String> {
     app.wait_for("收藏")?;
     Ok(())
 }
+
+#[test]
+fn dock_opens_apps_from_home() -> Result<(), String> {
+    let mut app = start();
+    app.wait_for("收藏")?;
+    // Dock 已提升为系统层：在页面栈之外，首页仍可正常点开应用。
+    app.press("id:dock-settings")?;
+    app.wait_for("本地包")?;
+    app.back()?;
+    app.wait_for("收藏")?;
+    Ok(())
+}

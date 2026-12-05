@@ -12,6 +12,7 @@
 - [x] gaubee.com 工具类应用迁移（收藏 6 / 依赖 3 / X 3 / LLM 估算）
 - [~] GitHub 仓库浏览（仓库 + 提交 + 文件 + Issues/PR）与单文件编辑（选仓库 → 浏览/输入路径 → 读取 → 修改 → 提交）；GitHub 完整编辑器 / 新建删除待做
 - [x] 终端应用命令面板：help / clear / repo / use / ls / cat / readme / json format|minify；复用已选仓库与 GitHub API，明确不是系统 shell
+- [x] 应用页分层（v0.1.17）：应用页使用不透明主题底色（亮/暗跟随 `theme().background`），壁纸只属于首页，push/pop 时应用页像实体卡片覆盖左移的首页；Dock 从首页内容提升为 `nav_stack` 同级的系统层，固定在底部安全区、只在首页显示，不随首页滚动/转场移动
 - [ ] 设备联动 / 访客模式
 
 ## 目录
@@ -55,7 +56,7 @@ cargo test        # 单元测试 + 无头 UI 测试（真实引擎、真实定�
 nsh test          # 先跑 cargo test，再跑 App.test.tsx
 ```
 
-- `tests/app.rs`：首页应用列表、收藏速查面板打开。
+- `tests/app.rs`：首页应用列表、收藏速查面板打开、系统层 Dock 打开应用、返回首页。
 - `tests/tool_apps.rs`：本地 HTTP 夹具驱动收藏 6 个应用、依赖 3 个应用、
   X 3 个应用、LLM 估算、GitHub 仓库/文件/Issues/编辑（文件选择器逐层浏览、
   读取 + PUT 提交体）与终端命令（help/repo/ls/cat/readme/json/未知命令/
