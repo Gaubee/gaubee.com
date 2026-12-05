@@ -159,8 +159,10 @@ impl<T: Styled> Glass for T {
     }
 
     fn glass_bar(self) -> Self {
-        self.bg(AdaptiveColor::rgb(0xffffff, 0x0f141c).opacity(0.62))
-            .dark(|s| s.bg(AdaptiveColor::rgb(0x0f141c, 0x0f141c).opacity(0.46)))
+        self.bg(AdaptiveColor::rgb(0xffffff, 0x15181f).opacity(0.62))
+            // 暗色应用页是 #0B0D11 平底：填充按项目毛玻璃标准取 card ≈70%，
+            // 让卡片与背景拉开层次；原生 Liquid Glass 平台用材质本身兜底。
+            .dark(|s| s.bg(AdaptiveColor::rgb(0x15181f, 0x15181f).opacity(0.70)))
             .glass_effect(nsh_core::GlassEffect::Regular)
             .glass_tint_color(AdaptiveColor::rgb(0xffffff, 0x1b2230).opacity(0.24))
             .backdrop_blur(px(16.0))
@@ -170,8 +172,10 @@ impl<T: Styled> Glass for T {
     }
 
     fn glass_field(self) -> Self {
-        self.bg(AdaptiveColor::rgb(0xffffff, 0x10151d).opacity(0.52))
-            .dark(|s| s.bg(AdaptiveColor::rgb(0x10151d, 0x10151d).opacity(0.42)))
+        self.bg(AdaptiveColor::rgb(0xffffff, 0x1c2029).opacity(0.52))
+            // 输入框在卡片之上：同样是不透明主题底上的小控件，暗色取
+            // secondary ≈62%，比卡片再亮一档，保证描边内也能看清。
+            .dark(|s| s.bg(AdaptiveColor::rgb(0x1c2029, 0x1c2029).opacity(0.62)))
             .glass_effect(nsh_core::GlassEffect::Regular)
             .glass_tint_color(AdaptiveColor::rgb(0xffffff, 0x1b2230).opacity(0.16))
             .backdrop_blur(px(12.0))

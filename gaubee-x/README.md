@@ -13,6 +13,7 @@
 - [~] GitHub 仓库浏览（仓库 + 提交 + 文件 + Issues/PR）与单文件编辑（选仓库 → 浏览/输入路径 → 读取 → 修改 → 提交）；GitHub 完整编辑器 / 新建删除待做
 - [x] 终端应用命令面板：help / clear / repo / use / ls / cat / readme / json format|minify；复用已选仓库与 GitHub API，明确不是系统 shell
 - [x] 应用页分层（v0.1.17）：应用页使用不透明主题底色（亮/暗跟随 `theme().background`），壁纸只属于首页，push/pop 时应用页像实体卡片覆盖左移的首页；Dock 从首页内容提升为 `nav_stack` 同级的系统层，固定在底部安全区、只在首页显示，不随首页滚动/转场移动
+- [x] 暗色应用页玻璃对比度（v0.1.18）：`glass_bar` 暗色填充提到 card 70%、`glass_field` 提到 secondary 62%；应用页底色改由 shell 普通视图绘制（macOS 26 的 `NavPage` 会让出 `.bg()`），修复暗色应用页露出系统窗口灰、玻璃卡片几乎不可见；首页壁纸/亮色/Dock/锁屏不变
 - [ ] 设备联动 / 访客模式
 
 ## 目录

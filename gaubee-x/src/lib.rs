@@ -764,6 +764,16 @@ pub fn App() -> impl IntoElement {
                 .flex_row()
                 .flex_1()
                 .relative()
+                // 页面底色必须画在普通视图上：macOS 26 的 NavPage 会把
+                // `.bg()` 让给原生玻璃宿主，只设 nav_page 背景时应用页
+                // 会露出系统窗口灰（#1E1E1E），玻璃卡片随即失去层次。
+                .bg(move || {
+                    if page_app.get().is_none() {
+                        AdaptiveColor::TRANSPARENT
+                    } else {
+                        theme().background
+                    }
+                })
                 .text_color(move || theme().foreground)
                 .p_safe_area()
                 // 壁纸只属于首页：应用页用不透明主题底色，转场时像实体
