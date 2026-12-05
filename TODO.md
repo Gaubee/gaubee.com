@@ -1403,5 +1403,6 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 更新中心 UI（v0.1.9）：新增 `UpdateState`（Idle/Checking/UpToDate/Available/Failed）与首页玻璃横条 + 设置页“关于”状态行；Android 打开 gh-proxy APK 下载、桌面打开发布页、Web 不展示；支持“稍后”/重试/手动检查；移除 v0.1.8 临时 `gaubee-x://selftest` 自检入口；APK v0.1.9（sha256 `206acea6bb69c80f37db5456980cd0f4be8bedb05920e6c84a78bfc722b08ed9`，Release `gaubee-x-v0.1.9`），Web 已部署，真机 API 33 安装启动正常
 - [x] UI 细节（v0.1.10，issue #7）：暗色玻璃反转为 brightness 0.8 / contrast 1.2；APK 下载/升级入口移入设置；搜索框单层玻璃；网格与 Dock 图标 44px；Dock 去 label；Tabs 玻璃分段；首页去掉命令中心/全部应用/底部说明；APK v0.1.10（sha256 `7567013eecd339d7d8f661b7644e3e051ecf188575d2c008bb85cd0082619b8d`，Release `gaubee-x-v0.1.10`），Web 已部署，真机 API 33 安装启动正常
 - [x] 登录体验（v0.1.11，issue #7 第 8/9 条）：验证账号期间隐藏登录按钮改 loading；Web 授权同标签跳转 + 清 fragment；APK v0.1.11（sha256 `500a5b9a447cf06795dde498dcbc3edc71674b0dcc464d7fd216b65e4ecb1473`，Release `gaubee-x-v0.1.11`），Web 已部署，真机 API 33 安装启动正常
-- [ ] 下一步：桌面自动安装包（NSH updater 需签名 `latest.json` + 桌面归档），继续补齐 iOS 页面转场细节，并迁移剩余站点应用
+- [x] 首页清理与压缩（v0.1.12，issue #7 收尾）：移除首页右上角设置入口；x.gaubee.com 启用 gzip（wasm 4.49MB→1.68MB，HTML 4.3KB→1.3KB），仓库 `deploy/x.gaubee.com.conf` 同步；APK v0.1.12（sha256 `3fa6751baeaa33d0030e89058a1a7ecc4a645b3e4f9c6b010335e2c3ad8b06d3`，Release `gaubee-x-v0.1.12`），Web 已部署，真机 API 33 安装启动正常
+- [ ] 下一步：按 Owner 要求把 gaubee.com 剩余工具迁到 gaubee-x（优先 star-flow-weekly / star-readme），gaubee.com 收敛为内容站；桌面自动安装包、iOS 转场与 nshpkg 移动/Web 宿主继续推进
 
