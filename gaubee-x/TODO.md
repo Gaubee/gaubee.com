@@ -28,7 +28,7 @@
 - [x] GitHub 私有仓库 scope：已改为 `repo user read:org` 并部署；旧 token 需重新登录
 - [x] gaubee-x 已并入 gaubee.com 仓库 `./gaubee-x`（本目录为 canonical）
 - [x] GitHub 只读文件浏览（目录 + 文件内容）与 Issues / PR 列表
-- [x] GitHub 编辑 v1（v0.1.14，build 15）：选仓库 → 输入路径 → 读取（Contents API 带 blob sha）→ 编辑 → 提交；共用「GitHub 仓库」已选仓库槽，提交前校验仓库/路径/sha/内容，成功后显示短 sha 与提交链接；仅单文件，不含文件树/删除/图片上传
+- [x] GitHub 编辑 v1（v0.1.14，build 15）：选仓库 → 输入路径 → 读取（Contents API 带 blob sha）→ 编辑 → 提交；共用「GitHub 仓库」已选仓库槽，提交前校验仓库/路径/sha/内容，成功后显示短 sha 与提交链接；仅单文件，不含文件树/删除/图片上传；APK v0.1.14（sha256 `23c5c391…`，Release `gaubee-x-v0.1.14`），Web 已部署并用真实 GitHub 登录读取 README 成功，真机 API 33 安装启动正常
 - [ ] GitHub 完整编辑器 / 文件树 / 终端迁移（需要写权限与本地能力）
 - [x] Android 视频下载落盘公共 Downloads：下载完成后经 JNI MediaStore（API 29+）发布到 `Download/gaubee-x`，UI 显示 `下载/gaubee-x/<文件名>`；Android 10 以下保持应用内暂存；v0.1.8（sha256 `2e5ddd30…`，Release `gaubee-x-v0.1.8`）；真机 API 33 自检落盘 + MediaStore 行验证；Web v0.1.8 已部署
 - [x] 更新中心 UI（v0.1.9）：`UpdateState`（Idle/Checking/UpToDate/Available/Failed）驱动首页玻璃横条与设置页“关于”；Android “下载 APK”（gh-proxy），桌面“打开发布页”，Web 不展示；支持稍后/重试/手动检查；移除 v0.1.8 临时 `gaubee-x://selftest` 入口；v0.1.9（sha256 `206acea6…`，Release `gaubee-x-v0.1.9`），Web 已部署，真机 API 33 安装启动正常
