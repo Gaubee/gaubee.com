@@ -74,6 +74,11 @@
     "color": "#22C55E",
     "file": "llm-mem-fit.svg"
   },
+  "terminal": {
+    "icon": "terminal",
+    "color": "#8B5CF6",
+    "file": "terminal.svg"
+  },
   "github-repos": {
     "icon": "folder-open",
     "color": "#5393FF",

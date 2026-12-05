@@ -28,6 +28,7 @@ const ICONS = {
   "x-top-authors": "users",
   "star-x-cross": "link",
   "llm-mem-fit": "cpu",
+  terminal: "terminal",
   "github-repos": "folder-open",
   "github-files": "file-text",
   "github-issues": "git-pull-request",

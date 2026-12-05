@@ -180,6 +180,7 @@ fn fixtures() {
                     "/repos/Gaubee/gaubee.com/contents/README.md" => {
                         (README_FILE.to_string(), "200 OK")
                     }
+                    "/repos/Gaubee/gaubee.com/readme" => (README_API.to_string(), "200 OK"),
                     "/repos/sveltejs/svelte/readme" => (README_API.to_string(), "200 OK"),
                         _ => ("not found".to_string(), "404 Not Found"),
                     }
@@ -541,6 +542,110 @@ fn github_repos_commits_and_files_work_through_the_ui() -> Result<(), String> {
     app.press("已关闭")?;
     app.wait_for_within("已加载 1 条", std::time::Duration::from_secs(10))?;
     assert!(app.shows("#14 已关闭的问题"));
+
+    Ok(())
+}
+
+/// 在终端输入框里输入一条命令并点「运行」。
+fn run_terminal_command(app: &mut Headless, command: &str) -> Result<(), String> {
+    app.type_text("id:terminal-input", command)?;
+    app.press("id:terminal-run")
+}
+
+#[test]
+fn terminal_runs_app_commands_through_the_ui() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    // 先在「GitHub 仓库」里选中夹具仓库（终端共用这个槽）。
+    app.wait_for("GitHub 仓库")?;
+    app.press("id:github-repos")?;
+    app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
+    app.press("Gaubee/gaubee.com")?;
+    app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
+    app.press("id:back")?;
+
+    // 终端：面板明确说明不是系统 shell，并显示共享仓库。
+    app.press("id:terminal")?;
+    app.wait_for("text:/应用命令面板/")?;
+    app.wait_for("text:/共享仓库：/")?;
+
+    // help：列出命令，并说明不是 shell。
+    run_terminal_command(&mut app, "help")?;
+    app.wait_for("text:/> help/")?;
+    app.wait_for("text:/json format <text>/")?;
+    app.wait_for("text:/不是系统 shell/")?;
+
+    // repo：读取共享仓库槽。
+    run_terminal_command(&mut app, "repo")?;
+    app.wait_for("text:/> repo/")?;
+    app.wait_for("text:/当前仓库：Gaubee/")?;
+
+    // ls：Contents API 的本地夹具，目录在前并显示类型与大小。
+    run_terminal_command(&mut app, "ls")?;
+    app.wait_for_within(
+        "text:/（根目录） · 2 项/",
+        std::time::Duration::from_secs(10),
+    )?;
+    app.wait_for("text:/\\[目录\\] src/")?;
+    app.wait_for("text:/\\[文件\\] README/")?;
+
+    // cat：读取正文并在日志里展示。
+    run_terminal_command(&mut app, "cat README.md")?;
+    app.wait_for_within("text:/hello readme/", std::time::Duration::from_secs(10))?;
+    app.wait_for("text:/hello readme/")?;
+
+    // readme：README API，标注前 4000 字。
+    run_terminal_command(&mut app, "readme")?;
+    app.wait_for_within("text:/前 4000 字/", std::time::Duration::from_secs(10))?;
+
+    // json format：本地 serde_json，不发网络。
+    run_terminal_command(&mut app, r#"json format {"a":1}"#)?;
+    app.wait_for("text:/JSON 格式化结果/")?;
+    app.wait_for("text:/\"a\": 1/")?;
+
+    // 未知命令：中文提示 + 指向 help。
+    run_terminal_command(&mut app, "nope")?;
+    app.wait_for("text:/未知命令：nope/")?;
+    app.wait_for("text:/输入 help 查看可用命令。/")?;
+
+    // use：设置共享仓库，随后 repo 读到新值。
+    run_terminal_command(&mut app, "use sveltejs/svelte")?;
+    app.wait_for("text:/已切换仓库：sveltejs/")?;
+    run_terminal_command(&mut app, "repo")?;
+    app.wait_for("text:/当前仓库：sveltejs/")?;
+
+    // clear：清空日志，重新显示占位文案。
+    run_terminal_command(&mut app, "clear")?;
+    app.wait_for("text:/输出会显示在这里。/")?;
+
+    Ok(())
+}
+
+#[test]
+fn terminal_without_repo_gives_hints_without_requests() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    app.wait_for("终端")?;
+    app.press("id:terminal")?;
+    app.wait_for("text:/应用命令面板/")?;
+
+    // 未选仓库：网络命令只给提示，不发起请求。
+    run_terminal_command(&mut app, "ls")?;
+    app.wait_for("text:/> ls/")?;
+    app.wait_for("text:/未选择仓库：先运行 use/")?;
+    run_terminal_command(&mut app, "cat README.md")?;
+    app.wait_for("text:/> cat README.md/")?;
+    app.wait_for("text:/未选择仓库：先运行 use/")?;
+    run_terminal_command(&mut app, "readme")?;
+    app.wait_for("text:/> readme/")?;
+    app.wait_for("text:/未选择仓库：先运行 use/")?;
+
+    // use 格式错误：给用法，不写共享槽。
+    run_terminal_command(&mut app, "use bad")?;
+    app.wait_for("text:/> use bad/")?;
+    app.wait_for("text:/用法：use/")?;
 
     Ok(())
 }

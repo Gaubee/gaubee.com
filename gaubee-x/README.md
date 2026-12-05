@@ -10,7 +10,8 @@
 - [x] YouTube 解析 + 档位列表（合并 MP4 档位可下载；DASH 分轨待接 MediaMuxer/ffmpeg）
 - [x] GitHub 登录（复用 auth.gaubee.com，loopback 回调）
 - [x] gaubee.com 工具类应用迁移（收藏 6 / 依赖 3 / X 3 / LLM 估算）
-- [~] GitHub 仓库浏览（仓库 + 提交 + 文件 + Issues/PR）与单文件编辑（选仓库 → 浏览/输入路径 → 读取 → 修改 → 提交）；完整编辑器 / 新建删除 / 终端待做
+- [~] GitHub 仓库浏览（仓库 + 提交 + 文件 + Issues/PR）与单文件编辑（选仓库 → 浏览/输入路径 → 读取 → 修改 → 提交）；GitHub 完整编辑器 / 新建删除待做
+- [x] 终端应用命令面板：help / clear / repo / use / ls / cat / readme / json format|minify；复用已选仓库与 GitHub API，明确不是系统 shell
 - [ ] 设备联动 / 访客模式
 
 ## 目录
@@ -56,8 +57,9 @@ nsh test          # 先跑 cargo test，再跑 App.test.tsx
 
 - `tests/app.rs`：首页应用列表、收藏速查面板打开。
 - `tests/tool_apps.rs`：本地 HTTP 夹具驱动收藏 6 个应用、依赖 3 个应用、
-  X 3 个应用、LLM 估算与 GitHub 仓库/文件/Issues/编辑（文件选择器逐层浏览、
-  读取 + PUT 提交体）的整条 UI 路径，不需要外网，约 2s。
+  X 3 个应用、LLM 估算、GitHub 仓库/文件/Issues/编辑（文件选择器逐层浏览、
+  读取 + PUT 提交体）与终端命令（help/repo/ls/cat/readme/json/未知命令/
+  use/clear，未选仓库提示）的整条 UI 路径，不需要外网，约 2s。
 - 各数据地址可用 `GAUBEE_X_STARS_URL` / `GAUBEE_X_TAXONOMY_URL` /
   `GAUBEE_X_DEPS_URL` / `GAUBEE_X_X_URL` / `GAUBEE_X_GRAPH_URL` 覆盖（默认线上公开投影）。
 - GitHub 浏览/编辑测试用 `GAUBEE_X_GITHUB_API` 指向本地夹具、`GAUBEE_X_TOKEN` 注入假 token；

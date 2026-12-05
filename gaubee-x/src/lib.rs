@@ -23,7 +23,7 @@ use crate::engine::model::{Format, MediaInfo, human_duration};
 use crate::platform::{Platform, Progress};
 use crate::ui::{Glass, Squircle};
 use crate::views::remote::RemoteState;
-use crate::views::{cross, deps, github, github_edit, llm, stars, tech, x};
+use crate::views::{cross, deps, github, github_edit, llm, stars, tech, terminal, x};
 
 /// iOS 式底部固定应用栏。
 const PINNED: [&'static str; 4] = [
@@ -414,6 +414,13 @@ pub fn App() -> impl IntoElement {
     // GitHub 单文件编辑：仓库槽与「GitHub 仓库」共用，状态常驻 App 作用域。
     let github_edit_state =
         github_edit::EditState::new(platform.clone(), github_selected_repo.clone());
+
+    // 终端：应用命令面板；仓库槽与「GitHub 仓库」共享，日志/输入常驻 App 作用域。
+    let terminal_state = terminal::TerminalState::new(
+        platform.clone(),
+        github_selected_repo.clone(),
+        github_selected,
+    );
 
     let github_issue_state = signal("open".to_string());
     let github_issue_state_ref: Arc<std::sync::Mutex<String>> =
@@ -2208,7 +2215,21 @@ pub fn App() -> impl IntoElement {
                                     )
                                 }
                             },
-                        )),
+                        ))
+                        .child(when(
+                            move || page_app.get() == Some("terminal"),
+                            {
+                                let state = terminal_state.clone();
+                                let platform = platform.clone();
+                                move || {
+                                    terminal::panel(
+                                        state.clone(),
+                                        github_selected,
+                                        platform.load_token().is_some(),
+                                    )
+                                }
+                            },
+                        ))
                 ),
             )
                 // iOS 式悬浮 Dock：只属于首页，不占布局，浮在内容上方。

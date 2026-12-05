@@ -30,7 +30,8 @@
 - [x] GitHub 只读文件浏览（目录 + 文件内容）与 Issues / PR 列表
 - [x] GitHub 编辑 v1（v0.1.14，build 15）：选仓库 → 输入路径 → 读取（Contents API 带 blob sha）→ 编辑 → 提交；共用「GitHub 仓库」已选仓库槽，提交前校验仓库/路径/sha/内容，成功后显示短 sha 与提交链接；仅单文件，不含文件树/删除/图片上传；APK v0.1.14（sha256 `23c5c391…`，Release `gaubee-x-v0.1.14`），Web 已部署并用真实 GitHub 登录读取 README 成功，真机 API 33 安装启动正常
 - [x] GitHub 编辑文件选择器 v2（v0.1.15，build 16）：编辑面板新增可展开「浏览文件」，从已选仓库根目录逐层进入目录并支持父级返回，点文件自动填入路径并触发一次读取；只读文件树，未选仓库/未登录只提示不发请求，加载/失败/空目录均有文案，请求期间防重复；engine 新增目录优先排序与父目录纯函数并补单测；无头测试覆盖未选仓库提示与进入 src 读取 main.ts；不含新建/删除/图片上传/分支切换；APK v0.1.15（sha256 `d8c3c2b9…`，Release `gaubee-x-v0.1.15`），Web 已部署并用真实 GitHub 登录从根目录进入 src 读取 app.html 成功，真机 API 33 安装启动正常
-- [ ] GitHub 完整编辑器 / 文件树 / 终端迁移（需要写权限与本地能力）
+- [x] 终端应用命令面板（v0.1.16，build 17）：新增 Group::Tools「终端」，help/clear/repo/use/ls/cat/readme/json format|minify；ls 复用 Contents API + sorted_entries（目录在前、显示类型与大小），cat 复用带 sha 读取并截断 4000 字，readme 走 README API，json 本地 serde_json；桌面线程+槽+interval、Web channel+spawn，未登录/未选仓库只提示不发请求；use 同时更新 Arc 槽与 github_selected；无头测试覆盖命令序列、未选仓库提示与 use 格式校验
+- [ ] GitHub 完整编辑器 / 新建删除（需要写权限与本地能力）
 - [x] Android 视频下载落盘公共 Downloads：下载完成后经 JNI MediaStore（API 29+）发布到 `Download/gaubee-x`，UI 显示 `下载/gaubee-x/<文件名>`；Android 10 以下保持应用内暂存；v0.1.8（sha256 `2e5ddd30…`，Release `gaubee-x-v0.1.8`）；真机 API 33 自检落盘 + MediaStore 行验证；Web v0.1.8 已部署
 - [x] 更新中心 UI（v0.1.9）：`UpdateState`（Idle/Checking/UpToDate/Available/Failed）驱动首页玻璃横条与设置页“关于”；Android “下载 APK”（gh-proxy），桌面“打开发布页”，Web 不展示；支持稍后/重试/手动检查；移除 v0.1.8 临时 `gaubee-x://selftest` 入口；v0.1.9（sha256 `206acea6…`，Release `gaubee-x-v0.1.9`），Web 已部署，真机 API 33 安装启动正常
 - [x] UI 细节（v0.1.10，issue #7）：暗色玻璃滤镜反转为 brightness 0.8 / contrast 1.2；“下载 Android APK”移入设置页“关于”（Web 显示“Android 版 + 下载”，Android 更新按钮改为“升级”）；首页搜索框去内层玻璃；应用网格图标 44px；Dock 去文字并与网格同尺寸；Tabs 改玻璃分段控件；首页删除 eyebrow / 命令中心大标题 / “全部应用”标题 / 底部说明；v0.1.10（sha256 `7567013e…`，Release `gaubee-x-v0.1.10`），Web 已部署，真机 API 33 安装启动正常，截图已附 issue #7
@@ -49,7 +50,7 @@
 - [x] X / YouTube 视频下载；YouTube 429 已恢复，360p 合并档真实下载 11.3 MB
 - [x] GitHub OAuth 登录（复用 auth.gaubee.com，loopback 回调）
 - [x] 收藏类 6 应用、依赖 3、X 3、LLM 估算、GitHub 仓库（列表 + 最近提交 + 文件 + Issues/PR）
-- [x] 无头 UI 测试（48 用例）与真实 macOS 平台截图巡检脚本
+- [x] 无头 UI 测试（96 用例：82 单元 + 4 app + 1 lock + 9 工具应用）与真实 macOS 平台截图巡检脚本
 
 ## 验证入口
 

@@ -8,8 +8,8 @@
 //!   [x] 收藏检索（stars-search / star-at / stale-check / star-browse / star-timeline / stars-drift / star-flow-weekly / star-readme）
 //!   [x] 依赖图谱（deps-why / deps-digest / tech-adoption）
 //!   [x] X 检索（x-search / x-top-authors / star-x-cross）
-//!   [x] 工具类（llm-mem-fit）
-//!   [~] GitHub 仓库浏览（仓库 / 提交 / 文件 / Issues）+ 单文件编辑 v1；文件树 / 终端待做
+//!   [x] 工具类（llm-mem-fit / 终端应用命令面板）
+//!   [~] GitHub 仓库浏览（仓库 / 提交 / 文件 / Issues）+ 单文件编辑 v2 + 文件树 / 终端；完整编辑器待做
 
 /// 一个应用的静态描述。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -177,6 +177,13 @@ pub const APPS: &[AppDef] = &[
         needs_auth: false,
     },
     AppDef {
+        id: "terminal",
+        name: "终端",
+        summary: "应用命令面板（ls/cat/readme/json），不是系统 shell",
+        group: Group::Tools,
+        needs_auth: false,
+    },
+    AppDef {
         id: "github-repos",
         name: "GitHub 仓库",
         summary: "浏览仓库与最近提交（需登录；默认仅公开仓库）。",
@@ -234,6 +241,7 @@ impl AppDef {
             "x-top-authors" => "users",
             "star-x-cross" => "link",
             "llm-mem-fit" => "cpu",
+            "terminal" => "hash",
             "github-repos" => "repo",
             "github-files" => "file",
             "github-issues" => "issue",
@@ -263,6 +271,7 @@ impl AppDef {
             "x-top-authors" => "x 作者 榜 排名",
             "star-x-cross" => "收藏 x 交叉 匹配",
             "llm-mem-fit" => "llm 内存 显存 估算",
+            "terminal" => "终端 terminal shell 命令 命令行 ls cat readme json github 仓库",
             "github-repos" => "github 仓库 repos",
             "github-files" => "github 文件 readme",
             "github-issues" => "github issues 问题 pr",

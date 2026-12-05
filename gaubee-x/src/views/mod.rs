@@ -6,4 +6,5 @@ pub mod llm;
 pub mod remote;
 pub mod stars;
 pub mod tech;
+pub mod terminal;
 pub mod x;
