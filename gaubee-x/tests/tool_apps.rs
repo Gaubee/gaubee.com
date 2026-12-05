@@ -5,13 +5,16 @@
 
 use std::io::{Read, Write};
 use std::net::TcpListener;
-use std::sync::Once;
+use std::sync::{Mutex, Once};
 
 use nsh_app_gaubee_x::engine::stars::{days_ago, today_ymd, years_ago};
 use nsh_engine::{EngineConfig, Root};
 use nsh_testing::Headless;
 
 static SETUP: Once = Once::new();
+
+/// 最近一次 PUT 的请求体（编辑应用提交后供断言）。
+static LAST_PUT: Mutex<String> = Mutex::new(String::new());
 
 const TAXONOMY: &str = r#"{"sections":[
   {"section":"AI","repos":["sveltejs/svelte","tokio-rs/tokio"]},
@@ -54,7 +57,10 @@ const CONTENTS_ROOT: &str = r#"[
 
 const CONTENTS_SRC: &str = r#"[{"name":"main.ts","path":"src/main.ts","type":"file","size":5}]"#;
 
-const README_FILE: &str = r#"{"name":"README.md","path":"README.md","type":"file","size":12,"encoding":"base64","content":"aGVsbG8gcmVhZG1l"}"#;
+const README_FILE: &str = r#"{"name":"README.md","path":"README.md","type":"file","size":12,"sha":"oldsha","encoding":"base64","content":"aGVsbG8gcmVhZG1l"}"#;
+
+/// Contents PUT 的提交响应：新 blob sha + commit sha / html_url。
+const COMMIT_RESULT: &str = r#"{"content":{"sha":"newsha"},"commit":{"sha":"1234567abcdef","html_url":"https://github.com/Gaubee/gaubee.com/commit/1234567abcdef"}}"#;
 
 /// GitHub `/repos/{repo}/readme`：content 带换行，验证解码前忽略空白。
 const README_API: &str =
@@ -90,6 +96,41 @@ fn stars_fixture() -> String {
     )
 }
 
+/// 读取一条完整 HTTP 请求（头部 + Content-Length 指定的正文）。
+fn read_request(stream: &mut std::net::TcpStream) -> (String, String) {
+    let mut buffer = Vec::new();
+    let mut chunk = [0u8; 4096];
+    let head_end = loop {
+        let read = stream.read(&mut chunk).unwrap_or(0);
+        if read == 0 {
+            return (String::new(), String::new());
+        }
+        buffer.extend_from_slice(&chunk[..read]);
+        if let Some(position) = buffer.windows(4).position(|window| window == b"\r\n\r\n") {
+            break position;
+        }
+    };
+    let head = String::from_utf8_lossy(&buffer[..head_end]).to_string();
+    let content_length = head
+        .lines()
+        .find_map(|line| {
+            let (key, value) = line.split_once(':')?;
+            key.eq_ignore_ascii_case("content-length")
+                .then(|| value.trim().parse::<usize>().ok())
+                .flatten()
+        })
+        .unwrap_or(0);
+    let mut body = buffer[head_end + 4..].to_vec();
+    while body.len() < content_length {
+        let read = stream.read(&mut chunk).unwrap_or(0);
+        if read == 0 {
+            break;
+        }
+        body.extend_from_slice(&chunk[..read]);
+    }
+    (head, String::from_utf8_lossy(&body).to_string())
+}
+
 /// 起一个持续应答的本地 HTTP 服务，并把数据地址写进环境变量（只做一次）。
 fn fixtures() {
     SETUP.call_once(|| {
@@ -100,12 +141,18 @@ fn fixtures() {
                 let Ok(mut stream) = stream else {
                     continue;
                 };
-                let mut request = [0u8; 4096];
-                let read = stream.read(&mut request).unwrap_or(0);
-                let request = String::from_utf8_lossy(&request[..read]);
-                let target = request.split_whitespace().nth(1).unwrap_or("/");
+                let (head, request_body) = read_request(&mut stream);
+                let method = head.split_whitespace().next().unwrap_or("");
+                let target = head.split_whitespace().nth(1).unwrap_or("/");
                 let path = target.split('?').next().unwrap_or("/");
-                let (body, status) = if target
+                let (body, status) = if method == "PUT"
+                    && path == "/repos/Gaubee/gaubee.com/contents/README.md"
+                {
+                    if let Ok(mut last) = LAST_PUT.lock() {
+                        *last = request_body;
+                    }
+                    (COMMIT_RESULT.to_string(), "200 OK")
+                } else if target
                     .starts_with("/repos/Gaubee/gaubee.com/issues?state=closed")
                 {
                     (ISSUES_CLOSED.to_string(), "200 OK")
@@ -332,6 +379,57 @@ fn deps_x_tech_and_llm_apps_render_their_reports() -> Result<(), String> {
     // LLM 内存估算：默认参数。
     app.press("id:llm-mem-fit")?;
     app.wait_for("合计 9.29 GB / 可用 16 GB → 宽松")?;
+
+    Ok(())
+}
+
+#[test]
+fn github_edit_reads_and_commits_a_file() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    // 先在「GitHub 仓库」里选中仓库（编辑应用共用这个槽）。
+    app.wait_for("GitHub 仓库")?;
+    app.press("id:github-repos")?;
+    app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
+    app.press("Gaubee/gaubee.com")?;
+    app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
+    app.press("id:back")?;
+
+    // 编辑：默认 README.md → 读取（Contents API 带 sha）→ 追加文字 → 提交。
+    app.press("id:github-edit")?;
+    app.wait_for("GitHub 编辑")?;
+    app.wait_for("Gaubee/gaubee.com")?;
+    app.press("id:github-edit-read")?;
+    app.wait_for_within(
+        "已读取 README.md（12 字）",
+        std::time::Duration::from_secs(10),
+    )?;
+    // 编辑框是原生 input，`shows` 看不到它的值；用上方的字数行验证内容已载入。
+    app.wait_for("README.md（12 字）")?;
+
+    app.type_text("id:github-edit-content", " edited")?;
+    app.wait_for("README.md（19 字）")?;
+    app.press("id:github-edit-submit")?;
+    app.wait_for_within("已提交 1234567", std::time::Duration::from_secs(10))?;
+    app.wait_for("在 GitHub 打开提交")?;
+
+    // 夹具记录了 PUT 请求体：旧 sha、默认提交说明与 base64 正文都要正确。
+    let last = LAST_PUT.lock().map(|body| body.clone()).unwrap_or_default();
+    let value: serde_json::Value =
+        serde_json::from_str(&last).map_err(|error| format!("PUT 请求体不是 JSON：{error}"))?;
+    assert_eq!(value["message"], "更新 README.md");
+    assert_eq!(value["sha"], "oldsha");
+    let encoded = value["content"]
+        .as_str()
+        .ok_or_else(|| "PUT 请求体缺少 content".to_string())?;
+    use base64::Engine as _;
+    let decoded = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map_err(|error| format!("content 不是 base64：{error}"))?;
+    let text =
+        String::from_utf8(decoded).map_err(|error| format!("content 不是 UTF-8：{error}"))?;
+    assert_eq!(text, "hello readme edited");
 
     Ok(())
 }

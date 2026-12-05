@@ -23,7 +23,7 @@ use crate::engine::model::{Format, MediaInfo, human_duration};
 use crate::platform::{Platform, Progress};
 use crate::ui::{Glass, Squircle};
 use crate::views::remote::RemoteState;
-use crate::views::{cross, deps, github, llm, stars, tech, x};
+use crate::views::{cross, deps, github, github_edit, llm, stars, tech, x};
 
 /// iOS 式底部固定应用栏。
 const PINNED: [&'static str; 4] = [
@@ -410,6 +410,10 @@ pub fn App() -> impl IntoElement {
             format!("已读取 {}（{} 字）", file.path, file.text.chars().count())
         },
     );
+
+    // GitHub 单文件编辑：仓库槽与「GitHub 仓库」共用，状态常驻 App 作用域。
+    let github_edit_state =
+        github_edit::EditState::new(platform.clone(), github_selected_repo.clone());
 
     let github_issue_state = signal("open".to_string());
     let github_issue_state_ref: Arc<std::sync::Mutex<String>> =
@@ -2183,6 +2187,22 @@ pub fn App() -> impl IntoElement {
                                         github_issue_state,
                                         state_ref.clone(),
                                         selected_repo.clone(),
+                                        open_url.clone(),
+                                        platform.load_token().is_some(),
+                                    )
+                                }
+                            },
+                        ))
+                        .child(when(
+                            move || page_app.get() == Some("github-edit"),
+                            {
+                                let state = github_edit_state.clone();
+                                let open_url = open_url.clone();
+                                let platform = platform.clone();
+                                move || {
+                                    github_edit::panel(
+                                        state.clone(),
+                                        github_selected,
                                         open_url.clone(),
                                         platform.load_token().is_some(),
                                     )

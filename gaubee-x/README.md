@@ -10,7 +10,7 @@
 - [x] YouTube 解析 + 档位列表（合并 MP4 档位可下载；DASH 分轨待接 MediaMuxer/ffmpeg）
 - [x] GitHub 登录（复用 auth.gaubee.com，loopback 回调）
 - [x] gaubee.com 工具类应用迁移（收藏 6 / 依赖 3 / X 3 / LLM 估算）
-- [~] GitHub 仓库浏览（仓库 + 提交 + 文件 + Issues/PR）；编辑器 / 终端待做
+- [~] GitHub 仓库浏览（仓库 + 提交 + 文件 + Issues/PR）与单文件编辑 v1（选仓库 → 路径 → 读取 → 修改 → 提交）；完整编辑器 / 文件树 / 终端待做
 - [ ] 设备联动 / 访客模式
 
 ## 目录
@@ -56,10 +56,10 @@ nsh test          # 先跑 cargo test，再跑 App.test.tsx
 
 - `tests/app.rs`：首页应用列表、收藏速查面板打开。
 - `tests/tool_apps.rs`：本地 HTTP 夹具驱动收藏 6 个应用、依赖 3 个应用、
-  X 3 个应用、LLM 估算与 GitHub 仓库/文件/Issues 浏览的整条 UI 路径，不需要外网，约 2s。
+  X 3 个应用、LLM 估算与 GitHub 仓库/文件/Issues/编辑（读取 + PUT 提交体）的整条 UI 路径，不需要外网，约 2s。
 - 各数据地址可用 `GAUBEE_X_STARS_URL` / `GAUBEE_X_TAXONOMY_URL` /
   `GAUBEE_X_DEPS_URL` / `GAUBEE_X_X_URL` / `GAUBEE_X_GRAPH_URL` 覆盖（默认线上公开投影）。
-- GitHub 浏览测试用 `GAUBEE_X_GITHUB_API` 指向本地夹具、`GAUBEE_X_TOKEN` 注入假 token；
+- GitHub 浏览/编辑测试用 `GAUBEE_X_GITHUB_API` 指向本地夹具、`GAUBEE_X_TOKEN` 注入假 token；
   生产环境仍读 `~/.gaubee-x/auth.json`。
 - 无头测试证明状态、结构、文案；颜色/间距/字体等外观仍需真机截图验收。
 

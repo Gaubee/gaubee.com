@@ -231,6 +231,129 @@ pub fn decode_content(content: &str, encoding: &str) -> Result<String> {
     }
 }
 
+/// 读取文件正文与 blob sha（提交时需要文件当前 sha）。
+pub async fn read_file_with_sha(
+    http: Arc<dyn HttpClient>,
+    token: &str,
+    full_name: &str,
+    path: &str,
+) -> Result<(String, String)> {
+    let url = format!(
+        "{}/repos/{full_name}/contents/{}",
+        api_base(),
+        encode_content_path(path)
+    );
+    let value = http.get_json_bearer(&url, token).await?;
+    parse_file_with_sha(&value)
+}
+
+/// 解析 Contents API 的单文件响应，返回（正文, sha）。
+pub fn parse_file_with_sha(value: &serde_json::Value) -> Result<(String, String)> {
+    let sha = value
+        .get("sha")
+        .and_then(|v| v.as_str())
+        .filter(|sha| !sha.is_empty())
+        .ok_or_else(|| "Contents API 没有返回文件 sha，无法安全提交".to_string())?;
+    let encoding = value.get("encoding").and_then(|v| v.as_str()).unwrap_or("");
+    let content = value
+        .get("content")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "这个文件没有可读内容（可能大于 1 MB）".to_string())?;
+    let text = decode_content(content, encoding)?;
+    Ok((text, sha.to_string()))
+}
+
+/// 一次 Contents API 提交的结果。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CommitResult {
+    /// 提交后文件的新 blob sha。
+    pub content_sha: String,
+    /// 新提交的 commit sha。
+    pub commit_sha: String,
+    /// GitHub 上的提交页面。
+    pub html_url: String,
+}
+
+/// 提交单个文件（新建或更新）。`sha` 为空时省略，表示新建文件。
+pub async fn commit_file(
+    http: Arc<dyn HttpClient>,
+    token: &str,
+    full_name: &str,
+    path: &str,
+    content: &str,
+    message: &str,
+    sha: &str,
+) -> Result<CommitResult> {
+    let url = format!(
+        "{}/repos/{full_name}/contents/{}",
+        api_base(),
+        encode_content_path(path)
+    );
+    let body = commit_body(content, message, sha);
+    let value = http.put_json_bearer(&url, token, body).await?;
+    parse_commit_result(&value)
+}
+
+/// 构造 Contents 提交请求体（base64 内容 + 可选旧 sha）。
+pub fn commit_body(content: &str, message: &str, sha: &str) -> serde_json::Value {
+    use base64::Engine as _;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(content.as_bytes());
+    let mut body = serde_json::Map::new();
+    body.insert(
+        "message".to_string(),
+        serde_json::Value::String(message.to_string()),
+    );
+    body.insert("content".to_string(), serde_json::Value::String(encoded));
+    if !sha.is_empty() {
+        body.insert(
+            "sha".to_string(),
+            serde_json::Value::String(sha.to_string()),
+        );
+    }
+    serde_json::Value::Object(body)
+}
+
+/// 解析 Contents 提交响应（content.sha / commit.sha / commit.html_url）。
+pub fn parse_commit_result(value: &serde_json::Value) -> Result<CommitResult> {
+    let content_sha = value
+        .pointer("/content/sha")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let commit_sha = value
+        .pointer("/commit/sha")
+        .and_then(|v| v.as_str())
+        .filter(|sha| !sha.is_empty())
+        .ok_or_else(|| "提交响应缺少 commit sha".to_string())?
+        .to_string();
+    let html_url = value
+        .pointer("/commit/html_url")
+        .and_then(|v| v.as_str())
+        .or_else(|| value.pointer("/content/html_url").and_then(|v| v.as_str()))
+        .unwrap_or("")
+        .to_string();
+    Ok(CommitResult {
+        content_sha,
+        commit_sha,
+        html_url,
+    })
+}
+
+/// 文件路径的最小百分号编码：保留 `/` 与 RFC 3986 非保留字符，
+/// 其余字节（空格、`#`、`?`、非 ASCII 等）编码为 `%XX`。
+pub fn encode_content_path(path: &str) -> String {
+    let mut out = String::with_capacity(path.len());
+    for &byte in path.as_bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => {
+                out.push(byte as char);
+            }
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
 /// 一个仓库的 README 首屏。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Readme {
@@ -403,5 +526,77 @@ mod tests {
         assert_eq!(decode_content("aGVsbG8=", "base64").unwrap(), "hello");
         assert_eq!(decode_content("aGVs\nbG8=", "base64").unwrap(), "hello");
         assert_eq!(decode_content("plain", "none").unwrap(), "plain");
+    }
+
+    #[test]
+    fn parses_file_text_and_blob_sha() {
+        let value = serde_json::json!({
+            "name": "README.md",
+            "path": "README.md",
+            "sha": "oldsha",
+            "encoding": "base64",
+            "content": "aGVsbG8gcmVhZG1l"
+        });
+        let (text, sha) = parse_file_with_sha(&value).unwrap();
+        assert_eq!(text, "hello readme");
+        assert_eq!(sha, "oldsha");
+
+        let missing = serde_json::json!({
+            "encoding": "base64",
+            "content": "aGVsbG8="
+        });
+        assert!(parse_file_with_sha(&missing).unwrap_err().contains("sha"));
+    }
+
+    #[test]
+    fn parses_commit_result_and_requires_commit_sha() {
+        let value = serde_json::json!({
+            "content": {"sha": "newsha"},
+            "commit": {
+                "sha": "1234567abcdef",
+                "html_url": "https://github.com/Gaubee/gaubee.com/commit/1234567abcdef"
+            }
+        });
+        let result = parse_commit_result(&value).unwrap();
+        assert_eq!(result.content_sha, "newsha");
+        assert_eq!(result.commit_sha, "1234567abcdef");
+        assert_eq!(
+            result.html_url,
+            "https://github.com/Gaubee/gaubee.com/commit/1234567abcdef"
+        );
+
+        let missing = serde_json::json!({"content": {"sha": "newsha"}});
+        assert!(
+            parse_commit_result(&missing)
+                .unwrap_err()
+                .contains("commit sha")
+        );
+    }
+
+    #[test]
+    fn commit_body_base64_encodes_and_omits_empty_sha() {
+        use base64::Engine as _;
+        let body = commit_body("hello 世界", "更新 README.md", "oldsha");
+        assert_eq!(body["message"], "更新 README.md");
+        assert_eq!(body["sha"], "oldsha");
+        let encoded = body["content"].as_str().unwrap();
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(encoded)
+            .unwrap();
+        assert_eq!(String::from_utf8(decoded).unwrap(), "hello 世界");
+
+        let new_file = commit_body("hi", "新建文件", "");
+        assert!(new_file.get("sha").is_none());
+    }
+
+    #[test]
+    fn encodes_paths_minimally_but_keeps_slashes() {
+        assert_eq!(encode_content_path("README.md"), "README.md");
+        assert_eq!(encode_content_path("src/my file.md"), "src/my%20file.md");
+        assert_eq!(encode_content_path("docs/a#b?.md"), "docs/a%23b%3F.md");
+        assert_eq!(
+            encode_content_path("文档/说明.md"),
+            "%E6%96%87%E6%A1%A3/%E8%AF%B4%E6%98%8E.md"
+        );
     }
 }

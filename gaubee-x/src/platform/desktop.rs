@@ -217,6 +217,32 @@ impl HttpClient for ReqwestClient {
             .map_err(|e| format!("解析 JSON 失败：{e}"))
     }
 
+    async fn put_json_bearer(
+        &self,
+        url: &str,
+        token: &str,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value> {
+        let res = self
+            .client
+            .put(url)
+            .header(reqwest::header::ACCEPT, "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .bearer_auth(token)
+            .json(&body)
+            .timeout(std::time::Duration::from_secs(30))
+            .send()
+            .await
+            .map_err(|e| format!("请求失败：{e}"))?;
+        let status = res.status();
+        if !status.is_success() {
+            return Err(format!("GitHub 返回 HTTP {status}"));
+        }
+        res.json::<serde_json::Value>()
+            .await
+            .map_err(|e| format!("解析 JSON 失败：{e}"))
+    }
+
     async fn head_len(&self, url: &str) -> Result<Option<u64>> {
         let res = self
             .client

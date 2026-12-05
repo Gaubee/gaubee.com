@@ -9,7 +9,7 @@
 //!   [x] 依赖图谱（deps-why / deps-digest / tech-adoption）
 //!   [x] X 检索（x-search / x-top-authors / star-x-cross）
 //!   [x] 工具类（llm-mem-fit）
-//!   [~] GitHub 仓库浏览（第一版：仓库 + 最近提交）；编辑器 / 文件 / 终端待做
+//!   [~] GitHub 仓库浏览（仓库 / 提交 / 文件 / Issues）+ 单文件编辑 v1；文件树 / 终端待做
 
 /// 一个应用的静态描述。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -198,6 +198,13 @@ pub const APPS: &[AppDef] = &[
         needs_auth: true,
     },
     AppDef {
+        id: "github-edit",
+        name: "GitHub 编辑",
+        summary: "读取并提交单个文件（需登录，repo scope）。",
+        group: Group::System,
+        needs_auth: true,
+    },
+    AppDef {
         id: "settings",
         name: "设置",
         summary: "账号、外观与数据来源。",
@@ -230,6 +237,7 @@ impl AppDef {
             "github-repos" => "repo",
             "github-files" => "file",
             "github-issues" => "issue",
+            "github-edit" => "file",
             "settings" => "settings",
             _ => "grid",
         }
@@ -258,6 +266,7 @@ impl AppDef {
             "github-repos" => "github 仓库 repos",
             "github-files" => "github 文件 readme",
             "github-issues" => "github issues 问题 pr",
+            "github-edit" => "github 编辑 edit 提交 commit 文件",
             "settings" => "设置 账号 外观 主题 关于",
             _ => "",
         }
@@ -346,6 +355,7 @@ mod tests {
     #[test]
     fn lookup_works() {
         assert!(find_app("x-video-download").is_some());
+        assert!(find_app("github-edit").is_some());
         assert!(find_app("nope").is_none());
         assert_eq!(apps_in(Group::Media).len(), 2);
     }

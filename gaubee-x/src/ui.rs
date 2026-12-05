@@ -119,6 +119,7 @@ fn kubai_svg(app_id: &str) -> &'static str {
         "github-repos" => include_str!("../assets/kubai/github-repos.svg"),
         "github-files" => include_str!("../assets/kubai/github-files.svg"),
         "github-issues" => include_str!("../assets/kubai/github-issues.svg"),
+        "github-edit" => include_str!("../assets/kubai/github-files.svg"),
         "settings" => include_str!("../assets/kubai/settings.svg"),
         "home" => include_str!("../assets/kubai/home.svg"),
         "search" => include_str!("../assets/kubai/search.svg"),

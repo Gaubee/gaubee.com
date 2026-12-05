@@ -74,6 +74,13 @@ pub trait HttpClient: Send + Sync {
     async fn get_json(&self, url: &str) -> Result<serde_json::Value>;
     async fn post_form_json(&self, url: &str, form: &[(&str, &str)]) -> Result<serde_json::Value>;
     async fn get_json_bearer(&self, url: &str, token: &str) -> Result<serde_json::Value>;
+    /// PUT JSON（GitHub Contents 写接口）：Bearer + GitHub 媒体类型。
+    async fn put_json_bearer(
+        &self,
+        url: &str,
+        token: &str,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value>;
     async fn head_len(&self, url: &str) -> Result<Option<u64>>;
     async fn download(&self, url: &str, dest: &Path, progress: Progress) -> Result<u64>;
 }

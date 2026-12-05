@@ -139,6 +139,23 @@ impl HttpClient for WebClient {
         request_json(request).await
     }
 
+    async fn put_json_bearer(
+        &self,
+        url: &str,
+        token: &str,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value> {
+        let bytes =
+            serde_json::to_vec(&body).map_err(|error| format!("请求体编码失败：{error}"))?;
+        let request = HttpRequest::new("PUT", url)
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/vnd.github+json")
+            .header("Authorization", format!("Bearer {token}"))
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .body(bytes);
+        request_json(request).await
+    }
+
     async fn head_len(&self, _url: &str) -> Result<Option<u64>> {
         // 浏览器 fetch 的 HEAD 也受 CORS 限制；Web 版不做大小预检。
         Ok(None)
