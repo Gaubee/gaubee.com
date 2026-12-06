@@ -1425,7 +1425,7 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 
 ## 2026-12-06：gaubee-x Android 应用内更新与系统栏主题
 
-- [x] v0.1.22（build 23）：Android 更新不再跳浏览器。`UpdateState` 增加 Downloading/Ready，首页横条与设置页共用状态与动作；应用内按 GitHub 原址 → gh-proxy → ghfast → 自建镜像多路下载，`.part` + HTTP Range 断点续传，换路保留已下载字节；下载完成自动拉起系统安装器（`REQUEST_INSTALL_PACKAGES`，未授权时引导「安装未知应用」设置），APK 落在 `files/updates/` 供 FilesProvider 授权读取；新版本首次启动按 `last-version` 清理旧 APK/.part；更新检查带登录 token，避免 GitHub 未认证 API 60 次/小时限流；状态栏与 3 键导航栏前景色跟随浅色/深色主题（含跟随系统），切换立即生效；`cargo test` 115 项、`cargo check --all-targets`、Android/wasm lib check 全绿；APK v0.1.22 待真机升级链路验证（下载/断点/安装/清理）
+- [x] v0.1.22（build 23）：Android 更新不再跳浏览器。`UpdateState` 增加 Downloading/Ready，首页横条与设置页共用状态与动作；应用内按 GitHub 原址 → gh-proxy → ghfast → 自建镜像多路下载，`.part` + HTTP Range 断点续传，换路保留已下载字节；下载完成自动拉起系统安装器（`REQUEST_INSTALL_PACKAGES`，未授权时引导「安装未知应用」设置），APK 落在 `files/updates/` 供 FilesProvider 授权读取；新版本首次启动按 `last-version` 清理旧 APK/.part；更新检查带登录 token，避免 GitHub 未认证 API 60 次/小时限流；状态栏与 3 键导航栏前景色跟随浅色/深色主题（含跟随系统），切换立即生效；`cargo test` 115 项、`cargo check --all-targets`、Android/wasm lib check 全绿；APK v0.1.22（sha256 `e337d10d317a7941ca378742e774a0a985b7ac2f224291f60a91e250a28792e5`，Release `gaubee-x-v0.1.22`）；Android 模拟器 API 35 实测应用内下载、断点续传、Ready、未知来源引导、系统安装器更新成功与首启清理，状态栏/3 键导航栏亮暗截图验证；Web 已部署
 
 ## 2026-12-06：gaubee-x 终端滚动与帮助排版
 
