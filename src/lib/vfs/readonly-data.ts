@@ -38219,5 +38219,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01955.github-daily-2026-12-05.md",
+    "collection": "events",
+    "filename": "01955.github-daily-2026-12-05.md",
+    "id": {
+      "seq": "01955",
+      "slug": "github-daily-2026-12-05",
+      "stem": "01955.github-daily-2026-12-05"
+    },
+    "title": "GitHub 日报：2026-12-05",
+    "date": "2026-12-05T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 11 个（总数 1857）。另有 1 个是改名，不计入新增： ever-co/ever-traduora 换成了 ever-co/traduora 。 - [tinybrowser-dev/tinybrowser] — 能嵌到任何地方的小浏览器，Rust + WASM。 - [pithings/unkernel] — 把真正的 Linux 内核编",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-05",
+      "date": "2026-12-05T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01956.x-daily-2026-12-05.md",
+    "collection": "events",
+    "filename": "01956.x-daily-2026-12-05.md",
+    "id": {
+      "seq": "01956",
+      "slug": "x-daily-2026-12-05",
+      "stem": "01956.x-daily-2026-12-05"
+    },
+    "title": "X 日报：2026-12-05",
+    "date": "2026-12-05T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "13 条动态 · 图 7 · 视频 8 @gucaslelfond 20:41 译 原 原推文 still WIP / slow, but full macOS 26.6 running in the browser with xnu compiled to wasm and @ pi0 ‘s kwemu / unkernel 还在施工 / 有点慢，但完整的",
+    "metadata": {
+      "title": "X 日报：2026-12-05",
+      "date": "2026-12-05T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

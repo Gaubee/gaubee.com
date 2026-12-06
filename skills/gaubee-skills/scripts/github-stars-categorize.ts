@@ -101,6 +101,10 @@ export const CATEGORIES: Category[] = [
         "whisper",
         "embedding-models",
         "screenshot-to-code",
+        // 高效推理与脉冲网络类（2026-12-07：TarunTomar122/deltasr）
+        "video-super-resolution",
+        "spiking-neural-networks",
+        "efficient-inference",
       ) ||
       inText(
         r,

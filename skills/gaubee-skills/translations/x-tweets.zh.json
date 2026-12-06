@@ -3445,5 +3445,12 @@
   "2129259504483119604": "推出 Forge v0.1.0 🔥\n\n一个可直接替换 Cargo 的替代品，加一个 100% 用 Rust 写的 Rust 编译器后端，LLVM 0 MB。\n\n→ 跨 git worktree 构建快 42 倍（共享缓存）\n→ 冷构建 CPU 少 3.1 倍，二进制小 20–52%\n→ 内置 18+ 个交叉编译目标，无需",
   "2129196301493371370": "Go 1.28 将加入 Regexp 迭代器\n\nRegexp 的 FindAll 系列会把所有匹配都收进一个切片，哪怕你只是想逐条循环或提前停下。Go 1.28 加了迭代器版本，一次返回一个匹配，不建切片。\n\n每个 FindAll 方法都会有一个",
   "2129255970618675658": "现在 gpui-fast 也支持把弹层渲染到窗口之外了。\n\nhttps://github.com/longbridge/gpui-fast/pull/225",
-  "2128487307678523605": "弹层能延伸到窗口之外，这对小窗口应用尤其重要。\n\n一般来说，自绘 UI 框架做不到这一点。\n\n但 NSH 可以：\nhttps://github.com/longbridge/nsh/pull/3985"
+  "2128487307678523605": "弹层能延伸到窗口之外，这对小窗口应用尤其重要。\n\n一般来说，自绘 UI 框架做不到这一点。\n\n但 NSH 可以：\nhttps://github.com/longbridge/nsh/pull/3985",
+  "2129363388891533657": "Durable Objects 跑在你自己的浏览器里！\n\n借助 unkernel，真正未经修改的 workerd 在浏览器里跑起来了。Durable Objects 在你的多个标签页之间实时共享！\n\n发现这是上手玩 Durable Objects 的有趣方式——试试看！\n\nhttps://wkrd.web.app",
+  "2129426192524525811": "iOS 27 在普通 Windows PC 的窗口里跑起来了 🪟📱\n\nvphone-windows 0.1.0 发布了。开源、x86-64、不需要 Mac。Safari、设置和天气都能用，图形走 Vulkan 渲染。\n\n很慢（全模拟），但它能启动，而且是真的 iOS。\n\n下载与源码 👇",
+  "2129561509546045642": "📝  新的本地 OCR 模型！在一个专门化的 0.9B 本地模型于 4 项文档解析基准上胜过它的时候，为什么还要把私人文档发给 Claude Opus 5.5？\n\n🏆 @PaddlePaddle 带着 PaddleOCR-VL-1.8 回来了！\n\n我之前介绍过 PaddleOCR，5 月那篇讲的是",
+  "2129493071955972108": "Qwaiting 结束了。\n\n我们发布 Qwen4 35B A3B 的 GSQ-RCO 版本，12GB 以内。\n\n在 3.25 bpw 下达到基础模型 99% 以上的性能。\n\n更多细节见下。更小的版本很快就来。",
+  "2129347953827668189": "𝕏 的 MCP 实在太好用了。它让任何 agent 都能基于正在发生的事来做判断。",
+  "2129447307276144797": "顶级工程……有人用 Rust 做了一款邮件客户端，空闲时只吃 20 MB 内存。🔥\n\n它叫 Flectar Mail，定位是 Thunderbird、Outlook 这类传统邮件客户端的轻量快速替代。\n\n你还会有……\n\n~ 管理多个",
+  "2129310087428833610": "🗜 新量化！\n\n📱 Qwen4-35B-A3B 峰值内存只要 3.5GB？！\n\n昨天我们还在聊在 8GB 笔记本 GPU 上跑 Qwen4。\n\n现在 @shinboson 把它塞进了 8GB 手机的显存预算里！📱\n\nShinMegamiBoson 发布了一族新的 Qwen4 量化，叫做"
 }
