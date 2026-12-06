@@ -1,6 +1,6 @@
 [package]
 name = "nsh-app-gaubee-x"
-version = "0.1.21"
+version = "0.1.22"
 edition = "2024"
 publish = false
 
@@ -47,3 +47,5 @@ nsh-platform-windows = { version = "0.8.1", default-features = false, features =
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
 ndk-context = "0.1"
+# 拿当前 presenting Activity 设置系统栏前景色；其余安装/下载仍走纯 JNI。
+nsh-platform-android = "0.8.1"

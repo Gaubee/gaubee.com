@@ -20,7 +20,9 @@ use nsh_core::element::input;
 use nsh_core::prelude::*;
 
 use crate::engine::model::{Format, MediaInfo, human_duration};
-use crate::platform::{Platform, Progress};
+use crate::platform::Platform;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::platform::Progress;
 use crate::ui::{Glass, Squircle};
 use crate::views::remote::RemoteState;
 use crate::views::{cross, deps, github, github_edit, llm, stars, tech, terminal, x};
@@ -91,8 +93,23 @@ pub fn App() -> impl IntoElement {
     let platform_name = platform.name();
     // 更新中心：首页横条与设置页“关于”共用同一份状态。
     let update_state = signal(crate::engine::update::UpdateState::Idle);
+    // 最近一次发现的新版本（Failed 时也保留，便于重试/展示）。
+    let last_update = signal(None::<crate::engine::update::UpdateInfo>);
+    // 下载/安装过程中的补充提示（权限、安装器错误等）。
+    let update_hint = signal(String::new());
     // 同一版本被“稍后”隐藏后不再出现；检测到更高版本会重新显示。
     let dismissed_version = signal(None::<String>);
+
+    // 新版本首次启动：清理上一版本留下的 APK/.part。
+    #[cfg(target_os = "android")]
+    {
+        let update_dir = platform.update_dir();
+        let _ = crate::engine::update::clean_after_upgrade(
+            &update_dir,
+            env!("CARGO_PKG_VERSION"),
+            None,
+        );
+    }
     #[cfg(not(target_arch = "wasm32"))]
     let manual_check = signal(false);
     #[cfg(not(target_arch = "wasm32"))]
@@ -111,12 +128,14 @@ pub fn App() -> impl IntoElement {
                 update_state.set(crate::engine::update::UpdateState::Checking);
             }
             let http = platform.http();
+            let token = platform.load_token();
             let handle = background(async move {
-                crate::engine::update::check(http, env!("CARGO_PKG_VERSION")).await
+                crate::engine::update::check(http, env!("CARGO_PKG_VERSION"), token).await
             });
             spawn(async move {
                 match handle.await {
                     Ok(Ok(Some(info))) => {
+                        last_update.set(Some(info.clone()));
                         update_state.set(crate::engine::update::UpdateState::Available(info))
                     }
                     Ok(Ok(None)) => update_state.set(crate::engine::update::UpdateState::UpToDate),
@@ -144,6 +163,149 @@ pub fn App() -> impl IntoElement {
     };
     #[cfg(not(target_arch = "wasm32"))]
     check_update(false);
+
+    // 应用内下载：多路候选 + `.part` 续传，完成后进入 Ready 等用户装。
+    #[cfg(not(target_arch = "wasm32"))]
+    let start_update: Rc<dyn Fn()> = {
+        let platform = platform.clone();
+        Rc::new(move || {
+            if update_state.get().is_busy() {
+                return;
+            }
+            let Some(info) = update_state
+                .get()
+                .info()
+                .cloned()
+                .or_else(|| last_update.get())
+            else {
+                return;
+            };
+            let dest = platform
+                .update_dir()
+                .join(crate::engine::update::apk_file_name(&info.version));
+            let urls = crate::engine::update::download_urls(&info.url, cfg!(target_os = "android"));
+            // 上次中断的 `.part` 已经有多少字节，先显示出来，避免从 0% 跳。
+            let received = std::fs::metadata(dest.with_extension("part"))
+                .map(|meta| meta.len())
+                .unwrap_or(0);
+            update_hint.set(String::new());
+            update_state.set(crate::engine::update::UpdateState::Downloading {
+                info: info.clone(),
+                received,
+                total: None,
+            });
+            let http = platform.http();
+            #[cfg(target_os = "android")]
+            let install_platform = platform.clone();
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(u64, Option<u64>)>();
+            let on_progress: Progress = Arc::new(move |done, total| {
+                let _ = tx.send((done, total));
+            });
+            let download_info = info.clone();
+            let handle = background(async move {
+                crate::engine::update::download_apk(http, &urls, &dest, on_progress).await
+            });
+            spawn(async move {
+                while let Some((received, total)) = rx.recv().await {
+                    update_state.set(crate::engine::update::UpdateState::Downloading {
+                        info: download_info.clone(),
+                        received,
+                        total,
+                    });
+                }
+            });
+            spawn(async move {
+                match handle.await {
+                    Ok(Ok(path)) => {
+                        update_state.set(crate::engine::update::UpdateState::Ready {
+                            info: info.clone(),
+                            path: path.clone(),
+                        });
+                        // 需求 3：下载完成直接拉起系统安装器；没有「安装未知
+                        // 应用」权限时保留 Ready，用户授权后点“安装”即可。
+                        #[cfg(target_os = "android")]
+                        match install_platform.can_install_apps() {
+                            Ok(true) => {
+                                if let Err(error) = install_platform.install_apk(&path) {
+                                    update_hint.set(error);
+                                }
+                            }
+                            Ok(false) => update_hint
+                                .set("APK 已下载。允许「安装未知应用」后点“安装”。".into()),
+                            Err(error) => update_hint.set(error),
+                        }
+                    }
+                    Ok(Err(error)) => {
+                        update_hint.set(error.clone());
+                        update_state.set(crate::engine::update::UpdateState::Failed(error))
+                    }
+                    Err(error) => {
+                        let error = format!("下载任务失败：{error}");
+                        update_hint.set(error.clone());
+                        update_state.set(crate::engine::update::UpdateState::Failed(error))
+                    }
+                }
+            });
+        })
+    };
+    #[cfg(target_arch = "wasm32")]
+    let start_update: Rc<dyn Fn()> = Rc::new(|| {});
+
+    // 首页横条与设置页共用的唯一动作入口。
+    #[cfg(not(target_arch = "wasm32"))]
+    let update_action: Rc<dyn Fn()> = {
+        let platform = platform.clone();
+        let start_update = start_update.clone();
+        let check_update_manual = check_update_manual.clone();
+        Rc::new(move || match update_state.get() {
+            crate::engine::update::UpdateState::Available(info) => {
+                if cfg!(target_os = "android") {
+                    start_update();
+                } else {
+                    let _ = platform.open_url(&info.release_url);
+                }
+            }
+            crate::engine::update::UpdateState::Checking
+            | crate::engine::update::UpdateState::Downloading { .. } => {}
+            crate::engine::update::UpdateState::Ready { path, .. } => {
+                #[cfg(target_os = "android")]
+                {
+                    match platform.can_install_apps() {
+                        Ok(true) => {
+                            update_hint.set(
+                                platform
+                                    .install_apk(&path)
+                                    .err()
+                                    .unwrap_or_else(|| "已打开系统安装器，请确认安装。".into()),
+                            );
+                        }
+                        Ok(false) => {
+                            update_hint.set("请允许「安装未知应用」，返回后再点安装。".into());
+                            if let Err(error) = platform.open_install_settings() {
+                                update_hint.set(error);
+                            }
+                        }
+                        Err(error) => update_hint.set(error),
+                    }
+                }
+                #[cfg(not(target_os = "android"))]
+                {
+                    let _ = &path;
+                }
+            }
+            crate::engine::update::UpdateState::Failed(_) => {
+                if last_update.get().is_some() {
+                    start_update();
+                } else {
+                    check_update_manual();
+                }
+            }
+            crate::engine::update::UpdateState::Idle
+            | crate::engine::update::UpdateState::UpToDate => check_update_manual(),
+        })
+    };
+    #[cfg(target_arch = "wasm32")]
+    let update_action: Rc<dyn Fn()> = Rc::new(|| {});
     let url = signal(String::new());
     let busy = signal(false);
     let status = signal("粘贴 X 或 YouTube 链接开始".to_string());
@@ -178,6 +340,21 @@ pub fn App() -> impl IntoElement {
     ]);
     // 外观偏好：0 跟随系统 / 1 浅色 / 2 深色。
     let appearance = signal(0u8);
+    // 系统栏图标跟随实际主题：浅色用深色图标，深色用亮色图标；
+    // 「跟随系统」时读系统 uiMode。NSH 宿主也会在 appearance 变化时重设，
+    // 这里显式再设一次，覆盖启动早期宿主默认值与页面切换的时序差。
+    #[cfg(target_os = "android")]
+    {
+        let platform = platform.clone();
+        effect(move || {
+            let dark_theme = match appearance.get() {
+                1 => false,
+                2 => true,
+                _ => platform.system_dark_theme(),
+            };
+            let _ = platform.set_system_bar_theme(dark_theme);
+        });
+    }
     // 本地 nshpkg（启动时扫描一次；放到 ~/.gaubee-x/packages/）。
     let local_packages = signal(crate::packages::scan());
     let package_status = signal(String::new());
@@ -752,9 +929,8 @@ pub fn App() -> impl IntoElement {
             let platform_for_media = platform.clone();
             let parse_button = parse.clone();
             let parse_submit = parse.clone();
-            let open_update = open_url.clone();
-            let open_update_for_settings = open_update.clone();
-            let manual_update_check = check_update_manual.clone();
+            let update_action = update_action.clone();
+            let update_action_for_settings = update_action.clone();
             let open_home = open_app.clone();
             let open_recent = open_app.clone();
             let open_settings = open_app.clone();
@@ -885,41 +1061,88 @@ pub fn App() -> impl IntoElement {
                                         || app.keywords().contains(query.as_str())
                                         || app.id.contains(query.as_str())
                                 };
-                                let open_update = open_update.clone();
+                                let update_action = update_action.clone();
                                 view()
                                     .flex_col()
                                     .gap_5()
                                     .child(when(
                                         move || {
-                                            match update_state.get() {
-                                                crate::engine::update::UpdateState::Available(
-                                                    info,
-                                                ) => dismissed_version.get().as_deref()
-                                                    != Some(info.version.as_str()),
+                                            let state = update_state.get();
+                                            let Some(info) =
+                                                state.info().cloned().or_else(|| last_update.get())
+                                            else {
+                                                return false;
+                                            };
+                                            if dismissed_version.get().as_deref()
+                                                == Some(info.version.as_str())
+                                            {
+                                                return false;
+                                            }
+                                            match state {
+                                                crate::engine::update::UpdateState::Available(_)
+                                                | crate::engine::update::UpdateState::Downloading {
+                                                    ..
+                                                }
+                                                | crate::engine::update::UpdateState::Ready { .. } => true,
+                                                crate::engine::update::UpdateState::Failed(_) => {
+                                                    last_update.get().is_some()
+                                                }
                                                 _ => false,
                                             }
                                         },
                                         move || {
-                                            let crate::engine::update::UpdateState::Available(
-                                                info,
-                                            ) = update_state.get()
+                                            let state = update_state.get();
+                                            let Some(info) =
+                                                state.info().cloned().or_else(|| last_update.get())
                                             else {
                                                 return view();
                                             };
-                                            let summary =
-                                                crate::engine::update::summarize_notes(
-                                                    &info.notes, 120,
-                                                );
                                             let version = info.version.clone();
-                                            let action_url = if cfg!(target_os = "android") {
-                                                crate::engine::update::download_url(
-                                                    &info.url, true,
-                                                )
-                                            } else {
-                                                info.release_url.clone()
+                                            let summary = crate::engine::update::summarize_notes(
+                                                &info.notes, 120,
+                                            );
+                                            let (title, detail) = match &state {
+                                                crate::engine::update::UpdateState::Available(_) => (
+                                                    format!("发现新版本 v{}", info.version),
+                                                    summary.clone(),
+                                                ),
+                                                crate::engine::update::UpdateState::Downloading {
+                                                    received,
+                                                    total,
+                                                    ..
+                                                } => (
+                                                    format!("正在下载 v{}", info.version),
+                                                    crate::engine::update::progress_label(
+                                                        *received, *total,
+                                                    ),
+                                                ),
+                                                crate::engine::update::UpdateState::Ready { .. } => (
+                                                    format!("v{} 已下载完成", info.version),
+                                                    "点击安装，由系统确认安装包。".into(),
+                                                ),
+                                                crate::engine::update::UpdateState::Failed(error) => (
+                                                    format!("v{} 更新失败", info.version),
+                                                    error.clone(),
+                                                ),
+                                                _ => (String::new(), String::new()),
                                             };
-                                            let open = open_update.clone();
-                                            let has_summary = !summary.is_empty();
+                                            let hint = update_hint.get();
+                                            let detail = if hint.is_empty() { detail } else { hint };
+                                            let detail_text = detail.clone();
+                                            let has_detail = !detail.is_empty();
+                                            let action = update_action.clone();
+                                            let action_label = crate::engine::update::action_label(
+                                                &update_state.get(),
+                                                cfg!(target_os = "android"),
+                                            )
+                                            .to_string();
+                                            let downloading = matches!(
+                                                update_state.get(),
+                                                crate::engine::update::UpdateState::Checking
+                                                    | crate::engine::update::UpdateState::Downloading {
+                                                        ..
+                                                    }
+                                            );
                                             view()
                                                 .flex_col()
                                                 .gap_2()
@@ -944,14 +1167,11 @@ pub fn App() -> impl IntoElement {
                                                                     "download", 16.0,
                                                                 ))
                                                                 .child(
-                                                                    text(format!(
-                                                                        "发现新版本 v{}",
-                                                                        info.version
-                                                                    ))
-                                                                    .text_size(px(12.0))
-                                                                    .font_weight(
-                                                                        FontWeight::SEMIBOLD,
-                                                                    ),
+                                                                    text(title)
+                                                                        .text_size(px(12.0))
+                                                                        .font_weight(
+                                                                            FontWeight::SEMIBOLD,
+                                                                        ),
                                                                 ),
                                                         )
                                                         .child(
@@ -979,10 +1199,10 @@ pub fn App() -> impl IntoElement {
                                                         ),
                                                 )
                                                 .child(when(
-                                                    move || has_summary,
+                                                    move || has_detail,
                                                     move || {
                                                         view().child(
-                                                            text(summary.clone())
+                                                            text(detail_text.clone())
                                                                 .text_size(px(11.0))
                                                                 .text_color(move || {
                                                                     theme().muted_foreground
@@ -1001,27 +1221,30 @@ pub fn App() -> impl IntoElement {
                                                                 .py_1()
                                                                 .rounded(px(8.0))
                                                                 .squircle()
-                                                                .bg(move || theme().primary)
+                                                                .bg(move || {
+                                                                    if downloading {
+                                                                        theme().muted
+                                                                    } else {
+                                                                        theme().primary
+                                                                    }
+                                                                })
                                                                 .transition()
                                                                 .active(|s| s.opacity(0.7))
                                                                 .test_id("update-download")
-                                                                .on_press(move || {
-                                                                    open(action_url.clone())
-                                                                })
+                                                                .on_press(move || action())
                                                                 .child(
-                                                                    text(
-                                                                        crate::engine::update::release_action_label(
-                                                                            cfg!(target_os = "android"),
-                                                                        ),
-                                                                    )
-                                                                    .text_size(px(11.0))
-                                                                    .font_weight(
-                                                                        FontWeight::SEMIBOLD,
-                                                                    )
-                                                                    .text_color(move || {
-                                                                        theme()
-                                                                            .primary_foreground
-                                                                    }),
+                                                                    text(action_label)
+                                                                        .text_size(px(11.0))
+                                                                        .font_weight(
+                                                                            FontWeight::SEMIBOLD,
+                                                                        )
+                                                                        .text_color(move || {
+                                                                            if downloading {
+                                                                                theme().muted_foreground
+                                                                            } else {
+                                                                                theme().primary_foreground
+                                                                            }
+                                                                        }),
                                                                 ),
                                                         ),
                                                 )
@@ -1374,8 +1597,7 @@ pub fn App() -> impl IntoElement {
                         .child(when(
                             move || page_app.get() == Some("settings"),
                             move || {
-                                let manual_update_check = manual_update_check.clone();
-                                let open_update = open_update_for_settings.clone();
+                                let update_action = update_action_for_settings.clone();
                                 view()
                                     .flex_col()
                                     .gap_4()
@@ -1700,10 +1922,7 @@ pub fn App() -> impl IntoElement {
                                                             ))
                                                         },
                                                         move || {
-                                                            let check_update =
-                                                                manual_update_check.clone();
-                                                            let open_update =
-                                                                open_update.clone();
+                                                            let action = update_action.clone();
                                                             view()
                                                                 .flex_col()
                                                                 .gap_2()
@@ -1720,25 +1939,9 @@ pub fn App() -> impl IntoElement {
                                                                         .gap_3()
                                                                         .child(
                                                                             text(move || {
-                                                                                match update_state
-                                                                                    .get()
-                                                                                {
-                                                                                    crate::engine::update::UpdateState::Idle => {
-                                                                                        "尚未检查更新".to_string()
-                                                                                    }
-                                                                                    crate::engine::update::UpdateState::Checking => {
-                                                                                        "正在检查更新…".to_string()
-                                                                                    }
-                                                                                    crate::engine::update::UpdateState::UpToDate => {
-                                                                                        "已是最新版本".to_string()
-                                                                                    }
-                                                                                    crate::engine::update::UpdateState::Available(info) => {
-                                                                                        format!("发现新版本 v{}", info.version)
-                                                                                    }
-                                                                                    crate::engine::update::UpdateState::Failed(error) => {
-                                                                                        format!("检查失败：{error}")
-                                                                                    }
-                                                                                }
+                                                                                crate::engine::update::status_label(
+                                                                                    &update_state.get(),
+                                                                                )
                                                                             })
                                                                             .flex_1()
                                                                             .text_size(px(12.0))
@@ -1762,20 +1965,14 @@ pub fn App() -> impl IntoElement {
                                                                                 .rounded(px(8.0))
                                                                                 .squircle()
                                                                                 .bg(move || {
-                                                                                    if matches!(
-                                                                                        update_state.get(),
-                                                                                        crate::engine::update::UpdateState::Checking
-                                                                                    ) {
+                                                                                    if update_state.get().is_busy() {
                                                                                         theme().muted
                                                                                     } else {
                                                                                         theme().primary
                                                                                     }
                                                                                 })
                                                                                 .text_color(move || {
-                                                                                    if matches!(
-                                                                                        update_state.get(),
-                                                                                        crate::engine::update::UpdateState::Checking
-                                                                                    ) {
+                                                                                    if update_state.get().is_busy() {
                                                                                         theme().muted_foreground
                                                                                     } else {
                                                                                         theme().primary_foreground
@@ -1784,39 +1981,13 @@ pub fn App() -> impl IntoElement {
                                                                                 .transition()
                                                                                 .active(|s| s.opacity(0.7))
                                                                                 .test_id("update-check")
-                                                                                .on_press(move || {
-                                                                                    match update_state.get() {
-                                                                                        crate::engine::update::UpdateState::Available(info) => {
-                                                                                            let url = if cfg!(target_os = "android") {
-                                                                                                crate::engine::update::download_url(
-                                                                                                    &info.url,
-                                                                                                    true,
-                                                                                                )
-                                                                                            } else {
-                                                                                                info.release_url.clone()
-                                                                                            };
-                                                                                            open_update(url);
-                                                                                        }
-                                                                                        crate::engine::update::UpdateState::Checking => {}
-                                                                                        _ => check_update(),
-                                                                                    }
-                                                                                })
+                                                                                .on_press(move || action())
                                                                                 .child(
                                                                                     text(move || {
-                                                                                        match update_state.get() {
-                                                                                            crate::engine::update::UpdateState::Checking => {
-                                                                                                "检查中…"
-                                                                                            }
-                                                                                            crate::engine::update::UpdateState::Available(_) => {
-                                                                                                crate::engine::update::release_action_label(
-                                                                                                    cfg!(target_os = "android"),
-                                                                                                )
-                                                                                            }
-                                                                                            crate::engine::update::UpdateState::Failed(_) => {
-                                                                                                "重试"
-                                                                                            }
-                                                                                            _ => "检查更新",
-                                                                                        }
+                                                                                        crate::engine::update::action_label(
+                                                                                            &update_state.get(),
+                                                                                            cfg!(target_os = "android"),
+                                                                                        )
                                                                                     })
                                                                                     .text_size(px(11.0))
                                                                                     .font_weight(
@@ -1855,11 +2026,29 @@ pub fn App() -> impl IntoElement {
                                                                         )
                                                                     },
                                                                 ))
+                                                                .child(when(
+                                                                    move || {
+                                                                        !update_hint.get().is_empty()
+                                                                            && !matches!(
+                                                                                update_state.get(),
+                                                                                crate::engine::update::UpdateState::Failed(_)
+                                                                            )
+                                                                    },
+                                                                    move || {
+                                                                        view().child(
+                                                                            text(move || update_hint.get())
+                                                                                .text_size(px(11.0))
+                                                                                .text_color(move || {
+                                                                                    theme().muted_foreground
+                                                                                }),
+                                                                        )
+                                                                    },
+                                                                ))
                                                                 .child(
                                                                     text(if cfg!(
                                                                         target_os = "android"
                                                                     ) {
-                                                                        "Android 会在浏览器中下载 APK，需由系统确认安装；应用内不会静默安装。"
+                                                                        "应用内多路下载（GitHub / 加速代理 / 镜像），支持断点续传；完成后交给系统安装器确认。"
                                                                     } else {
                                                                         "桌面自动安装包暂未提供，将打开发布页。"
                                                                     })
@@ -2384,7 +2573,8 @@ fn home_dock(open: Rc<dyn Fn(&'static str)>) -> AnyElement {
                         .glass()
                         .border_1()
                         .border_color(move || theme().border)
-                        .rounded(px(22.0)).squircle()
+                        .rounded(px(22.0))
+                        .squircle()
                         .children(PINNED.iter().map(|id| {
                             let app = crate::apps::find_app(id).expect("pinned app");
                             let open_item = open.clone();
@@ -2392,8 +2582,10 @@ fn home_dock(open: Rc<dyn Fn(&'static str)>) -> AnyElement {
                                 .flex_1()
                                 .items_center()
                                 .justify_center()
-                                .rounded(px(12.0)).squircle()
-                                .transition().active(|s| s.opacity(0.6).scale(0.94))
+                                .rounded(px(12.0))
+                                .squircle()
+                                .transition()
+                                .active(|s| s.opacity(0.6).scale(0.94))
                                 .test_id(&format!("dock-{}", app.id))
                                 .on_press(move || open_item(app.id))
                                 .child(
@@ -2540,59 +2732,56 @@ fn section_tabs(
     current: Signal<&'static str>,
     sections: &'static [(&'static str, &'static str, &'static str)],
 ) -> impl IntoElement {
-    view()
-        .px_4()
-        .pb_2()
-        .child(
-            view()
-                .flex_row()
-                .gap_1()
-                .p_1()
-                .w_full()
-                .rounded(px(12.0))
-                .squircle()
-                .glass()
-                .children(sections.iter().copied().map(|(id, label, test_id)| {
-                    view()
-                        .flex_1()
-                        .items_center()
-                        .justify_center()
-                        .py_2()
-                        .rounded(px(8.0))
-                        .squircle()
-                        .border_1()
-                        .test_id(test_id)
-                        .bg(move || {
-                            if current.get() == id {
-                                theme().card
-                            } else {
-                                AdaptiveColor::TRANSPARENT
-                            }
-                        })
-                        .border_color(move || {
-                            if current.get() == id {
-                                theme().border
-                            } else {
-                                AdaptiveColor::TRANSPARENT
-                            }
-                        })
-                        .text_color(move || {
-                            if current.get() == id {
-                                theme().foreground
-                            } else {
-                                theme().muted_foreground
-                            }
-                        })
-                        .transition()
-                        .active(|s| s.opacity(0.7))
-                        .on_press(move || current.set(id))
-                        .child(
-                            text(label)
-                                .text_size(px(11.0))
-                                .font_weight(FontWeight::MEDIUM),
-                        )
-                })),
-        )
+    view().px_4().pb_2().child(
+        view()
+            .flex_row()
+            .gap_1()
+            .p_1()
+            .w_full()
+            .rounded(px(12.0))
+            .squircle()
+            .glass()
+            .children(sections.iter().copied().map(|(id, label, test_id)| {
+                view()
+                    .flex_1()
+                    .items_center()
+                    .justify_center()
+                    .py_2()
+                    .rounded(px(8.0))
+                    .squircle()
+                    .border_1()
+                    .test_id(test_id)
+                    .bg(move || {
+                        if current.get() == id {
+                            theme().card
+                        } else {
+                            AdaptiveColor::TRANSPARENT
+                        }
+                    })
+                    .border_color(move || {
+                        if current.get() == id {
+                            theme().border
+                        } else {
+                            AdaptiveColor::TRANSPARENT
+                        }
+                    })
+                    .text_color(move || {
+                        if current.get() == id {
+                            theme().foreground
+                        } else {
+                            theme().muted_foreground
+                        }
+                    })
+                    .transition()
+                    .active(|s| s.opacity(0.7))
+                    .on_press(move || current.set(id))
+                    .child(
+                        text(label)
+                            .text_size(px(11.0))
+                            .font_weight(FontWeight::MEDIUM),
+                    )
+            })),
+    )
 }
 
 fn stars_tabs(current: Signal<&'static str>) -> impl IntoElement {
@@ -2609,46 +2798,45 @@ fn desktop() -> bool {
 
 /// 全部应用网格：iOS 主屏式图标（移动 4 列 / 桌面 6 列）。
 fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoElement {
-    view()
-        .child(
-            view()
-                .grid()
-                .grid_cols(move || if desktop() { 6u16 } else { 4u16 })
-                .gap_2()
-                .children(crate::apps::visible_apps().into_iter().filter_map(|app| {
-                    let q = query.get().trim().to_lowercase();
-                    let matches = q.is_empty()
-                        || app.name.to_lowercase().contains(&q)
-                        || app.summary.to_lowercase().contains(&q)
-                        || app.keywords().contains(q.as_str())
-                        || app.id.contains(q.as_str());
-                    if !matches {
-                        return None;
-                    }
-                    let open_tile = open.clone();
-                    Some(
-                        view()
-                            .flex_col()
-                            .items_center()
-                            .justify_center()
-                            .gap_2()
-                            .py_2()
-                            .rounded(px(12.0))
-                            .squircle()
-                            .transition()
-                            .active(|s| s.opacity(0.7).scale(0.97))
-                            .test_id(app.id)
-                            .on_press(move || open_tile(app.id))
-                            .child(crate::ui::app_icon_tile(app.id, 52.0, 44.0))
-                            .child(
-                                text(app.name)
-                                    .text_size(px(11.0))
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .text_center(),
-                            ),
-                    )
-                })),
-        )
+    view().child(
+        view()
+            .grid()
+            .grid_cols(move || if desktop() { 6u16 } else { 4u16 })
+            .gap_2()
+            .children(crate::apps::visible_apps().into_iter().filter_map(|app| {
+                let q = query.get().trim().to_lowercase();
+                let matches = q.is_empty()
+                    || app.name.to_lowercase().contains(&q)
+                    || app.summary.to_lowercase().contains(&q)
+                    || app.keywords().contains(q.as_str())
+                    || app.id.contains(q.as_str());
+                if !matches {
+                    return None;
+                }
+                let open_tile = open.clone();
+                Some(
+                    view()
+                        .flex_col()
+                        .items_center()
+                        .justify_center()
+                        .gap_2()
+                        .py_2()
+                        .rounded(px(12.0))
+                        .squircle()
+                        .transition()
+                        .active(|s| s.opacity(0.7).scale(0.97))
+                        .test_id(app.id)
+                        .on_press(move || open_tile(app.id))
+                        .child(crate::ui::app_icon_tile(app.id, 52.0, 44.0))
+                        .child(
+                            text(app.name)
+                                .text_size(px(11.0))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_center(),
+                        ),
+                )
+            })),
+    )
 }
 
 /// 桌面「负一屏」：时钟 + 三个紧凑小组件。

@@ -66,6 +66,98 @@ fn android_private_display(path: &Path) -> String {
 /// 下载进度：(已写入字节, 总字节)。总字节未知时为 `None`。
 pub type Progress = Arc<dyn Fn(u64, Option<u64>) + Send + Sync>;
 
+/// `.part` 断点续传的落盘计划（纯逻辑，便于单测）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ResumePlan {
+    /// 本次响应从 `.part` 的哪个字节开始追加（0 表示从零写）。
+    pub append_from: u64,
+    /// 服务器声明的整包长度；`None` 表示未知。
+    pub total: Option<u64>,
+    /// 先清空 `.part` 再写（服务器返回了整包，或偏移对不上）。
+    pub truncate: bool,
+    /// `.part` 已等于整包：不用再读响应体，直接改名成最终文件。
+    pub complete: bool,
+}
+
+/// 解析 `Content-Range`：`bytes 100-199/2000` → (Some(100), Some(2000))，
+/// 416 的 `bytes */2000` → (None, Some(2000))，总长 `*` 时为 `None`。
+pub fn parse_content_range(value: &str) -> Option<(Option<u64>, Option<u64>)> {
+    let rest = value.trim().strip_prefix("bytes ")?;
+    let (range, total) = rest.split_once('/')?;
+    let total = if total.trim() == "*" {
+        None
+    } else {
+        Some(total.trim().parse::<u64>().ok()?)
+    };
+    if range.trim() == "*" {
+        return Some((None, total));
+    }
+    let (start, _end) = range.split_once('-')?;
+    let start = start.trim().parse::<u64>().ok()?;
+    Some((Some(start), total))
+}
+
+/// 依据 HTTP 状态、`Content-Range`、`Content-Length` 与 `.part` 现有字节数，
+/// 决定续传方式：
+///
+/// - `206 Partial Content`：按服务器给的起点追加；起点和本地不一致就整包重下。
+/// - `200 OK`：服务器忽略了 `Range`，清空 `.part` 整包重下。
+/// - `416 Range Not Satisfiable`：`.part` 恰好等于整包时算完成，否则报错重来。
+/// - 其它状态：失败（`.part` 保留，下次/换路可继续）。
+pub fn plan_resume(
+    status: u16,
+    content_range: Option<&str>,
+    content_length: Option<u64>,
+    have: u64,
+) -> Result<ResumePlan> {
+    match status {
+        206 => {
+            let Some((Some(start), total)) = content_range.and_then(parse_content_range) else {
+                return Err("断点续传失败：206 响应缺少可解析的 Content-Range".into());
+            };
+            if start != have {
+                // 换路后服务器给的不是我们请求的偏移：放弃旧数据，整包重下。
+                return Ok(ResumePlan {
+                    append_from: 0,
+                    total,
+                    truncate: true,
+                    complete: false,
+                });
+            }
+            Ok(ResumePlan {
+                append_from: have,
+                total,
+                truncate: false,
+                complete: false,
+            })
+        }
+        200 => Ok(ResumePlan {
+            append_from: 0,
+            total: content_length,
+            truncate: true,
+            complete: false,
+        }),
+        416 => {
+            let total = content_range
+                .and_then(parse_content_range)
+                .and_then(|(_, total)| total);
+            if total == Some(have) && have > 0 {
+                Ok(ResumePlan {
+                    append_from: have,
+                    total,
+                    truncate: false,
+                    complete: true,
+                })
+            } else {
+                Err(format!(
+                    "断点续传失败：服务器拒绝该区间（已下载 {have} 字节，整包 {total:?}）"
+                ))
+            }
+        }
+        other => Err(format!("下载失败（HTTP {other}）")),
+    }
+}
+
 /// HTTP 能力。桌面端走 reqwest，Web 走 NSH 的 fetch。
 /// wasm 的 fetch future 不是 Send，因此 Web 上的 trait 用 `?Send`。
 #[cfg_attr(not(target_arch = "wasm32"), async_trait)]
@@ -83,6 +175,13 @@ pub trait HttpClient: Send + Sync {
     ) -> Result<serde_json::Value>;
     async fn head_len(&self, url: &str) -> Result<Option<u64>>;
     async fn download(&self, url: &str, dest: &Path, progress: Progress) -> Result<u64>;
+    /// 同一文件的续传下载：默认实现忽略 `.part`（Web 等不支持续传的平台）。
+    ///
+    /// `dest.part` 存在时请求 `Range: bytes=<len>-`，206 追加、200 重下、
+    /// 416 视为已完成；其它错误保留 `.part`，让调用方换下一路候选继续。
+    async fn download_resume(&self, url: &str, dest: &Path, progress: Progress) -> Result<u64> {
+        self.download(url, dest, progress).await
+    }
 }
 
 /// 一个平台的完整适配器。业务层拿 `Arc<dyn Platform>` 就能跑。
@@ -103,6 +202,38 @@ pub trait Platform: Send + Sync {
     fn publish_download(&self, path: &Path, file_name: &str) -> Result<String> {
         let _ = file_name;
         Ok(path.display().to_string())
+    }
+
+    /// 应用更新包的落盘目录：默认 `<download_dir>/updates`，Android 覆盖为
+    /// 应用私有 `files/updates`（FilesProvider 只服务应用私有目录）。
+    fn update_dir(&self) -> PathBuf {
+        self.download_dir().join("updates")
+    }
+
+    /// 是否已允许「安装未知应用」。桌面/Web 默认 false（不支持应用内安装）。
+    fn can_install_apps(&self) -> Result<bool> {
+        Ok(false)
+    }
+
+    /// 打开系统的「安装未知应用」授权页；Android 之后。
+    fn open_install_settings(&self) -> Result<()> {
+        Err("当前平台不支持应用内安装".into())
+    }
+
+    /// 用系统安装器打开已下载的 APK。Android 之后。
+    fn install_apk(&self, _path: &Path) -> Result<()> {
+        Err("当前平台不支持应用内安装".into())
+    }
+
+    /// 系统栏（状态栏 + 导航栏）前景色跟随应用主题。
+    /// `dark_theme=true` 用亮色图标，`false` 用深色图标；桌面/Web 无操作。
+    fn set_system_bar_theme(&self, _dark_theme: bool) -> Result<()> {
+        Ok(())
+    }
+
+    /// 系统当前是否处于深色模式（「跟随系统」时决定系统栏图标颜色）。
+    fn system_dark_theme(&self) -> bool {
+        false
     }
 }
 
@@ -168,5 +299,70 @@ mod tests {
             platform.publish_download(path, "a.mp4").unwrap(),
             path.display().to_string()
         );
+    }
+
+    #[test]
+    fn content_range_parses_common_forms() {
+        assert_eq!(
+            parse_content_range("bytes 100-199/2000"),
+            Some((Some(100), Some(2000)))
+        );
+        assert_eq!(parse_content_range("bytes 0-999/*"), Some((Some(0), None)));
+        assert_eq!(
+            parse_content_range("bytes */2000"),
+            Some((None, Some(2000)))
+        );
+        assert_eq!(parse_content_range("bytes */"), None);
+        assert_eq!(parse_content_range("chars 0-1/2"), None);
+        assert_eq!(parse_content_range(""), None);
+    }
+
+    #[test]
+    fn resume_plan_appends_on_206() {
+        let plan = plan_resume(206, Some("bytes 100-199/2000"), Some(100), 100).unwrap();
+        assert_eq!(
+            plan,
+            ResumePlan {
+                append_from: 100,
+                total: Some(2000),
+                truncate: false,
+                complete: false,
+            }
+        );
+    }
+
+    #[test]
+    fn resume_plan_restarts_when_206_starts_elsewhere() {
+        // 换路后服务器给了不同偏移：旧数据不可信，整包重下。
+        let plan = plan_resume(206, Some("bytes 0-1999/2000"), Some(2000), 100).unwrap();
+        assert!(plan.truncate);
+        assert_eq!(plan.append_from, 0);
+        assert_eq!(plan.total, Some(2000));
+    }
+
+    #[test]
+    fn resume_plan_restarts_on_200() {
+        let plan = plan_resume(200, None, Some(2000), 100).unwrap();
+        assert!(plan.truncate);
+        assert_eq!(plan.append_from, 0);
+        assert_eq!(plan.total, Some(2000));
+    }
+
+    #[test]
+    fn resume_plan_completes_on_416_when_part_matches() {
+        let plan = plan_resume(416, Some("bytes */2000"), None, 2000).unwrap();
+        assert!(plan.complete);
+        assert_eq!(plan.total, Some(2000));
+        // `.part` 为空或长度对不上时是真失败。
+        assert!(plan_resume(416, Some("bytes */2000"), None, 0).is_err());
+        assert!(plan_resume(416, Some("bytes */2000"), None, 1999).is_err());
+    }
+
+    #[test]
+    fn resume_plan_reports_http_failures() {
+        assert!(plan_resume(404, None, None, 0).is_err());
+        assert!(plan_resume(500, None, None, 10).is_err());
+        // 206 却没有 Content-Range：无法判断偏移，报错而不是猜测。
+        assert!(plan_resume(206, None, Some(10), 10).is_err());
     }
 }

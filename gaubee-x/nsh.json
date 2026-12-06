@@ -1,11 +1,14 @@
 {
   "name": "gaubee-x",
   "id": "com.gaubee.x",
-  "version": "0.1.21",
-  "build": 22,
+  "version": "0.1.22",
+  "build": 23,
   "rust": ".",
   "root": "App",
   "schemes": ["gaubee-x"],
+  "android": {
+    "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]
+  },
   "theme": {
     "cssVars": {
       "theme": {

@@ -194,6 +194,306 @@ fn write_public_copy(
     Ok(super::android_public_display(file_name))
 }
 
+/// 准备 JNIEnv 与 application Context（下载/安装共用）。
+fn with_app_context<T>(f: impl FnOnce(&mut JNIEnv<'_>, &JObject<'_>) -> Result<T>) -> Result<T> {
+    let context = ndk_context::android_context();
+    let vm = unsafe { jni::JavaVM::from_raw(context.vm().cast()) }
+        .map_err(|error| format!("获取 Android JavaVM 失败：{error}"))?;
+    let mut env = vm
+        .attach_current_thread()
+        .map_err(|error| format!("附加 Android JNI 线程失败：{error}"))?;
+    let application: JObject<'static> = unsafe { JObject::from_raw(context.context().cast()) };
+    let result = f(&mut env, &application);
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_describe();
+        let _ = env.exception_clear();
+    }
+    result
+}
+
+/// 系统是否允许本应用安装 APK（Android 8+ 的「安装未知应用」开关）。
+pub fn can_install_apps() -> Result<bool> {
+    with_app_context(|env, application| {
+        let manager = env
+            .call_method(
+                application,
+                "getPackageManager",
+                "()Landroid/content/pm/PackageManager;",
+                &[],
+            )
+            .and_then(|value| value.l())
+            .map_err(|error| format!("获取 PackageManager 失败：{error}"))?;
+        if manager.as_raw().is_null() {
+            return Ok(false);
+        }
+        let allowed = env
+            .call_method(&manager, "canRequestPackageInstalls", "()Z", &[])
+            .and_then(|value| value.z())
+            .map_err(|error| format!("检查安装未知应用权限失败：{error}"))?;
+        Ok(allowed)
+    })
+}
+
+/// 打开系统「安装未知应用」授权页。
+pub fn open_install_settings() -> Result<()> {
+    with_app_context(|env, application| {
+        let package = env
+            .call_method(application, "getPackageName", "()Ljava/lang/String;", &[])
+            .and_then(|value| value.l())
+            .map_err(|error| format!("读取包名失败：{error}"))?;
+        let prefix = env
+            .new_string("package")
+            .map_err(|error| format!("创建 package 前缀失败：{error}"))?;
+        // 用 Uri.fromParts("package", pkg, null) 构造 package: URI 更稳。
+        let null = JObject::null();
+        let uri = env
+            .call_static_method(
+                "android/net/Uri",
+                "fromParts",
+                "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/net/Uri;",
+                &[
+                    JValue::Object(&prefix),
+                    JValue::Object(&package),
+                    JValue::Object(&null),
+                ],
+            )
+            .and_then(|value| value.l())
+            .map_err(|error| format!("创建设置 URI 失败：{error}"))?;
+        let action = env
+            .new_string("android.settings.MANAGE_UNKNOWN_APP_SOURCES")
+            .map_err(|error| format!("创建设置 Action 失败：{error}"))?;
+        let intent = env
+            .new_object(
+                "android/content/Intent",
+                "(Ljava/lang/String;Landroid/net/Uri;)V",
+                &[JValue::Object(&action), JValue::Object(&uri)],
+            )
+            .map_err(|error| format!("创建设置 Intent 失败：{error}"))?;
+        env.call_method(
+            &intent,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(0x1000_0000)],
+        )
+        .map_err(|error| format!("设置设置页 Flag 失败：{error}"))?;
+        env.call_method(
+            application,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&intent)],
+        )
+        .map_err(|error| format!("打开安装未知应用设置失败：{error}"))?;
+        Ok(())
+    })
+}
+
+/// 用系统安装器打开已下载的 APK：FilesProvider 的 content:// URI + ACTION_VIEW。
+pub fn install_apk(path: &Path) -> Result<()> {
+    with_app_context(|env, application| {
+        let path_string = env
+            .new_string(path.display().to_string())
+            .map_err(|error| format!("创建 APK 路径失败：{error}"))?;
+        let file = env
+            .new_object(
+                "java/io/File",
+                "(Ljava/lang/String;)V",
+                &[JValue::Object(&path_string)],
+            )
+            .map_err(|error| format!("创建 APK File 失败：{error}"))?;
+        let uri = env
+            .call_static_method(
+                "com/longbridge/nsh/FilesProvider",
+                "uriFor",
+                "(Landroid/content/Context;Ljava/io/File;)Landroid/net/Uri;",
+                &[JValue::Object(application), JValue::Object(&file)],
+            )
+            .and_then(|value| value.l())
+            .map_err(|error| format!("创建 APK content URI 失败：{error}"))?;
+        if uri.as_raw().is_null() {
+            return Err("APK 不在应用私有目录，系统安装器无法读取".into());
+        }
+        let action = env
+            .new_string("android.intent.action.VIEW")
+            .map_err(|error| format!("创建安装 Action 失败：{error}"))?;
+        let intent = env
+            .new_object(
+                "android/content/Intent",
+                "(Ljava/lang/String;)V",
+                &[JValue::Object(&action)],
+            )
+            .map_err(|error| format!("创建安装 Intent 失败：{error}"))?;
+        let mime = env
+            .new_string("application/vnd.android.package-archive")
+            .map_err(|error| format!("创建 APK MIME 失败：{error}"))?;
+        env.call_method(
+            &intent,
+            "setDataAndType",
+            "(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&uri), JValue::Object(&mime)],
+        )
+        .map_err(|error| format!("设置安装 Intent 数据失败：{error}"))?;
+        // FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK
+        env.call_method(
+            &intent,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(0x1000_0001)],
+        )
+        .map_err(|error| format!("设置安装 Intent Flag 失败：{error}"))?;
+        env.call_method(
+            application,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&intent)],
+        )
+        .map_err(|error| format!("打开系统安装器失败：{error}"))?;
+        Ok(())
+    })
+}
+
+/// 应用私有 `files/` 目录：FilesProvider 只服务 files/cache 等根目录，
+/// 安装包必须落在这里，系统安装器才拿得到 `content://` URI。
+pub fn files_dir() -> Result<std::path::PathBuf> {
+    with_app_context(|env, application| {
+        let dir = env
+            .call_method(application, "getFilesDir", "()Ljava/io/File;", &[])
+            .and_then(|value| value.l())
+            .map_err(|error| format!("获取应用 files 目录失败：{error}"))?;
+        let path = env
+            .call_method(&dir, "getAbsolutePath", "()Ljava/lang/String;", &[])
+            .and_then(|value| value.l())
+            .map_err(|error| format!("读取应用 files 路径失败：{error}"))?;
+        let path: String = env
+            .get_string(&jni::objects::JString::from(path))
+            .map_err(|error| format!("读取应用 files 路径失败：{error}"))?
+            .into();
+        Ok(std::path::PathBuf::from(path))
+    })
+}
+
+/// 系统当前是否深色模式：读 `Configuration.uiMode` 的 night 位。
+pub fn system_dark_theme() -> Result<bool> {
+    with_app_context(|env, application| {
+        let resources = env
+            .call_method(
+                application,
+                "getResources",
+                "()Landroid/content/res/Resources;",
+                &[],
+            )
+            .and_then(|value| value.l())
+            .map_err(|error| format!("获取 Resources 失败：{error}"))?;
+        let config = env
+            .call_method(
+                &resources,
+                "getConfiguration",
+                "()Landroid/content/res/Configuration;",
+                &[],
+            )
+            .and_then(|value| value.l())
+            .map_err(|error| format!("获取 Configuration 失败：{error}"))?;
+        let ui_mode = env
+            .get_field(&config, "uiMode", "I")
+            .and_then(|value| value.i())
+            .map_err(|error| format!("读取 uiMode 失败：{error}"))?;
+        // Configuration.UI_MODE_NIGHT_MASK = 0x30,
+        // UI_MODE_NIGHT_YES = 0x20。
+        Ok(ui_mode & 0x30 == 0x20)
+    })
+}
+
+/// 状态栏 + 导航栏前景色跟随主题：light theme 用深色图标，dark theme 用亮色图标。
+///
+/// NSH 的 `SystemUi.statusBar` 只设置状态栏；导航栏要自己拿当前 Activity 的
+/// `WindowInsetsController`。该调用必须在 UI 线程，因此经
+/// `run_on_main_thread` 调度；JNI 在闭包里自行 attach。
+pub fn set_system_bar_theme(dark_theme: bool) -> Result<()> {
+    let light_appearance = !dark_theme;
+    let task = nsh_core::element::run_on_main_thread(move || {
+        let result = (|| -> Result<()> {
+            let context = ndk_context::android_context();
+            let vm = unsafe { jni::JavaVM::from_raw(context.vm().cast()) }
+                .map_err(|error| format!("获取 Android JavaVM 失败：{error}"))?;
+            let mut env = vm
+                .attach_current_thread()
+                .map_err(|error| format!("附加 Android JNI 线程失败：{error}"))?;
+            let Some(activity) = nsh::presenting_activity(&mut env)
+                .map_err(|error| format!("获取当前 Activity 失败：{error}"))?
+            else {
+                return Err("当前没有可用的 Activity".into());
+            };
+            let sdk = env
+                .get_static_field("android/os/Build$VERSION", "SDK_INT", "I")
+                .and_then(|value| value.i())
+                .unwrap_or(0);
+            let window = env
+                .call_method(
+                    activity.as_obj(),
+                    "getWindow",
+                    "()Landroid/view/Window;",
+                    &[],
+                )
+                .and_then(|value| value.l())
+                .map_err(|error| format!("获取 Window 失败：{error}"))?;
+            if sdk >= 30 {
+                let controller = env
+                    .call_method(
+                        &window,
+                        "getInsetsController",
+                        "()Landroid/view/WindowInsetsController;",
+                        &[],
+                    )
+                    .and_then(|value| value.l())
+                    .map_err(|error| format!("获取 WindowInsetsController 失败：{error}"))?;
+                if controller.as_raw().is_null() {
+                    return Err("WindowInsetsController 为空".into());
+                }
+                // APPEARANCE_LIGHT_STATUS_BARS=8, APPEARANCE_LIGHT_NAVIGATION_BARS=16
+                let mask = 8 | 16;
+                env.call_method(
+                    &controller,
+                    "setSystemBarsAppearance",
+                    "(II)V",
+                    &[
+                        JValue::Int(if light_appearance { mask } else { 0 }),
+                        JValue::Int(mask),
+                    ],
+                )
+                .map_err(|error| format!("设置系统栏外观失败：{error}"))?;
+            } else {
+                let decor = env
+                    .call_method(&window, "getDecorView", "()Landroid/view/View;", &[])
+                    .and_then(|value| value.l())
+                    .map_err(|error| format!("获取 DecorView 失败：{error}"))?;
+                let mut flags = env
+                    .call_method(&decor, "getSystemUiVisibility", "()I", &[])
+                    .and_then(|value| value.i())
+                    .unwrap_or(0);
+                // SYSTEM_UI_FLAG_LIGHT_STATUS_BAR (0x2000) / LIGHT_NAVIGATION_BAR (0x10)
+                let light_flags = 0x2000 | 0x10;
+                flags = if light_appearance {
+                    flags | light_flags
+                } else {
+                    flags & !light_flags
+                };
+                env.call_method(
+                    &decor,
+                    "setSystemUiVisibility",
+                    "(I)V",
+                    &[JValue::Int(flags)],
+                )
+                .map_err(|error| format!("设置系统栏外观失败：{error}"))?;
+            }
+            Ok(())
+        })();
+        if let Err(error) = result {
+            eprintln!("设置系统栏主题失败：{error}");
+        }
+    });
+    drop(task);
+    Ok(())
+}
+
 /// 64 KiB 一块地把私有文件写进 Java `OutputStream`。
 fn copy_file(env: &mut JNIEnv<'_>, stream: &JObject<'_>, path: &Path) -> Result<()> {
     let mut file = File::open(path).map_err(|error| format!("读取私有下载文件失败：{error}"))?;

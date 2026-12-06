@@ -20,6 +20,7 @@
 - [x] 锁屏登录：未登录不渲染主界面；拿到 token 先验证 Owner 账号再保存/解锁
 - [x] 收藏分区迁入「周流」「速览」（v0.1.13，build 14）：星标周流向按 7/30/90 天聚合策展分类；README 速览走 GitHub README API（base64 忽略换行解码、截断 4000 字）；无头测试覆盖搜索候选与 fixture README；修复 Web `today_ymd` 从 1970 起算（js-sys）；v0.1.13（sha256 `1c5c7977…`，Release `gaubee-x-v0.1.13`），Web 已部署并验证 16 个 7 天新增 + README 拉取，真机 API 33 安装启动正常
 - [x] nshpkg 宿主加载（桌面）：本地包扫描 + root 验签 + `--open-package` 独立进程/窗口（commit 08e93964）
+- [x] Android 应用内更新与系统栏主题（v0.1.22，build 23）：更新不再跳浏览器——首页/设置页共用 Downloading/Ready 状态，多路（GitHub/代理/镜像）下载 + `.part` Range 断点续传，完成自动拉起系统安装器（`REQUEST_INSTALL_PACKAGES`，缺权限引导设置）；首个新版本启动清理旧 APK/.part；更新检查带 token 规避未认证 60 次/小时限流；状态栏与 3 键导航栏前景色跟随浅色/深色主题并即时切换；`cargo test` 115 项与三端 check 全绿
 - [ ] nshpkg 宿主加载（移动/Web）：Android 通用 MiniAppActivity、Web iframe/player
 
 ## 待办
