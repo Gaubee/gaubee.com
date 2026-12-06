@@ -18,6 +18,7 @@
 - [x] GitHub 编辑新建文件（v0.1.20）：路径行新增「新建」进入新建模式——清空正文/sha，默认说明 `新建 <path>`，提交走现有 `commit_file` 的空 sha 语义（PUT 不携带 `sha`，文件已存在时由 GitHub 报错）；成功后写入新内容 sha、显示 commit 链接并退出新建模式；读取任意文件或路径/仓库变更仍要求重新读取/重新新建
 - [x] 终端滚动与帮助排版（v0.1.21）：输出日志每次追加后自动滚到底部（`ElementRef::scroll_to_end(false)`，无定时器；返回终端/尺寸变化也停在最新一行），长输出不再手动滚动；`help` 改为每条命令单独一行、命令与说明用 `—` 分隔，窄屏换行不再错位；输入框 ↑/↓ 调出命令历史（回车保持焦点），命令集与「不是系统 shell」说明不变
 - [x] Android 应用内更新与系统栏主题（v0.1.22）：更新改在应用内多路下载（GitHub 原址 / gh-proxy / ghfast / 自建镜像），`.part` HTTP Range 断点续传，换路继续；未认证 GitHub API 限流时自动改用登录 token；下载完成直接拉起系统安装器（`REQUEST_INSTALL_PACKAGES`，未授权时引导到设置），新版本首次启动清理 `files/updates/` 旧 APK/.part；状态栏与导航栏前景色跟随浅色/深色主题（含「跟随系统」），切换立即生效
+- [x] Android nshpkg 宿主加载（v0.1.23）：设置页点击已验签本地包 → 应用内独立 `MiniAppActivity` 运行；Activity 用编译期 root/天花板常量（除 network 全关）收窄能力，`NshTrust.openPackage` 验签并持久化已接受最高 build（防降级），`NshView.runPackage` 渲染，返回/销毁回收 view 与 trust；Web 确认无运行期验签 API，只显示准确不支持提示
 - [ ] 设备联动 / 访客模式
 
 ## 目录

@@ -2786,7 +2786,7 @@ dependencies = [
 
 [[package]]
 name = "nsh-app-gaubee-x"
-version = "0.1.22"
+version = "0.1.23"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
