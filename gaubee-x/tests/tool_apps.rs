@@ -149,7 +149,8 @@ fn fixtures() {
                 let target = head.split_whitespace().nth(1).unwrap_or("/");
                 let path = target.split('?').next().unwrap_or("/");
                 let (body, status) = if method == "PUT"
-                    && path == "/repos/Gaubee/gaubee.com/contents/README.md"
+                    && (path == "/repos/Gaubee/gaubee.com/contents/README.md"
+                        || path == "/repos/Gaubee/gaubee.com/contents/docs/new.md")
                 {
                     if let Ok(mut last) = LAST_PUT.lock() {
                         *last = request_body;
@@ -437,6 +438,48 @@ fn github_edit_reads_and_commits_a_file() -> Result<(), String> {
     let text =
         String::from_utf8(decoded).map_err(|error| format!("content 不是 UTF-8：{error}"))?;
     assert_eq!(text, "hello readme edited");
+
+    // 新建模式：先填新路径 → 点「新建」清空正文/sha 并生成默认说明 → 输入内容 → 提交。
+    app.clear("id:github-edit-path")?;
+    app.type_text("id:github-edit-path", "docs/new.md")?;
+    app.press("id:github-edit-new")?;
+    app.wait_for("新建模式：输入内容后点提交（文件已存在会失败）")?;
+    app.wait_for("新建 docs/new.md（0 字）")?;
+
+    // 新建模式下改路径但未重新点「新建」：沿用改变提醒，不能误提交。
+    app.clear("id:github-edit-path")?;
+    app.type_text("id:github-edit-path", "docs/other.md")?;
+    app.wait_for("仓库或路径已改变，请重新读取或重新新建后再提交。")?;
+    app.clear("id:github-edit-path")?;
+    app.type_text("id:github-edit-path", "docs/new.md")?;
+    assert!(!app.shows("仓库或路径已改变，请重新读取或重新新建后再提交。"));
+
+    app.type_text("id:github-edit-content", "new file body")?;
+    app.wait_for("新建 docs/new.md（13 字）")?;
+    app.press("id:github-edit-submit")?;
+    app.wait_for_within(
+        "已新建 docs/new.md（提交 1234567）",
+        std::time::Duration::from_secs(10),
+    )?;
+
+    // 第二次 PUT：新建文件不带 sha，说明按路径生成，正文是新输入的内容。
+    let last = LAST_PUT.lock().map(|body| body.clone()).unwrap_or_default();
+    let value: serde_json::Value =
+        serde_json::from_str(&last).map_err(|error| format!("PUT 请求体不是 JSON：{error}"))?;
+    assert_eq!(value["message"], "新建 docs/new.md");
+    assert!(
+        value.get("sha").is_none(),
+        "新建文件请求体不能带 sha：{value}"
+    );
+    let encoded = value["content"]
+        .as_str()
+        .ok_or_else(|| "PUT 请求体缺少 content".to_string())?;
+    let decoded = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map_err(|error| format!("content 不是 base64：{error}"))?;
+    let text =
+        String::from_utf8(decoded).map_err(|error| format!("content 不是 UTF-8：{error}"))?;
+    assert_eq!(text, "new file body");
 
     Ok(())
 }

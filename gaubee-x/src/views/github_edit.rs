@@ -1,8 +1,9 @@
-//! GitHub 单文件编辑 v2：从已选仓库浏览文件（只读树）→ 选中路径 → 读取（带 blob
-//! sha）→ 修改 → 提交。
+//! GitHub 单文件编辑：从已选仓库浏览文件（只读树）→ 选中路径 → 读取（带 blob
+//! sha）→ 修改 → 提交，或直接进入新建模式提交一个新文件。
 //!
-//! 仓库复用「GitHub 仓库」应用共享的选中槽；v2 只做只读文件树与选择文件，
-//! 新建、删除、图片上传与分支切换不在范围内。
+//! 仓库复用「GitHub 仓库」应用共享的选中槽；删除、图片上传与分支切换不在范围内。
+//! 新建模式复用 `commit_file` 的空 sha 语义：请求体不携带 `sha`，文件已存在时
+//! 由 GitHub 返回失败。
 
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -81,6 +82,8 @@ pub struct EditState {
     pub busy: Signal<bool>,
     pub submitting: Signal<bool>,
     pub commit_url: Signal<String>,
+    /// 新建模式：提交时不带 sha；读取任意文件或提交成功后退出。
+    pub new_mode: Signal<bool>,
     /// 文件选择器：是否展开。
     pub picker_open: Signal<bool>,
     /// 当前浏览目录（相对仓库根，空串表示根目录）。
@@ -94,6 +97,7 @@ pub struct EditState {
     pub picker_status: Signal<String>,
     read: Rc<dyn Fn()>,
     submit: Rc<dyn Fn()>,
+    new_file: Rc<dyn Fn()>,
     load_dir: Rc<dyn Fn(String)>,
     toggle_picker: Rc<dyn Fn()>,
     pick_file: Rc<dyn Fn(String)>,
@@ -111,6 +115,7 @@ impl EditState {
         let busy = signal(false);
         let submitting = signal(false);
         let commit_url = signal(String::new());
+        let new_mode = signal(false);
         let picker_open = signal(false);
         let picker_dir = signal(String::new());
         let picker_repo = signal(String::new());
@@ -142,6 +147,7 @@ impl EditState {
                                 message,
                                 status,
                                 commit_url,
+                                new_mode,
                             ),
                             Err(error) => status.set(format!("读取失败：{error}")),
                         }
@@ -150,7 +156,14 @@ impl EditState {
                     let commit_result = commit_slot.lock().ok().and_then(|mut slot| slot.take());
                     if let Some(result) = commit_result {
                         match result {
-                            Ok(outcome) => apply_commit(outcome, sha, status, commit_url),
+                            Ok(outcome) => apply_commit(
+                                outcome,
+                                sha,
+                                loaded_path,
+                                new_mode,
+                                status,
+                                commit_url,
+                            ),
                             Err(error) => status.set(format!("提交失败：{error}")),
                         }
                         submitting.set(false);
@@ -244,15 +257,23 @@ impl EditState {
                         status.set("请输入文件路径".into());
                         return;
                     }
-                    if loaded_repo.get() != repo_name {
-                        status.set("当前仓库已切换，请重新读取后再提交".into());
-                        return;
+                    let is_new = new_mode.get();
+                    if is_new {
+                        if loaded_repo.get() != repo_name || loaded_path.get() != file_path {
+                            status.set("仓库或路径已改变，请重新读取或重新新建后再提交".into());
+                            return;
+                        }
+                    } else {
+                        if loaded_repo.get() != repo_name {
+                            status.set("当前仓库已切换，请重新读取后再提交".into());
+                            return;
+                        }
+                        if sha.get().is_empty() || loaded_path.get() != file_path {
+                            status.set("请先读取该文件（提交需要文件当前的 sha）".into());
+                            return;
+                        }
                     }
-                    let base_sha = sha.get();
-                    if base_sha.is_empty() || loaded_path.get() != file_path {
-                        status.set("请先读取该文件（提交需要文件当前的 sha）".into());
-                        return;
-                    }
+                    let base_sha = if is_new { String::new() } else { sha.get() };
                     let body = content.get();
                     if body.is_empty() {
                         status.set("文件内容为空，不能提交".into());
@@ -376,6 +397,7 @@ impl EditState {
                                 message,
                                 status,
                                 commit_url,
+                                new_mode,
                             ),
                             Err(error) => status.set(format!("读取失败：{error}")),
                         }
@@ -399,9 +421,14 @@ impl EditState {
                         )
                         .await
                         {
-                            Ok(result) => {
-                                apply_commit(CommitOutcome { result }, sha, status, commit_url)
-                            }
+                            Ok(result) => apply_commit(
+                                CommitOutcome { result },
+                                sha,
+                                loaded_path,
+                                new_mode,
+                                status,
+                                commit_url,
+                            ),
                             Err(error) => status.set(format!("提交失败：{error}")),
                         }
                         submitting.set(false);
@@ -495,15 +522,23 @@ impl EditState {
                         status.set("请输入文件路径".into());
                         return;
                     }
-                    if loaded_repo.get() != repo_name {
-                        status.set("当前仓库已切换，请重新读取后再提交".into());
-                        return;
+                    let is_new = new_mode.get();
+                    if is_new {
+                        if loaded_repo.get() != repo_name || loaded_path.get() != file_path {
+                            status.set("仓库或路径已改变，请重新读取或重新新建后再提交".into());
+                            return;
+                        }
+                    } else {
+                        if loaded_repo.get() != repo_name {
+                            status.set("当前仓库已切换，请重新读取后再提交".into());
+                            return;
+                        }
+                        if sha.get().is_empty() || loaded_path.get() != file_path {
+                            status.set("请先读取该文件（提交需要文件当前的 sha）".into());
+                            return;
+                        }
                     }
-                    let base_sha = sha.get();
-                    if base_sha.is_empty() || loaded_path.get() != file_path {
-                        status.set("请先读取该文件（提交需要文件当前的 sha）".into());
-                        return;
-                    }
+                    let base_sha = if is_new { String::new() } else { sha.get() };
                     let body = content.get();
                     if body.is_empty() {
                         status.set("文件内容为空，不能提交".into());
@@ -571,6 +606,35 @@ impl EditState {
             (read, submit, load_dir)
         };
 
+        // 新建模式：不读网络，只把编辑区清成待写入状态；
+        // 后续提交由 `commit_file` 的空 sha 语义生成不带 sha 的 PUT。
+        let new_file = {
+            let repo = repo.clone();
+            Rc::new(move || {
+                if busy.get() || submitting.get() {
+                    return;
+                }
+                let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
+                if repo_name.is_empty() {
+                    status.set("先在「GitHub 仓库」里选一个仓库".into());
+                    return;
+                }
+                let file_path = normalize_path(&path.get());
+                if file_path.is_empty() {
+                    status.set("请输入文件路径".into());
+                    return;
+                }
+                content.set(String::new());
+                sha.set(String::new());
+                commit_url.set(String::new());
+                loaded_path.set(file_path.clone());
+                loaded_repo.set(repo_name);
+                message.set(format!("新建 {file_path}"));
+                new_mode.set(true);
+                status.set("新建模式：输入内容后点提交（文件已存在会失败）".into());
+            })
+        };
+
         let toggle_picker = {
             let load_dir = load_dir.clone();
             Rc::new(move || {
@@ -603,6 +667,7 @@ impl EditState {
             busy,
             submitting,
             commit_url,
+            new_mode,
             picker_open,
             picker_dir,
             picker_repo,
@@ -613,6 +678,7 @@ impl EditState {
             picker_status,
             read,
             submit,
+            new_file,
             load_dir,
             toggle_picker,
             pick_file,
@@ -625,6 +691,11 @@ impl EditState {
 
     pub fn submit(&self) -> Rc<dyn Fn()> {
         self.submit.clone()
+    }
+
+    /// 进入新建模式：清空正文与 sha，路径/仓库取当前输入；提交时不带 sha。
+    pub fn new_file(&self) -> Rc<dyn Fn()> {
+        self.new_file.clone()
     }
 
     /// 进入某个目录（空串回到仓库根目录）。
@@ -643,7 +714,8 @@ impl EditState {
     }
 }
 
-/// 读取成功：把正文/sha 同步进编辑器，并重置上一次提交提示。
+/// 读取成功：把正文/sha 同步进编辑器，退出新建模式，并重置上一次提交提示。
+#[allow(clippy::too_many_arguments)]
 fn apply_read(
     outcome: ReadOutcome,
     content: Signal<String>,
@@ -653,24 +725,31 @@ fn apply_read(
     message: Signal<String>,
     status: Signal<String>,
     commit_url: Signal<String>,
+    new_mode: Signal<bool>,
 ) {
     let count = outcome.text.chars().count();
     content.set(outcome.text);
     sha.set(outcome.sha);
     loaded_path.set(outcome.path.clone());
     loaded_repo.set(outcome.repo);
+    new_mode.set(false);
     // 只覆盖自动生成的默认说明，保留用户自己写的提交信息。
-    if message.get().is_empty() || message.get().starts_with("更新 ") {
+    if message.get().is_empty()
+        || message.get().starts_with("更新 ")
+        || message.get().starts_with("新建 ")
+    {
         message.set(format!("更新 {}", outcome.path));
     }
     commit_url.set(String::new());
     status.set(format!("已读取 {}（{} 字）", outcome.path, count));
 }
 
-/// 提交成功：更新新 sha 与提交链接。
+/// 提交成功：更新新 sha 与提交链接；新建模式提交成功后退出，后续按正常更新。
 fn apply_commit(
     outcome: CommitOutcome,
     sha: Signal<String>,
+    loaded_path: Signal<String>,
+    new_mode: Signal<bool>,
     status: Signal<String>,
     commit_url: Signal<String>,
 ) {
@@ -679,7 +758,17 @@ fn apply_commit(
         sha.set(result.content_sha);
     }
     commit_url.set(result.html_url);
-    status.set(format!("已提交 {}", github::short_sha(&result.commit_sha)));
+    let was_new = new_mode.get();
+    new_mode.set(false);
+    if was_new {
+        status.set(format!(
+            "已新建 {}（提交 {}）",
+            loaded_path.get(),
+            github::short_sha(&result.commit_sha)
+        ));
+    } else {
+        status.set(format!("已提交 {}", github::short_sha(&result.commit_sha)));
+    }
 }
 
 /// 目录加载成功：更新列表与当前位置；仓库随响应写入，避免串数据。
@@ -751,6 +840,7 @@ pub fn panel(
 ) -> impl IntoElement {
     let read = state.read();
     let submit = state.submit();
+    let new_file = state.new_file();
     let load_dir = state.load_dir();
     let toggle_picker = state.toggle_picker();
     let pick_file = state.pick_file();
@@ -763,6 +853,7 @@ pub fn panel(
     let busy = state.busy;
     let submitting = state.submitting;
     let commit_url = state.commit_url;
+    let new_mode = state.new_mode;
     let picker_open = state.picker_open;
     let picker_dir = state.picker_dir;
     let picker_repo = state.picker_repo;
@@ -859,6 +950,12 @@ pub fn panel(
                     "github-edit-read",
                     move || !busy.get() && !submitting.get(),
                     read_button,
+                ))
+                .child(action_button(
+                    "新建",
+                    "github-edit-new",
+                    move || !busy.get() && !submitting.get(),
+                    new_file,
                 )),
         )
         // 浏览文件：展开后从已选仓库根目录逐层选择。
@@ -1073,7 +1170,8 @@ pub fn panel(
                     .child(
                         text(move || {
                             format!(
-                                "{}（{} 字）",
+                                "{}{}（{} 字）",
+                                if new_mode.get() { "新建 " } else { "" },
                                 loaded_path.get(),
                                 content.get().chars().count()
                             )
@@ -1146,7 +1244,7 @@ pub fn panel(
                                 || loaded_path.get() != normalize_path(&path.get())
                         },
                         move || {
-                            text("仓库或路径已改变，请重新读取后再提交。")
+                            text("仓库或路径已改变，请重新读取或重新新建后再提交。")
                                 .text_size(px(10.0))
                                 .text_color(move || theme().destructive)
                         },

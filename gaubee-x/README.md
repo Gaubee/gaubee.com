@@ -10,11 +10,12 @@
 - [x] YouTube 解析 + 档位列表（合并 MP4 档位可下载；DASH 分轨待接 MediaMuxer/ffmpeg）
 - [x] GitHub 登录（复用 auth.gaubee.com，loopback 回调）
 - [x] gaubee.com 工具类应用迁移（收藏 6 / 依赖 3 / X 3 / LLM 估算）
-- [~] GitHub 仓库浏览（仓库 + 提交 + 文件 + Issues/PR）与单文件编辑（选仓库 → 浏览/输入路径 → 读取 → 修改 → 提交）；GitHub 完整编辑器 / 新建删除待做
+- [~] GitHub 仓库浏览（仓库 + 提交 + 文件 + Issues/PR）与单文件编辑（选仓库 → 浏览/输入路径 → 读取 → 修改 → 提交），支持新建文件（提交不带 sha）；GitHub 完整编辑器 / 删除待做
 - [x] 终端应用命令面板：help / clear / repo / use / ls / cat / readme / json format|minify；复用已选仓库与 GitHub API，明确不是系统 shell
 - [x] 应用页分层（v0.1.17）：应用页使用不透明主题底色（亮/暗跟随 `theme().background`），壁纸只属于首页，push/pop 时应用页像实体卡片覆盖左移的首页；Dock 从首页内容提升为 `nav_stack` 同级的系统层，固定在底部安全区、只在首页显示，不随首页滚动/转场移动
 - [x] 暗色应用页玻璃对比度（v0.1.18）：`glass_bar` 暗色填充提到 card 70%、`glass_field` 提到 secondary 62%；应用页底色改由 shell 普通视图绘制（macOS 26 的 `NavPage` 会让出 `.bg()`），修复暗色应用页露出系统窗口灰、玻璃卡片几乎不可见；首页壁纸/亮色/Dock/锁屏不变
 - [x] Android 应用页 Edge-to-edge（v0.1.19）：安全区 padding 从 shell 根视图下放到内容层——应用页顶栏的玻璃材质铺到状态栏下（返回/标题仍避让），正文滚动到系统导航栏下（底部安全区改为正文内边距）；首页壁纸、Dock、锁屏、亮/暗主题不变
+- [x] GitHub 编辑新建文件（v0.1.20）：路径行新增「新建」进入新建模式——清空正文/sha，默认说明 `新建 <path>`，提交走现有 `commit_file` 的空 sha 语义（PUT 不携带 `sha`，文件已存在时由 GitHub 报错）；成功后写入新内容 sha、显示 commit 链接并退出新建模式；读取任意文件或路径/仓库变更仍要求重新读取/重新新建
 - [ ] 设备联动 / 访客模式
 
 ## 目录
@@ -61,7 +62,7 @@ nsh test          # 先跑 cargo test，再跑 App.test.tsx
 - `tests/app.rs`：首页应用列表、收藏速查面板打开、系统层 Dock 打开应用、返回首页。
 - `tests/tool_apps.rs`：本地 HTTP 夹具驱动收藏 6 个应用、依赖 3 个应用、
   X 3 个应用、LLM 估算、GitHub 仓库/文件/Issues/编辑（文件选择器逐层浏览、
-  读取 + PUT 提交体）与终端命令（help/repo/ls/cat/readme/json/未知命令/
+  读取 + PUT 提交体 + 新建不带 sha 的 PUT）与终端命令（help/repo/ls/cat/readme/json/未知命令/
   use/clear，未选仓库提示）的整条 UI 路径，不需要外网，约 2s。
 - 各数据地址可用 `GAUBEE_X_STARS_URL` / `GAUBEE_X_TAXONOMY_URL` /
   `GAUBEE_X_DEPS_URL` / `GAUBEE_X_X_URL` / `GAUBEE_X_GRAPH_URL` 覆盖（默认线上公开投影）。
