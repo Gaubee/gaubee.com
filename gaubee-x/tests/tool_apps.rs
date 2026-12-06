@@ -8,6 +8,7 @@ use std::net::TcpListener;
 use std::sync::{Mutex, Once};
 
 use nsh_app_gaubee_x::engine::stars::{days_ago, today_ymd, years_ago};
+use nsh_core::Command;
 use nsh_engine::{EngineConfig, Root};
 use nsh_testing::Headless;
 
@@ -613,10 +614,12 @@ fn terminal_runs_app_commands_through_the_ui() -> Result<(), String> {
     app.wait_for("text:/应用命令面板/")?;
     app.wait_for("text:/共享仓库：/")?;
 
-    // help：列出命令，并说明不是 shell。
+    // help：每条命令单独一行，命令与说明用 — 分隔（窄屏不再依赖空格列对齐），
+    // 并说明不是 shell。
     run_terminal_command(&mut app, "help")?;
     app.wait_for("text:/> help/")?;
-    app.wait_for("text:/json format <text>/")?;
+    app.wait_for("text:/help — 显示这份帮助/")?;
+    app.wait_for("text:/json format <text> — 本地格式化 JSON/")?;
     app.wait_for("text:/不是系统 shell/")?;
 
     // repo：读取共享仓库槽。
@@ -657,6 +660,14 @@ fn terminal_runs_app_commands_through_the_ui() -> Result<(), String> {
     app.wait_for("text:/已切换仓库：sveltejs/")?;
     run_terminal_command(&mut app, "repo")?;
     app.wait_for("text:/当前仓库：sveltejs/")?;
+
+    // 长日志后自动滚到底：scroll_to_end 由 core 按内容高度解析为 y > 0 的 ScrollTo。
+    let scrolled_to_latest = app
+        .screen()
+        .commands()
+        .iter()
+        .any(|(_, command)| matches!(command, Command::ScrollTo { y, .. } if y.0 > 0.0));
+    assert!(scrolled_to_latest, "追加长日志后应自动滚到底部");
 
     // clear：清空日志，重新显示占位文案。
     run_terminal_command(&mut app, "clear")?;

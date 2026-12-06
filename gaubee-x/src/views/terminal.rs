@@ -10,6 +10,7 @@
 //! 异步模式与 `github_edit` 一致：桌面用线程 + 槽 + 组件作用域 interval，
 //! Web 用常驻 channel + `spawn`；回调里不注册 interval。
 
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
@@ -30,18 +31,25 @@ const MONO: &str = "SF Mono, Menlo, Consolas, monospace";
 /// 输出日志最多保留的字符数（防止反复 cat/readme 把内存撑大）。
 const LOG_LIMIT: usize = 60000;
 
+/// 命令历史最多保留的条数（输入框 ↑/↓ 调出）。
+const HISTORY_LIMIT: usize = 50;
+
 /// `help` 的完整文案。
+///
+/// 每条命令单独一行，命令与说明用 ` — ` 分隔：窄屏或字体回退时说明换行，
+/// 命令本身仍完整可读，不依赖空格列对齐。
 const HELP: &str = "\
-可用命令：
-  help                显示这份帮助
-  clear               清空输出
-  repo                显示当前共享的已选仓库
-  use <owner/repo>    设置共享仓库（GitHub 应用同步可见）
-  ls [path]           列出仓库目录（目录在前，按名称排序）
-  cat <path>          读取文件正文（最多 4000 字）
-  readme              拉取默认分支 README（最多 4000 字）
-  json format <text>  本地格式化 JSON
-  json minify <text>  本地压缩 JSON
+可用命令（每条一行，命令与说明用 — 分隔）：
+
+help — 显示这份帮助
+clear — 清空输出
+repo — 显示当前共享的已选仓库
+use <owner/repo> — 设置共享仓库（GitHub 应用同步可见）
+ls [path] — 列出仓库目录（目录在前，按名称排序）
+cat <path> — 读取文件正文（最多 4000 字）
+readme — 拉取默认分支 README（最多 4000 字）
+json format <text> — 本地格式化 JSON
+json minify <text> — 本地压缩 JSON
 
 说明：这是应用命令面板，不是系统 shell；不会启动本地进程，也不做文件写入/删除/提交。";
 
@@ -96,6 +104,10 @@ pub struct TerminalState {
     /// 状态行：就绪 / 执行中 / 命令结果。
     pub status: Signal<String>,
     pub busy: Signal<bool>,
+    /// 已执行命令（按时间顺序，最新在尾部）。
+    history: Rc<RefCell<Vec<String>>>,
+    /// 正在浏览的历史位置；`None` 表示不在浏览（停在当前输入）。
+    history_cursor: Rc<Cell<Option<usize>>>,
     run: Rc<dyn Fn()>,
 }
 
@@ -109,10 +121,14 @@ impl TerminalState {
         let input = signal(String::new());
         let status = signal("就绪。输入 help 查看命令。".to_string());
         let busy = signal(false);
+        let history = Rc::new(RefCell::new(Vec::<String>::new()));
+        let history_cursor = Rc::new(Cell::new(None));
         let dispatch = Self::dispatcher(platform.clone(), log, status, busy);
 
         let run: Rc<dyn Fn()> = {
             let platform = platform.clone();
+            let history = history.clone();
+            let history_cursor = history_cursor.clone();
             Rc::new(move || {
                 if busy.get() {
                     return;
@@ -123,6 +139,18 @@ impl TerminalState {
                 }
                 input.set(String::new());
                 push_block(log, &format!("> {command}"));
+
+                // 记录历史：相邻重复命令只留一条，最多 HISTORY_LIMIT 条。
+                {
+                    let mut entries = history.borrow_mut();
+                    if entries.last() != Some(&command) {
+                        entries.push(command.clone());
+                        if entries.len() > HISTORY_LIMIT {
+                            entries.remove(0);
+                        }
+                    }
+                }
+                history_cursor.set(None);
 
                 let (name, rest) = split_command(&command);
                 let lower = name.to_ascii_lowercase();
@@ -248,8 +276,27 @@ impl TerminalState {
             input,
             status,
             busy,
+            history,
+            history_cursor,
             run,
         }
+    }
+
+    /// ↑：更早的一条历史命令；已在最早一条时停住。
+    pub fn history_previous(&self) -> Option<String> {
+        let entries = self.history.borrow();
+        let (command, cursor) = history_step(&entries, self.history_cursor.get(), true)?;
+        self.history_cursor.set(cursor);
+        Some(command)
+    }
+
+    /// ↓：更新的一条历史命令；越过最新一条回到空输入。
+    /// 不在浏览历史时返回 `None`。
+    pub fn history_next(&self) -> Option<String> {
+        let entries = self.history.borrow();
+        let (command, cursor) = history_step(&entries, self.history_cursor.get(), false)?;
+        self.history_cursor.set(cursor);
+        Some(command)
     }
 
     /// 构造网络命令的投递器；桌面/ Web 各自的常驻机制在返回前装好。
@@ -392,6 +439,33 @@ fn push_block(log: Signal<String>, block: &str) {
     log.set(next);
 }
 
+/// 输入框 ↑/↓ 在历史里的落点：`back=true` 是 ↑（更早），false 是 ↓（更新）。
+/// 返回（要填回输入框的命令, 新游标）；空历史返回 `None`。
+/// ↑ 停在最早一条；↓ 越过最新一条回到空输入并清空游标。
+fn history_step(
+    entries: &[String],
+    cursor: Option<usize>,
+    back: bool,
+) -> Option<(String, Option<usize>)> {
+    if entries.is_empty() {
+        return None;
+    }
+    if back {
+        let index = match cursor {
+            Some(index) => index.saturating_sub(1),
+            None => entries.len() - 1,
+        };
+        Some((entries[index].clone(), Some(index)))
+    } else {
+        let index = cursor?;
+        if index + 1 < entries.len() {
+            Some((entries[index + 1].clone(), Some(index + 1)))
+        } else {
+            Some((String::new(), None))
+        }
+    }
+}
+
 /// 执行一次网络命令（在桌面线程的 runtime / Web 的 spawn 任务里）。
 async fn run_job(http: Arc<dyn HttpClient>, token: &str, job: Job) -> Result<Outcome> {
     match job {
@@ -489,12 +563,22 @@ fn apply_finished(
 
 /// 终端面板：说明 + 共享仓库 + 输入 + 输出日志。
 pub fn panel(state: TerminalState, selected: Signal<String>, logged_in: bool) -> impl IntoElement {
+    let key_state = state.clone();
     let run = state.run();
     let run_button = run.clone();
     let log = state.log;
     let input_value = state.input;
     let status = state.status;
     let busy = state.busy;
+
+    // 输出区滚动句柄：日志每次追加后滚到底部，始终显示最新内容。
+    // 无定时器：effect 只订阅日志变化，ScrollToEnd 由 core 在下一轮布局后
+    // 按真实内容高度解析成 ScrollTo。
+    let output_ref = element_ref();
+    effect(move || {
+        let _ = log.get();
+        output_ref.scroll_to_end(false);
+    });
 
     view()
         .flex_col()
@@ -555,7 +639,21 @@ pub fn panel(state: TerminalState, selected: Signal<String>, logged_in: bool) ->
                         .font_family(MONO)
                         .text_size(px(12.0))
                         .text_color(move || theme().foreground)
+                        .submit_behavior(SubmitBehavior::Submit)
                         .on_change(move |text: &str| input_value.set(text.to_string()))
+                        .on_key_press(move |key: &str| match key {
+                            "ArrowUp" => {
+                                if let Some(command) = key_state.history_previous() {
+                                    input_value.set(command);
+                                }
+                            }
+                            "ArrowDown" => {
+                                if let Some(command) = key_state.history_next() {
+                                    input_value.set(command);
+                                }
+                            }
+                            _ => {}
+                        })
                         .on_submit(move |_: &str| run()),
                 )
                 .child(
@@ -613,20 +711,26 @@ pub fn panel(state: TerminalState, selected: Signal<String>, logged_in: bool) ->
                 .rounded(px(10.0))
                 .squircle()
                 .child(
-                    scroll().w_full().h_full().child(
-                        text(move || {
-                            let value = log.get();
-                            if value.is_empty() {
-                                "输出会显示在这里。".to_string()
-                            } else {
-                                value
-                            }
-                        })
+                    scroll()
                         .w_full()
-                        .font_family(MONO)
-                        .text_size(px(12.0))
-                        .text_color(move || theme().foreground),
-                    ),
+                        .h_full()
+                        .element_ref(&output_ref)
+                        // 首次挂载/尺寸变化后也停在最新一行（返回终端时不必手动滚）。
+                        .on_layout(move |_: &Bounds<Points>| output_ref.scroll_to_end(false))
+                        .child(
+                            text(move || {
+                                let value = log.get();
+                                if value.is_empty() {
+                                    "输出会显示在这里。".to_string()
+                                } else {
+                                    value
+                                }
+                            })
+                            .w_full()
+                            .font_family(MONO)
+                            .text_size(px(12.0))
+                            .text_color(move || theme().foreground),
+                        ),
                 ),
         )
 }
@@ -694,12 +798,56 @@ mod tests {
     }
 
     #[test]
-    fn help_lists_every_command() {
+    fn help_lists_every_command_on_its_own_line() {
         for command in [
             "help", "clear", "repo", "use", "ls", "cat", "readme", "json",
         ] {
-            assert!(HELP.contains(command), "help 缺少 {command}");
+            let line = HELP
+                .lines()
+                .find(|line| line.starts_with(command))
+                .unwrap_or_else(|| panic!("help 缺少 {command} 行"));
+            assert!(
+                line.contains(" — "),
+                "help 的 {command} 行应用「 — 」分隔命令与说明：{line}"
+            );
+            assert!(
+                !line.contains("  "),
+                "help 的 {command} 行不应依赖连续空格对齐：{line}"
+            );
         }
         assert!(HELP.contains("不是系统 shell"), "help 必须说明不是 shell");
+    }
+
+    #[test]
+    fn history_walks_back_and_forward() {
+        let entries = vec!["help".to_string(), "ls".to_string(), "repo".to_string()];
+
+        // 不在历史里：↑ 从最新一条开始。
+        let (command, cursor) = history_step(&entries, None, true).unwrap();
+        assert_eq!(command, "repo");
+        assert_eq!(cursor, Some(2));
+
+        // 继续 ↑ 到最早；再 ↑ 停在最早。
+        let (command, cursor) = history_step(&entries, cursor, true).unwrap();
+        assert_eq!(command, "ls");
+        let (command, cursor) = history_step(&entries, cursor, true).unwrap();
+        assert_eq!(command, "help");
+        let (command, cursor) = history_step(&entries, cursor, true).unwrap();
+        assert_eq!(command, "help");
+        assert_eq!(cursor, Some(0));
+
+        // ↓ 回到更新；越过最新一条回到空输入。
+        let (command, cursor) = history_step(&entries, cursor, false).unwrap();
+        assert_eq!(command, "ls");
+        let (command, cursor) = history_step(&entries, cursor, false).unwrap();
+        assert_eq!(command, "repo");
+        let (command, cursor) = history_step(&entries, cursor, false).unwrap();
+        assert_eq!(command, "");
+        assert_eq!(cursor, None);
+
+        // 不在浏览历史时 ↓ 不动作；空历史两端都不动作。
+        assert!(history_step(&entries, None, false).is_none());
+        assert!(history_step(&[], None, true).is_none());
+        assert!(history_step(&[], None, false).is_none());
     }
 }

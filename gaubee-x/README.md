@@ -16,6 +16,7 @@
 - [x] 暗色应用页玻璃对比度（v0.1.18）：`glass_bar` 暗色填充提到 card 70%、`glass_field` 提到 secondary 62%；应用页底色改由 shell 普通视图绘制（macOS 26 的 `NavPage` 会让出 `.bg()`），修复暗色应用页露出系统窗口灰、玻璃卡片几乎不可见；首页壁纸/亮色/Dock/锁屏不变
 - [x] Android 应用页 Edge-to-edge（v0.1.19）：安全区 padding 从 shell 根视图下放到内容层——应用页顶栏的玻璃材质铺到状态栏下（返回/标题仍避让），正文滚动到系统导航栏下（底部安全区改为正文内边距）；首页壁纸、Dock、锁屏、亮/暗主题不变
 - [x] GitHub 编辑新建文件（v0.1.20）：路径行新增「新建」进入新建模式——清空正文/sha，默认说明 `新建 <path>`，提交走现有 `commit_file` 的空 sha 语义（PUT 不携带 `sha`，文件已存在时由 GitHub 报错）；成功后写入新内容 sha、显示 commit 链接并退出新建模式；读取任意文件或路径/仓库变更仍要求重新读取/重新新建
+- [x] 终端滚动与帮助排版（v0.1.21）：输出日志每次追加后自动滚到底部（`ElementRef::scroll_to_end(false)`，无定时器；返回终端/尺寸变化也停在最新一行），长输出不再手动滚动；`help` 改为每条命令单独一行、命令与说明用 `—` 分隔，窄屏换行不再错位；输入框 ↑/↓ 调出命令历史（回车保持焦点），命令集与「不是系统 shell」说明不变
 - [ ] 设备联动 / 访客模式
 
 ## 目录
@@ -62,8 +63,9 @@ nsh test          # 先跑 cargo test，再跑 App.test.tsx
 - `tests/app.rs`：首页应用列表、收藏速查面板打开、系统层 Dock 打开应用、返回首页。
 - `tests/tool_apps.rs`：本地 HTTP 夹具驱动收藏 6 个应用、依赖 3 个应用、
   X 3 个应用、LLM 估算、GitHub 仓库/文件/Issues/编辑（文件选择器逐层浏览、
-  读取 + PUT 提交体 + 新建不带 sha 的 PUT）与终端命令（help/repo/ls/cat/readme/json/未知命令/
-  use/clear，未选仓库提示）的整条 UI 路径，不需要外网，约 2s。
+  读取 + PUT 提交体 + 新建不带 sha 的 PUT）与终端命令（help 单行排版/repo/ls/
+  cat/readme/json/未知命令/use/clear、追加日志后自动滚底的 ScrollTo、未选仓库提示）
+  的整条 UI 路径，不需要外网，约 2s。
 - 各数据地址可用 `GAUBEE_X_STARS_URL` / `GAUBEE_X_TAXONOMY_URL` /
   `GAUBEE_X_DEPS_URL` / `GAUBEE_X_X_URL` / `GAUBEE_X_GRAPH_URL` 覆盖（默认线上公开投影）。
 - GitHub 浏览/编辑测试用 `GAUBEE_X_GITHUB_API` 指向本地夹具、`GAUBEE_X_TOKEN` 注入假 token；
