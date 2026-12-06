@@ -10,7 +10,7 @@
     "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
     "libraries": ["android/libraries/miniapp-activity.jar"],
     "application": [
-      "<activity android:name=\"com.gaubee.x.gaubee.MiniAppActivity\" android:exported=\"false\" android:configChanges=\"orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection\" android:windowSoftInputMode=\"adjustResize\" android:label=\"gaubee-x 小程序\" />"
+      "<activity android:name=\"com.gaubee.x.gaubee.MiniAppActivity\" android:exported=\"false\" android:configChanges=\"orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode\" android:windowSoftInputMode=\"adjustResize\" android:label=\"gaubee-x 小程序\" />"
     ]
   },
   "theme": {

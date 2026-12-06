@@ -1829,14 +1829,32 @@ pub fn App() -> impl IntoElement {
                                                                 .font_weight(FontWeight::SEMIBOLD),
                                                             )
                                                             .child(
-                                                                text({
-                                                                    let dir = packages_dir_for_ui.clone();
-                                                                    move || package_dir_label(&dir)
-                                                                })
-                                                                .text_size(px(10.0))
-                                                                .text_color(move || {
-                                                                    theme().muted_foreground
-                                                                }),
+                                                                when(
+                                                                    {
+                                                                        let dir =
+                                                                            packages_dir_for_ui
+                                                                                .clone();
+                                                                        move || {
+                                                                            package_dir_label(&dir)
+                                                                                .is_some()
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        let dir =
+                                                                            packages_dir_for_ui
+                                                                                .clone();
+                                                                        move || {
+                                                                            text(
+                                                                                package_dir_label(&dir)
+                                                                                    .unwrap_or_default(),
+                                                                            )
+                                                                            .text_size(px(10.0))
+                                                                            .text_color(move || {
+                                                                                theme().muted_foreground
+                                                                            })
+                                                                        }
+                                                                    },
+                                                                )
                                                             ),
                                                     )
                                                     .children(
@@ -2789,16 +2807,25 @@ fn lock_screen(
 
 /// 设置页「本地包」的目录标签：桌面显示 `~/.gaubee-x/packages/`（HOME 已知且
 /// 路径匹配时），其它情况显示真实绝对路径（Android 是应用私有目录）。
-fn package_dir_label(dir: &std::path::Path) -> String {
-    if let Some(home) = std::env::var_os("HOME") {
-        let canonical = std::path::Path::new(&home)
-            .join(".gaubee-x")
-            .join("packages");
-        if dir == canonical {
-            return "~/.gaubee-x/packages/".to_string();
-        }
+/// Web 没有本地包目录，返回 `None`（不显示虚构路径）。
+fn package_dir_label(dir: &std::path::Path) -> Option<String> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = dir;
+        None
     }
-    dir.display().to_string()
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if let Some(home) = std::env::var_os("HOME") {
+            let canonical = std::path::Path::new(&home)
+                .join(".gaubee-x")
+                .join("packages");
+            if dir == canonical {
+                return Some("~/.gaubee-x/packages/".to_string());
+            }
+        }
+        Some(dir.display().to_string())
+    }
 }
 
 /// 设置页「本地包」的脚注：各平台能力不同，文案按平台给出事实。
@@ -2819,11 +2846,13 @@ fn package_footnote() -> String {
     }
 }
 
-/// 包成功打开后的状态文案。
+/// 包成功打开后的状态文案。Android 只是「已发起」：设置页的宿主预验签用
+/// 的是每次新建的临时 TrustStore，Activity 里用的是持久化 `NshTrust`，
+/// 两者结论可能不同（例如后者已记录更高 build）；真正是否运行以页面为准。
 fn package_open_message() -> String {
     #[cfg(target_os = "android")]
     {
-        "已在应用内独立页面打开（返回键可关闭）".to_string()
+        "已发起打开（是否运行以打开后的页面为准）".to_string()
     }
     #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
     {

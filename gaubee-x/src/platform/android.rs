@@ -7,9 +7,9 @@
 //! Context 放进 `ndk-context`。
 //!
 //! 本地 nshpkg（`launch_package`）也在这里：用 `Intent` 打开宿主的
-//! `MiniAppActivity`，包路径与天花板 JSON 作为 extra 传过去；验签、运行与
-//! 能力收窄都在 Activity 里做（见 `crate::packages` 与 `nsh.json` 的
-//! `android.application` 注入）。
+//! `MiniAppActivity`，Intent 只带包路径；root、能力天花板与私有目录校验都在
+//! Activity 里（见 `crate::packages` 与 `nsh.json` 的 `android.application`
+//! 注入）。
 
 use std::fs::File;
 use std::io::Read;
@@ -445,24 +445,15 @@ pub fn packages_dir() -> Result<std::path::PathBuf> {
     Ok(files_dir()?.join("packages"))
 }
 
-/// 打开宿主的 `MiniAppActivity`，把包路径、能力天花板与 root 公钥作为
-/// extra 传过去。
+/// 打开宿主的 `MiniAppActivity`，Intent 只带包路径（root 公钥与能力天花板
+/// 是 Activity 里的常量，不从 Intent 读）。
 ///
 /// 用显式 `ComponentName`（而不是隐式 action），包名取 `application`
 /// 自身的包名，因此宿主被改包名（`nsh package --id`）后仍能解析到自己。
 /// 验签在设置页点击时已经做过一次（`crate::packages::launch`），真正运行
-/// 前 Activity 里还会用 NSH 运行时自己的 `NshTrust.openPackage` 再验一次，
-/// 并保留 rollback / revocation 语义。
-#[allow(clippy::too_many_arguments)]
-pub fn launch_package(
-    path: &Path,
-    name: &str,
-    id: &str,
-    version: &str,
-    build: u64,
-    root_public_key: &str,
-    ceiling_json: &str,
-) -> Result<()> {
+/// 前 Activity 里还会用 NSH 运行时自己的 `NshTrust.openPackage` 再验一次
+/// （同一套常量 root），并记录已接受的最高 build（防降级）。
+pub fn launch_package(path: &Path) -> Result<()> {
     with_app_context(|env, application| {
         let package_name = env
             .call_method(application, "getPackageName", "()Ljava/lang/String;", &[])
@@ -488,29 +479,19 @@ pub fn launch_package(
             &[JValue::Object(&component)],
         )
         .map_err(|error| format!("设置 Intent 组件失败：{error}"))?;
-        let put =
-            |env: &mut JNIEnv<'_>, intent: &JObject<'_>, key: &str, value: &str| -> Result<()> {
-                let key_text = env
-                    .new_string(key)
-                    .map_err(|error| format!("创建 {key} 键失败：{error}"))?;
-                let value_text = env
-                    .new_string(value)
-                    .map_err(|error| format!("创建 {key} 值失败：{error}"))?;
-                env.call_method(
-                    intent,
-                    "putExtra",
-                    "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
-                    &[JValue::Object(&key_text), JValue::Object(&value_text)],
-                )
-                .map_err(|error| format!("写入 {key} extra 失败：{error}"))?;
-                Ok(())
-            };
-        let path_text = path.display().to_string();
-        put(env, &intent, "com.gaubee.x.gaubee.PACKAGE", &path_text)?;
-        put(env, &intent, "com.gaubee.x.gaubee.CEILING", ceiling_json)?;
-        put(env, &intent, "com.gaubee.x.gaubee.ROOT", root_public_key)?;
-        let title = format!("{name} · {id} v{version} (build {build})");
-        put(env, &intent, "com.gaubee.x.gaubee.TITLE", &title)?;
+        let key = env
+            .new_string("com.gaubee.x.gaubee.PACKAGE")
+            .map_err(|error| format!("创建包路径键失败：{error}"))?;
+        let value = env
+            .new_string(path.display().to_string())
+            .map_err(|error| format!("创建包路径值失败：{error}"))?;
+        env.call_method(
+            &intent,
+            "putExtra",
+            "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&key), JValue::Object(&value)],
+        )
+        .map_err(|error| format!("写入包路径 extra 失败：{error}"))?;
         // FLAG_ACTIVITY_NEW_TASK：从非 Activity 上下文启动；宿主自己的
         // Activity 栈里已有页面时仍会在自己的任务里叠加。
         env.call_method(

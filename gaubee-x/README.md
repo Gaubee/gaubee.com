@@ -171,49 +171,62 @@ TSX 后才能被单独打包、热更新。
 | 平台 | 包目录 | 打开方式 | 验签 | 能力 |
 |---|---|---|---|---|
 | 桌面 | `~/.gaubee-x/packages/` | `--open-package` 子进程独立窗口 | 宿主 `TrustStore::verify` | 包声明（NSH 默认放开） |
-| Android | 应用私有 `files/packages/` | 应用内独立 `MiniAppActivity` | 宿主一次 + NSH `NshTrust.openPackage` 一次 | **最小天花板**，见下 |
+| Android | 应用私有 `files/packages/` | 应用内独立 `MiniAppActivity` | 三次：启动扫描 / 点击 / Activity 内 `NshTrust.openPackage` | **最小天花板**，见下 |
 | Web | 无 | **不支持** | — | — |
+
+Android 包目前只能由外部落进应用私有目录（开发期 `adb push` + `chown` 到应用
+uid/SELinux category）；应用内还没有导入或下载安装入口。
 
 Android 的实现只有一层薄 Java（`android/java/com/gaubee/x/gaubee/MiniAppActivity.java`，
 编译成 `android/libraries/miniapp-activity.jar`，见
 `scripts/build-miniapp-activity.sh`），其余全是 NSH 现成能力。jar 已随仓库提交，
 `nsh package --target android` 可直接使用；改动 Java 后跑一次脚本重建即可：
 
-1. `Intent`（显式 `ComponentName`）带包路径、root 公钥、天花板 JSON 打开 Activity；
-2. Activity 里 `NshView.setGrantedCapabilities(ceiling)`——返回值 false 就拒绝运行，
-   root 公钥无效也拒绝；
-3. `NshTrust.openPackage`（NSH 运行时，带 revocation / rollback 保护）→
-   `NshView.runPackage`；
+1. `Intent`（显式 `ComponentName`）**只带包路径**；root 公钥与能力天花板是 Activity
+   里的编译期常量（单测锁住与 `assets/nshpkg/root.pub` / `ANDROID_CEILING_JSON` 一致），
+   不从 Intent 读——`exported=false` 只是兜底，不能当设计；
+2. Activity 先校验包路径在应用私有 `files/packages/` 内，再
+   `setContentView` → `setGrantedCapabilities(常量天花板)`（返回值 false 就拒绝）
+   → `NshTrust.openPackage`（root 无效也拒绝）→ `setTitle` → `runPackage`；
+   顺序按 NSH 的 `DevActivity`，包句柄在失败路径 `close()`；
+3. `NshTrust` 持久化每个 app 已接受的最高 build，**防降级**；revocation 列表
+   **未接线**（没有调用 `updateRevocations`）。坏的新 build 一旦被接受，旧 build
+   会被拒——需要清 `files/mini-app-trust/` 才能回退；
 4. 返回键 `NshView.handleBack()`，`onDestroy` 里 `view.destroy()` + `trust.close()`。
-   实测关闭后宿主进程线程数（27）与 RSS（约 187 MB）不变。
+   实测关闭前后宿主进程线程数（29）不变、RSS 约 191–193 MB（开包期间 +3 线程）。
 5. manifest 的 `android.application` 声明了常见 `configChanges`（方向/尺寸/密度/
-   字体/locale 等），旋转不会重建 Activity（实测同 PID、输入状态保留）；万一被
-   系统重建，就整页重启包——NSH 的 `enterActivity` 是包内可见，宿主类无法搬运
-   `NshView`，不搬比搬一个已 destroy 的 view 安全。
+   字体/locale/深浅色等），旋转不会重建 Activity（实测同 PID、同 Activity 记录）；
+   万一被系统重建，就整页重启包——NSH 的 `enterActivity` 是包内可见，宿主类无法
+   搬运 `NshView`，不搬比搬一个已 destroy 的 view 安全。旋转前后的输入状态已补到
+   可信证据：竖屏输入 72（结果「合计 41.79 GB → 放不下」），旋转后同 PID 仍为
+   72、结果不变。
 
 ### 能力天花板（Android）
 
 NSH 的规则是「包声明 ∩ 宿主授予」，但**包未声明 `capabilities` 时默认是
 `Capabilities::all()`**（`network.hosts: ["*"]`、`webview: ["*"]`、clipboard、
-application、homeDir、openUrl 全 scheme 等）。因此必须在 `runPackage` 前显式设天花板，
-否则一个签名包就能读走 `~/.gaubee-x/auth.json` 或执行同用户命令。
+picker、share、speech、notifications、audio、application、homeDir、openUrl 全
+scheme、windows 等）。`all()` 本身不含 `process`/`fs`/`host`/`sockets`，这些永远
+需要显式声明——所以能提权的是**显式声明** `fs`/`process` 的包；天花板同样要挡住
+它们。
 
-`crate::packages::android_ceiling()` 的保守常量（不是与包声明的交集，
-`granted_ceiling()` 只用于展示与单测）：
+`crate::packages::ANDROID_CEILING_JSON`（生产常量，Java 里有一份相同常量）：
 
 ```json
-{
-  "network": { "hosts": [], "http": [] },
-  "statusBar": true,
-  "openUrl": { "schemes": ["https", "mailto"] }
-}
+{"network":{"hosts":[],"http":[],"sockets":[]}}
 ```
 
-即：**无网络、无文件、无进程、无 host 函数、无 webview/clipboard/application/homeDir**。
-需要联网的包应在这里加显式域名白名单，而不是放开 `*`。单测
-`ceiling_refuses_overreaching_declaration` 用一个声明
-`process.execute:["/bin/sh"]` + `fs.read:["${homeDir}"]` + `network.hosts:["*"]` 的
-恶意包断言收窄后一项不剩。
+即：**除 network 外全部关闭；network 的 hosts/http/sockets 也为空**——无网络、
+无文件、无进程、无 host 函数、无 webview/clipboard/picker/share/speech/
+notifications/audio/application/homeDir/windows/openUrl/statusBar。当前试点包只算
+本地公式，不需要这些。需要联网的包应在这里加显式域名白名单，而不是放开 `*`。
+
+单测直接锁生产路径：`android_ceiling_grants_nothing` 用
+`nsh_engine::parse_capabilities`（Android `Native.setGranted` 同一个函数）解析
+常量后，用 NSH 的 `Access` 逐项断言 `allows_process`/`authorize_file`/
+`allows_http`/`allows_open_url` 等全部为假；`malicious_declaration_grants_nothing`
+用声明 `process.execute:["/bin/sh"]` + `fs.read:["${homeDir}"]` +
+`network.hosts:["*"]` 等的恶意包，经「声明 ∩ 授予」后同样一项都不能用。
 
 ### Web 的 API gap（不造假入口）
 
@@ -228,7 +241,9 @@ application、homeDir、openUrl 全 scheme 等）。因此必须在 `runPackage`
 - `NshTrust.openPackage` 在 UI 线程同步执行（与 NSH 自己的 `DevActivity` 相同；
   试点包几 KB，毫秒级）。将来跑带大资源的包，应按 `NshTrust` 文档改成后台线程
   验签、回主线程 `runPackage`，否则可能 ANR。
-- 桌面 `crate::packages::verified` 每次都新建 `TrustStore`，revocation 与 rollback
-  状态不跨次生效；移动端 Activity 用的是 NSH 自己持久化的 `NshTrust`（正确）。
-  桌面重构留作后续。
+- 只持久化已接受的最高 build（防降级）；revocation 列表未接线，坏的新 build
+  被接受后旧 build 会被拒，需要清 `files/mini-app-trust/` 才能回退。
+- 桌面 `crate::packages::verified` 每次都新建 `TrustStore`，revocation 与已接受
+  build 的状态不跨次生效（移动端 Activity 用的是 NSH 自己持久化的 `NshTrust`，
+  正确）。桌面重构留作后续。
 

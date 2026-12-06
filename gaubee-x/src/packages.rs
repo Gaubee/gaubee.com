@@ -4,13 +4,15 @@
 //!
 //! - 桌面：`--open-package` 子进程独立窗口（[`launch`]）。
 //! - Android：把包交给 NSH 的 `NshTrust`/`NshView.runPackage`，在独立的
-//!   `MiniAppActivity`（`nsh.json` 的 `android.application` 注入）里运行。验签、
-//!   解包、rollback 保护都由 NSH 运行时完成；宿主只负责两件事：
-//!   1. 用内置 root 公钥建 trust store，`openPackage` 验签（NSH 的
-//!      `NshTrust.java`，任何线程）；
-//!   2. 给 `NshView` 设一个**最小能力天花板**，再 `runPackage`（UI 线程）。
-//!      见 [`android_ceiling`]：包声明了 `process`/`fs`/`host` 也不放行，
-//!      网络默认全关。
+//!   `MiniAppActivity`（`nsh.json` 的 `android.application` 注入）里运行。验签与
+//!   解包由 NSH 运行时完成；宿主只负责：
+//!   1. 设置页点击时先做一次宿主侧验签，给出即时的拒绝原因（`launch`）；
+//!   2. Activity 里用**编译期常量**的 root 公钥与**最小能力天花板**
+//!      （`NshView.setGrantedCapabilities`）再验一次、再运行。天花板见
+//!      [`ANDROID_CEILING_JSON`]：除 network（同样为空）外全部关闭，
+//!      包声明了 `process`/`fs`/`host`/`fs` 也不放行。
+//!   NSH 的 trust store 持久化每个 app 已接受的最高 build（防降级）；
+//!   revocation 列表未接线（没有调用 `updateRevocations`）。
 //! - Web：NSH 的 wasm 运行时没有包验证与 `runPackage`（`nsh-platform-web`
 //!   不依赖 `nsh-package`，wasm 导出表里也没有 `nsh_package_*`），不能运行
 //!   `.nshpkg`；[`scan`] 返回空，[`launch`] 给出准确原因。替代方案见
@@ -85,24 +87,17 @@ pub fn launch(path: &Path) -> Result<(), String> {
 ///
 /// 真正的验签与解包在 Activity 里由 NSH 的 `NshTrust.openPackage` 完成
 /// （`NshTrust.java`）；这里先做一次宿主侧验签，好处是设置页能即时给出
-/// 明确的拒绝原因，而不是「Activity 打开后黑屏报错」。两次验签都是
-/// 同一套 root 公钥与同一份包字节，结论一致。
+/// 明确的拒绝原因，而不是「Activity 打开后黑屏报错」。Activity 会再验一次
+/// （同一套 root 公钥、同一份包字节），加上启动扫描，一共三次；结论一致，
+/// 多出的那一次也挡不住「扫描后被换包」这类 TOCTOU，所以点击时重验是必要的。
 #[cfg(target_os = "android")]
 pub fn launch(path: &Path) -> Result<(), String> {
-    let package = verified(path)?;
-    crate::platform::android::launch_package(
-        path,
-        &package.app.name,
-        &package.app.id,
-        &package.app.version,
-        package.app.build,
-        &root_public_key_base64(),
-        &android_ceiling_json(),
-    )
+    verified(path)?;
+    crate::platform::android::launch_package(path)
 }
 
-/// Android：内置 root 公钥的 base64（逗号分隔的多把 key 由调用方拼接）。
-#[cfg(target_os = "android")]
+/// Android：内置 root 公钥的 base64。`MiniAppActivity` 里有同一个常量，
+/// 单测 `android_activity_constants_match_host` 保证两者一致。
 pub fn root_public_key_base64() -> String {
     include_str!("../assets/nshpkg/root.pub").trim().to_string()
 }
@@ -195,115 +190,25 @@ fn invalid(path: &Path, error: &str) -> LocalPackage {
 ///
 /// NSH 的规则是「包声明 ∩ 宿主授予」，没有天花板时包声明什么就有什么；
 /// 而包未声明 `capabilities` 时 NSH 默认按 `Capabilities::all()` 放行
-/// （含 `network.hosts: ["*"]`、`webview: ["*"]`、clipboard、application、
-/// homeDir、openUrl 全 scheme 等）。因此运行**未受信作者**的包之前必须显式
-/// 设天花板，否则一个签名包可以读走 `~/.gaubee-x/auth.json` 或执行同用户
-/// 命令。
+/// （含 `network.hosts: ["*"]`、`webview: ["*"]`、clipboard、picker、share、
+/// speech、notifications、audio、application、homeDir、openUrl 全 scheme、
+/// windows 等）。因此运行**未受信作者**的包之前必须显式设天花板，否则一个
+/// 签名包可以读走 `~/.gaubee-x/auth.json` 或执行同用户命令。
 ///
-/// 这里的策略是**保守常量**，不是与包声明的交集：包声明里本来就不该出现
-/// `process`/`fs`/`host`，出现了也一律不放行。保留的只有「一个有界面的
-/// 小应用合理需要」的那几项：
+/// `Capabilities::all()` 本身不含 `process`/`fs`/`host`/`sockets`（这些永远
+/// 需要显式声明），所以能越权的是**显式声明** `fs`/`process` 的包——天花板
+/// 同样要挡住它们。
 ///
-/// - `network.hosts: []`：默认不允许任何网络请求（当前的试点包只算本地公式，
-///   不需要网络）；将来需要联网的包，应在这里加显式域名白名单，而不是放开。
-/// - `statusBar: true`：允许包按自己的主题设置状态栏前景色。
-/// - `openUrl.schemes: ["https", "mailto"]`：只允许打开网页与邮件，不允许
-///   自定义 scheme（防 `intent://` 之类的跳转）。
-///
-/// 其余（`webview`、`clipboard`、`picker`、`share`、`speech`、
-/// `notifications`、`audio`、`application`、`homeDir`、`windows`、
-/// `process`、`fs`、`host`）全部不给。
-pub fn android_ceiling() -> serde_json::Value {
-    serde_json::json!({
-        "network": { "hosts": [], "http": [] },
-        "statusBar": true,
-        "openUrl": { "schemes": ["https", "mailto"] },
-    })
-}
+/// 这里的策略是最保守的常量：**除 network 外全部关闭**，network 的
+/// `hosts`/`http` 也为空。当前试点包只算本地公式，不需要网络、文件、进程、
+/// host 函数、webview、剪贴板、picker、share、speech、通知、音频、
+/// application、homeDir、windows 或打开外部 URL。将来需要联网的包，应在
+/// 这里加显式域名白名单，而不是放开 `*`。
+pub const ANDROID_CEILING_JSON: &str = r#"{"network":{"hosts":[],"http":[],"sockets":[]}}"#;
 
-/// 天花板 JSON 的字符串形式（JNI 只收 String）。
+/// 天花板 JSON 的字符串形式（JNI 与单测用）。
 pub fn android_ceiling_json() -> String {
-    android_ceiling().to_string()
-}
-
-/// 把天花板与包声明做交集，返回实际授予的能力（用于展示与单测）。
-///
-/// 语义与 NSH 的 `Access::each` 一致：一项能力必须在**两者**里都允许。
-/// `declared` 是包 `capabilities` 的 JSON（`None` 表示未声明，此时 NSH 视为
-/// 全开，交集就等于天花板本身）。
-pub fn granted_ceiling(declared: Option<&serde_json::Value>) -> serde_json::Value {
-    let ceiling = android_ceiling();
-    let Some(declared) = declared else {
-        return ceiling;
-    };
-    // 逐项求交：只有天花板给了、包也声明了的布尔项才保留；网络取两者
-    // hosts 的交集（天花板为空列表时结果必为空）。
-    let mut granted = serde_json::Map::new();
-    let ceiling_obj = ceiling.as_object().expect("天花板是对象");
-    let declared_obj = declared.as_object();
-    for (key, ceiling_value) in ceiling_obj {
-        let declared_value = declared_obj.and_then(|obj| obj.get(key));
-        match ceiling_value {
-            serde_json::Value::Bool(true) => {
-                let allowed = match declared_value {
-                    None => false,
-                    Some(serde_json::Value::Bool(declared)) => *declared,
-                    Some(_) => false,
-                };
-                if allowed {
-                    granted.insert(key.clone(), serde_json::Value::Bool(true));
-                }
-            }
-            serde_json::Value::Object(_) => match (key.as_str(), declared_value) {
-                ("network", Some(serde_json::Value::Object(declared_network))) => {
-                    let ceiling_hosts = ceiling_value
-                        .get("hosts")
-                        .and_then(|hosts| hosts.as_array())
-                        .cloned()
-                        .unwrap_or_default();
-                    let declared_hosts = declared_network
-                        .get("hosts")
-                        .and_then(|hosts| hosts.as_array())
-                        .cloned()
-                        .unwrap_or_default();
-                    let mut hosts = Vec::new();
-                    for host in ceiling_hosts {
-                        if declared_hosts.contains(&host) {
-                            hosts.push(host);
-                        }
-                    }
-                    let mut network = serde_json::Map::new();
-                    network.insert("hosts".into(), serde_json::Value::Array(hosts));
-                    network.insert("http".into(), serde_json::Value::Array(Vec::new()));
-                    granted.insert("network".into(), serde_json::Value::Object(network));
-                }
-                ("openUrl", Some(serde_json::Value::Object(declared_open))) => {
-                    let ceiling_schemes = ceiling_value
-                        .get("schemes")
-                        .and_then(|schemes| schemes.as_array())
-                        .cloned()
-                        .unwrap_or_default();
-                    let declared_schemes = declared_open
-                        .get("schemes")
-                        .and_then(|schemes| schemes.as_array())
-                        .cloned()
-                        .unwrap_or_default();
-                    let mut schemes = Vec::new();
-                    for scheme in ceiling_schemes {
-                        if declared_schemes.contains(&scheme) {
-                            schemes.push(scheme);
-                        }
-                    }
-                    if !schemes.is_empty() {
-                        granted.insert("openUrl".into(), serde_json::json!({ "schemes": schemes }));
-                    }
-                }
-                _ => {}
-            },
-            _ => {}
-        }
-    }
-    serde_json::Value::Object(granted)
+    ANDROID_CEILING_JSON.to_string()
 }
 
 #[cfg(test)]
@@ -326,77 +231,203 @@ mod tests {
         assert!(scan_dir(Path::new("/definitely/not/a/dir")).is_empty());
     }
 
+    /// 生产天花板 JSON 用 NSH 自己的解析函数（Android `Native.setGranted` 也用它），
+    /// 逐项断言**什么都不能做**。包未声明 capabilities 时 NSH 视为全开，
+    /// 所以只看天花板本身就决定了上限。
     #[test]
-    fn ceiling_without_declaration_stays_conservative() {
-        // 未声明 capabilities 的包在 NSH 里是全开的，但天花板必须把它压回来。
-        let granted = granted_ceiling(None);
-        let text = granted.to_string();
-        for forbidden in ["process", "fs", "host", "webview", "clipboard", "homeDir"] {
-            assert!(
-                granted.get(forbidden).is_none(),
-                "授予里不应有 {forbidden}：{text}"
-            );
-        }
-        let hosts = granted["network"]["hosts"].as_array().expect("hosts");
-        assert!(hosts.is_empty(), "{text}");
-        assert_eq!(granted["openUrl"]["schemes"][0], "https");
-        assert_eq!(granted["statusBar"], true);
-    }
+    fn android_ceiling_grants_nothing() {
+        let ceiling = nsh_engine::parse_capabilities(ANDROID_CEILING_JSON)
+            .expect("内置天花板必须能被 NSH 解析");
+        // 用一个什么都不声明的包（`Capabilities::default()`，即全拒）当对照，
+        // 再把天花板作为授予，确认 NSH 的实际判定全部拒绝。
+        let access = nsh_engine::Access {
+            declared: nsh_engine::Capabilities::all(),
+            granted: Some(ceiling),
+        };
+        assert!(!access.is_unrestricted());
 
-    #[test]
-    fn ceiling_refuses_overreaching_declaration() {
-        // 一个恶意包：声明执行 shell、读 home、任意网络。交集后必须一项都不剩。
-        let declared = serde_json::json!({
-            "process": { "execute": ["/bin/sh"] },
-            "fs": { "read": ["${homeDir}"] },
-            "host": true,
-            "network": { "hosts": ["*"] },
-            "webview": { "hosts": ["*"] },
-            "clipboard": true,
-            "application": true,
-            "homeDir": true,
-            "openUrl": true,
-            "windows": true,
-        });
-        let granted = granted_ceiling(Some(&declared));
-        let text = granted.to_string();
-        for forbidden in ["process", "fs", "host", "webview", "clipboard", "homeDir"] {
-            assert!(
-                granted.get(forbidden).is_none(),
-                "授予里不应有 {forbidden}：{text}"
-            );
-        }
-        // 网络：天花板空列表 ∩ 任意声明 = 空。
+        // process：命令、退出、额外环境变量。
+        assert!(!access.allows_process("/bin/sh"));
+        assert!(!access.allows_exit());
+        assert!(!access.allows_env("HOME"));
+        assert!(!access.allows_env("PATH"));
+
+        // fs：读写任意路径都拒绝（含 home 与数据目录）。
+        let data_dir = Path::new("/data/app/files");
         assert!(
-            granted["network"]["hosts"].as_array().unwrap().is_empty(),
-            "{text}"
+            access
+                .authorize_file(Path::new("/etc/passwd"), data_dir, false)
+                .is_err()
         );
-        // openUrl: 声明是布尔 true（全 scheme），不等于天花板的具体 scheme 列表，
-        // 交集为空（不授予），这是保守的正确结果。
-        assert!(granted.get("openUrl").is_none(), "{text}");
+        assert!(
+            access
+                .authorize_file(Path::new("/tmp/x"), data_dir, true)
+                .is_err()
+        );
+        assert!(
+            access
+                .authorize_file(Path::new("/home/user/auth.json"), data_dir, false)
+                .is_err()
+        );
+
+        // network：HTTP、WebSocket、裸 socket 全拒绝。
+        assert!(!access.allows_http("GET", "https://example.com/"));
+        assert!(!access.allows_http("POST", "https://api.github.com/user"));
+        assert!(!access.allows_websocket("wss://example.com/ws"));
+        assert!(!access.allows_socket("example.com", 443));
+        assert!(!access.allows_media("https://example.com/a.png"));
+
+        // webview：不给、不输入、不采集、不 runtime origin。
+        assert!(!access.allows_webviews());
+        assert!(!access.allows_webview("https://example.com"));
+        assert!(!access.allows_web_input());
+        assert!(!access.allows_web_media(nsh_core::access::WebMedia::Microphone));
+        assert!(!access.allows_web_media(nsh_core::access::WebMedia::Camera));
+        assert!(!access.allows_runtime_origin());
+
+        // 其余布尔能力：全部关闭。
+        assert!(!access.allows_status_bar());
+        assert!(!access.allows_share());
+        assert!(!access.allows_clipboard());
+        assert!(!access.allows_picker());
+        assert!(!access.allows_speech());
+        assert!(!access.allows_notifications());
+        assert!(!access.allows_audio());
+        assert!(!access.allows_application());
+        assert!(!access.allows_home_dir());
+
+        // host 函数：任何名字（含 "*"）都不给。
+        assert!(!access.allows_host("*"));
+        assert!(!access.allows_host("anything"));
+
+        // openUrl：https / mailto / 自定义 scheme 全拒绝。
+        assert!(!access.allows_open_url("https://example.com"));
+        assert!(!access.allows_open_url("mailto:someone@example.com"));
+        assert!(!access.allows_open_url("intent://scan/#Intent;scheme=zxing;end"));
+
+        // windows：不能开自己的窗口（连普通窗口都不行）。
+        assert!(
+            access
+                .check_window(
+                    nsh_core::desktop::WindowKind::Normal,
+                    &nsh_core::desktop::WindowAttributes::default(),
+                    0
+                )
+                .is_err()
+        );
     }
 
+    /// 一个恶意包显式声明 shell、home、任意网络等，经 NSH 的「声明 ∩ 授予」
+    /// 后仍然一项都不能用。这条测试走 `Access` 的真实判定路径，不用自造交集。
     #[test]
-    fn ceiling_keeps_a_matching_declaration() {
-        let declared = serde_json::json!({
-            "network": { "hosts": [] },
-            "statusBar": true,
-            "openUrl": { "schemes": ["https"] },
-        });
-        let granted = granted_ceiling(Some(&declared));
-        assert_eq!(granted["statusBar"], true);
-        assert_eq!(granted["openUrl"]["schemes"][0], "https");
-        assert!(granted["network"]["hosts"].as_array().unwrap().is_empty());
+    fn malicious_declaration_grants_nothing() {
+        let declared = nsh_engine::parse_capabilities(
+            r#"{
+                "process": { "execute": ["/bin/sh", "/bin/bash"], "exit": true, "env": ["HOME"] },
+                "fs": { "read": ["${homeDir}", "/"], "write": ["${homeDir}"] },
+                "network": {
+                    "hosts": ["*"],
+                    "http": [{ "host": "*", "methods": ["GET", "POST"] }],
+                    "sockets": ["example.com:443"]
+                },
+                "webview": { "hosts": ["*"], "input": true, "media": ["microphone", "camera"] },
+                "statusBar": true,
+                "clipboard": true,
+                "picker": true,
+                "share": true,
+                "speech": true,
+                "notifications": true,
+                "audio": true,
+                "application": true,
+                "homeDir": true,
+                "host": ["*"],
+                "openUrl": true,
+                "windows": { "overlay": true }
+            }"#,
+        )
+        .expect("恶意声明本身是合法 JSON");
+        let ceiling = nsh_engine::parse_capabilities(ANDROID_CEILING_JSON).expect("天花板");
+        let access = nsh_engine::Access {
+            declared,
+            granted: Some(ceiling),
+        };
+        assert!(!access.is_unrestricted());
+        assert!(!access.allows_process("/bin/sh"));
+        assert!(!access.allows_exit());
+        assert!(!access.allows_env("HOME"));
+        let data_dir = Path::new("/data/app/files");
+        assert!(
+            access
+                .authorize_file(Path::new("/etc/passwd"), data_dir, false)
+                .is_err()
+        );
+        assert!(
+            access
+                .authorize_file(Path::new("/tmp/x"), data_dir, true)
+                .is_err()
+        );
+        assert!(
+            access
+                .authorize_file(Path::new("/home/user/auth.json"), data_dir, false)
+                .is_err()
+        );
+        assert!(!access.allows_http("GET", "https://example.com/"));
+        assert!(!access.allows_websocket("wss://example.com/ws"));
+        assert!(!access.allows_socket("example.com", 443));
+        assert!(!access.allows_media("https://example.com/a.png"));
+        assert!(!access.allows_webviews());
+        assert!(!access.allows_webview("https://example.com"));
+        assert!(!access.allows_web_input());
+        assert!(!access.allows_web_media(nsh_core::access::WebMedia::Microphone));
+        assert!(!access.allows_runtime_origin());
+        assert!(!access.allows_status_bar());
+        assert!(!access.allows_share());
+        assert!(!access.allows_clipboard());
+        assert!(!access.allows_picker());
+        assert!(!access.allows_speech());
+        assert!(!access.allows_notifications());
+        assert!(!access.allows_audio());
+        assert!(!access.allows_application());
+        assert!(!access.allows_home_dir());
+        assert!(!access.allows_host("*"));
+        assert!(!access.allows_open_url("https://example.com"));
+        assert!(!access.allows_open_url("mailto:someone@example.com"));
+        assert!(
+            access
+                .check_window(
+                    nsh_core::desktop::WindowKind::Normal,
+                    &nsh_core::desktop::WindowAttributes::default(),
+                    0
+                )
+                .is_err()
+        );
     }
 
+    /// Java 层的常量必须与 Rust 的 root 公钥和天花板完全一致：Activity 不从
+    /// Intent 读这两个值，这份一致性由本测试锁住。
     #[test]
-    fn ceiling_json_is_parseable_by_nsh() {
-        // NSH 用 `parse_capabilities`（lenient）读授予 JSON；这里至少保证
-        // 它是合法 JSON 且包含我们声明的键。
-        let json = android_ceiling_json();
-        let parsed: serde_json::Value = serde_json::from_str(&json).expect("合法 JSON");
-        assert!(parsed.get("network").is_some());
-        assert!(parsed.get("statusBar").is_some());
-        assert!(parsed.get("openUrl").is_some());
+    fn android_activity_constants_match_host() {
+        let java = include_str!("../android/java/com/gaubee/x/gaubee/MiniAppActivity.java");
+        let root = root_public_key_base64();
+        let escaped_json = ANDROID_CEILING_JSON.replace('"', "\\\"");
+        assert!(
+            java.contains(&format!("ROOT_PUBLIC_KEY = \"{root}\"")),
+            "MiniAppActivity 的 ROOT_PUBLIC_KEY 与 assets/nshpkg/root.pub 不一致"
+        );
+        assert!(
+            java.contains(&format!("CEILING_JSON = \"{escaped_json}\"")),
+            "MiniAppActivity 的 CEILING_JSON 与 ANDROID_CEILING_JSON 不一致"
+        );
+    }
+
+    /// Activity 只接受应用私有包目录内的文件；这里锁住目录名与本模块一致。
+    #[test]
+    fn android_package_dir_name_matches_activity() {
+        let java = include_str!("../android/java/com/gaubee/x/gaubee/MiniAppActivity.java");
+        assert!(
+            java.contains("getFilesDir(), \"packages\""),
+            "MiniAppActivity 的包目录校验与 packages_dir() 不一致"
+        );
+        assert!(packages_dir().ends_with(".gaubee-x/packages"));
     }
 }
