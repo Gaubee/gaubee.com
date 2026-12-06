@@ -104,6 +104,18 @@ impl Platform for WebPlatform {
     fn publish_download(&self, _path: &Path, _file_name: &str) -> Result<String> {
         Err("Web 预览版不支持保存到本地文件".into())
     }
+
+    fn packages_dir(&self) -> PathBuf {
+        // Web 没有本地包目录：`scan()` 恒为空（见 `crate::packages` 模块文档）。
+        PathBuf::from("/packages")
+    }
+
+    fn open_package(&self, _path: &Path) -> Result<()> {
+        // NSH 的 wasm 运行时没有包验证与 `runPackage`：签名包在 Web 上没有
+        // 可信的验签入口（`nsh-platform-web` 不依赖 `nsh-package`，wasm 导出
+        // 表里也没有 `nsh_package_*`）。这里明确拒绝，不做假实现。
+        Err("Web 暂不支持运行本地 nshpkg：签名包目前没有 Web 验签路径".into())
+    }
 }
 
 struct WebClient;

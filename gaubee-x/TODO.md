@@ -21,7 +21,8 @@
 - [x] 收藏分区迁入「周流」「速览」（v0.1.13，build 14）：星标周流向按 7/30/90 天聚合策展分类；README 速览走 GitHub README API（base64 忽略换行解码、截断 4000 字）；无头测试覆盖搜索候选与 fixture README；修复 Web `today_ymd` 从 1970 起算（js-sys）；v0.1.13（sha256 `1c5c7977…`，Release `gaubee-x-v0.1.13`），Web 已部署并验证 16 个 7 天新增 + README 拉取，真机 API 33 安装启动正常
 - [x] nshpkg 宿主加载（桌面）：本地包扫描 + root 验签 + `--open-package` 独立进程/窗口（commit 08e93964）
 - [x] Android 应用内更新与系统栏主题（v0.1.22，build 23）：更新不再跳浏览器——首页/设置页共用 Downloading/Ready 状态，多路（GitHub/代理/镜像）下载 + `.part` Range 断点续传，完成自动拉起系统安装器（`REQUEST_INSTALL_PACKAGES`，缺权限引导设置）；首个新版本启动清理旧 APK/.part；更新检查带 token 规避未认证 60 次/小时限流；状态栏与 3 键导航栏前景色跟随浅色/深色主题并即时切换；`cargo test` 115 项与三端 check 全绿；APK sha256 `e337d10d…`，Release `gaubee-x-v0.1.22`，模拟器 API 35 实测下载/续传/安装/清理与亮暗系统栏
-- [ ] nshpkg 宿主加载（移动/Web）：Android 通用 MiniAppActivity、Web iframe/player
+- [x] nshpkg 宿主加载（Android）：设置页点已验签包 → 应用内独立 `MiniAppActivity` 运行。薄 Java 层（`android/java/.../MiniAppActivity.java` → `android/libraries/miniapp-activity.jar`，`scripts/build-miniapp-activity.sh` 用 nsh.aar 的 classes.jar 编译）只做 `NshTrust.openPackage` + `NshView.setGrantedCapabilities`（**最小天花板：无网络/文件/进程/host/webview**，拒绝即不运行）+ `runPackage`；返回走 `handleBack()`，`onDestroy` 回收 view/trust。包目录为应用私有 `files/packages/`；实测模拟器 API 35：设置页点包 → 渲染 LLM 估算界面 → 输入框改成 72B 得「合计 41.79 GB → 放不下」→ 返回回到设置页且「已在应用内独立页面打开」；旋转后同一 PID、输入状态保留（manifest `configChanges` 生效）；关闭前后线程数 27 / RSS 约 187MB 不变；trust store 记录 build 1（rollback 生效）；恶意 ceiling、无效天花板与无效 root 均拒绝运行。`cargo test` 119 项全绿（104 单测 + 5 app + 1 lock + 9 工具应用），桌面/wasm/aarch64 三端 `cargo check` 通过
+- [ ] nshpkg 宿主加载（Web）：**不可行，已确认 API gap**——`nsh-platform-web` 0.8.1 不依赖 `nsh-package`，wasm 导出表无包验证/`runPackage` 入口，`NshTrust` 仅 Android Java 层；`nsh.js` 只有 `runModule(url)`/`runSource(text)`。设置页只显示「Web 暂不支持运行本地 nshpkg：签名包目前没有 Web 验签路径」。替代方案（构建期把包烘进站点后 `runModule`）需改构建设计，见 README「Web 的 API gap」
 
 ## 待办
 

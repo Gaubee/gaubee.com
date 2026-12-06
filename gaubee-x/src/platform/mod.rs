@@ -235,6 +235,18 @@ pub trait Platform: Send + Sync {
     fn system_dark_theme(&self) -> bool {
         false
     }
+
+    /// 本地包目录（`scan()` 扫这里）：默认 `~/.gaubee-x/packages`，Android
+    /// 覆盖为应用私有目录（移动端没有 `$HOME` 语义的共享目录，包由宿主的
+    /// 安装流程落进应用私有 `files/packages`）。
+    fn packages_dir(&self) -> PathBuf {
+        crate::packages::packages_dir()
+    }
+
+    /// 打开一个本地包（平台各自实现；见 `crate::packages`）。
+    fn open_package(&self, path: &Path) -> Result<()> {
+        crate::packages::launch(path)
+    }
 }
 
 /// 按平台构造默认适配器。

@@ -5,6 +5,11 @@
 //! 这里不依赖 `nsh-platform-android`，只用 `jni` + `ndk-context`，避免和
 //! NSH 平台 crate 的版本耦合；NSH 启动时已经把 JavaVM 与 application
 //! Context 放进 `ndk-context`。
+//!
+//! 本地 nshpkg（`launch_package`）也在这里：用 `Intent` 打开宿主的
+//! `MiniAppActivity`，包路径与天花板 JSON 作为 extra 传过去；验签、运行与
+//! 能力收窄都在 Activity 里做（见 `crate::packages` 与 `nsh.json` 的
+//! `android.application` 注入）。
 
 use std::fs::File;
 use std::io::Read;
@@ -17,6 +22,9 @@ use super::Result;
 
 /// 分块复制的大小：64 KiB，和 `OutputStream.write(byte[])` 的常用块一致。
 const BUFFER_SIZE: usize = 64 * 1024;
+
+/// 宿主 `MiniAppActivity` 的完整类名（`android/res/AndroidManifest.xml` 注入）。
+pub const MINI_APP_ACTIVITY: &str = "com.gaubee.x.gaubee.MiniAppActivity";
 
 /// 把私有下载文件发布到公共 Downloads，成功返回用户可见的保存位置。
 pub fn publish_download(path: &Path, file_name: &str) -> Result<String> {
@@ -426,6 +434,100 @@ pub fn files_dir() -> Result<std::path::PathBuf> {
             .map_err(|error| format!("读取应用 files 路径失败：{error}"))?
             .into();
         Ok(std::path::PathBuf::from(path))
+    })
+}
+
+/// 本地包的落盘目录：应用私有 `files/packages/`。
+///
+/// Android 没有桌面那种 `~/.gaubee-x/packages` 语义；与 `auth.json`、更新包
+/// 一样放在应用私有 `files/`，由宿主的安装流程（或 `adb push`）落进来。
+pub fn packages_dir() -> Result<std::path::PathBuf> {
+    Ok(files_dir()?.join("packages"))
+}
+
+/// 打开宿主的 `MiniAppActivity`，把包路径、能力天花板与 root 公钥作为
+/// extra 传过去。
+///
+/// 用显式 `ComponentName`（而不是隐式 action），包名取 `application`
+/// 自身的包名，因此宿主被改包名（`nsh package --id`）后仍能解析到自己。
+/// 验签在设置页点击时已经做过一次（`crate::packages::launch`），真正运行
+/// 前 Activity 里还会用 NSH 运行时自己的 `NshTrust.openPackage` 再验一次，
+/// 并保留 rollback / revocation 语义。
+#[allow(clippy::too_many_arguments)]
+pub fn launch_package(
+    path: &Path,
+    name: &str,
+    id: &str,
+    version: &str,
+    build: u64,
+    root_public_key: &str,
+    ceiling_json: &str,
+) -> Result<()> {
+    with_app_context(|env, application| {
+        let package_name = env
+            .call_method(application, "getPackageName", "()Ljava/lang/String;", &[])
+            .and_then(|value| value.l())
+            .map_err(|error| format!("读取包名失败：{error}"))?;
+        let class_name = env
+            .new_string(MINI_APP_ACTIVITY)
+            .map_err(|error| format!("创建 MiniAppActivity 类名失败：{error}"))?;
+        let component = env
+            .new_object(
+                "android/content/ComponentName",
+                "(Ljava/lang/String;Ljava/lang/String;)V",
+                &[JValue::Object(&package_name), JValue::Object(&class_name)],
+            )
+            .map_err(|error| format!("创建组件名失败：{error}"))?;
+        let intent = env
+            .new_object("android/content/Intent", "()V", &[])
+            .map_err(|error| format!("创建 Intent 失败：{error}"))?;
+        env.call_method(
+            &intent,
+            "setComponent",
+            "(Landroid/content/ComponentName;)Landroid/content/Intent;",
+            &[JValue::Object(&component)],
+        )
+        .map_err(|error| format!("设置 Intent 组件失败：{error}"))?;
+        let put =
+            |env: &mut JNIEnv<'_>, intent: &JObject<'_>, key: &str, value: &str| -> Result<()> {
+                let key_text = env
+                    .new_string(key)
+                    .map_err(|error| format!("创建 {key} 键失败：{error}"))?;
+                let value_text = env
+                    .new_string(value)
+                    .map_err(|error| format!("创建 {key} 值失败：{error}"))?;
+                env.call_method(
+                    intent,
+                    "putExtra",
+                    "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+                    &[JValue::Object(&key_text), JValue::Object(&value_text)],
+                )
+                .map_err(|error| format!("写入 {key} extra 失败：{error}"))?;
+                Ok(())
+            };
+        let path_text = path.display().to_string();
+        put(env, &intent, "com.gaubee.x.gaubee.PACKAGE", &path_text)?;
+        put(env, &intent, "com.gaubee.x.gaubee.CEILING", ceiling_json)?;
+        put(env, &intent, "com.gaubee.x.gaubee.ROOT", root_public_key)?;
+        let title = format!("{name} · {id} v{version} (build {build})");
+        put(env, &intent, "com.gaubee.x.gaubee.TITLE", &title)?;
+        // FLAG_ACTIVITY_NEW_TASK：从非 Activity 上下文启动；宿主自己的
+        // Activity 栈里已有页面时仍会在自己的任务里叠加。
+        env.call_method(
+            &intent,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(0x1000_0000)],
+        )
+        .map_err(|error| format!("设置 Intent Flag 失败：{error}"))?;
+        env.call_method(
+            application,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&intent)],
+        )
+        .map_err(|error| format!("打开本地包页面失败：{error}"))?;
+        Ok(())
     })
 }
 

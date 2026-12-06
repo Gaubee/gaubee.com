@@ -162,3 +162,73 @@ AES-256-CBC + PBKDF2（310k 迭代）加密为 `.keys/gaubee-x-nshpkg.zip.enc`�
 应用级拆分的前提：每个应用要有自己的 TSX 入口（`com.gaubee.x.<app>`）。
 现有 Rust 组件通过 `#[native_module]` 暴露给 TSX；业务逻辑留在 Rust，界面逐步迁到
 TSX 后才能被单独打包、热更新。
+
+## 本地包（宿主加载，按平台）
+
+设置页「本地包」列出目录里的 `.nshpkg`，每个都用内置 root 公钥
+（`assets/nshpkg/root.pub`）验签后才显示「已验证」。
+
+| 平台 | 包目录 | 打开方式 | 验签 | 能力 |
+|---|---|---|---|---|
+| 桌面 | `~/.gaubee-x/packages/` | `--open-package` 子进程独立窗口 | 宿主 `TrustStore::verify` | 包声明（NSH 默认放开） |
+| Android | 应用私有 `files/packages/` | 应用内独立 `MiniAppActivity` | 宿主一次 + NSH `NshTrust.openPackage` 一次 | **最小天花板**，见下 |
+| Web | 无 | **不支持** | — | — |
+
+Android 的实现只有一层薄 Java（`android/java/com/gaubee/x/gaubee/MiniAppActivity.java`，
+编译成 `android/libraries/miniapp-activity.jar`，见
+`scripts/build-miniapp-activity.sh`），其余全是 NSH 现成能力。jar 已随仓库提交，
+`nsh package --target android` 可直接使用；改动 Java 后跑一次脚本重建即可：
+
+1. `Intent`（显式 `ComponentName`）带包路径、root 公钥、天花板 JSON 打开 Activity；
+2. Activity 里 `NshView.setGrantedCapabilities(ceiling)`——返回值 false 就拒绝运行，
+   root 公钥无效也拒绝；
+3. `NshTrust.openPackage`（NSH 运行时，带 revocation / rollback 保护）→
+   `NshView.runPackage`；
+4. 返回键 `NshView.handleBack()`，`onDestroy` 里 `view.destroy()` + `trust.close()`。
+   实测关闭后宿主进程线程数（27）与 RSS（约 187 MB）不变。
+5. manifest 的 `android.application` 声明了常见 `configChanges`（方向/尺寸/密度/
+   字体/locale 等），旋转不会重建 Activity（实测同 PID、输入状态保留）；万一被
+   系统重建，就整页重启包——NSH 的 `enterActivity` 是包内可见，宿主类无法搬运
+   `NshView`，不搬比搬一个已 destroy 的 view 安全。
+
+### 能力天花板（Android）
+
+NSH 的规则是「包声明 ∩ 宿主授予」，但**包未声明 `capabilities` 时默认是
+`Capabilities::all()`**（`network.hosts: ["*"]`、`webview: ["*"]`、clipboard、
+application、homeDir、openUrl 全 scheme 等）。因此必须在 `runPackage` 前显式设天花板，
+否则一个签名包就能读走 `~/.gaubee-x/auth.json` 或执行同用户命令。
+
+`crate::packages::android_ceiling()` 的保守常量（不是与包声明的交集，
+`granted_ceiling()` 只用于展示与单测）：
+
+```json
+{
+  "network": { "hosts": [], "http": [] },
+  "statusBar": true,
+  "openUrl": { "schemes": ["https", "mailto"] }
+}
+```
+
+即：**无网络、无文件、无进程、无 host 函数、无 webview/clipboard/application/homeDir**。
+需要联网的包应在这里加显式域名白名单，而不是放开 `*`。单测
+`ceiling_refuses_overreaching_declaration` 用一个声明
+`process.execute:["/bin/sh"]` + `fs.read:["${homeDir}"]` + `network.hosts:["*"]` 的
+恶意包断言收窄后一项不剩。
+
+### Web 的 API gap（不造假入口）
+
+`nsh-platform-web` 0.8.1 不依赖 `nsh-package`：wasm 导出表里没有任何包验证或
+`runPackage` 入口，`NshTrust` 只存在于 Android 的 Java 层；`nsh.js` 只提供
+`runModule(url)` / `runSource(text)`，都需要一个已部署的 bundle。所以
+**运行期加载 `.nshpkg` 在 Web 上不可行**，设置页只显示事实文案。可行的替代方案
+是在构建期把包烘进站点，用 `runModule` 运行（牺牲「安装即用」，需要改构建设计）。
+
+### 已知风险（未在本次范围）
+
+- `NshTrust.openPackage` 在 UI 线程同步执行（与 NSH 自己的 `DevActivity` 相同；
+  试点包几 KB，毫秒级）。将来跑带大资源的包，应按 `NshTrust` 文档改成后台线程
+  验签、回主线程 `runPackage`，否则可能 ANR。
+- 桌面 `crate::packages::verified` 每次都新建 `TrustStore`，revocation 与 rollback
+  状态不跨次生效；移动端 Activity 用的是 NSH 自己持久化的 `NshTrust`（正确）。
+  桌面重构留作后续。
+

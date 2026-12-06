@@ -378,8 +378,10 @@ pub fn App() -> impl IntoElement {
             let _ = platform.set_system_bar_theme(dark_theme);
         });
     }
-    // 本地 nshpkg（启动时扫描一次；放到 ~/.gaubee-x/packages/）。
-    let local_packages = signal(crate::packages::scan());
+    // 本地 nshpkg：桌面扫 `~/.gaubee-x/packages/`；Android 扫应用私有
+    // `files/packages/`；Web 恒为空（没有包验签路径，见 `crate::packages`）。
+    let local_packages_dir = platform.packages_dir();
+    let local_packages = signal(crate::packages::scan_in(&local_packages_dir));
     let package_status = signal(String::new());
 
     let open_app: Rc<dyn Fn(&'static str)> = {
@@ -958,6 +960,8 @@ pub fn App() -> impl IntoElement {
             let open_recent = open_app.clone();
             let open_settings = open_app.clone();
             let stars_home = stars.clone();
+            let package_platform = platform.clone();
+            let packages_dir_for_ui = local_packages_dir.clone();
             let is_desktop = move || window().width.0 >= 1024.0;
             view()
                 .flex_row()
@@ -1825,26 +1829,31 @@ pub fn App() -> impl IntoElement {
                                                                 .font_weight(FontWeight::SEMIBOLD),
                                                             )
                                                             .child(
-                                                                text("~/.gaubee-x/packages/")
-                                                                    .text_size(px(10.0))
-                                                                    .text_color(move || {
-                                                                        theme().muted_foreground
-                                                                    }),
+                                                                text({
+                                                                    let dir = packages_dir_for_ui.clone();
+                                                                    move || package_dir_label(&dir)
+                                                                })
+                                                                .text_size(px(10.0))
+                                                                .text_color(move || {
+                                                                    theme().muted_foreground
+                                                                }),
                                                             ),
                                                     )
                                                     .children(
                                                         local_packages.get().into_iter().map(|pkg| {
+                                                            let path = pkg.path.clone();
+                                                            let open_platform = package_platform.clone();
                                                             view()
                                                                 .flex_row()
                                                                 .items_center()
                                                                 .justify_between()
                                                                 .gap_2()
                                                                 .py_1()
-                                                                .on_press({
-                                                                    let path = pkg.path.clone();
-                                                                    move || match crate::packages::launch(&path) {
+                                                                .on_press(move || {
+                                                                    let opened = open_platform.open_package(&path);
+                                                                    match opened {
                                                                         Ok(()) => package_status
-                                                                            .set("已在独立窗口打开".into()),
+                                                                            .set(package_open_message()),
                                                                         Err(error) => package_status
                                                                             .set(error),
                                                                     }
@@ -1899,8 +1908,7 @@ pub fn App() -> impl IntoElement {
                                                         text(move || {
                                                             let message = package_status.get();
                                                             if message.is_empty() {
-                                                                "每个应用一个包；验签通过后点一下即可在独立窗口运行。"
-                                                                    .to_string()
+                                                                package_footnote()
                                                             } else {
                                                                 message
                                                             }
@@ -2777,6 +2785,54 @@ fn lock_screen(
                         .text_center(),
                 ),
         )
+}
+
+/// 设置页「本地包」的目录标签：桌面显示 `~/.gaubee-x/packages/`（HOME 已知且
+/// 路径匹配时），其它情况显示真实绝对路径（Android 是应用私有目录）。
+fn package_dir_label(dir: &std::path::Path) -> String {
+    if let Some(home) = std::env::var_os("HOME") {
+        let canonical = std::path::Path::new(&home)
+            .join(".gaubee-x")
+            .join("packages");
+        if dir == canonical {
+            return "~/.gaubee-x/packages/".to_string();
+        }
+    }
+    dir.display().to_string()
+}
+
+/// 设置页「本地包」的脚注：各平台能力不同，文案按平台给出事实。
+fn package_footnote() -> String {
+    #[cfg(target_os = "android")]
+    {
+        "每个应用一个包；验签通过后点一下，会在应用内独立页面运行（能力受限：无网络/文件/进程）。"
+            .to_string()
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+    {
+        "每个应用一个包；验签通过后点一下即可在独立窗口运行。".to_string()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        // Web 没有包验签路径（NSH wasm 不依赖 nsh-package），不做假入口。
+        "Web 暂不支持运行本地 nshpkg：签名包目前没有 Web 验签路径。".to_string()
+    }
+}
+
+/// 包成功打开后的状态文案。
+fn package_open_message() -> String {
+    #[cfg(target_os = "android")]
+    {
+        "已在应用内独立页面打开（返回键可关闭）".to_string()
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+    {
+        "已在独立窗口打开".to_string()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        "Web 暂不支持运行本地 nshpkg".to_string()
+    }
 }
 
 /// 应用内分区切换条：iOS 分段控件质感的玻璃胶囊轨道。

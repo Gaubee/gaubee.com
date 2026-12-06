@@ -204,6 +204,22 @@ impl Platform for DesktopPlatform {
             false
         }
     }
+
+    fn packages_dir(&self) -> PathBuf {
+        #[cfg(target_os = "android")]
+        {
+            // 移动端没有 `~/.gaubee-x/packages`：包放在应用私有 files/packages。
+            super::android::packages_dir().unwrap_or_else(|_| self.download_dir.join("packages"))
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            crate::packages::packages_dir()
+        }
+    }
+
+    fn open_package(&self, path: &Path) -> super::Result<()> {
+        crate::packages::launch(path)
+    }
 }
 
 fn home_dir() -> PathBuf {
