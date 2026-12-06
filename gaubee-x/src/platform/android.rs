@@ -300,15 +300,73 @@ pub fn install_apk(path: &Path) -> Result<()> {
                 &[JValue::Object(&path_string)],
             )
             .map_err(|error| format!("创建 APK File 失败：{error}"))?;
-        let uri = env
-            .call_static_method(
-                "com/longbridge/nsh/FilesProvider",
-                "uriFor",
-                "(Landroid/content/Context;Ljava/io/File;)Landroid/net/Uri;",
-                &[JValue::Object(application), JValue::Object(&file)],
+        // native 线程的 FindClass 只查 boot classpath，找不到 APK 里的应用类；
+        // 先拿 Application.getClassLoader() 再 loadClass，反射调用
+        // FilesProvider.uriFor(context, file) 拿到安装器可读的 content:// URI。
+        let loader = env
+            .call_method(
+                application,
+                "getClassLoader",
+                "()Ljava/lang/ClassLoader;",
+                &[],
             )
             .and_then(|value| value.l())
-            .map_err(|error| format!("创建 APK content URI 失败：{error}"))?;
+            .map_err(|error| format!("获取应用 ClassLoader 失败：{error}"))?;
+        let class_name = env
+            .new_string("com.longbridge.nsh.FilesProvider")
+            .map_err(|error| format!("创建 FilesProvider 类名失败：{error}"))?;
+        let provider_class = env
+            .call_method(
+                &loader,
+                "loadClass",
+                "(Ljava/lang/String;)Ljava/lang/Class;",
+                &[JValue::Object(&class_name)],
+            )
+            .and_then(|value| value.l())
+            .map_err(|error| format!("加载 FilesProvider 类失败：{error}"))?;
+        let context_class = env
+            .find_class("android/content/Context")
+            .map_err(|error| format!("加载 Context 类失败：{error}"))?;
+        let file_class = env
+            .find_class("java/io/File")
+            .map_err(|error| format!("加载 File 类失败：{error}"))?;
+        let parameter_types = env
+            .new_object_array(2, "java/lang/Class", JObject::null())
+            .map_err(|error| format!("创建方法参数类型数组失败：{error}"))?;
+        env.set_object_array_element(&parameter_types, 0, &context_class)
+            .and_then(|_| env.set_object_array_element(&parameter_types, 1, &file_class))
+            .map_err(|error| format!("填充方法参数类型失败：{error}"))?;
+        let method_name = env
+            .new_string("uriFor")
+            .map_err(|error| format!("创建 uriFor 方法名失败：{error}"))?;
+        let method = env
+            .call_method(
+                &provider_class,
+                "getMethod",
+                "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;",
+                &[
+                    JValue::Object(&method_name),
+                    JValue::Object(&parameter_types),
+                ],
+            )
+            .and_then(|value| value.l())
+            .map_err(|error| format!("查找 uriFor 方法失败：{error}"))?;
+        let arguments = env
+            .new_object_array(2, "java/lang/Object", JObject::null())
+            .map_err(|error| format!("创建 uriFor 参数数组失败：{error}"))?;
+        env.set_object_array_element(&arguments, 0, application)
+            .and_then(|_| env.set_object_array_element(&arguments, 1, &file))
+            .map_err(|error| format!("填充 uriFor 参数失败：{error}"))?;
+        let null = JObject::null();
+        let uri = env
+            .call_method(
+                &method,
+                "invoke",
+                "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;",
+                &[JValue::Object(&null), JValue::Object(&arguments)],
+            )
+            .and_then(|value| value.l())
+            .map_err(|error| format!("调用 FilesProvider.uriFor 失败：{error}"))?;
         if uri.as_raw().is_null() {
             return Err("APK 不在应用私有目录，系统安装器无法读取".into());
         }

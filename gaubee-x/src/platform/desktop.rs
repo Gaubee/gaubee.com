@@ -231,6 +231,8 @@ impl ReqwestClient {
         let client = reqwest::Client::builder()
             .user_agent("gaubee-x/0.1 (+https://gaubee.com)")
             .connect_timeout(std::time::Duration::from_secs(20))
+            // 30s 没有任何新字节就判当前下载路失败，换下一路续传。
+            .read_timeout(std::time::Duration::from_secs(30))
             .build()
             .expect("reqwest client");
         Self { client }

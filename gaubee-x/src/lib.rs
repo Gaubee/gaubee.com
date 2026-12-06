@@ -133,12 +133,28 @@ pub fn App() -> impl IntoElement {
                 crate::engine::update::check(http, env!("CARGO_PKG_VERSION"), token).await
             });
             spawn(async move {
+                // 检查结果只能在“没有下载任务”时覆盖状态：启动检查较慢，
+                // 可能在用户已经开始下载后才返回，不能把 Downloading/Ready
+                // 打回 Available。
+                let can_replace = || {
+                    !matches!(
+                        update_state.get(),
+                        crate::engine::update::UpdateState::Downloading { .. }
+                            | crate::engine::update::UpdateState::Ready { .. }
+                    )
+                };
                 match handle.await {
                     Ok(Ok(Some(info))) => {
                         last_update.set(Some(info.clone()));
-                        update_state.set(crate::engine::update::UpdateState::Available(info))
+                        if can_replace() {
+                            update_state.set(crate::engine::update::UpdateState::Available(info));
+                        }
                     }
-                    Ok(Ok(None)) => update_state.set(crate::engine::update::UpdateState::UpToDate),
+                    Ok(Ok(None)) => {
+                        if can_replace() {
+                            update_state.set(crate::engine::update::UpdateState::UpToDate);
+                        }
+                    }
                     // 后台静默检查失败不打扰界面；手动检查才展示错误与重试。
                     Ok(Err(error)) if manual_check.get() => {
                         update_state.set(crate::engine::update::UpdateState::Failed(error))
@@ -183,6 +199,13 @@ pub fn App() -> impl IntoElement {
             let dest = platform
                 .update_dir()
                 .join(crate::engine::update::apk_file_name(&info.version));
+            // 已经下完的同一个版本（上次 Running 时下载完成、进程随后被杀）：
+            // 直接回到 Ready，不再重下。`.apk` 只会在完整校验后由 `.part` 改名。
+            if dest.is_file() {
+                update_hint.set(String::new());
+                update_state.set(crate::engine::update::UpdateState::Ready { info, path: dest });
+                return;
+            }
             let urls = crate::engine::update::download_urls(&info.url, cfg!(target_os = "android"));
             // 上次中断的 `.part` 已经有多少字节，先显示出来，避免从 0% 跳。
             let received = std::fs::metadata(dest.with_extension("part"))
@@ -1098,51 +1121,74 @@ pub fn App() -> impl IntoElement {
                                                 return view();
                                             };
                                             let version = info.version.clone();
-                                            let summary = crate::engine::update::summarize_notes(
-                                                &info.notes, 120,
-                                            );
-                                            let (title, detail) = match &state {
-                                                crate::engine::update::UpdateState::Available(_) => (
-                                                    format!("发现新版本 v{}", info.version),
-                                                    summary.clone(),
-                                                ),
-                                                crate::engine::update::UpdateState::Downloading {
-                                                    received,
-                                                    total,
-                                                    ..
-                                                } => (
-                                                    format!("正在下载 v{}", info.version),
-                                                    crate::engine::update::progress_label(
-                                                        *received, *total,
-                                                    ),
-                                                ),
-                                                crate::engine::update::UpdateState::Ready { .. } => (
-                                                    format!("v{} 已下载完成", info.version),
-                                                    "点击安装，由系统确认安装包。".into(),
-                                                ),
-                                                crate::engine::update::UpdateState::Failed(error) => (
-                                                    format!("v{} 更新失败", info.version),
-                                                    error.clone(),
-                                                ),
-                                                _ => (String::new(), String::new()),
-                                            };
-                                            let hint = update_hint.get();
-                                            let detail = if hint.is_empty() { detail } else { hint };
-                                            let detail_text = detail.clone();
-                                            let has_detail = !detail.is_empty();
-                                            let action = update_action.clone();
-                                            let action_label = crate::engine::update::action_label(
-                                                &update_state.get(),
-                                                cfg!(target_os = "android"),
-                                            )
-                                            .to_string();
-                                            let downloading = matches!(
-                                                update_state.get(),
-                                                crate::engine::update::UpdateState::Checking
-                                                    | crate::engine::update::UpdateState::Downloading {
-                                                        ..
+                                            let info_for_title = info.clone();
+                                            let info_for_detail = info.clone();
+                                            // `when` 只在“是否有更新卡片”翻转时重建；卡片内部
+                                            // 的文案必须自己订阅状态，否则 Available→Ready
+                                            // 后按钮仍停在“下载”。
+                                            let title_now = Rc::new(move || {
+                                                match update_state.get() {
+                                                    crate::engine::update::UpdateState::Downloading { .. } => {
+                                                        format!("正在下载 v{}", info_for_title.version)
                                                     }
-                                            );
+                                                    crate::engine::update::UpdateState::Ready { .. } => {
+                                                        format!("v{} 已下载完成", info_for_title.version)
+                                                    }
+                                                    crate::engine::update::UpdateState::Failed(_) => {
+                                                        format!("v{} 更新失败", info_for_title.version)
+                                                    }
+                                                    _ => format!(
+                                                        "发现新版本 v{}",
+                                                        info_for_title.version
+                                                    ),
+                                                }
+                                            });
+                                            let detail_now = Rc::new(move || {
+                                                let state = update_state.get();
+                                                let hint = update_hint.get();
+                                                if !hint.is_empty()
+                                                    && !matches!(
+                                                        state,
+                                                        crate::engine::update::UpdateState::Failed(_)
+                                                    )
+                                                {
+                                                    return hint;
+                                                }
+                                                match state {
+                                                    crate::engine::update::UpdateState::Available(_) => {
+                                                        crate::engine::update::summarize_notes(
+                                                            &info_for_detail.notes,
+                                                            120,
+                                                        )
+                                                    }
+                                                    crate::engine::update::UpdateState::Downloading {
+                                                        received,
+                                                        total,
+                                                        ..
+                                                    } => crate::engine::update::progress_label(
+                                                        received, total,
+                                                    ),
+                                                    crate::engine::update::UpdateState::Ready { .. } => {
+                                                        "点击安装，由系统确认安装包。".into()
+                                                    }
+                                                    crate::engine::update::UpdateState::Failed(error) => {
+                                                        error
+                                                    }
+                                                    _ => String::new(),
+                                                }
+                                            });
+                                            let action = update_action.clone();
+                                            let downloading_now = Rc::new(move || {
+                                                matches!(
+                                                    update_state.get(),
+                                                    crate::engine::update::UpdateState::Checking
+                                                        | crate::engine::update::UpdateState::Downloading { .. }
+                                                )
+                                            });
+                                            let detail_for_show = detail_now.clone();
+                                            let detail_for_text = detail_now.clone();
+                                            let downloading_for_bg = downloading_now.clone();
+                                            let downloading_for_text = downloading_now.clone();
                                             view()
                                                 .flex_col()
                                                 .gap_2()
@@ -1167,7 +1213,7 @@ pub fn App() -> impl IntoElement {
                                                                     "download", 16.0,
                                                                 ))
                                                                 .child(
-                                                                    text(title)
+                                                                    text(move || title_now())
                                                                         .text_size(px(12.0))
                                                                         .font_weight(
                                                                             FontWeight::SEMIBOLD,
@@ -1199,10 +1245,11 @@ pub fn App() -> impl IntoElement {
                                                         ),
                                                 )
                                                 .child(when(
-                                                    move || has_detail,
+                                                    move || !detail_for_show().is_empty(),
                                                     move || {
+                                                        let detail = detail_for_text.clone();
                                                         view().child(
-                                                            text(detail_text.clone())
+                                                            text(move || detail())
                                                                 .text_size(px(11.0))
                                                                 .text_color(move || {
                                                                     theme().muted_foreground
@@ -1222,7 +1269,7 @@ pub fn App() -> impl IntoElement {
                                                                 .rounded(px(8.0))
                                                                 .squircle()
                                                                 .bg(move || {
-                                                                    if downloading {
+                                                                    if downloading_for_bg() {
                                                                         theme().muted
                                                                     } else {
                                                                         theme().primary
@@ -1233,18 +1280,23 @@ pub fn App() -> impl IntoElement {
                                                                 .test_id("update-download")
                                                                 .on_press(move || action())
                                                                 .child(
-                                                                    text(action_label)
-                                                                        .text_size(px(11.0))
-                                                                        .font_weight(
-                                                                            FontWeight::SEMIBOLD,
+                                                                    text(move || {
+                                                                        crate::engine::update::action_label(
+                                                                            &update_state.get(),
+                                                                            cfg!(target_os = "android"),
                                                                         )
-                                                                        .text_color(move || {
-                                                                            if downloading {
-                                                                                theme().muted_foreground
-                                                                            } else {
-                                                                                theme().primary_foreground
-                                                                            }
-                                                                        }),
+                                                                    })
+                                                                    .text_size(px(11.0))
+                                                                    .font_weight(
+                                                                        FontWeight::SEMIBOLD,
+                                                                    )
+                                                                    .text_color(move || {
+                                                                        if downloading_for_text() {
+                                                                            theme().muted_foreground
+                                                                        } else {
+                                                                            theme().primary_foreground
+                                                                        }
+                                                                    }),
                                                                 ),
                                                         ),
                                                 )
