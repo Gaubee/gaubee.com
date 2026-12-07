@@ -19,6 +19,7 @@
 - [x] 终端滚动与帮助排版（v0.1.21）：输出日志每次追加后自动滚到底部（`ElementRef::scroll_to_end(false)`，无定时器；返回终端/尺寸变化也停在最新一行），长输出不再手动滚动；`help` 改为每条命令单独一行、命令与说明用 `—` 分隔，窄屏换行不再错位；输入框 ↑/↓ 调出命令历史（回车保持焦点），命令集与「不是系统 shell」说明不变
 - [x] Android 应用内更新与系统栏主题（v0.1.22）：更新改在应用内多路下载（GitHub 原址 / gh-proxy / ghfast / 自建镜像），`.part` HTTP Range 断点续传，换路继续；未认证 GitHub API 限流时自动改用登录 token；下载完成直接拉起系统安装器（`REQUEST_INSTALL_PACKAGES`，未授权时引导到设置），新版本首次启动清理 `files/updates/` 旧 APK/.part；状态栏与导航栏前景色跟随浅色/深色主题（含「跟随系统」），切换立即生效
 - [x] Android nshpkg 宿主加载（v0.1.23）：设置页点击已验签本地包 → 应用内独立 `MiniAppActivity` 运行；Activity 用编译期 root/天花板常量（除 network 全关）收窄能力，`NshTrust.openPackage` 验签并持久化已接受最高 build（防降级），`NshView.runPackage` 渲染，返回/销毁回收 view 与 trust；Web 确认无运行期验签 API，只显示准确不支持提示
+- [x] 主应用重设计（v0.1.24）：视频下载改为「链接 → 媒体摘要 → 档位/推荐 → 进度 → 保存路径」的完整状态机；GitHub 四个独立应用合并为一个工作区（概览 / 文件 / Issues / 编辑），带仓库搜索、私有/Fork/归档筛选、临时仓库折叠、仓库概览与最近提交；`RemoteState` 增加 generation 守卫，晚到的旧仓库请求不会覆盖新上下文；文件大小按 B/KB/MB 显示；设计稿与验收截图见 `design/main-apps/`。
 - [ ] 设备联动 / 访客模式
 
 ## 目录
@@ -64,8 +65,8 @@ nsh test          # 先跑 cargo test，再跑 App.test.tsx
 
 - `tests/app.rs`：首页应用列表、收藏速查面板打开、系统层 Dock 打开应用、返回首页。
 - `tests/tool_apps.rs`：本地 HTTP 夹具驱动收藏 6 个应用、依赖 3 个应用、
-  X 3 个应用、LLM 估算、GitHub 仓库/文件/Issues/编辑（文件选择器逐层浏览、
-  读取 + PUT 提交体 + 新建不带 sha 的 PUT）与终端命令（help 单行排版/repo/ls/
+  X 3 个应用、LLM 估算、GitHub 统一工作区（仓库筛选/临时仓库折叠、文件、Issues、
+  编辑与文件选择器、读取 + PUT 提交体 + 新建不带 sha 的 PUT）与终端命令（help 单行排版/repo/ls/
   cat/readme/json/未知命令/use/clear、追加日志后自动滚底的 ScrollTo、未选仓库提示）
   的整条 UI 路径，不需要外网，约 2s。
 - 各数据地址可用 `GAUBEE_X_STARS_URL` / `GAUBEE_X_TAXONOMY_URL` /
@@ -169,11 +170,11 @@ TSX 后才能被单独打包、热更新。
 设置页「本地包」列出目录里的 `.nshpkg`，每个都用内置 root 公钥
 （`assets/nshpkg/root.pub`）验签后才显示「已验证」。
 
-| 平台 | 包目录 | 导入 | 打开方式 | 验签 | 能力 |
-|---|---|---|---|---|---|
-| 桌面 | `~/.gaubee-x/packages/` | 直接放文件 | `--open-package` 子进程独立窗口 | 宿主 `TrustStore::verify` | 包声明（NSH 默认放开） |
-| Android | 应用私有 `files/packages/` | **设置页「导入 .nshpkg」**（系统 picker） | 应用内独立 `MiniAppActivity` | 三次：启动扫描 / 点击 / Activity 内 `NshTrust.openPackage` | **最小天花板**，见下 |
-| Web | 无 | — | **不支持** | — | — |
+| 平台    | 包目录                     | 导入                                      | 打开方式                        | 验签                                                       | 能力                   |
+| ------- | -------------------------- | ----------------------------------------- | ------------------------------- | ---------------------------------------------------------- | ---------------------- |
+| 桌面    | `~/.gaubee-x/packages/`    | 直接放文件                                | `--open-package` 子进程独立窗口 | 宿主 `TrustStore::verify`                                  | 包声明（NSH 默认放开） |
+| Android | 应用私有 `files/packages/` | **设置页「导入 .nshpkg」**（系统 picker） | 应用内独立 `MiniAppActivity`    | 三次：启动扫描 / 点击 / Activity 内 `NshTrust.openPackage` | **最小天花板**，见下   |
+| Web     | 无                         | —                                         | **不支持**                      | —                                                          | —                      |
 
 Android 的导入走系统文件选择器（`pick_paths`，`ACTION_OPEN_DOCUMENT`）：
 NSH 把选中的文件复制到应用 cache，`packages::import` 再检查扩展名、宿主验签、
@@ -219,7 +220,7 @@ scheme、windows 等）。`all()` 本身不含 `process`/`fs`/`host`/`sockets`�
 `crate::packages::ANDROID_CEILING_JSON`（生产常量，Java 里有一份相同常量）：
 
 ```json
-{"network":{"hosts":[],"http":[],"sockets":[]}}
+{ "network": { "hosts": [], "http": [], "sockets": [] } }
 ```
 
 即：**除 network 外全部关闭；network 的 hosts/http/sockets 也为空**——无网络、
@@ -252,4 +253,3 @@ notifications/audio/application/homeDir/windows/openUrl/statusBar。当前试点
 - 桌面 `crate::packages::verified` 每次都新建 `TrustStore`，revocation 与已接受
   build 的状态不跨次生效（移动端 Activity 用的是 NSH 自己持久化的 `NshTrust`，
   正确）。桌面重构留作后续。
-

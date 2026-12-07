@@ -1,0 +1,2884 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>gaubee-x · 视频下载 / GitHub</title>
+    <style>
+      :root {
+        --bg: #f2f3f5;
+        --bg-2: #f7f8fa;
+        --surface: #ffffff;
+        --surface-2: #eef0f4;
+        --surface-3: #e5e8ee;
+        --ink: #111318;
+        --ink-2: #4f5764;
+        --ink-3: #606978;
+        --line: #e2e5ea;
+        --line-2: #d4d8e0;
+        --accent: #2456d8;
+        --accent-2: #1c43af;
+        --accent-soft: #e9eefc;
+        --on-accent: #ffffff;
+        --green: #147a50;
+        --green-soft: #e7f5ee;
+        --red: #b42318;
+        --red-soft: #fdeceb;
+        --amber: #8a5a00;
+        --amber-soft: #fff3d1;
+        --glass: rgba(255, 255, 255, 0.72);
+        --glass-2: rgba(255, 255, 255, 0.52);
+        --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px rgba(16, 24, 40, 0.07);
+        --shadow-2: 0 12px 36px rgba(16, 24, 40, 0.12);
+        --font-ui:
+          -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", system-ui, sans-serif;
+        --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+        --r-8: 8px;
+        --r-12: 12px;
+        --r-16: 16px;
+        --r-20: 20px;
+      }
+      [data-theme="dark"] {
+        --bg: #0a0b0e;
+        --bg-2: #0f1115;
+        --surface: #15171c;
+        --surface-2: #1b1e25;
+        --surface-3: #262b36;
+        --ink: #f2f4f8;
+        --ink-2: #aab2c0;
+        --ink-3: #8d95a4;
+        --line: #252a33;
+        --line-2: #333a48;
+        --accent: #8fa9ff;
+        --accent-2: #b7c6ff;
+        --accent-soft: rgba(97, 130, 255, 0.13);
+        --on-accent: #0a0b0e;
+        --green: #5fd08f;
+        --green-soft: rgba(40, 160, 100, 0.14);
+        --red: #ff8a80;
+        --red-soft: rgba(200, 50, 40, 0.16);
+        --amber: #ffc857;
+        --amber-soft: rgba(180, 120, 20, 0.16);
+        --glass: rgba(21, 23, 28, 0.72);
+        --glass-2: rgba(21, 23, 28, 0.52);
+        --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px rgba(0, 0, 0, 0.25);
+        --shadow-2: 0 16px 44px rgba(0, 0, 0, 0.42);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        min-height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-ui);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      a {
+        color: var(--accent-2);
+        text-decoration: none;
+      }
+      ::selection {
+        background: var(--accent-soft);
+        color: var(--ink);
+      }
+      .mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .tnum {
+        font-variant-numeric: tabular-nums;
+      }
+      .sprite {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+      .icon {
+        width: 20px;
+        height: 20px;
+        display: block;
+        flex: none;
+      }
+      .icon.sm {
+        width: 16px;
+        height: 16px;
+      }
+      .icon.lg {
+        width: 24px;
+        height: 24px;
+      }
+      .icon.xl {
+        width: 28px;
+        height: 28px;
+      }
+
+      /* app shell */
+      .app {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .appbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 58px;
+        padding: 0 16px;
+        background: var(--glass);
+        border-bottom: 1px solid var(--line);
+        backdrop-filter: blur(16px) contrast(2) brightness(0.8);
+        -webkit-backdrop-filter: blur(16px) contrast(2) brightness(0.8);
+      }
+      [data-theme="dark"] .appbar {
+        backdrop-filter: blur(16px) contrast(0.8) brightness(1.2);
+        -webkit-backdrop-filter: blur(16px) contrast(0.8) brightness(1.2);
+      }
+      .appbar .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        height: 40px;
+        padding: 0 8px 0 4px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink-2);
+        font-size: 12px;
+      }
+      .appbar .back:hover {
+        background: var(--surface-2);
+        color: var(--ink);
+      }
+      .appbar .title {
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .appbar .right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 99px;
+        background: var(--green);
+        box-shadow: 0 0 0 3px var(--green-soft);
+      }
+      .avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 99px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--ink-2);
+      }
+      .page {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 20px 20px calc(28px + env(safe-area-inset-bottom));
+      }
+      @media (min-width: 768px) {
+        .page {
+          padding: 28px 32px 40px;
+        }
+      }
+      @media (min-width: 1100px) {
+        .page {
+          padding: 32px 40px 48px;
+        }
+      }
+
+      /* common */
+      .eyebrow {
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+      }
+      .h1 {
+        font-size: 28px;
+        line-height: 1.16;
+        font-weight: 750;
+        letter-spacing: -0.035em;
+        margin: 0;
+      }
+      .h2 {
+        font-size: 20px;
+        line-height: 1.25;
+        font-weight: 720;
+        letter-spacing: -0.025em;
+        margin: 0;
+      }
+      .h3 {
+        font-size: 15px;
+        line-height: 1.3;
+        font-weight: 680;
+        letter-spacing: -0.01em;
+        margin: 0;
+      }
+      .sub {
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--ink-2);
+      }
+      .meta {
+        font-size: 11px;
+        line-height: 1.4;
+        color: var(--ink-3);
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-16);
+        padding: 16px;
+      }
+      .card.glass {
+        background: var(--glass);
+        backdrop-filter: blur(16px) contrast(2) brightness(0.8);
+        -webkit-backdrop-filter: blur(16px) contrast(2) brightness(0.8);
+      }
+      [data-theme="dark"] .card.glass {
+        backdrop-filter: blur(16px) contrast(0.8) brightness(1.2);
+        -webkit-backdrop-filter: blur(16px) contrast(0.8) brightness(1.2);
+      }
+      .card.floating {
+        box-shadow: var(--shadow-1);
+      }
+      .card.inset {
+        background: var(--surface-2);
+        border-color: transparent;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+      }
+      .gap-1 {
+        gap: 4px;
+      }
+      .gap-2 {
+        gap: 8px;
+      }
+      .gap-3 {
+        gap: 12px;
+      }
+      .gap-4 {
+        gap: 16px;
+      }
+      .gap-5 {
+        gap: 20px;
+      }
+      .gap-6 {
+        gap: 24px;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .mt-1 {
+        margin-top: 4px;
+      }
+      .mt-2 {
+        margin-top: 8px;
+      }
+      .mt-3 {
+        margin-top: 12px;
+      }
+      .mt-4 {
+        margin-top: 16px;
+      }
+      .mt-5 {
+        margin-top: 20px;
+      }
+      .mt-6 {
+        margin-top: 24px;
+      }
+      .divider {
+        height: 1px;
+        background: var(--line);
+        border: 0;
+        margin: 0;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 44px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        font-size: 13px;
+        font-weight: 680;
+        letter-spacing: -0.01em;
+        transition:
+          transform 0.12s ease,
+          background 0.12s ease,
+          border-color 0.12s ease;
+      }
+      .btn:active {
+        transform: scale(0.985);
+      }
+      .btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .btn-primary:hover {
+        filter: brightness(1.05);
+      }
+      .btn-secondary {
+        background: var(--surface);
+        border-color: var(--line-2);
+        color: var(--ink);
+      }
+      .btn-secondary:hover {
+        background: var(--surface-2);
+      }
+      .btn-quiet {
+        background: transparent;
+        color: var(--ink-2);
+        padding: 0 10px;
+      }
+      .btn-quiet:hover {
+        background: var(--surface-2);
+        color: var(--ink);
+      }
+      .btn-sm {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 10px;
+        font-size: 12px;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        display: inline-grid;
+        place-items: center;
+        border-radius: 11px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ink-2);
+      }
+      .icon-btn:hover {
+        background: var(--surface-2);
+        color: var(--ink);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 720;
+        white-space: nowrap;
+      }
+      .badge.accent {
+        background: var(--accent-soft);
+        color: var(--accent-2);
+      }
+      .badge.green {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+      .badge.red {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+      .badge.amber {
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+      .badge.neutral {
+        background: var(--surface-2);
+        color: var(--ink-2);
+      }
+      .badge.outline {
+        border: 1px solid var(--line-2);
+        color: var(--ink-2);
+        background: transparent;
+      }
+      .dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 99px;
+        background: currentColor;
+        display: inline-block;
+      }
+
+      .field {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .input {
+        width: 100%;
+        height: 48px;
+        padding: 0 14px;
+        border-radius: 14px;
+        border: 1px solid var(--line-2);
+        background: var(--surface);
+        font-size: 14px;
+        transition:
+          border-color 0.12s ease,
+          box-shadow 0.12s ease;
+      }
+      .input::placeholder {
+        color: var(--ink-3);
+      }
+      .input:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      .search {
+        position: relative;
+        flex: 1;
+      }
+      .search .icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--ink-3);
+      }
+      .search .input {
+        padding-left: 38px;
+      }
+      .textarea {
+        width: 100%;
+        min-height: 240px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid var(--line-2);
+        background: var(--surface);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.65;
+        resize: none;
+        tab-size: 2;
+      }
+      .textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+
+      .chips {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 2px 0;
+      }
+      .chips::-webkit-scrollbar {
+        display: none;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink-2);
+        font-size: 12px;
+        font-weight: 640;
+        white-space: nowrap;
+      }
+      .chip .count {
+        font-size: 10px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .chip[aria-pressed="true"] {
+        background: var(--accent-soft);
+        border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+        color: var(--accent-2);
+      }
+      .chip[aria-pressed="true"] .count {
+        color: var(--accent-2);
+        opacity: 0.72;
+      }
+
+      .segmented {
+        display: flex;
+        gap: 3px;
+        padding: 3px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .segmented button {
+        flex: 1;
+        height: 38px;
+        border: 0;
+        border-radius: 11px;
+        background: transparent;
+        color: var(--ink-2);
+        font-size: 12px;
+        font-weight: 680;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .segmented button[aria-selected="true"] {
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+        border: 1px solid var(--line);
+      }
+      [data-theme="dark"] .segmented button[aria-selected="true"] {
+        background: var(--surface-3);
+        border-color: var(--line-2);
+        box-shadow: none;
+      }
+      .segmented .count {
+        font-size: 10px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .segmented.compact {
+        width: auto;
+        padding: 2px;
+      }
+      .segmented.compact button {
+        height: 36px;
+        padding: 0 10px;
+        font-size: 11px;
+      }
+      .segmented button[aria-selected="true"] .count {
+        color: var(--ink-2);
+      }
+
+      .empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 8px;
+        padding: 40px 20px;
+      }
+      .empty .orb {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        background: var(--surface-2);
+        color: var(--ink-2);
+        border: 1px solid var(--line);
+      }
+      .empty h3 {
+        margin: 2px 0 0;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .empty p {
+        margin: 0;
+        max-width: 320px;
+        font-size: 12px;
+        line-height: 1.55;
+        color: var(--ink-3);
+      }
+      .empty .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      /* video */
+      .video-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .video-input-card {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .video-input-card .lead {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .video-input-card .field .input {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+      }
+      .video-input-card .field .btn {
+        flex: none;
+        min-width: 64px;
+        white-space: nowrap;
+        padding: 0 18px;
+      }
+      .video-input-card .lead .h2 {
+        max-width: 420px;
+      }
+      .source-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .video-hint {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        font-size: 10.5px;
+        color: var(--ink-3);
+        line-height: 1.5;
+      }
+      .video-hint .sep {
+        width: 3px;
+        height: 3px;
+        border-radius: 99px;
+        background: var(--ink-3);
+        opacity: 0.6;
+      }
+      .media-card {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        padding: 16px;
+        border-radius: 18px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+      }
+      .media-mark {
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: var(--ink);
+        color: var(--bg);
+        position: relative;
+        overflow: hidden;
+      }
+      .media-mark.youtube {
+        background: var(--red);
+        color: #fff;
+      }
+      .media-mark .play {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        opacity: 0.9;
+      }
+      .media-body {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .media-title {
+        font-size: 17px;
+        line-height: 1.3;
+        font-weight: 720;
+        letter-spacing: -0.02em;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .media-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+      .media-meta b {
+        font-weight: 650;
+        color: var(--ink-2);
+      }
+      .section-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      .section-head .left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .section-head h2 {
+        font-size: 15px;
+        font-weight: 720;
+        letter-spacing: -0.015em;
+        margin: 0;
+      }
+      .section-head .count {
+        font-size: 11px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .qlist {
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--line);
+      }
+      .qrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 2px;
+        border-bottom: 1px solid var(--line);
+      }
+      .qrow:last-child {
+        border-bottom: 0;
+      }
+      .qrow .qmain {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        flex: 1;
+      }
+      .qrow .qt {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .qrow .res {
+        font-size: 16px;
+        font-weight: 740;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .qrow .qmeta {
+        font-size: 11px;
+        color: var(--ink-3);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .qrow .size {
+        font-size: 12px;
+        font-weight: 620;
+        color: var(--ink-2);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .qrow.unavailable {
+        opacity: 0.72;
+      }
+      .qrow.unavailable .res {
+        color: var(--ink-3);
+      }
+      .q-unavail {
+        font-size: 10px;
+        color: var(--ink-3);
+        white-space: nowrap;
+      }
+      .qrow .action {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: none;
+      }
+      .qrow .progress-box {
+        width: 150px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .progress {
+        height: 6px;
+        background: var(--surface-3);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .progress i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent);
+        transition: width 0.25s linear;
+      }
+      .progress-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .quality-card {
+        padding: 14px 16px 8px;
+      }
+      .quality-card .qlist {
+        margin-top: 2px;
+      }
+      .quality-card .video-foot {
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        margin-top: 2px;
+      }
+      .support-note {
+        font-size: 10px;
+        color: var(--ink-3);
+        line-height: 1.55;
+        padding: 2px 4px;
+      }
+      .steps-card {
+        flex-direction: column;
+        gap: 10px;
+        align-items: stretch;
+        justify-content: center;
+        min-height: 280px;
+        max-width: 420px;
+      }
+      .steps-card .eyebrow {
+        margin-bottom: 2px;
+      }
+      .step {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+      }
+      .step .n {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--accent-2);
+        width: 22px;
+        flex: none;
+        padding-top: 1px;
+      }
+      .step div {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .step b {
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .step span {
+        font-size: 10px;
+        color: var(--ink-3);
+      }
+      .repo-account-line {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 10px;
+        color: var(--ink-3);
+        padding: 0 2px;
+      }
+      .saved {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: var(--green-soft);
+        border: 1px solid color-mix(in srgb, var(--green) 22%, transparent);
+      }
+      .saved .orb {
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        background: var(--green);
+        color: var(--bg);
+        flex: none;
+      }
+      .saved .txt {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .saved .txt b {
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .saved .txt span {
+        font-size: 10px;
+        color: var(--ink-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: block;
+        max-width: 100%;
+      }
+      .error-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: var(--red-soft);
+        border: 1px solid color-mix(in srgb, var(--red) 20%, transparent);
+        color: var(--red);
+      }
+      .error-card .txt {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .skeleton {
+        position: relative;
+        overflow: hidden;
+        background: var(--surface-2);
+        border-radius: 8px;
+      }
+      .skeleton:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+          90deg,
+          transparent,
+          color-mix(in srgb, var(--surface) 60%, transparent),
+          transparent
+        );
+        animation: shimmer 1.3s infinite;
+      }
+      @keyframes shimmer {
+        to {
+          transform: translateX(100%);
+        }
+      }
+      .sk-media {
+        display: flex;
+        gap: 14px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+      }
+      .sk-block {
+        border-radius: 8px;
+      }
+      .video-foot {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        font-size: 10px;
+        color: var(--ink-3);
+        padding-top: 2px;
+      }
+      .video-foot .path {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--ink-3);
+        white-space: normal;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+
+      /* github */
+      .github-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .github-sidebar {
+        display: none;
+      }
+      .github-main {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .account {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+      }
+      .account .mark {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: var(--ink);
+        color: var(--bg);
+        flex: none;
+      }
+      .account .a-body {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+      }
+      .account .a-name {
+        font-size: 13px;
+        font-weight: 720;
+        letter-spacing: -0.01em;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .account .a-sub {
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+      .account .a-side {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10px;
+        color: var(--green);
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .repo-search-row {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .repo-list {
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--line);
+      }
+      .repo-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 2px;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        border-left: 0;
+        border-right: 0;
+        border-top: 0;
+        text-align: left;
+        width: 100%;
+      }
+      .repo-row:hover {
+        background: var(--surface-2);
+      }
+      .repo-row:last-child {
+        border-bottom: 0;
+      }
+      .repo-row .r-main {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+        flex: 1;
+      }
+      .repo-row .r-name {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .repo-row .r-desc {
+        font-size: 11px;
+        color: var(--ink-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .repo-row .r-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        font-size: 10px;
+        color: var(--ink-3);
+      }
+      .repo-row .r-side {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+        color: var(--ink-3);
+      }
+      .repo-row[aria-current="true"] {
+        background: var(--accent-soft);
+        border-radius: 10px;
+      }
+      .repo-row[aria-current="true"] .r-name {
+        color: var(--accent-2);
+      }
+      .lang-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 99px;
+        background: var(--ink-3);
+        display: inline-block;
+      }
+      .temp-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        height: 42px;
+        padding: 0 2px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink-2);
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .temp-head .count {
+        color: var(--ink-3);
+        font-weight: 500;
+      }
+      .temp-head .chev {
+        margin-left: auto;
+        transition: transform 0.15s ease;
+      }
+      .temp-head[aria-expanded="true"] .chev {
+        transform: rotate(180deg);
+      }
+      .repo-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 10px;
+        color: var(--ink-3);
+        padding: 8px 2px 0;
+      }
+      .repo-summary.footer {
+        padding: 10px 2px 0;
+        border-top: 1px solid var(--line);
+        margin-top: 2px;
+      }
+      .repo-empty {
+        padding: 24px 12px;
+      }
+      .repo-welcome {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 22px;
+        min-height: 300px;
+        justify-content: center;
+      }
+      .repo-welcome h2 {
+        font-size: 20px;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .repo-welcome p {
+        font-size: 12px;
+        color: var(--ink-3);
+        margin: 0;
+        line-height: 1.55;
+      }
+      .welcome-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .welcome-grid div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface-2);
+      }
+      .welcome-grid b {
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .welcome-grid span {
+        font-size: 10px;
+        color: var(--ink-3);
+        line-height: 1.45;
+      }
+      .repo-detail {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .repo-head {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 18px;
+        border-radius: 18px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        position: relative;
+        overflow: hidden;
+      }
+      .repo-head .crumb {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        color: var(--ink-3);
+        font-family: var(--font-mono);
+      }
+      .repo-head .name {
+        font-family: var(--font-mono);
+        font-size: 22px;
+        font-weight: 750;
+        letter-spacing: -0.04em;
+        line-height: 1.2;
+        word-break: break-all;
+      }
+      .repo-head .desc {
+        font-size: 12px;
+        line-height: 1.55;
+        color: var(--ink-2);
+        max-width: 640px;
+      }
+      .repo-head .meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+      .repo-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+      }
+      .repo-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .commit-list {
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--line);
+      }
+      .commit {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 2px;
+        border-bottom: 1px solid var(--line);
+      }
+      .commit:last-child {
+        border-bottom: 0;
+      }
+      .commit .c-main {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        flex: 1;
+      }
+      .commit .c-msg {
+        font-size: 12px;
+        font-weight: 620;
+        line-height: 1.4;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      .commit .c-meta {
+        font-size: 10px;
+        color: var(--ink-3);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .commit .sha {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        padding: 2px 5px;
+        border-radius: 5px;
+        background: var(--surface-2);
+        color: var(--ink-2);
+      }
+      .repo-tabs {
+        margin-top: 2px;
+      }
+      .workspace {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+      }
+      .pathbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        width: fit-content;
+        max-width: 100%;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-2);
+      }
+      .pathbar b {
+        color: var(--ink);
+        font-weight: 650;
+      }
+      .pathbar .sl {
+        color: var(--ink-3);
+      }
+      .file-list {
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--line);
+      }
+      .file-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 2px;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        border-left: 0;
+        border-right: 0;
+        border-top: 0;
+        width: 100%;
+        text-align: left;
+      }
+      .file-row:hover {
+        background: var(--surface-2);
+      }
+      .file-row:last-child {
+        border-bottom: 0;
+      }
+      .file-row .f-ico {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        background: var(--surface-2);
+        color: var(--ink-2);
+        flex: none;
+      }
+      .file-row .f-ico.dir {
+        background: var(--accent-soft);
+        color: var(--accent-2);
+      }
+      .file-row .f-main {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+      }
+      .file-row .f-name {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 620;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .file-row .f-meta {
+        font-size: 10px;
+        color: var(--ink-3);
+      }
+      .file-row .f-side {
+        font-size: 10px;
+        color: var(--ink-3);
+        white-space: nowrap;
+      }
+      .file-view {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .file-view-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .file-view-head .fname {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 650;
+      }
+      .code {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .code-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+        font-size: 10px;
+        color: var(--ink-3);
+      }
+      .code pre {
+        margin: 0;
+        padding: 14px 0;
+        overflow-x: auto;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        line-height: 1.7;
+        color: var(--ink-2);
+      }
+      .code .ln {
+        display: flex;
+        padding: 0 14px;
+        white-space: pre;
+      }
+      .code .ln .n {
+        width: 28px;
+        flex: none;
+        text-align: right;
+        margin-right: 12px;
+        color: var(--ink-3);
+        user-select: none;
+      }
+      .code .ln.add {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+      .code .ln.del {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+      .md-preview {
+        padding: 16px;
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--ink-2);
+      }
+      .md-preview h1 {
+        font-size: 20px;
+        color: var(--ink);
+        margin: 0 0 8px;
+      }
+      .md-preview h2 {
+        font-size: 15px;
+        color: var(--ink);
+        margin: 18px 0 6px;
+      }
+      .md-preview p {
+        margin: 0 0 10px;
+      }
+      .md-preview code {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        background: var(--surface-2);
+        padding: 2px 5px;
+        border-radius: 5px;
+        color: var(--ink);
+      }
+      .md-preview pre {
+        background: var(--surface-2);
+        padding: 12px;
+        border-radius: 10px;
+        overflow: auto;
+        font-size: 11px;
+      }
+      .issue-list {
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--line);
+      }
+      .issue {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 13px 2px;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+        border-left: 0;
+        border-right: 0;
+        border-top: 0;
+        width: 100%;
+        text-align: left;
+      }
+      .issue:last-child {
+        border-bottom: 0;
+      }
+      .issue .i-ico {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        background: var(--surface-2);
+        color: var(--ink-2);
+        flex: none;
+      }
+      .issue .i-main {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        flex: 1;
+      }
+      .issue .i-title {
+        font-size: 12px;
+        font-weight: 650;
+        line-height: 1.4;
+      }
+      .issue .i-meta {
+        font-size: 10px;
+        color: var(--ink-3);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .issue .i-side {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex: none;
+        color: var(--ink-3);
+        font-size: 10px;
+        white-space: nowrap;
+      }
+      .issue .num {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--ink-3);
+      }
+      .labels {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .label {
+        font-size: 9px;
+        font-weight: 650;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--ink-2);
+      }
+      .edit-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .edit-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .edit-row .lbl {
+        width: 44px;
+        flex: none;
+        font-size: 10px;
+        color: var(--ink-3);
+      }
+      .edit-row .input {
+        height: 40px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-family: var(--font-mono);
+      }
+      .editor-wrap {
+        position: relative;
+      }
+      .editor-wrap .textarea {
+        min-height: 280px;
+      }
+      .editor-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 10px;
+        color: var(--ink-3);
+      }
+      .commit-box {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+      }
+      .commit-box .input {
+        background: var(--surface);
+      }
+      .success {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--green-soft);
+        border: 1px solid color-mix(in srgb, var(--green) 22%, transparent);
+        color: var(--green);
+        font-size: 11px;
+        line-height: 1.45;
+      }
+      .success .orb {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        background: var(--green);
+        color: var(--bg);
+        flex: none;
+      }
+      .success a {
+        color: var(--green);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .mobile-only {
+        display: flex;
+      }
+      .desktop-only {
+        display: none;
+      }
+      @media (min-width: 1024px) {
+        .mobile-only {
+          display: none !important;
+        }
+        .desktop-only {
+          display: flex !important;
+        }
+        .video-layout {
+          display: grid;
+          grid-template-columns: 390px minmax(0, 1fr);
+          gap: 28px;
+          align-items: start;
+        }
+        .video-input-card {
+          position: sticky;
+          top: 82px;
+        }
+        .github-layout {
+          display: grid;
+          grid-template-columns: 330px minmax(0, 1fr);
+          gap: 22px;
+          align-items: start;
+        }
+        .github-sidebar {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          position: sticky;
+          top: 82px;
+        }
+        .github-main {
+          gap: 16px;
+        }
+        .repo-head .name {
+          font-size: 24px;
+        }
+        .side-card {
+          padding: 14px;
+        }
+        .side-card .account {
+          padding: 10px 0;
+          border: 0;
+          background: transparent;
+        }
+        .side-scroll {
+          max-height: calc(100vh - 190px);
+          overflow: auto;
+          padding-right: 2px;
+        }
+        .page {
+          max-width: 1180px;
+        }
+      }
+      @media (max-width: 380px) {
+        .page {
+          padding-left: 14px;
+          padding-right: 14px;
+        }
+        .h1 {
+          font-size: 24px;
+        }
+        .qrow {
+          gap: 8px;
+        }
+        .qrow .progress-box {
+          width: 112px;
+        }
+        .repo-head .name {
+          font-size: 19px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      /* prototype controls (not part of the app) */
+      .demo-controls {
+        position: fixed;
+        z-index: 100;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--surface) 88%, transparent);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow-2);
+        backdrop-filter: blur(16px) contrast(2) brightness(0.8);
+        -webkit-backdrop-filter: blur(16px) contrast(2) brightness(0.8);
+      }
+      [data-theme="dark"] .demo-controls {
+        backdrop-filter: blur(16px) contrast(0.8) brightness(1.2);
+        -webkit-backdrop-filter: blur(16px) contrast(0.8) brightness(1.2);
+      }
+      .demo-controls button {
+        height: 34px;
+        padding: 0 11px;
+        border: 0;
+        border-radius: 11px;
+        background: transparent;
+        color: var(--ink-2);
+        font-size: 11px;
+        font-weight: 650;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .demo-controls button:hover {
+        background: var(--surface-2);
+        color: var(--ink);
+      }
+      .demo-controls button[aria-pressed="true"] {
+        background: var(--accent-soft);
+        color: var(--accent-2);
+      }
+      .demo-controls .sep {
+        width: 1px;
+        height: 22px;
+        background: var(--line);
+        margin: 0 2px;
+      }
+      .demo-controls .hide {
+        width: 30px;
+        padding: 0;
+        justify-content: center;
+      }
+      body.clean .demo-controls {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-chevron-left" viewBox="0 0 24 24">
+        <path
+          d="m15 18-6-6 6-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24">
+        <path
+          d="m9 18 6-6-6-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24">
+        <path
+          d="m6 9 6 6 6-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="1.75" />
+        <path
+          d="m21 21-4.3-4.3"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path
+          d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="M8 5v14l11-7Z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path
+          d="m20 6-11 11-5-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24">
+        <path
+          d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+        />
+        <path
+          d="M12 9v4M12 17h.01"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.75" />
+        <path
+          d="M12 6v6l4 2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24">
+        <path
+          d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-file" viewBox="0 0 24 24">
+        <path
+          d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M14 2v4a2 2 0 0 0 2 2h4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-issue" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.75" />
+        <path
+          d="M12 8v4M12 16h.01"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="i-repo" viewBox="0 0 24 24">
+        <path
+          d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path
+          d="m12 2 3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-external" viewBox="0 0 24 24">
+        <path
+          d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24">
+        <rect
+          width="14"
+          height="14"
+          x="8"
+          y="8"
+          rx="2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+        />
+        <path
+          d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+        />
+      </symbol>
+      <symbol id="i-github" viewBox="0 0 16 16">
+        <path
+          fill="currentColor"
+          d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+        />
+      </symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path
+          d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+        />
+      </symbol>
+    </svg>
+
+    <div id="app" class="app"></div>
+
+    <div class="demo-controls" id="demoControls" aria-label="原型控制">
+      <button data-demo-app="video" aria-pressed="true">视频下载</button>
+      <button data-demo-app="github" aria-pressed="false">GitHub</button>
+      <span class="sep"></span>
+      <button data-demo-theme title="切换明暗">◐ 明暗</button>
+      <button data-demo-reset title="重置原型">重置</button>
+      <button class="hide" data-demo-hide title="隐藏控制条">×</button>
+    </div>
+
+    <script>
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+      const icon = (name, cls = "icon") =>
+        `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+
+      const state = {
+        app: "video",
+        theme: "light",
+        video: {
+          phase: "idle",
+          progress: 0,
+          format: null,
+          input: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        },
+        github: {
+          section: "repos",
+          repo: null,
+          query: "",
+          filter: "all",
+          tempOpen: false,
+          issueState: "open",
+          path: "",
+          file: null,
+          editLoaded: false,
+          editNew: false,
+          editDone: false,
+          editContent: "",
+          picker: false,
+        },
+      };
+
+      const repos = [
+        {
+          name: "Gaubee/gaubee.com",
+          desc: "个人站点与数字花园",
+          lang: "TypeScript",
+          stars: 128,
+          updated: "12-02",
+          private: false,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/gaubee-x",
+          desc: "Rust + NSH 多端工具入口",
+          lang: "Rust",
+          stars: 42,
+          updated: "12-04",
+          private: true,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/nsh",
+          desc: "Native shell for personal tools",
+          lang: "Rust",
+          stars: 318,
+          updated: "12-01",
+          private: false,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/gaubee-os",
+          desc: "个人操作系统与工作流实验",
+          lang: "TypeScript",
+          stars: 36,
+          updated: "11-28",
+          private: false,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/echo",
+          desc: "Federated channels for small teams",
+          lang: "TypeScript",
+          stars: 57,
+          updated: "11-26",
+          private: true,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/fde2e",
+          desc: "E2E harness for agent workflows",
+          lang: "Go",
+          stars: 19,
+          updated: "11-24",
+          private: false,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/llm-mem-fit",
+          desc: "Estimate LLM memory before you rent the GPU",
+          lang: "Rust",
+          stars: 211,
+          updated: "11-21",
+          private: false,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/pqproxy",
+          desc: "A tiny proxy for model providers",
+          lang: "Go",
+          stars: 12,
+          updated: "11-19",
+          private: true,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/hive",
+          desc: "OIDC and team access, without the ceremony",
+          lang: "TypeScript",
+          stars: 8,
+          updated: "11-15",
+          private: true,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/magpie",
+          desc: "Provider gateway for personal agents",
+          lang: "TypeScript",
+          stars: 24,
+          updated: "11-12",
+          private: false,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/tiny-md",
+          desc: "A 4 KB markdown reader for the web",
+          lang: "JavaScript",
+          stars: 91,
+          updated: "10-30",
+          private: false,
+          fork: false,
+          archived: false,
+        },
+        {
+          name: "Gaubee/old-blog",
+          desc: "The previous blog, kept for archives",
+          lang: "Svelte",
+          stars: 6,
+          updated: "2021-08",
+          private: false,
+          fork: false,
+          archived: true,
+        },
+      ];
+      const tempRepos = [
+        "Gaubee/keei-test-superagent-e2e-20261126-205544",
+        "Gaubee/keei-test-superagent-e2e-20261126-205836",
+        "Gaubee/keei-test-superagent-e2e-20261126-210153",
+        "Gaubee/keei-test-superagent-e2e-20261126-210405",
+        "Gaubee/keei-test-superagent-e2e-20261126-210722",
+        "Gaubee/keei-test-superagent-e2e-20261126-211014",
+        "Gaubee/keei-test-superagent-e2e-20261126-211338",
+      ].map((name, i) => ({
+        name,
+        desc: "Super-agent live GitHub E2E (throwaway)",
+        lang: "—",
+        stars: 0,
+        updated: "11-26",
+        private: false,
+        fork: false,
+        archived: false,
+        temp: true,
+        i,
+      }));
+      const allRepos = repos.concat(tempRepos);
+      const selectedRepo = () => allRepos.find((r) => r.name === state.github.repo) || null;
+
+      const commits = [
+        {
+          msg: "feat(ui): 主应用重设计：视频下载与 GitHub",
+          sha: "9f3c2a1",
+          who: "Gaubee",
+          date: "12-04",
+        },
+        {
+          msg: "fix(worker): 修正 OAuth 回跳的路径匹配",
+          sha: "4b81d02",
+          who: "Gaubee",
+          date: "12-02",
+        },
+        { msg: "docs: 记录 nshpkg 宿主的能力天花板", sha: "c27e0f4", who: "Gaubee", date: "12-01" },
+        { msg: "chore: 更新依赖与构建脚本", sha: "7a10be9", who: "Gaubee", date: "11-28" },
+      ];
+
+      const rootEntries = [
+        { name: "src", type: "dir", size: "" },
+        { name: "docs", type: "dir", size: "" },
+        { name: "public", type: "dir", size: "" },
+        { name: ".github", type: "dir", size: "" },
+        { name: "README.md", type: "file", size: "4.2 KB" },
+        { name: "package.json", type: "file", size: "1.8 KB" },
+        { name: "svelte.config.js", type: "file", size: "642 B" },
+      ];
+      const srcEntries = [
+        { name: "components", type: "dir", size: "" },
+        { name: "lib", type: "dir", size: "" },
+        { name: "routes", type: "dir", size: "" },
+        { name: "app.css", type: "file", size: "12.4 KB" },
+        { name: "app.html", type: "file", size: "1.1 KB" },
+      ];
+      const readmeText = `# GaubeeOS\n\n> 个人站点、工具与数字花园。\n\n## For developer\n\n[portless](https://portless.sh) 是本地开发的必需依赖。\n\n\`\`\`bash\n# terminal 1\npnpm dev\n\n# terminal 2\ncd worker\npnpm dev\n\`\`\`\n\n## 结构\n\n- \`src/routes\` — SvelteKit 路由\n- \`src/lib/apps\` — 应用与服务\n- \`worker/\` — 边缘鉴权与上传\n`;
+      const issuesOpen = [
+        {
+          num: 8,
+          title: "Android 应用内更新：多路下载与断点续传",
+          kind: "issue",
+          comments: 6,
+          updated: "12-04",
+          labels: ["android", "release"],
+        },
+        {
+          num: 7,
+          title: "首页与 Dock 的视觉细节收口",
+          kind: "issue",
+          comments: 12,
+          updated: "12-03",
+          labels: ["ui"],
+        },
+        {
+          num: 5,
+          title: "iOS 式主屏：网格小组件与固定 Dock",
+          kind: "pr",
+          comments: 4,
+          updated: "12-03",
+          labels: ["design"],
+        },
+      ];
+      const issuesClosed = [
+        {
+          num: 4,
+          title: "迁移静态站到香港源站",
+          kind: "pr",
+          comments: 9,
+          updated: "11-14",
+          labels: ["infra"],
+        },
+        {
+          num: 3,
+          title: "nshpkg 导入与验签",
+          kind: "issue",
+          comments: 7,
+          updated: "11-12",
+          labels: ["nshpkg"],
+        },
+      ];
+
+      function themeIcon() {
+        return state.theme === "light" ? "◐" : "◑";
+      }
+
+      function appbar(title, right = "") {
+        return `<header class="appbar">
+    <button class="back" data-act="back" aria-label="返回应用列表">${icon("chevron-left", "icon sm")}<span>应用</span></button>
+    <div class="title">${esc(title)}</div>
+    <div class="right">${right}</div>
+  </header>`;
+      }
+
+      function videoScreen() {
+        const v = state.video;
+        const parsed = ["result", "downloading", "saved"].includes(v.phase);
+        const media = mediaCard();
+        return `<div class="app">
+    ${appbar("视频下载", `<span class="status-dot" title="已登录"></span><span class="avatar">G</span>`)}
+    <main class="page">
+      <div class="video-layout">
+        <section class="card video-input-card glass floating">
+          <div class="lead">
+            <div class="stack gap-2">
+              <span class="eyebrow">X / YOUTUBE</span>
+              <h2 class="h2">粘贴链接，<br>选择清晰度。</h2>
+            </div>
+          </div>
+          <div class="field">
+            <input class="input mono" id="videoUrl" value="${esc(v.input)}" placeholder="粘贴 X 或 YouTube 视频链接" spellcheck="false" autocomplete="off" aria-label="视频链接">
+            <button class="btn btn-primary" data-act="video-parse">解析</button>
+          </div>
+          <div class="video-hint">
+            <span>支持 X 与 YouTube</span><span>自动识别来源</span><span>保存到下载文件夹</span>
+          </div>
+          ${v.phase === "error" ? `<div class="error-card">${icon("alert", "icon sm")}<div class="txt"><b>链接无法识别</b><br>请粘贴完整的视频页链接，例如 x.com/…/status/… 或 youtube.com/watch?v=…。</div><button class="btn btn-sm btn-secondary" data-act="video-reset">重试</button></div>` : ""}
+          ${
+            v.phase === "idle"
+              ? `<div class="empty" style="padding:26px 12px 14px">
+            <div class="orb">${icon("download", "icon lg")}</div>
+            <h3>粘贴链接开始解析</h3>
+            <p>解析后会显示标题、作者、时长与可用档位。需要合并音视频的 DASH 档位会明确标注。</p>
+          </div>`
+              : ""
+          }
+          ${
+            v.phase === "parsing"
+              ? `<div class="stack gap-3" aria-live="polite">
+            <div class="sk-media"><div class="skeleton sk-block" style="width:64px;height:64px;border-radius:18px"></div><div class="stack gap-2 grow"><div class="skeleton sk-block" style="width:64%;height:15px"></div><div class="skeleton sk-block" style="width:38%;height:11px"></div><div class="skeleton sk-block" style="width:52%;height:11px"></div></div></div>
+            <div class="meta">正在解析视频信息…</div>
+            <div class="skeleton sk-block" style="height:58px"></div>
+            <div class="skeleton sk-block" style="height:58px"></div>
+          </div>`
+              : ""
+          }
+          ${parsed ? media : ""}
+        </section>
+        <section class="stack gap-4">
+          ${v.phase === "saved" ? savedCard() : ""}
+          ${parsed ? qualitySection() : `<div class="card desktop-only steps-card" style="display:none"><div class="eyebrow">下一步</div><div class="step"><span class="n">01</span><div><b>粘贴链接</b><span>X 或 YouTube 视频页</span></div></div><div class="step"><span class="n">02</span><div><b>选择清晰度</b><span>只看可直接下载的档位</span></div></div><div class="step"><span class="n">03</span><div><b>保存到下载文件夹</b><span>桌面 ~/Downloads/gaubee-x/</span></div></div></div>`}
+        </section>
+      </div>
+    </main>
+  </div>`;
+      }
+
+      function mediaCard() {
+        const v = state.video;
+        if (v.phase === "parsing") return "";
+        return `<div class="media-card">
+    <div class="media-mark youtube" aria-hidden="true"><svg class="icon lg" style="opacity:.28"><use href="#i-play"></use></svg><div class="play">${icon("play", "icon lg")}</div></div>
+    <div class="media-body">
+      <div class="media-title">为什么我把个人网站重写成了一座命令台</div>
+      <div class="media-meta"><b>@Gaubee</b><span class="dot"></span><span>18:42</span><span class="dot"></span><span>已解析 · 3 个档位</span></div>
+    </div>
+  </div>`;
+      }
+
+      function qualitySection() {
+        const v = state.video;
+        const formats = [
+          {
+            id: "1080p",
+            res: "1080p",
+            ext: "MP4",
+            codec: "H.264",
+            size: "61.2 MB",
+            available: false,
+            note: "DASH 分轨，需合并音视频",
+          },
+          {
+            id: "720p",
+            res: "720p",
+            ext: "MP4",
+            codec: "H.264",
+            size: "24.8 MB",
+            available: false,
+            note: "DASH 分轨，需合并音视频",
+          },
+          {
+            id: "360p",
+            res: "360p",
+            ext: "MP4",
+            codec: "H.264",
+            size: "11.3 MB",
+            available: true,
+            rec: true,
+            note: "合并档位，可直接下载",
+          },
+        ];
+        return `<div class="card quality-card">
+  <div class="section-head"><div class="left"><h2>选择清晰度</h2><span class="count">3 个档位</span></div></div>
+  <div class="qlist">${formats.map((f) => qualityRow(f)).join("")}</div>
+  <div class="video-foot"><span>保存到</span><span class="path">~/Downloads/gaubee-x/ · Android: Download/gaubee-x/</span></div>
+  </div>
+  <div class="support-note">支持 x.com · twitter.com · youtube.com · youtu.be。DASH 分轨需合并，当前版本不支持。</div>`;
+      }
+
+      function qualityRow(f) {
+        const v = state.video;
+        const busy = v.phase === "downloading" && v.format === f.id;
+        const downloading = v.phase === "downloading";
+        return `<div class="qrow ${f.available ? "" : "unavailable"}">
+    <div class="qmain">
+      <div class="qt"><span class="res">${f.res}</span>${f.rec ? '<span class="badge accent">推荐</span>' : ""}${f.available ? "" : '<span class="badge amber">需合并</span>'}</div>
+      <div class="qmeta"><span>${f.ext}</span><span class="dot"></span><span>${f.codec}</span><span class="dot"></span><span>${f.note}</span></div>
+    </div>
+    <div class="action">
+      ${busy ? `<div class="progress-box"><div class="progress"><i style="width:${Math.round(v.progress * 100)}%"></i></div><div class="progress-label"><span>下载中</span><span>${Math.round(v.progress * 100)}% · ${(v.progress * 11.3).toFixed(1)} MB</span></div></div>` : ""}
+      ${!busy && f.available ? `<span class="size">${f.size}</span><button class="btn btn-sm btn-primary" data-act="video-download" data-format="${f.id}" ${downloading ? "disabled" : ""}>${icon("download", "icon sm")}下载</button>` : ""}
+      ${!busy && !f.available ? `<span class="size">${f.size}</span><span class="q-unavail">暂不支持</span>` : ""}
+    </div>
+  </div>`;
+      }
+
+      function savedCard() {
+        const v = state.video;
+        return `<div class="saved">
+    <div class="orb">${icon("check", "icon sm")}</div>
+    <div class="txt grow"><b>下载完成</b><span class="mono">~/Downloads/gaubee-x/为什么我把个人网站重写成了一座命令台.mp4</span></div>
+    <button class="btn btn-sm btn-quiet" data-act="video-reset">再下一个</button>
+  </div>`;
+      }
+
+      function githubScreen() {
+        const g = state.github;
+        const repo = selectedRepo();
+        return `<div class="app">
+    ${appbar("GitHub", `<span class="status-dot" title="已连接"></span><span class="avatar">G</span>`)}
+    <main class="page">
+      <div class="github-layout">
+        <aside class="github-sidebar desktop-only">
+          <div class="card side-card">
+            ${accountHTML()}
+            <hr class="divider mt-3">
+            <div class="repo-search-row mt-3">
+              <div class="search">${icon("search", "icon sm")}<input class="input" id="repoSearchDesktop" value="${esc(g.query)}" placeholder="搜索仓库" aria-label="搜索仓库"></div>
+              ${chipsHTML()}
+            </div>
+            <div class="repo-summary" id="repoSummaryDesktop"></div>
+            <div class="side-scroll"><div class="repo-list" id="repoListDesktop"></div></div>
+          </div>
+          <div class="meta" style="padding:0 4px">只读连接 · 不写入、不修改</div>
+        </aside>
+        <section class="github-main">
+          <div class="repo-tabs segmented" role="tablist" aria-label="GitHub 工作面">
+            ${tabButton("repos", repo || window.innerWidth >= 1024 ? "概览" : "仓库", g.section)}
+            ${tabButton("files", "文件", g.section)}
+            ${tabButton("issues", "Issues", g.section)}
+            ${tabButton("edit", "编辑", g.section)}
+          </div>
+          ${g.section === "repos" ? repoSection() : ""}
+          ${g.section === "files" ? filesSection() : ""}
+          ${g.section === "issues" ? issuesSection() : ""}
+          ${g.section === "edit" ? editSection() : ""}
+        </section>
+      </div>
+    </main>
+  </div>`;
+      }
+
+      function accountHTML(mobile = "") {
+        return `<div class="account ${mobile ? "mobile-only" : ""}">
+    <div class="mark">${icon("github", "icon lg")}</div>
+    <div class="a-body"><div class="a-name">@Gaubee <span class="badge neutral">Owner</span></div><div class="a-sub">221 个仓库 · repo 只读</div></div>
+    <div class="a-side"><span class="status-dot"></span>已连接</div>
+  </div>`;
+      }
+
+      function tabButton(id, label, current) {
+        return `<button role="tab" aria-selected="${current === id}" data-act="gh-tab" data-tab="${id}">${label}</button>`;
+      }
+
+      function chipsHTML() {
+        const g = state.github;
+        const items = [
+          ["all", "全部", "221"],
+          ["private", "私有", "12"],
+          ["fork", "Fork", "8"],
+          ["archived", "已归档", "7"],
+        ];
+        return `<div class="chips">${items.map(([id, label, count]) => `<button class="chip" data-act="gh-filter" data-filter="${id}" aria-pressed="${g.filter === id}">${label}<span class="count">${count}</span></button>`).join("")}</div>`;
+      }
+
+      function repoSection() {
+        const g = state.github;
+        const repo = selectedRepo();
+        if (repo) return repoDetail(repo);
+        return `<div class="mobile-only stack gap-3">
+      <div class="repo-search-row">
+        <div class="search">${icon("search", "icon sm")}<input class="input" id="repoSearchMobile" value="${esc(g.query)}" placeholder="搜索仓库" aria-label="搜索仓库"></div>
+        ${chipsHTML()}
+      </div>
+      <div class="repo-list" id="repoListMobile"></div>
+      <div class="repo-summary footer" id="repoSummaryMobile"></div>
+    </div>
+    <div class="card desktop-only repo-welcome"><div class="eyebrow">工作区</div><h2>从左侧选择一个仓库</h2><p>选中后，这个仓库会保持在四个标签之间。</p><div class="welcome-grid"><div><b>概览</b><span>描述 · 语言 · 最近提交</span></div><div><b>文件</b><span>目录 · 源码 · 编辑入口</span></div><div><b>Issues</b><span>打开 / 已关闭 · PR</span></div><div><b>编辑</b><span>读取 sha · 提交单文件</span></div></div></div>`;
+      }
+
+      function repoDetail(repo) {
+        return `<div class="repo-detail">
+    <button class="btn btn-quiet mobile-only" data-act="gh-back-list" style="align-self:flex-start;padding-left:0">${icon("chevron-left", "icon sm")}全部仓库</button>
+    <div class="repo-head">
+      <div class="name">${esc(repo.name)}</div>
+      <div class="desc">${esc(repo.desc)}</div>
+      <div class="meta">
+        <span class="lang-dot" style="background:var(--accent)"></span><span>${esc(repo.lang)}</span><span class="dot"></span>
+        <span>★ ${repo.stars}</span><span class="dot"></span><span>更新于 ${esc(repo.updated)}</span><span class="dot"></span>
+        <span>${repo.private ? "私有" : "公开"}</span>
+        ${repo.archived ? '<span class="badge amber">已归档</span>' : ""}
+      </div>
+      <div class="repo-actions">
+        <button class="btn btn-sm btn-primary" data-act="gh-tab" data-tab="files">${icon("folder", "icon sm")}浏览文件</button>
+        <button class="btn btn-sm btn-secondary" data-act="gh-tab" data-tab="issues">${icon("issue", "icon sm")}Issues</button>
+        <button class="btn btn-sm btn-secondary" data-act="gh-tab" data-tab="edit">${icon("file", "icon sm")}编辑</button>
+      </div>
+    </div>
+    <div class="section-head"><div class="left"><h2>最近提交</h2><span class="count">4 条</span></div><span class="meta">main</span></div>
+    <div class="commit-list">${commits.map((c) => `<div class="commit"><div class="c-main"><div class="c-msg">${esc(c.msg)}</div><div class="c-meta"><span class="sha">${c.sha}</span><span>${c.who}</span><span class="dot"></span><span>${c.date}</span></div></div></div>`).join("")}</div>
+    <div class="meta">完整历史在 GitHub 上查看 · 当前显示最近 4 条</div>
+  </div>`;
+      }
+
+      function repoRowHTML(r) {
+        return `<button class="repo-row" data-act="gh-pick" data-repo="${esc(r.name)}" aria-current="${state.github.repo === r.name}">
+    <div class="r-main">
+      <div class="r-name">${esc(r.name)}</div>
+      <div class="r-desc">${esc(r.desc)}</div>
+      <div class="r-meta"><span class="lang-dot"></span><span>${esc(r.lang)}</span><span class="dot"></span><span>★ ${r.stars}</span><span class="dot"></span><span>${esc(r.updated)}</span>${r.private ? '<span class="badge neutral">私有</span>' : ""}</div>
+    </div>
+    <div class="r-side">${icon("chevron-right", "icon sm")}</div>
+  </button>`;
+      }
+
+      function repoListHTML() {
+        const g = state.github;
+        const q = g.query.trim().toLowerCase();
+        const filtered = repos.filter((r) => {
+          if (q && !(r.name.toLowerCase().includes(q) || r.desc.toLowerCase().includes(q)))
+            return false;
+          if (g.filter === "private" && !r.private) return false;
+          if (g.filter === "fork" && !r.fork) return false;
+          if (g.filter === "archived" && !r.archived) return false;
+          return true;
+        });
+        let html = filtered.map(repoRowHTML).join("");
+        if (q === "" && g.filter === "all") {
+          html += `<div class="temp-head" data-act="gh-temp" aria-expanded="${g.tempOpen}">${icon("repo", "icon sm")}临时仓库 <span class="count">· 7 个</span><span class="chev">${icon("chevron-down", "icon sm")}</span></div>`;
+          if (g.tempOpen) html += tempRepos.map(repoRowHTML).join("");
+        }
+        if (!filtered.length && !(q === "" && g.filter === "all"))
+          html = `<div class="repo-empty"><div class="empty" style="padding:28px 8px"><div class="orb">${icon("search", "icon lg")}</div><h3>没有匹配的仓库</h3><p>换一个关键词，或切换到「全部」。</p></div></div>`;
+        return html;
+      }
+
+      function updateRepoLists() {
+        const html = repoListHTML();
+        const d = $("#repoListDesktop"),
+          m = $("#repoListMobile");
+        if (d) d.innerHTML = html;
+        if (m) m.innerHTML = html;
+        const summary = `显示最近 ${repos.length} 个 · 共 221 · 按最近更新`;
+        for (const id of ["#repoSummaryDesktop", "#repoSummaryMobile"]) {
+          const el = $(id);
+          if (el)
+            el.innerHTML = `<span>${summary}</span>${state.github.tempOpen ? "" : '<span class="badge neutral">临时仓库已折叠</span>'}`;
+        }
+      }
+
+      function filesSection() {
+        const g = state.github;
+        const repo = selectedRepo();
+        if (!repo) return noRepo("文件");
+        if (g.file) return fileView(repo);
+        const entries = g.path === "src" ? srcEntries : rootEntries;
+        return `<div class="workspace">
+    <div class="pathbar"><b>${esc(repo.name)}</b><span class="sl">/</span><span>${g.path ? esc(g.path) : "根目录"}</span><button class="btn btn-quiet btn-sm" style="padding:0 6px" data-act="gh-files-root">${g.path ? "回到根目录" : "刷新"}</button></div>
+    <div class="section-head"><div class="left"><h2>${g.path ? esc(g.path) : "仓库文件"}</h2><span class="count">${entries.length} 项</span></div><span class="meta">main · 只读</span></div>
+    <div class="file-list">${entries.map((e) => `<button class="file-row" data-act="${e.type === "dir" ? "gh-dir" : "gh-file"}" data-name="${esc(e.name)}"><span class="f-ico ${e.type === "dir" ? "dir" : ""}">${icon(e.type === "dir" ? "folder" : "file", "icon sm")}</span><span class="f-main"><span class="f-name">${esc(e.name)}</span><span class="f-meta">${e.type === "dir" ? "目录" : "文件"}</span></span><span class="f-side">${e.size}</span>${icon("chevron-right", "icon sm")}</button>`).join("")}</div>
+    <div class="meta">读取自 ${esc(repo.name)} · 只读；编辑请切到「编辑」。</div>
+  </div>`;
+      }
+
+      function fileView(repo) {
+        const g = state.github;
+        const isMd = g.file === "README.md";
+        const body = isMd
+          ? readmeText
+          : `import { defineConfig } from "vite";\n\nexport default defineConfig({\n  plugins: [],\n});\n`;
+        const lines = body.split("\n");
+        return `<div class="workspace">
+    <button class="btn btn-quiet mobile-only" data-act="gh-file-back" style="align-self:flex-start;padding-left:0">${icon("chevron-left", "icon sm")}返回目录</button>
+    <div class="pathbar"><b>${esc(repo.name)}</b><span class="sl">/</span><span>${esc(g.file)}</span></div>
+    <div class="file-view-head"><span class="fname">${esc(g.file)}</span><span class="badge neutral">${isMd ? "Markdown" : "源码"}</span><span class="meta">${lines.length} 行 · 只读</span><span class="row gap-2" style="margin-left:auto"><button class="btn btn-sm btn-secondary" data-act="gh-tab" data-tab="edit">${icon("file", "icon sm")}编辑</button><button class="btn btn-sm btn-quiet" data-act="gh-open-gh">${icon("external", "icon sm")}GitHub</button></span></div>
+    <div class="code"><div class="code-head"><span>${esc(g.file)}</span><span>前 4000 字</span></div><pre>${lines.map((l, i) => `<div class="ln"><span class="n">${i + 1}</span>${esc(l)}</div>`).join("")}</pre></div>
+    <div class="meta">读取自 ${esc(repo.name)} · 只读；编辑请点上方「编辑」。</div>
+  </div>`;
+      }
+
+      function issuesSection() {
+        const repo = selectedRepo();
+        if (!repo) return noRepo("Issues");
+        const g = state.github;
+        const items = g.issueState === "open" ? issuesOpen : issuesClosed;
+        return `<div class="workspace">
+    <div class="section-head"><div class="left"><h2>Issues 与 PR</h2><span class="count">${items.length} 条</span></div><button class="btn btn-sm btn-secondary" data-act="gh-issue" data-state="${g.issueState === "open" ? "closed" : "open"}">${g.issueState === "open" ? "已关闭 2" : "打开 3"}</button></div>
+    <div class="meta" style="margin-top:-4px">当前显示${g.issueState === "open" ? "打开" : "已关闭"} · 只读 · 来自 GitHub API</div>
+    <div class="issue-list">${items.map((i) => `<button class="issue" data-act="gh-open-issue" data-num="${i.num}"><span class="i-ico">${icon(i.kind === "pr" ? "repo" : "issue", "icon sm")}</span><span class="i-main"><span class="i-title">${esc(i.title)}</span><span class="i-meta"><span class="num">#${i.num}</span><span class="badge ${i.kind === "pr" ? "accent" : "neutral"}">${i.kind === "pr" ? "PR" : "Issue"}</span><span>${i.comments} 评论</span><span class="dot"></span><span>更新于 ${i.updated}</span></span><span class="labels">${i.labels.map((l) => `<span class="label">${esc(l)}</span>`).join("")}</span></span><span class="i-side">${icon("external", "icon sm")}</span></button>`).join("")}</div>
+    <div class="meta">点击条目在 GitHub 中打开。</div>
+  </div>`;
+      }
+
+      function editSection() {
+        const repo = selectedRepo();
+        if (!repo) return noRepo("编辑");
+        const g = state.github;
+        const content = g.editContent || (g.editLoaded ? readmeText : "");
+        return `<div class="workspace">
+    <div class="section-head"><div class="left"><h2>编辑文件</h2><span class="count">repo scope</span></div><span class="badge neutral">${esc(repo.name)}</span></div>
+    <div class="edit-grid">
+      <div class="edit-row"><span class="lbl">文件</span><input class="input grow" id="editPath" value="${esc(g.editNew ? "docs/new.md" : "README.md")}" placeholder="如 README.md"><button class="btn btn-sm btn-secondary" data-act="gh-edit-read">读取</button><button class="btn btn-sm btn-secondary" data-act="gh-edit-new">新建</button></div>
+      ${
+        g.editLoaded || g.editNew
+          ? `<div class="editor-bar"><span>${esc(g.editNew ? "docs/new.md" : "README.md")} · ${content.split("\n").length} 行 · ${content.length} 字</span><span>${g.editNew ? "新建模式" : "已读取 · sha 已载入"}</span></div>
+      <div class="editor-wrap"><textarea class="textarea" id="editContent" spellcheck="false" aria-label="文件内容">${esc(content)}</textarea></div>
+      <div class="commit-box"><div class="edit-row" style="margin:0"><span class="lbl">说明</span><input class="input grow" id="editMessage" value="${g.editNew ? "新建 docs/new.md" : "更新 README.md"}" placeholder="提交说明"></div><div class="row gap-2" style="justify-content:space-between"><span class="meta">${g.editNew ? "提交时不带 sha；文件已存在会失败" : "提交前会校验仓库、路径与当前 sha"}</span><button class="btn btn-sm btn-primary" data-act="gh-edit-submit">提交</button></div></div>
+      ${g.editDone ? `<div class="success"><span class="orb">${icon("check", "icon sm")}</span><div>已提交 <b class="mono">1234567</b> · <a href="#" data-act="gh-open-gh">在 GitHub 打开提交</a></div></div>` : ""}`
+          : `<div class="empty" style="padding:28px 12px"><div class="orb">${icon("file", "icon lg")}</div><h3>先读取一个文件</h3><p>输入路径后点「读取」，或从「文件」里选一个文件。提交需要当前文件的 sha。</p><div class="actions"><button class="btn btn-sm btn-secondary" data-act="gh-tab" data-tab="files">去浏览文件</button></div></div>`
+      }
+    </div>
+  </div>`;
+      }
+
+      function noRepo(label) {
+        return `<div class="card empty" style="min-height:260px"><div class="orb">${icon("repo", "icon lg")}</div><h3>还没有选择仓库</h3><p>先在「仓库」里选一个仓库，再查看${label}。当前仓库会在标签之间保持。</p><div class="actions"><button class="btn btn-sm btn-primary" data-act="gh-tab" data-tab="repos">选择仓库</button></div></div>`;
+      }
+
+      function render(scroll = true) {
+        const app = $("#app");
+        app.innerHTML = state.app === "video" ? videoScreen() : githubScreen();
+        if (state.app === "github") {
+          updateRepoLists();
+        }
+        if (scroll) window.scrollTo({ top: 0, behavior: "instant" });
+        bindInputs();
+        $$("#demoControls [data-demo-app]").forEach((b) =>
+          b.setAttribute("aria-pressed", b.dataset.demoApp === state.app),
+        );
+      }
+
+      function bindInputs() {
+        const url = $("#videoUrl");
+        if (url)
+          url.addEventListener("input", (e) => {
+            state.video.input = e.target.value;
+          });
+        for (const id of ["#repoSearchDesktop", "#repoSearchMobile"]) {
+          const el = $(id);
+          if (!el) continue;
+          el.addEventListener("input", (e) => {
+            state.github.query = e.target.value;
+            updateRepoLists();
+          });
+        }
+        const path = $("#editPath");
+        if (path)
+          path.addEventListener("input", (e) => {
+            /* path state only on action */
+          });
+        const content = $("#editContent");
+        if (content)
+          content.addEventListener("input", (e) => {
+            state.github.editContent = e.target.value;
+          });
+        const msg = $("#editMessage");
+        if (msg)
+          msg.addEventListener("input", (e) => {
+            /* message only on submit */
+          });
+      }
+
+      function clickHandler(e) {
+        const el = e.target.closest("[data-act]");
+        if (!el) return;
+        const act = el.dataset.act;
+        if (act === "back") {
+          /* prototype: no home screen */ return;
+        }
+        if (act === "video-parse") {
+          const raw = ($("#videoUrl")?.value || "").trim();
+          if (!raw || raw.includes("bad")) {
+            state.video.phase = "error";
+            state.video.input = raw;
+            render();
+            return;
+          }
+          state.video.input = raw;
+          state.video.phase = "parsing";
+          render();
+          setTimeout(() => {
+            state.video.phase = "result";
+            render();
+          }, 900);
+        }
+        if (act === "video-reset") {
+          state.video.phase = "idle";
+          state.video.progress = 0;
+          state.video.format = null;
+          render();
+        }
+        if (act === "video-download") {
+          state.video.phase = "downloading";
+          state.video.format = el.dataset.format;
+          state.video.progress = 0;
+          render();
+          const timer = setInterval(() => {
+            state.video.progress = Math.min(1, state.video.progress + 0.09);
+            if (state.video.progress >= 1) {
+              clearInterval(timer);
+              state.video.phase = "saved";
+              render();
+            } else {
+              render(false);
+            }
+          }, 220);
+        }
+        if (act === "gh-tab") {
+          state.github.section = el.dataset.tab;
+          render();
+        }
+        if (act === "gh-pick") {
+          state.github.repo = el.dataset.repo;
+          state.github.section = "repos";
+          render();
+        }
+        if (act === "gh-back-list") {
+          state.github.repo = null;
+          render();
+        }
+        if (act === "gh-filter") {
+          state.github.filter = el.dataset.filter;
+          updateRepoLists();
+          $$(".chip[data-filter]").forEach((c) =>
+            c.setAttribute("aria-pressed", c.dataset.filter === state.github.filter),
+          );
+        }
+        if (act === "gh-temp") {
+          state.github.tempOpen = !state.github.tempOpen;
+          updateRepoLists();
+        }
+        if (act === "gh-dir") {
+          state.github.path = el.dataset.name;
+          state.github.file = null;
+          render();
+        }
+        if (act === "gh-file") {
+          state.github.file = el.dataset.name;
+          render();
+        }
+        if (act === "gh-file-back") {
+          state.github.file = null;
+          render();
+        }
+        if (act === "gh-files-root") {
+          state.github.path = "";
+          state.github.file = null;
+          render();
+        }
+        if (act === "gh-issue") {
+          state.github.issueState = el.dataset.state;
+          render();
+        }
+        if (act === "gh-open-issue" || act === "gh-open-gh" || act === "gh-file-source") {
+          if (act === "gh-file-source") {
+            alert("原型：源码视图。实际 NSH 版本直接显示文本源码。");
+          } else alert("原型：在系统浏览器中打开 GitHub。");
+        }
+        if (act === "gh-edit-read") {
+          state.github.editLoaded = true;
+          state.github.editNew = false;
+          state.github.editDone = false;
+          state.github.editContent = readmeText;
+          render();
+        }
+        if (act === "gh-edit-new") {
+          state.github.editNew = true;
+          state.github.editLoaded = false;
+          state.github.editDone = false;
+          state.github.editContent = "";
+          render();
+        }
+        if (act === "gh-edit-submit") {
+          state.github.editDone = true;
+          render();
+        }
+      }
+
+      document.addEventListener("click", clickHandler);
+      $("#demoControls").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.demoApp) {
+          state.app = b.dataset.demoApp;
+          render();
+        }
+        if (b.hasAttribute("data-demo-theme")) {
+          state.theme = state.theme === "light" ? "dark" : "light";
+          document.documentElement.dataset.theme = state.theme;
+        }
+        if (b.hasAttribute("data-demo-reset")) {
+          state.video = {
+            phase: "idle",
+            progress: 0,
+            format: null,
+            input: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          };
+          state.github = {
+            section: "repos",
+            repo: null,
+            query: "",
+            filter: "all",
+            tempOpen: false,
+            issueState: "open",
+            path: "",
+            file: null,
+            editLoaded: false,
+            editNew: false,
+            editDone: false,
+            editContent: "",
+            picker: false,
+          };
+          render();
+        }
+        if (b.hasAttribute("data-demo-hide")) {
+          document.body.classList.add("clean");
+        }
+      });
+      if (new URLSearchParams(location.search).get("clean") === "1")
+        document.body.classList.add("clean");
+      render();
+    </script>
+  </body>
+</html>

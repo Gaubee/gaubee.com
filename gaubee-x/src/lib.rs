@@ -19,21 +19,18 @@ use nsh_core::element::desktop::window as app_window;
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
-use crate::engine::model::{Format, MediaInfo, human_duration};
+use crate::engine::model::{Format, MediaInfo};
 use crate::platform::Platform;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::platform::Progress;
 use crate::ui::{Glass, Squircle};
 use crate::views::remote::RemoteState;
-use crate::views::{cross, deps, github, github_edit, llm, stars, tech, terminal, x};
+use crate::views::{
+    cross, deps, github, github_edit, github_workspace, llm, stars, tech, terminal, video, x,
+};
 
 /// iOS 式底部固定应用栏。
-const PINNED: [&'static str; 4] = [
-    "stars-search",
-    "github-repos",
-    "x-video-download",
-    "settings",
-];
+const PINNED: [&'static str; 4] = ["stars-search", "github", "x-video-download", "settings"];
 
 #[native_module("gaubee-x/native")]
 fn native(registry: &mut Registry) {
@@ -336,6 +333,7 @@ pub fn App() -> impl IntoElement {
     let downloading = signal(None::<String>);
     let progress = signal(None::<(u64, Option<u64>)>);
     let saved = signal(String::new());
+    let media_failed = signal(false);
 
     let auth_login = signal(None::<String>);
     let auth_status = signal(if platform.load_token().is_some() {
@@ -355,9 +353,12 @@ pub fn App() -> impl IntoElement {
     let home_query = signal(String::new());
     let stars_section = signal("stars-search");
     let x_section = signal("x-search");
+    // GitHub 工作区：四个 tab 共用一个当前仓库。
+    let github_section = signal("repos");
+    let github_show_list = signal(true);
     let recent_apps = signal(vec![
         "stars-search",
-        "github-repos",
+        "github",
         "x-video-download",
         "settings",
     ]);
@@ -388,14 +389,29 @@ pub fn App() -> impl IntoElement {
         let recent_apps = recent_apps;
         let stars_section = stars_section;
         let x_section = x_section;
+        let github_section = github_section;
+        let github_show_list = github_show_list;
         let routes = routes;
         Rc::new(move |id| {
+            let github_target = match id {
+                "github" | "github-repos" => Some("repos"),
+                "github-files" => Some("files"),
+                "github-issues" => Some("issues"),
+                "github-edit" => Some("edit"),
+                _ => None,
+            };
+            if let Some(section) = github_target {
+                github_section.set(section);
+                github_show_list.set(section == "repos");
+            }
             let (target, section) = if crate::apps::is_star_section(id) {
                 ("stars-search", Some(id))
             } else if crate::apps::is_x_section(id) {
                 ("x-search", Some(id))
             } else if id == "youtube-download" {
                 ("x-video-download", None)
+            } else if github_target.is_some() {
+                ("github", None)
             } else {
                 (id, None)
             };
@@ -669,6 +685,43 @@ pub fn App() -> impl IntoElement {
         })
     };
 
+    // GitHub 工作区的本地 UI 状态：搜索、类型筛选、临时仓库展开、列表/详情。
+    let github_query = signal(String::new());
+    let github_filter = signal("all");
+    let github_temp_open = signal(false);
+    let github_last_selected = signal(String::new());
+    // 终端 `use` 也会改 github_selected；那条路径不经过工作区的 select_repo，
+    // 这里统一让旧目录/文件/Issues 失效，避免串仓库。
+    {
+        let path_ref = github_path_ref.clone();
+        let file_ref = github_file_ref.clone();
+        let entries = github_entries.clone();
+        let file = github_file.clone();
+        let issues = github_issues.clone();
+        let commits = github_commits.clone();
+        effect(move || {
+            let current = github_selected.get();
+            if current == github_last_selected.get() {
+                return;
+            }
+            github_last_selected.set(current.clone());
+            github_show_list.set(true);
+            github_path.set(String::new());
+            if let Ok(mut guard) = path_ref.lock() {
+                guard.clear();
+            }
+            if let Ok(mut guard) = file_ref.lock() {
+                guard.clear();
+            }
+            entries.clear();
+            file.clear();
+            issues.clear();
+            if !current.is_empty() {
+                commits.restart();
+            }
+        });
+    }
+
     // 登录线程与 UI 之间只通过这个槽交换结果。
     type LoginSlot = std::sync::Arc<std::sync::Mutex<Option<std::result::Result<String, String>>>>;
     let login_slot: LoginSlot = std::sync::Arc::new(std::sync::Mutex::new(None));
@@ -916,9 +969,11 @@ pub fn App() -> impl IntoElement {
         Rc::new(move || {
             let raw = url.get();
             if raw.trim().is_empty() {
-                status.set("请输入链接".into());
+                media_failed.set(true);
+                status.set("请输入 X 或 YouTube 链接".into());
                 return;
             }
+            media_failed.set(false);
             busy.set(true);
             info.set(None);
             saved.set(String::new());
@@ -929,6 +984,7 @@ pub fn App() -> impl IntoElement {
             spawn(async move {
                 match handle.await {
                     Ok(Ok(meta)) => {
+                        media_failed.set(false);
                         status.set(format!(
                             "{} · {} 个档位",
                             meta.source.label(),
@@ -936,24 +992,91 @@ pub fn App() -> impl IntoElement {
                         ));
                         info.set(Some(meta));
                     }
-                    Ok(Err(e)) => status.set(e),
-                    Err(e) => status.set(format!("解析任务失败：{e}")),
+                    Ok(Err(e)) => {
+                        media_failed.set(true);
+                        status.set(e);
+                    }
+                    Err(e) => {
+                        media_failed.set(true);
+                        status.set(format!("解析任务失败：{e}"));
+                    }
                 }
                 busy.set(false);
             });
         })
     };
 
+    // 下载一个档位：进度通过 channel 回到 UI，完成后写入 saved 路径。
+    let download_format: Rc<dyn Fn(Format)> = {
+        let platform = platform.clone();
+        Rc::new(move |format: Format| {
+            #[cfg(target_arch = "wasm32")]
+            {
+                status.set("Web 预览版不支持下载到本地".into());
+                return;
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let Some(meta) = info.get() else {
+                    return;
+                };
+                if !format.downloadable {
+                    status.set("这个档位需要合并音视频，当前版本暂不支持".into());
+                    return;
+                }
+                downloading.set(Some(format.id.clone()));
+                progress.set(None);
+                saved.set(String::new());
+                status.set(format!("开始下载 {}…", format.label));
+                let platform = platform.clone();
+                let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(u64, Option<u64>)>();
+                let on_progress: Progress = Arc::new(move |done, total| {
+                    let _ = tx.send((done, total));
+                });
+                let fmt = format.clone();
+                let handle = background(async move {
+                    engine::download::download(platform, &meta, &fmt, on_progress).await
+                });
+                spawn(async move {
+                    while let Some(p) = rx.recv().await {
+                        progress.set(Some(p));
+                    }
+                });
+                spawn(async move {
+                    match handle.await {
+                        Ok(Ok(file)) => {
+                            saved.set(file.display);
+                            status.set("下载完成".into());
+                        }
+                        Ok(Err(error)) => status.set(error),
+                        Err(error) => status.set(format!("下载任务失败：{error}")),
+                    }
+                    downloading.set(None);
+                    progress.set(None);
+                });
+            }
+        })
+    };
+
+    let reset_media: Rc<dyn Fn()> = Rc::new(move || {
+        url.set(String::new());
+        info.set(None);
+        saved.set(String::new());
+        progress.set(None);
+        downloading.set(None);
+        busy.set(false);
+        media_failed.set(false);
+        status.set("粘贴 X 或 YouTube 链接开始".into());
+    });
+
     // 页面外壳：首页与应用页共用同一套布局，用 `page_app` 决定显示哪一层。
     // 用 Rc<Fn> 是为了同一帧里渲染两份（底层首页 + 上层应用页），
     // 各自保留自己的滚动位置与输入状态。
+    let start_login_for_shell = start_login.clone();
     let shell: Rc<dyn Fn(Signal<Option<&'static str>>, Rc<dyn Fn()>) -> AnyElement> = Rc::new(
         move |page_app: Signal<Option<&'static str>>, back: Rc<dyn Fn()>| {
             let back = back.clone();
             let platform = platform.clone();
-            let platform_for_media = platform.clone();
-            let parse_button = parse.clone();
-            let parse_submit = parse.clone();
             let update_action = update_action.clone();
             let update_action_for_settings = update_action.clone();
             let open_home = open_app.clone();
@@ -2310,118 +2433,28 @@ pub fn App() -> impl IntoElement {
                         ))
                         .child(when(
                             move || page_app.get() == Some("x-video-download"),
-                            move || {
-                            let platform = platform_for_media.clone();
-                            let parse_button = parse_button.clone();
-                            let parse_submit = parse_submit.clone();
-                            view()
-                                .flex_col()
-                                .gap_2()
-                                .p_4()
-                                .glass()
-                                .border_1()
-                                .border_color(move || theme().border)
-                                .rounded(px(10.0)).squircle()
-                                .child(
-                                    view()
-                                        .flex_row()
-                                        .gap_2()
-                                        .items_center()
-                                .child(
-                                    input()
-                                        .flex_1()
-                                        .value(move || url.get())
-                                        .placeholder("粘贴 X 或 YouTube 链接")
-                                        .px_3()
-                                        .py_2()
-                                        .glass()
-                                        .text_color(move || theme().foreground)
-                                        .border_1()
-                                        .border_color(move || theme().border)
-                                        .rounded(px(8.0)).squircle()
-                                        .on_change(move |text: &str| url.set(text.to_string()))
-                                        .on_submit(move |_: &str| parse_submit()),
-                                )
-                                .child(
-                                    view()
-                                        .px_4()
-                                        .py_2()
-                                        .rounded(px(8.0)).squircle()
-                                        .bg(move || theme().primary)
-                                        .transition().active(|s| s.opacity(0.7))
-                                        .on_press(move || parse_button())
-                                        .child(
-                                            text("解析")
-                                                .text_size(px(14.0))
-                                                .text_color(move || theme().primary_foreground),
-                                        ),
-                                ),
-                        )
-                        .child(
-                            text(move || status.get())
-                                .text_size(px(12.0))
-                                .text_color(move || theme().muted_foreground),
-                        )
-                        .child(when(
-                            move || info.get().is_some(),
-                            move || {
-                                let meta = info.get().expect("checked");
-                                let duration = human_duration(meta.duration_secs);
-                                view()
-                                    .flex_col()
-                                    .gap_2()
-                                    .p_4()
-                                    .glass()
-                                    .border_1()
-                                    .border_color(move || theme().border)
-                                    .rounded(px(10.0)).squircle()
-                                    .child(
-                                        text(move || meta.title.clone())
-                                            .text_size(px(16.0))
-                                            .font_weight(FontWeight::SEMIBOLD),
-                                    )
-                                    .child(
-                                        text(move || {
-                                            let mut line = meta.author.clone();
-                                            if !duration.is_empty() {
-                                                line.push_str(" · ");
-                                                line.push_str(&duration);
-                                            }
-                                            line
-                                        })
-                                        .text_size(px(12.0))
-                                        .text_color(move || theme().muted_foreground),
-                                    )
-                            },
-                        ))
-                        .child(each(
-                            move || {
-                                info.get()
-                                    .map(|meta| meta.formats.clone())
-                                    .unwrap_or_default()
-                            },
-                            |format: &Format| format.id.clone(),
-                            move |format, _| {
-                                let platform = platform.clone();
-                                format_row(
-                                    format,
-                                    platform,
-                                    info,
-                                    downloading,
-                                    progress,
-                                    saved,
-                                    status,
-                                )
-                            },
-                        ))
-                        .child(when(
-                            move || !saved.get().is_empty(),
-                            move || {
-                                text(move || format!("已保存：{}", saved.get()))
-                                    .text_size(px(12.0))
-                                    .text_color(move || theme().muted_foreground)
-                            },
-                        ))
+                            {
+                                let parse = parse.clone();
+                                let reset = reset_media.clone();
+                                let download = download_format.clone();
+                                move || {
+                                    let parse = parse.clone();
+                                    let reset = reset.clone();
+                                    let download = download.clone();
+                                    video::panel(video::VideoView {
+                                        url,
+                                        busy,
+                                        failed: media_failed,
+                                        status,
+                                        info,
+                                        downloading,
+                                        progress,
+                                        saved,
+                                        parse,
+                                        reset,
+                                        download,
+                                    })
+                                }
                             },
                         ))
                         // 收藏类应用：一个应用内切换 6 个分区。
@@ -2548,84 +2581,48 @@ pub fn App() -> impl IntoElement {
                             move || llm::panel(memo),
                         ))
                         .child(when(
-                            move || page_app.get() == Some("github-repos"),
+                            move || page_app.get() == Some("github"),
                             {
                                 let repos = github_repos.clone();
                                 let commits = github_commits.clone();
-                                let selected_repo = github_selected_repo.clone();
-                                let platform = platform.clone();
-                                move || {
-                                    github::panel(
-                                        repos.clone(),
-                                        commits.clone(),
-                                        github_selected,
-                                        selected_repo.clone(),
-                                        platform.load_token().is_some(),
-                                    )
-                                }
-                            },
-                        ))
-                        .child(when(
-                            move || page_app.get() == Some("github-files"),
-                            {
-                                let repos = github_repos.clone();
                                 let entries = github_entries.clone();
                                 let file = github_file.clone();
+                                let issues = github_issues.clone();
                                 let selected_repo = github_selected_repo.clone();
                                 let path_ref = github_path_ref.clone();
                                 let file_ref = github_file_ref.clone();
-                                let platform = platform.clone();
-                                move || {
-                                    github::files_panel(
-                                        repos.clone(),
-                                        entries.clone(),
-                                        file.clone(),
-                                        github_selected,
-                                        github_path,
-                                        selected_repo.clone(),
-                                        path_ref.clone(),
-                                        file_ref.clone(),
-                                        platform.load_token().is_some(),
-                                    )
-                                }
-                            },
-                        ))
-                        .child(when(
-                            move || page_app.get() == Some("github-issues"),
-                            {
-                                let repos = github_repos.clone();
-                                let issues = github_issues.clone();
-                                let selected_repo = github_selected_repo.clone();
-                                let state_ref = github_issue_state_ref.clone();
+                                let issue_ref = github_issue_state_ref.clone();
+                                let edit = github_edit_state.clone();
                                 let open_url = open_url.clone();
-                                let platform = platform.clone();
+                                let start_login = start_login_for_shell.clone();
+                                let login = auth_login;
+                                let logged_in = platform.load_token().is_some();
                                 move || {
-                                    github::issues_panel(
-                                        repos.clone(),
-                                        issues.clone(),
-                                        github_selected,
-                                        github_issue_state,
-                                        state_ref.clone(),
-                                        selected_repo.clone(),
-                                        open_url.clone(),
-                                        platform.load_token().is_some(),
-                                    )
-                                }
-                            },
-                        ))
-                        .child(when(
-                            move || page_app.get() == Some("github-edit"),
-                            {
-                                let state = github_edit_state.clone();
-                                let open_url = open_url.clone();
-                                let platform = platform.clone();
-                                move || {
-                                    github_edit::panel(
-                                        state.clone(),
-                                        github_selected,
-                                        open_url.clone(),
-                                        platform.load_token().is_some(),
-                                    )
+                                    github_workspace::workspace(github_workspace::GithubView {
+                                        repos: repos.clone(),
+                                        commits: commits.clone(),
+                                        entries: entries.clone(),
+                                        file: file.clone(),
+                                        issues: issues.clone(),
+                                        selected: github_selected,
+                                        selected_repo: selected_repo.clone(),
+                                        last_selected: github_last_selected,
+                                        section: github_section,
+                                        query: github_query,
+                                        filter: github_filter,
+                                        temp_open: github_temp_open,
+                                        show_list: github_show_list,
+                                        path: github_path,
+                                        path_ref: path_ref.clone(),
+                                        file_ref: file_ref.clone(),
+                                        issue_state: github_issue_state,
+                                        issue_state_ref: issue_ref.clone(),
+                                        edit: edit.clone(),
+                                        open_url: open_url.clone(),
+                                        login,
+                                        logged_in,
+                                        start_login: start_login.clone(),
+                                    })
                                 }
                             },
                         ))
@@ -3226,141 +3223,5 @@ fn compact_card(
             text(meta)
                 .text_size(px(10.0))
                 .text_color(move || theme().muted_foreground),
-        )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn format_row(
-    format: ReadSignal<Format>,
-    platform: Arc<dyn Platform>,
-    info: Signal<Option<MediaInfo>>,
-    downloading: Signal<Option<String>>,
-    progress: Signal<Option<(u64, Option<u64>)>>,
-    saved: Signal<String>,
-    status: Signal<String>,
-) -> impl IntoElement {
-    let item = format.get();
-    let active_id_progress = item.id.clone();
-    let active_id_bg = item.id.clone();
-    let fmt_for_press = item.clone();
-
-    let on_download = move || {
-        #[cfg(target_arch = "wasm32")]
-        {
-            status.set("Web 预览版不支持下载到本地".into());
-            return;
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        let Some(meta) = info.get() else {
-            return;
-        };
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let fmt = fmt_for_press.clone();
-            if !fmt.downloadable {
-                status.set("这个档位需要合并音视频，当前版本暂不支持".into());
-                return;
-            }
-            downloading.set(Some(fmt.id.clone()));
-            progress.set(None);
-            saved.set(String::new());
-            status.set(format!("开始下载 {}…", fmt.label));
-            let platform = platform.clone();
-            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<(u64, Option<u64>)>();
-            let on_progress: Progress = Arc::new(move |done, total| {
-                let _ = tx.send((done, total));
-            });
-            let handle = background(async move {
-                engine::download::download(platform, &meta, &fmt, on_progress).await
-            });
-            spawn(async move {
-                while let Some(p) = rx.recv().await {
-                    progress.set(Some(p));
-                }
-            });
-            spawn(async move {
-                match handle.await {
-                    Ok(Ok(file)) => {
-                        saved.set(file.display);
-                        status.set("下载完成".into());
-                    }
-                    Ok(Err(e)) => status.set(e),
-                    Err(e) => status.set(format!("下载任务失败：{e}")),
-                }
-                downloading.set(None);
-                progress.set(None);
-            });
-        }
-    };
-
-    view()
-        .flex_row()
-        .items_center()
-        .gap_3()
-        .px_4()
-        .py_3()
-        .glass()
-        .border_1()
-        .border_color(move || theme().border)
-        .rounded(px(10.0))
-        .child(
-            view()
-                .flex_col()
-                .gap_1()
-                .flex_1()
-                .child(
-                    text(move || format.get().label.clone())
-                        .text_size(px(15.0))
-                        .font_weight(FontWeight::SEMIBOLD),
-                )
-                .child(
-                    text(move || {
-                        let f = format.get();
-                        let size = f.size_label();
-                        if size == "—" {
-                            f.note.clone()
-                        } else {
-                            format!("{} · {}", f.note, size)
-                        }
-                    })
-                    .text_size(px(12.0))
-                    .text_color(move || theme().muted_foreground),
-                ),
-        )
-        .child(
-            text(move || {
-                if downloading.get().as_deref() != Some(active_id_progress.as_str()) {
-                    return String::new();
-                }
-                match progress.get() {
-                    Some((done, Some(total))) if total > 0 => {
-                        format!("{:.0}%", done as f64 / total as f64 * 100.0)
-                    }
-                    Some((done, _)) => format!("{:.1} MB", done as f64 / 1024.0 / 1024.0),
-                    None => "准备中…".into(),
-                }
-            })
-            .text_size(px(12.0))
-            .text_color(move || theme().muted_foreground),
-        )
-        .child(
-            view()
-                .px_4()
-                .py_2()
-                .rounded(px(8.0))
-                .bg(move || {
-                    if downloading.get().as_deref() == Some(active_id_bg.as_str()) {
-                        theme().muted
-                    } else {
-                        theme().primary
-                    }
-                })
-                .active(|s| s.opacity(0.7))
-                .on_press(move || on_download())
-                .child(
-                    text("下载")
-                        .text_size(px(13.0))
-                        .text_color(move || theme().primary_foreground),
-                ),
         )
 }

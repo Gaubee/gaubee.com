@@ -184,6 +184,13 @@ pub const APPS: &[AppDef] = &[
         needs_auth: false,
     },
     AppDef {
+        id: "github",
+        name: "GitHub",
+        summary: "一个工作区：仓库概览、文件、Issues 与单文件提交。",
+        group: Group::System,
+        needs_auth: true,
+    },
+    AppDef {
         id: "github-repos",
         name: "GitHub 仓库",
         summary: "浏览仓库与最近提交（需登录；默认仅公开仓库）。",
@@ -242,6 +249,7 @@ impl AppDef {
             "star-x-cross" => "link",
             "llm-mem-fit" => "cpu",
             "terminal" => "hash",
+            "github" => "repo",
             "github-repos" => "repo",
             "github-files" => "file",
             "github-issues" => "issue",
@@ -272,6 +280,7 @@ impl AppDef {
             "star-x-cross" => "收藏 x 交叉 匹配",
             "llm-mem-fit" => "llm 内存 显存 估算",
             "terminal" => "终端 terminal shell 命令 命令行 ls cat readme json github 仓库",
+            "github" => "github 仓库 repos 文件 issues pr 编辑 提交 commit",
             "github-repos" => "github 仓库 repos",
             "github-files" => "github 文件 readme",
             "github-issues" => "github issues 问题 pr",
@@ -327,6 +336,10 @@ pub fn visible_apps() -> Vec<AppDef> {
                     | "x-top-authors"
                     | "star-x-cross"
                     | "youtube-download"
+                    | "github-repos"
+                    | "github-files"
+                    | "github-issues"
+                    | "github-edit"
             )
         })
         .collect()

@@ -46,7 +46,8 @@ const GRAPH: &str = r#"{"stats":{"projects":1,"techs":1,"stars":0,"edges":1},"no
 
 const REPOS: &str = r#"[
   {"full_name":"Gaubee/gaubee.com","name":"gaubee.com","description":"博客","private":false,"language":"TypeScript","stargazers_count":3,"pushed_at":"2026-12-01T00:00:00Z","default_branch":"main"},
-  {"full_name":"Gaubee/gaubee-x","name":"gaubee-x","description":"tools","private":true,"language":"Rust","stargazers_count":0,"pushed_at":"2026-12-03T00:00:00Z","default_branch":"main"}
+  {"full_name":"Gaubee/gaubee-x","name":"gaubee-x","description":"tools","private":true,"language":"Rust","stargazers_count":0,"pushed_at":"2026-12-03T00:00:00Z","default_branch":"main"},
+  {"full_name":"Gaubee/keei-test-superagent-e2e-fixture","name":"keei-test-superagent-e2e-fixture","description":"throwaway","private":false,"language":"TypeScript","stargazers_count":0,"pushed_at":"2026-12-04T00:00:00Z","default_branch":"main"}
 ]"#;
 
 const COMMITS: &str = r#"[{"sha":"abcdef1234567","commit":{"message":"fix: 初始化\n\nbody","author":{"name":"Gaubee","date":"2026-12-01T00:00:00Z"}}}]"#;
@@ -397,28 +398,22 @@ fn github_edit_reads_and_commits_a_file() -> Result<(), String> {
     fixtures();
     let mut app = start();
 
-    // 先在「GitHub 仓库」里选中仓库（编辑应用共用这个槽）。
-    app.wait_for("GitHub 仓库")?;
-    app.press("id:github-repos")?;
-    app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
+    // 统一 GitHub 工作区：选中仓库后切到编辑 tab。
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
     app.press("Gaubee/gaubee.com")?;
     app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
-    app.press("id:back")?;
-
-    // 编辑：默认 README.md → 读取（Contents API 带 sha）→ 追加文字 → 提交。
-    app.press("id:github-edit")?;
-    app.wait_for("GitHub 编辑")?;
+    app.press("id:github-tab-edit")?;
+    app.wait_for("读取单个文件并提交 · repo scope")?;
     app.wait_for("Gaubee/gaubee.com")?;
     app.press("id:github-edit-read")?;
     app.wait_for_within(
         "已读取 README.md（12 字）",
         std::time::Duration::from_secs(10),
     )?;
-    // 编辑框是原生 input，`shows` 看不到它的值；用上方的字数行验证内容已载入。
-    app.wait_for("README.md（12 字）")?;
-
+    // 编辑框是原生 input，`shows` 看不到它的值；后面的 PUT 正文断言会验证。
     app.type_text("id:github-edit-content", " edited")?;
-    app.wait_for("README.md（19 字）")?;
     app.press("id:github-edit-submit")?;
     app.wait_for_within("已提交 1234567", std::time::Duration::from_secs(10))?;
     app.wait_for("在 GitHub 打开提交")?;
@@ -445,7 +440,6 @@ fn github_edit_reads_and_commits_a_file() -> Result<(), String> {
     app.type_text("id:github-edit-path", "docs/new.md")?;
     app.press("id:github-edit-new")?;
     app.wait_for("新建模式：输入内容后点提交（文件已存在会失败）")?;
-    app.wait_for("新建 docs/new.md（0 字）")?;
 
     // 新建模式下改路径但未重新点「新建」：沿用改变提醒，不能误提交。
     app.clear("id:github-edit-path")?;
@@ -456,7 +450,6 @@ fn github_edit_reads_and_commits_a_file() -> Result<(), String> {
     assert!(!app.shows("仓库或路径已改变，请重新读取或重新新建后再提交。"));
 
     app.type_text("id:github-edit-content", "new file body")?;
-    app.wait_for("新建 docs/new.md（13 字）")?;
     app.press("id:github-edit-submit")?;
     app.wait_for_within(
         "已新建 docs/new.md（提交 1234567）",
@@ -490,13 +483,13 @@ fn github_edit_picker_without_repo_shows_a_hint() -> Result<(), String> {
     fixtures();
     let mut app = start();
 
-    // 未选仓库：选择器可以展开，但只给提示，不发起目录请求。
-    app.wait_for("GitHub 编辑")?;
-    app.press("id:github-edit")?;
-    app.wait_for("GitHub 编辑")?;
-    app.press("id:github-edit-picker-toggle")?;
-    app.wait_for("id:github-edit-picker")?;
-    app.wait_for("先在「GitHub 仓库」里选一个仓库")?;
+    // 未选仓库：编辑 tab 给统一的「先选仓库」空态，不渲染选择器。
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
+    app.press("id:github-tab-edit")?;
+    app.wait_for("还没有选择仓库")?;
+    assert!(!app.shows("编辑文件"));
     assert!(!app.shows("2 项"));
 
     Ok(())
@@ -507,17 +500,16 @@ fn github_edit_picker_browses_dirs_and_reads_a_file() -> Result<(), String> {
     fixtures();
     let mut app = start();
 
-    // 先在「GitHub 仓库」里选中仓库（编辑应用共用这个槽）。
-    app.wait_for("GitHub 仓库")?;
-    app.press("id:github-repos")?;
-    app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
+    // 统一 GitHub 工作区：选中仓库后切到编辑 tab。
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
     app.press("Gaubee/gaubee.com")?;
     app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
-    app.press("id:back")?;
+    app.press("id:github-tab-edit")?;
+    app.wait_for("读取单个文件并提交 · repo scope")?;
 
     // 编辑：展开文件选择器 → 从仓库根目录加载。
-    app.press("id:github-edit")?;
-    app.wait_for("GitHub 编辑")?;
     app.press("id:github-edit-picker-toggle")?;
     app.wait_for_within("2 项", std::time::Duration::from_secs(10))?;
     assert!(app.shows("📁 src"));
@@ -537,7 +529,6 @@ fn github_edit_picker_browses_dirs_and_reads_a_file() -> Result<(), String> {
         "已读取 src/main.ts（7 字）",
         std::time::Duration::from_secs(10),
     )?;
-    app.wait_for("src/main.ts（7 字）")?;
     // 选中文件后选择器收起，回到编辑器。
     app.wait_for_gone("id:github-edit-picker", std::time::Duration::from_secs(5))?;
 
@@ -549,43 +540,39 @@ fn github_repos_commits_and_files_work_through_the_ui() -> Result<(), String> {
     fixtures();
     let mut app = start();
 
-    // 仓库列表 → 最近提交。
-    app.wait_for("GitHub 仓库")?;
-    app.press("id:github-repos")?;
-    app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
+    // 统一 GitHub 工作区：仓库列表 → 概览/最近提交。
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
     assert!(app.shows("Gaubee/gaubee.com"));
     app.press("Gaubee/gaubee.com")?;
     app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
-    assert!(app.shows("abcdef1 fix: 初始化"));
+    assert!(app.shows("fix: 初始化"));
 
-    // 文件：复用已选仓库，目录 → README → 子目录。
-    app.press("id:back")?;
-    app.press("id:github-files")?;
-    app.press("加载目录")?;
+    // 文件：同一个工作区切 tab，自动加载已选仓库根目录。
+    app.press("id:github-tab-files")?;
     app.wait_for_within("2 项", std::time::Duration::from_secs(10))?;
-    assert!(app.shows("📁 src"));
-    assert!(app.shows("📄 README.md"));
-    app.press("📄 README.md")?;
+    assert!(app.shows("src"));
+    assert!(app.shows("README.md"));
+    app.press("README.md")?;
     app.wait_for_within(
         "已读取 README.md（12 字）",
         std::time::Duration::from_secs(10),
     )?;
     assert!(app.shows("hello readme"));
-    app.press("← 返回目录")?;
-    app.press("📁 src")?;
+    app.press("id:github-file-back")?;
+    app.press("src")?;
     app.wait_for_within("1 项", std::time::Duration::from_secs(10))?;
-    assert!(app.shows("📄 main.ts"));
+    assert!(app.shows("main.ts"));
 
     // Issues / PR：打开 → 已关闭切换。
-    app.press("id:back")?;
-    app.press("id:github-issues")?;
-    app.press("加载 Issues / PR")?;
+    app.press("id:github-tab-issues")?;
     app.wait_for_within("已加载 2 条", std::time::Duration::from_secs(10))?;
-    assert!(app.shows("#12 修复 bug"));
+    assert!(app.shows("修复 bug"));
     assert!(app.shows("PR"));
     app.press("已关闭")?;
     app.wait_for_within("已加载 1 条", std::time::Duration::from_secs(10))?;
-    assert!(app.shows("#14 已关闭的问题"));
+    assert!(app.shows("已关闭的问题"));
 
     Ok(())
 }
@@ -601,10 +588,10 @@ fn terminal_runs_app_commands_through_the_ui() -> Result<(), String> {
     fixtures();
     let mut app = start();
 
-    // 先在「GitHub 仓库」里选中夹具仓库（终端共用这个槽）。
-    app.wait_for("GitHub 仓库")?;
-    app.press("id:github-repos")?;
-    app.wait_for_within("已加载 2 个仓库", std::time::Duration::from_secs(10))?;
+    // 先在统一 GitHub 工作区里选中夹具仓库（终端共用这个槽）。
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
     app.press("Gaubee/gaubee.com")?;
     app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
     app.press("id:back")?;
@@ -701,5 +688,55 @@ fn terminal_without_repo_gives_hints_without_requests() -> Result<(), String> {
     app.wait_for("text:/> use bad/")?;
     app.wait_for("text:/用法：use/")?;
 
+    Ok(())
+}
+
+#[test]
+fn github_workspace_filters_and_temp_group() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("临时仓库 · 1 个"));
+    assert!(!app.shows("keei-test-superagent-e2e-fixture"));
+
+    // 临时仓库默认折叠；展开后出现。
+    app.press("临时仓库 · 1 个")?;
+    app.wait_for_within(
+        "Gaubee/keei-test-superagent-e2e-fixture",
+        std::time::Duration::from_secs(5),
+    )?;
+    app.press("临时仓库 · 1 个")?;
+    app.wait_for_gone(
+        "Gaubee/keei-test-superagent-e2e-fixture",
+        std::time::Duration::from_secs(5),
+    )?;
+
+    // 搜索只留匹配项。
+    app.type_text("id:github-repo-search", "gaubee-x")?;
+    app.wait_for_within("Gaubee/gaubee-x", std::time::Duration::from_secs(5))?;
+    assert!(!app.shows("Gaubee/gaubee.com"));
+
+    // 私有筛选只留 private。
+    app.clear("id:github-repo-search")?;
+    app.press("id:github-filter-private")?;
+    app.wait_for_within("Gaubee/gaubee-x", std::time::Duration::from_secs(5))?;
+    assert!(!app.shows("Gaubee/gaubee.com"));
+
+    Ok(())
+}
+
+#[test]
+fn video_app_opens_and_validates_empty_link() -> Result<(), String> {
+    let mut app = start();
+    app.wait_for("视频下载")?;
+    app.press("id:x-video-download")?;
+    app.wait_for("粘贴链接开始解析")?;
+    app.wait_for("支持 X 与 YouTube  ·  自动识别来源  ·  保存到下载文件夹")?;
+    app.press("id:video-parse")?;
+    app.wait_for("链接无法识别")?;
+    app.wait_for("请输入 X 或 YouTube 链接")?;
     Ok(())
 }

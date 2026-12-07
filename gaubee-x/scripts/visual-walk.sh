@@ -12,6 +12,9 @@ await app.screenshot("tests/screens/00-home.png")
 
 await app.press("id:x-video-download")
 await app.screenshot("tests/screens/01-x-video-download.png")
+await app.press("id:video-parse")
+await app.waitFor("链接无法识别")
+await app.screenshot("tests/screens/01b-x-video-error.png")
 await app.press("id:back")
 
 await app.press("id:stars-search")
@@ -86,8 +89,22 @@ await app.waitFor("text:/合计/")
 await app.screenshot("tests/screens/14-llm-mem-fit.png")
 await app.press("id:back")
 
-await app.press("id:github-repos")
-await app.press("加载我的仓库")
-await app.waitFor("text:/已加载/", { timeout: 30000 })
+await app.press("id:github")
+await app.waitFor("text:/已加载 \\d+ 个仓库/", { timeout: 30000 })
 await app.screenshot("tests/screens/15-github-repos.png")
+
+await app.press("Gaubee/gaubee.com")
+await app.waitFor("text:/已加载 \\d+ 条提交/", { timeout: 30000 })
+await app.screenshot("tests/screens/16-github-overview.png")
+
+await app.press("id:github-tab-files")
+await app.waitFor("text:/项/", { timeout: 30000 })
+await app.screenshot("tests/screens/17-github-files.png")
+
+await app.press("id:github-tab-issues")
+await app.waitFor("text:/已加载 /", { timeout: 30000 })
+await app.screenshot("tests/screens/18-github-issues.png")
+
+await app.press("id:github-tab-edit")
+await app.screenshot("tests/screens/19-github-edit.png")
 STEPS

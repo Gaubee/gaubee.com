@@ -6,7 +6,11 @@
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::Mutex;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
 use nsh_base::theme;
@@ -30,6 +34,8 @@ where
     pub busy: Signal<bool>,
     pub status: Signal<String>,
     pub idle: &'static str,
+    /// 每次 load/clear 递增；晚到的旧请求结果不得覆盖新上下文。
+    generation: Arc<AtomicU64>,
     load: Rc<dyn Fn()>,
 }
 
@@ -47,18 +53,25 @@ where
         let busy = signal(false);
         let status = signal(idle.to_string());
         let success = Arc::new(success);
+        let generation = Arc::new(AtomicU64::new(0));
 
         #[cfg(not(target_arch = "wasm32"))]
         let load: Rc<dyn Fn()> = {
-            let slot: Arc<Mutex<Option<Result<T>>>> = Arc::new(Mutex::new(None));
+            let generation = generation.clone();
+            let slot: Arc<Mutex<Option<(u64, Result<T>)>>> = Arc::new(Mutex::new(None));
             {
                 let slot = slot.clone();
                 let success = success.clone();
+                let generation = generation.clone();
                 let handle = set_interval(Duration::from_millis(200), move || {
                     let taken = slot.lock().ok().and_then(|mut slot| slot.take());
-                    let Some(result) = taken else {
+                    let Some((request_gen, result)) = taken else {
                         return;
                     };
+                    // 旧请求晚到：丢弃，不覆盖新仓库/新查询的状态。
+                    if request_gen != generation.load(Ordering::SeqCst) {
+                        return;
+                    }
                     match result {
                         Ok(value) => {
                             status.set(success(&value));
@@ -79,14 +92,20 @@ where
                 }
                 busy.set(true);
                 status.set("加载中…".into());
+                let request_gen = generation.fetch_add(1, Ordering::SeqCst) + 1;
                 let http = platform.http();
                 let slot = slot.clone();
                 let fetch = fetch.clone();
                 let rt = crate::runtime();
+                let generation = generation.clone();
                 std::thread::spawn(move || {
                     let result = rt.block_on(fetch(http));
+                    // 旧请求晚到不能覆盖槽里更新的结果（否则区间只看到旧 gen 并丢弃）。
+                    if request_gen != generation.load(Ordering::SeqCst) {
+                        return;
+                    }
                     if let Ok(mut guard) = slot.lock() {
-                        *guard = Some(result);
+                        *guard = Some((request_gen, result));
                     }
                 });
             })
@@ -96,14 +115,24 @@ where
         // 直接在 on_press 里 `spawn` 会挂在按钮的短命 owner 上，任务立刻被取消。
         #[cfg(target_arch = "wasm32")]
         let load: Rc<dyn Fn()> = {
+            let recv_generation = generation.clone();
+            let load_generation = generation.clone();
             let fetch: Arc<F> = Arc::new(fetch);
             let platform = platform.clone();
-            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<u64>();
             let success = success.clone();
             spawn(async move {
-                while rx.recv().await.is_some() {
+                while let Some(request_gen) = rx.recv().await {
+                    if request_gen != recv_generation.load(Ordering::SeqCst) {
+                        continue;
+                    }
                     let http = platform.http();
-                    match fetch(http).await {
+                    let result = fetch(http).await;
+                    // 请求期间可能切换了仓库/清空：晚到的结果丢弃。
+                    if request_gen != recv_generation.load(Ordering::SeqCst) {
+                        continue;
+                    }
+                    match result {
                         Ok(value) => {
                             status.set(success(&value));
                             data.set(Some(value));
@@ -119,7 +148,8 @@ where
                 }
                 busy.set(true);
                 status.set("加载中…".into());
-                let _ = tx.send(());
+                let request_gen = load_generation.fetch_add(1, Ordering::SeqCst) + 1;
+                let _ = tx.send(request_gen);
             })
         };
 
@@ -128,6 +158,7 @@ where
             busy,
             status,
             idle,
+            generation,
             load,
         }
     }
@@ -143,8 +174,9 @@ where
         }
     }
 
-    /// 清空数据回到未加载状态（不发起请求）。
+    /// 清空数据回到未加载状态（不发起请求）。切仓库时也用它让旧请求失效。
     pub fn clear(&self) {
+        self.generation.fetch_add(1, Ordering::SeqCst);
         self.data.set(None);
         self.busy.set(false);
         self.status.set(self.idle.to_string());
@@ -152,9 +184,7 @@ where
 
     /// 丢弃旧数据并立即重新加载（切换查询对象时用）。
     pub fn restart(&self) {
-        self.data.set(None);
-        self.busy.set(false);
-        self.status.set(self.idle.to_string());
+        self.clear();
         (self.load)();
     }
 }
