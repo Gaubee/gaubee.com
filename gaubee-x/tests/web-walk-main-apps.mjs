@@ -1,4 +1,4 @@
-// v0.1.24 线上 Web 走查：解锁首页 → 视频下载空链接校验 → GitHub 统一工作区
+// v0.1.25 线上 Web 走查：解锁首页 → 视频下载空链接校验 → GitHub 统一工作区
 // → 文件 tab。锁屏登录态用 localStorage 的 `nsh:com.gaubee.x:` 前缀注入。
 import { chromium } from "playwright";
 
@@ -47,7 +47,8 @@ check("视频页说明来源", (body ?? "").includes("支持 X 与 YouTube"));
 await page.locator('[data-testid="video-parse"]').click();
 await page.waitForTimeout(500);
 body = await page.textContent("body").catch(() => "");
-check("空链接被拦截", (body ?? "").includes("链接无法识别"));
+check("空链接被拦截", (body ?? "").includes("请输入链接"));
+check("空链接不显示无效重试", !(body ?? "").includes("重试"));
 await page.screenshot({ path: `${OUT}/web-03-video-error.png` });
 
 await page.locator('[data-testid="back"]').click();
@@ -86,4 +87,4 @@ if (failures.length) {
   console.error(`FAILED: ${failures.join("；")}`);
   process.exit(1);
 }
-console.log("web v0.1.24 walk 通过");
+console.log("web v0.1.25 walk 通过");

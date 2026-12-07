@@ -240,7 +240,9 @@ export const CATEGORIES: Category[] = [
         "chart library",
         "webgl",
         "icon set",
-      ),
+      ) ||
+      // 无 topics 的跨运行时 WebGPU 库（2026-12-08：vercel-labs/vgpu）
+      inText(r, "cross-runtime webgpu", "gpu tensors"),
   },
   {
     name: "Web 工程化与工具链",
@@ -497,7 +499,9 @@ export const CATEGORIES: Category[] = [
         "menu bar",
         "menubar",
         "效率工具",
-      ),
+      ) ||
+      // 无 topics 的 Windows 系统稳定性守护（2026-12-08：LoreanXavier/WinCompositorGuard）
+      inText(r, "compositor & input stability", "wddm gpu priority"),
   },
   {
     name: "知识管理、Markdown 与编辑器",
