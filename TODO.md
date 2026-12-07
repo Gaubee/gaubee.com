@@ -136,6 +136,101 @@
 - 类型检查 0 错误，单元测试 130/130，E2E 33/33
 - agent-browser 截图：桌面 row 布局 + 侧栏 + 移动端组件正确隐藏；移动 column 布局正常
 
+## 第四阶段：报纸式内容站 Milestone A（2026-12-08）
+
+目标：解决「长文被 1469 条短评埋没」与「阅读站样式被 SPA 工具税拖累」。
+
+### ✅ 阅读层（不引入 Tailwind）
+
+- `src/lib/styles/reading.css`（gzip 7.7KB）：米黄纸 `#f7f0dd` / 墨 `#171512` /
+  次级墨 `#6d6353` / 强调深红 `#8c1f14`；1220px 纸面、1.5px 外框、4px double 刊头线、
+  1px 实黑分隔线；圆角 ≤2px；正文 17px/1.9、首行缩进 2em、中文两端对齐；移动端 16px。
+- 暗色「夜间版」：深墨纸 `#14120f` + 米色墨 `#ece2c8`，强调红提亮到 `#d99070`，
+  不是简单 invert；跟随系统（app.html 首屏脚本）+ 手动切换（`[data-theme-toggle]`）。
+- `src/lib/components/reading/`：Masthead、MastheadFooter、ArticleHeader、ArticleBody、
+  ArticleFooter（上一篇/下一篇/相关阅读）、StoryCard、BriefList、Toc（side/inline 双形态）、
+  ThemeToggle、shared.ts。
+
+### ✅ CSS 拆分（阅读页不为工具付样式税）
+
+- 根 `src/routes/+layout.svelte` 不再 `import app.css`，只做元信息/启动屏/服务注册。
+- `app.css`（Tailwind + shadcn）下放到 `src/routes/[...path]/+layout.svelte`（SPA 工具）。
+- 新路由组 `src/routes/(reader)/`：`+layout.svelte` 只加载 `reading.css`，
+  `+layout.ts` 维持 `prerender=true / ssr=true / csr=dev`（生产不 hydration）。
+- `_test/terminal` 独立页自行引入 `app.css`（它用 Tailwind 类）。
+
+### ✅ 根路径静态头版
+
+- 新增 `src/routes/(reader)/+page.server.ts` + `+page.svelte`：`prerender/ssr=true, csr=false`。
+- 复用 `loadSeoPosts()`（与 /pages、RSS、sitemap 同源）：头条长文、二三条卡片、
+  最新短评简报（12 条）、侧栏（近期文章 10 / 标签 18 / 归档 12 个月）。
+- 头版自 canonical（`https://gaubee.com/`）；`/pages` 保留「全部内容」时间流，
+  文章 URL `/pages/article/<collection>/<stem>` canonical 不变。
+
+### ✅ 阅读页改造
+
+- `/pages`（FeedPage）→ 报纸列表版式（日期左栏 + 标题 + 摘要 + 标签），分页 URL 不变。
+- 文章页：ArticleHeader + `.article-cols` 两栏（正文 + 右侧 sticky TOC），
+  窄屏 TOC 折叠为 `<details>`；上一篇/下一篇/相关阅读（共享标签排序，构建期算好）。
+- 归档 / 标签索引 / 单标签 / 关于页改用报纸类名，每页一个视觉隐藏 h1。
+- 表格与宽代码块包 `.read-scroll` 横向滚动容器；正文内 h1 统一降为 h2（页面唯一 h1）。
+
+### ✅ 内容修复
+
+- `createExcerpt`：去表格行/分隔行、去 X 归档的 `x-arch-orig` 原文段与元信息头、
+  去「译 / 原」重复段、去残留链接片段与管道符、去首尾标点。
+- `renderMarkdown`：表格包 `.read-scroll`、代码块包 `.read-scroll`、
+  图片输出 `figure` + `figcaption`（title 作说明）+ `width/height` 占位（1200×675，`height:auto`）
+  + `loading=lazy` / `decoding=async`；`h1→h2` 后处理保留 GFM heading id（TOC 依赖）。
+
+### ✅ 字体（自托管 MiSans 子集）
+
+- `scripts/build-fonts.py`：从官方 `MiSans_Global_ALL.zip` 取 `MiSans VF.ttf`，
+  用 pyftsubset 生成静态 Regular(330)/Bold(630) 子集，按全站真实用字（2815 汉字）分三片：
+  latin 23.2KB + han-common 57.7KB（首屏 81KB）+ han-extra 313KB；
+  Bold 仅收标题层用字（额外片 36KB）。`unicode-range` 由各片真实 cmap 导出、互斥。
+- `src/lib/styles/fonts.generated.css` 由脚本生成；`reading.css` `@import` 它。
+- `font-display: swap` + 根 layout 预加载首两片；页脚署名「字体：MiSans」。
+- 生成器默认从 `/tmp` 取源字体：**不入库全量字体**，CI/新机器需按脚本提示重新下载。
+
+### ✅ 工具迁出第一步
+
+- 公共阅读导航移除「编辑器」；页脚不再有「在编辑器打开」（文章页保留直达链接）。
+- 根 `/` 不再渲染 DesktopView：SPA 桌面移到 `/app` 兼容入口；
+  `AreaOutlet` 的 `/` 特判改为 `/app`，`DesktopSidebar` / `SystemStatusBar` 的
+  桌面入口与最小化、`TagsView.back`、`NotFoundView` 的「回到桌面」全部指向 `/app`。
+- `app.html` 启动屏退场条件扩到 `/`；`sw.js` v7：`/` 归入阅读路由（SSG 缓存）。
+
+### ✅ SPA fallback 改名（关键，不可回退）
+
+- `adapter-static` 的 `fallback` 从 `index.html` 改为 **`app.html`**：
+  根 `/` 现在是预渲染的静态头版（产物 `build/index.html`）。旧 fallback 会在
+  构建末尾用 SPA 壳覆盖同名预渲染产物，线上根路径变成空壳（实测被覆盖成 7613B）。
+- 全链路同步：`vite.config.ts`、`static-server/src/main.rs` 阶段三兜底、
+  `deploy/nginx.conf` 的 `try_files` 末项、`agents.md` 的 fallback 说明。
+
+### ✅ 320px 折行修复
+
+- 期号条（`.mast-strip`）：item 内部 `white-space: nowrap`，整条可换行 +
+  收紧字距/内边距，避免「全部内/容」被压断。
+- 头版 kicker（`.front-kicker`）：窄屏改竖排两行、日期禁折行，
+  避免 `2026-12-06` 被 flex 压成三行。
+
+### 验证
+
+- `pnpm check`（svelte-check）0 错误；3 个 warning 来自未触动的既有文件；
+- 新增单元测试：`excerpt.test.ts` 6 条 + `render.test.ts` 6 条，全绿；
+- `pnpm build` 通过（EXIT 0）：`build/index.html` 为头版、`build/app.html` 为 SPA 壳；
+- `tests/ssg.e2e.ts` 17/17 通过（头版结构、SEO canonical、h1 降级、no-JS、
+  不加载 hydration JS / SPA app.css、SW 离线）；
+- 截图 `tests/screens/newspaper/`：320/390/768/1024/1440 明暗 + 文章宽屏/移动 + no-JS；
+- 体积基线（gzip）：头版 8.2KB、/pages 15.6KB、文章页 23.1KB、
+  阅读层 CSS 13.1KB、reading.js 1.9KB、首屏字体 81KB（六片合计 513KB）；
+- **遗留**：`tests/core.e2e.ts` / `layout.e2e.ts` / `terminal.e2e.ts` 的部分用例
+  在 origin/main 上已陈旧（「说说」早已改名「事件」、`/app/shout` 已改 `/app/event`、
+  `.mobile-header`/`.mobile-tabbar`/`.desktop-status` 类名已随组件删除），
+  失败与本次改动无关，未在本提交范围内修正。
+
 ## 当前架构（第二阶段改造后）
 
 ```

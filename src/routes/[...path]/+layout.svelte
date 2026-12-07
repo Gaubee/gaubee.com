@@ -13,6 +13,9 @@
     ;(globalThis as Record<string, unknown>).Buffer = Buffer
   }
 
+  // SPA 工具站样式：Tailwind + shadcn（app.css）只在这里加载。
+  // 阅读路由（/、/pages/**）走 (reader)/+layout.svelte 的 reading.css，
+  // 两条样式链互不交叉——阅读页不为工具站付 ~150KB 样式税。
   import '../../app.css'
   import { onMount } from 'svelte'
   import { appManager } from '$lib/apps/AppManager.svelte'

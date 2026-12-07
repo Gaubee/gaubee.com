@@ -31,7 +31,7 @@
         回到「{ownerApp.name}」
       </Button>
     {/if}
-    <Button variant={ownerApp ? 'outline' : 'default'} onclick={() => navController.navigateMain('/')}>
+    <Button variant={ownerApp ? 'outline' : 'default'} onclick={() => navController.navigateMain('/app')}>
       回到桌面
     </Button>
   </div>

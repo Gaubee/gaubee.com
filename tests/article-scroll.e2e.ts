@@ -8,7 +8,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("文章详情页滚动", () => {
   test("详情页内容可垂直滚动", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/app", { waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
 
     // 桌面点「文章」图标
@@ -62,7 +62,7 @@ test.describe("文章详情页滚动", () => {
   });
 
   test("滚动后文章内容跟随移动", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/app", { waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
 
     await page.getByRole("main").getByRole("button", { name: "文章" }).click();

@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+
+import { extractMarkdownHeadings } from "./headings";
+/**
+ * 正交意图：
+ * 1. 原始需求（2026-12-08 Milestone A）：表格与宽媒体必须横向滚动，
+ *    正文 h1 必须降为 h2（页面唯一 h1 属于 ArticleHeader）。
+ * 2. 锁定 renderMarkdown 的后处理契约（h1→h2 保留 id / 表格包 read-scroll）。
+ */
+import { renderMarkdown } from "./render";
+
+describe("renderMarkdown（报纸阅读层契约）", () => {
+  it("正文 h1 降为 h2 且保留 GFM heading id", () => {
+    const html = renderMarkdown("# 一级标题\n\n正文。\n");
+    expect(html).toContain('<h2 id="一级标题">');
+    expect(html).not.toContain("<h1");
+  });
+
+  it("TOC 提取的 id 与正文 id 完全一致（中文 + 重复标题）", () => {
+    const markdown = "# 标题\n\n## 第一节\n\n### 细节 *with emphasis*\n\n## 第一节\n";
+    const headings = extractMarkdownHeadings(markdown);
+    const html = renderMarkdown(markdown);
+    for (const heading of headings) {
+      expect(html).toContain(`id="${heading.id}"`);
+    }
+  });
+
+  it("表格包 .read-scroll 横向滚动容器（不重复包）", () => {
+    const markdown = ["| a | b |", "| --- | --- |", "| 1 | 2 |", ""].join("\n");
+    const html = renderMarkdown(markdown);
+    expect(html).toContain('<div class="read-scroll"><table>');
+    // 只能包一层
+    expect(html.match(/class="read-scroll">/g)?.length).toBe(1);
+  });
+
+  it("代码块包 .read-scroll 且保留 Shiki 高亮结构", () => {
+    const html = renderMarkdown("```js\nconst a = 1;\n```\n");
+    expect(html).toContain('<div class="read-scroll">');
+    expect(html).toContain("<pre");
+  });
+
+  it("图片输出 figure + 说明 + width/height + lazy", () => {
+    const html = renderMarkdown("![说明文字](/assets/a.png)\n");
+    expect(html).toContain('<figure><img src="/assets/a.png"');
+    expect(html).toContain('alt="说明文字"');
+    expect(html).toContain('width="1200" height="675"');
+    expect(html).toContain('loading="lazy"');
+  });
+
+  it("title 存在时生成 figcaption", () => {
+    const html = renderMarkdown('![alt 文本](/a.png "图片说明")\n');
+    expect(html).toContain("<figcaption>图片说明</figcaption>");
+  });
+});

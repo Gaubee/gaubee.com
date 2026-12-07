@@ -183,7 +183,12 @@
   });
 
   // 桌面作为 shell 级背景层（main 区独有）：无应用浮层、无非 entry activity 时显现。
-  const isDesktop = $derived(area === "main" && location.pathname === "/");
+  //
+  // 2026-12-08 工具迁出：根路径 `/` 已是静态报纸头版（阅读站，不进 SPA），
+  // SPA 桌面改为 `/app`（无对应 activity 路由，由本判断兜住）。
+  // 因此这里 `/` 不再特判——留在 SPA 里导航 `/` 会由 SvelteKit 走阅读站路由，
+  // 桌面入口统一用 DesktopSidebar 的 `/app` 链接。
+  const isDesktop = $derived(area === "main" && location.pathname === "/app");
   const isNotFound = $derived(area === "main" && !isDesktop && mainResolution === null);
   // 非 entry activity 激活时，tab 浮层让位（隐藏但保活）。
   // 例外：hiddenFromNav 应用的 entry activity（如 app-store/account）无常驻 tab，
