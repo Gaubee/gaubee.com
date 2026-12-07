@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { createExcerpt } from "$lib/content-pipeline/excerpt";
+import { createExcerpt, truncate } from "$lib/content-pipeline/excerpt";
 import { parseMarkdown, parsePreview, type Collection } from "$lib/data/frontmatter";
 import { extractMarkdownHeadings } from "$lib/markdown/headings";
 import { ensureShikiLoaded, renderMarkdown } from "$lib/markdown/render";
@@ -9,6 +9,9 @@ import { loadSeoPosts } from "$lib/seo/load-content";
 import { error } from "@sveltejs/kit";
 
 export const prerender = true;
+
+/** 描述上限（与 excerpt 默认一致，避免两套口径）。 */
+const DESCRIPTION_MAX = 160;
 
 interface PostRef {
   collection: Collection;
@@ -104,7 +107,10 @@ export async function load({ params }): Promise<ArticleData> {
 
   const preview = parsePreview(raw);
   // 旧实现误用 raw（含 frontmatter）生成描述，导致 SERP 摘要出现 "title: ... date: ..."。
-  const description = (preview ?? createExcerpt(body)).slice(0, 160);
+  // 截断统一交给 createExcerpt/truncate（补省略号）；这里禁止二次 slice（视觉复核 P0）。
+  const description = preview
+    ? truncate(preview, DESCRIPTION_MAX)
+    : createExcerpt(body, DESCRIPTION_MAX);
   const tags = metadata?.tags ?? [];
   const context = await buildContext(collection as Collection, stem, tags);
 

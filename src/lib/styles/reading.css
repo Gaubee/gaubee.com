@@ -38,7 +38,13 @@
   --paper-bg-card: #fffdf6;
   --paper-ink: #171512;
   --paper-ink-soft: #6d6353;
-  --paper-ink-faint: #9c9081;
+  /*
+   * 第三档墨色（侧栏日期/计数/归档/标签页脚注）。
+   * 视觉复核 P1-3：原 #9c9081 在纸 #f7f0dd 上仅 2.75:1，远低于 4.5:1。
+   * 改为 #75695c → 实测 4.70:1；色相略偏暖褐，仍与 ink-soft #6d6353 可辨
+   * （层级主要由字号 11–11.5px + 字距 0.1em 承担，不只靠颜色）。
+   */
+  --paper-ink-faint: #75695c;
   --paper-rule: #171512;
   --paper-rule-soft: rgba(23, 21, 18, 0.55);
   --paper-rule-faint: rgba(23, 21, 18, 0.18);
@@ -59,12 +65,21 @@
 .dark {
   color-scheme: dark;
   --paper-bg: #14120f;
-  --paper-bg-deep: #1b1814;
-  --paper-bg-tint: #221e18;
+  /*
+   * 视觉复核 P2-7：暗色 .story-card 原用 #1b1814，与纸 #14120f 仅 1.06:1，
+   * 几乎看不出是「另一张纸」。提亮到 #241f19（1.16:1）并配合 .story-card
+   * 的 inset 高光/暗边（见下方规则），靠边缘对比建立层级，而不是只靠底色差。
+   */
+  --paper-bg-deep: #241f19;
+  --paper-bg-tint: #2a251e;
   --paper-bg-card: #1d1a15;
   --paper-ink: #ece2c8;
   --paper-ink-soft: #a89a80;
-  --paper-ink-faint: #776b58;
+  /*
+   * 暗色第三档墨色。视觉复核 P1-3：原 #776b58 在 #14120f 上仅 3.59:1。
+   * 改为 #a3967c → 实测 6.42:1，与 ink-soft #a89a80 同族但更暖一档。
+   */
+  --paper-ink-faint: #a3967c;
   --paper-rule: #ece2c8;
   --paper-rule-soft: rgba(236, 226, 200, 0.45);
   --paper-rule-faint: rgba(236, 226, 200, 0.16);
@@ -157,12 +172,27 @@ body {
 .mast-name {
   font-size: clamp(34px, 5.5vw, 56px);
   font-weight: 700;
-  letter-spacing: 0.3em;
-  /* letter-spacing 会在末字后多留一份间距，text-indent 抵消使视觉居中 */
-  text-indent: 0.3em;
+  /*
+   * 视觉复核 P2-6：整体 0.3em 会把 Gaubee 拆成「G a u b e e」。
+   * 字距下沉到子 span：拉丁词收紧（0.06em，接近 logo 的连写感），
+   * 中文「日报」保留 0.3em 的中式刊头气质。
+   * text-indent 只作用于中文段，抵消末字后的多余间距。
+   */
+  letter-spacing: 0;
   line-height: 1.15;
   color: var(--paper-accent);
   margin: 0;
+}
+
+.mast-name-latin {
+  letter-spacing: 0.06em;
+  /* 拉丁与中文之间给一份自然间距 */
+  margin-right: 0.28em;
+}
+
+.mast-name-cjk {
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
 }
 
 .mast-name a {
@@ -220,6 +250,19 @@ body {
 .mast-sections a {
   color: var(--paper-ink);
   text-decoration: none;
+  /*
+   * 视觉复核 P1-4：栏目链接原本只有约 17px 高，触控热区远低于 44px。
+   * 用 inline-flex + min-height 撑满 44px，再用负 margin 抵消新增高度，
+   * 让刊头行高与视觉节奏保持不变（文字仍贴中线）。
+   * justify-content 用 center 保证「阅读全文 →」「全部 N 条 →」等小字链接
+   * 文字仍居中，不会因热区变成顶对齐。
+   */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 2px;
+  margin: -14px 0;
 }
 
 .mast-sections a:hover,
@@ -347,6 +390,13 @@ body {
   padding-left: 14px;
   margin: 0;
   color: var(--paper-ink);
+  /*
+   * 视觉复核 P1-1：1440px 纸面下导语单行能排到 80 汉字，产生超长行 + 孤行。
+   * 用 46rem（约 24 汉字 × 1.9 行高比例的舒适量度）限制正文宽度；
+   * max-width 含 padding（border-box），所以把 padding 与竖线算进去，
+   * 保证竖线仍在、文本行宽落在中文舒适区内。
+   */
+  max-width: 46rem;
 }
 
 .story-standfirst + .story-more {
@@ -361,6 +411,12 @@ body {
 .story-more a {
   color: var(--paper-accent);
   text-decoration: none;
+  /* 视觉复核 P1-4：44px 热区（负 margin 抵消额外高度，不改变段间距） */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  margin-block: -14px;
 }
 
 .story-more a:hover {
@@ -380,6 +436,14 @@ body {
   padding: 12px 16px;
   background: var(--paper-bg-deep);
   position: relative;
+  /*
+   * 视觉复核 P2-7：夜间版里卡底与纸底只差 1.x:1，光靠填色分不出层级。
+   * 用内阴影给出「纸片压在纸面上」的立体边界：亮色是纸页暗边，
+   * 暗色是提亮的顶边 + 更深的下沉。边框仍然保留实黑/实米线。
+   */
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--paper-bg-card) 55%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--paper-rule) 12%, transparent);
 }
 
 .story-card h3 {
@@ -442,6 +506,11 @@ body {
   letter-spacing: 0.1em;
   color: var(--paper-accent);
   text-decoration: none;
+  /* 视觉复核 P1-4：同一触控热区规则（44px 最小高度） */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
 }
 
 /* 短评简报：每条 = 日期 + 标题 + 摘要，细线分隔 */
@@ -579,6 +648,14 @@ body {
   margin-bottom: 26px;
   padding-bottom: 18px;
   border-bottom: 1px solid var(--paper-rule);
+  /*
+   * 视觉复核 P1-2：题头曾铺满纸宽（x49），而正文在居中双栏里（x261），
+   * 左缘错位 212px。让题头与 .article-cols 完全同宽同起点：
+   * 正文量度 + TOC 列 + 栏间距，居中。移动端 .article-cols 收单栏时
+   * 该 calc 仍等于正文列宽，题头自然对齐（无需另设断点）。
+   */
+  max-width: calc(var(--paper-measure) + 15rem + 40px);
+  margin-inline: auto;
 }
 
 .article-kicker {
@@ -589,6 +666,21 @@ body {
   font-size: 12px;
   color: var(--paper-ink-soft);
   margin-bottom: 10px;
+}
+
+/*
+ * 视觉复核 P2-5：每个 kicker 项是「内容 + 尾部标记」，整体不可换行，
+ * 一组要么整行放下、要么整组换行 —— 不会在行尾留下孤立的「·」。
+ */
+.article-kicker .kicker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.article-kicker .kicker-item .sep {
+  color: var(--paper-ink-faint);
 }
 
 .article-kicker a {
@@ -1376,9 +1468,16 @@ body {
   }
 
   .mast-name {
-    letter-spacing: 0.18em;
-    text-indent: 0.18em;
     font-size: clamp(28px, 9vw, 40px);
+  }
+
+  .mast-name-latin {
+    letter-spacing: 0.04em;
+    margin-right: 0.2em;
+  }
+
+  .mast-name-cjk {
+    letter-spacing: 0.18em;
   }
 
   .mast-sections {

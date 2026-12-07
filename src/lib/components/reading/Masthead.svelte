@@ -33,7 +33,15 @@
   <!-- 刊名不用 h1：每页唯一 h1 属于页面内容（文章标题 / 栏目标题），
        刊名是站点 banner，用 div 避免和内容标题抢层级。 -->
   <div class="mast-name">
-    <a href="/">{SITE.name} 日报</a>
+    <!--
+      视觉复核 P2-6：刊名整体 0.3em 字距会把拉丁词拆成「G a u b e e」。
+      拉丁部分单独用 .mast-name-latin 收紧字距（保留少量 tracking），
+      中文「日报」继续用 0.3em 的中式刊头字距。
+    -->
+    <a href="/">
+      <span class="mast-name-latin">{SITE.name}</span>
+      <span class="mast-name-cjk">日报</span>
+    </a>
   </div>
 
   <div class="mast-strip">
