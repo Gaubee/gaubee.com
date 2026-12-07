@@ -7,6 +7,9 @@
 	2. HTML 由构建期 render.ts 生成（SSG，SEO 关键），本组件只负责容器、
 	   媒体增强钩子（data-reader-media）与 island 脚本加载。
 	3. .read-body 命名空间与 reading.css 对应，不依赖 Tailwind / prose。
+	4. 复核 P2-4：island 构建出的 `reader-island.css`（PhotoSwipe 主体样式）
+	   此前全仓无人引用 —— JS 装了灯箱却没有任何样式，点开图片是裸 HTML。
+	   这里显式挂 `<link>`，让灯箱与样式同时到位。
 -->
 <script lang="ts">
   import { dev } from "$app/environment";
@@ -18,11 +21,18 @@
   }: { html: string; island?: boolean } = $props();
 </script>
 
+<svelte:head>
+  {#if !dev && island}
+    <!-- PhotoSwipe 灯箱样式（由 scripts/build-reader-island.ts 产出） -->
+    <link rel="stylesheet" href="/reader/reader-island.css" />
+  {/if}
+</svelte:head>
+
 <div class="read-body" data-syntax-theme="gaubee" data-reader-media>
   {@html html}
 </div>
 
 {#if !dev && island}
-  <!-- 生产环境不 hydration：加载独立打包的媒体增强岛（含 photoswipe CSS）。 -->
+  <!-- 生产环境不 hydration：加载独立打包的媒体增强岛（含 photoswipe 交互）。 -->
   {@html '<script type="module" src="/reader/reader-island.js"></script>'}
 {/if}

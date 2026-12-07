@@ -77,14 +77,29 @@ function wrapTables(html: string): string {
  * `<figure>` 不是 phrasing content，`<p>` 内部一律非法：浏览器解析时隐式闭合
  * `<p>`，DOM 与源码不一致，`.read-body > p` 的缩进/间距规则也随之错位。
  *
- * 策略：逐段处理。整段只有 figure → 直接拆掉 p；段落里夹着 figure →
- * 把段落切成「文字段 + figure + 文字段」，文字部分各自留在 `<p>` 里。
+ * 策略（复核 P2-3 修正）：
+ * - 段落里除 figure 之外**还有其它行内标签**（`[![alt](/a.png)](/x)` 的 `<a>`、
+ *   `**![alt](/a.png)**` 的 `<strong>`、`_…_` 的 `<em>`）：把 figure 换成里面的
+ *   裸 `<img>`（丢掉 figcaption），保持外层包裹与段落结构 —— 这些都是合法的
+ *   phrasing content。按字符串切除会产出悬空的 `<p><a></p>…<p></a></p>`。
+ * - 段落里 figure 之外只剩纯文本：整段只有图 → 去掉 `<p>` 只留 figure；
+ *   图与文字混排 → 切成「文字段 + figure + 文字段」。
  */
 function unwrapFigureParagraphs(html: string): string {
   return html.replace(/<p>([\s\S]*?)<\/p>/g, (match, inner: string) => {
     if (!inner.includes("<figure>")) return match;
 
-    // 按 figure 切块，保留每段文字（空段丢弃）
+    const withoutFigure = inner.replace(/<figure>[\s\S]*?<\/figure>/g, "");
+    const hasInlineWrapper = /<\/?[a-z][^>]*>/i.test(withoutFigure);
+
+    if (hasInlineWrapper) {
+      // 行内包裹：figure → 裸 img（figcaption 是块级内容，塞不进段落）
+      return `<p>${inner.replace(/<figure>([\s\S]*?)<\/figure>/g, (_figure, body: string) => {
+        const img = body.match(/<img[\s\S]*?\/>/);
+        return img ? img[0] : "";
+      })}</p>`;
+    }
+
     const parts = inner.split(/(?:<figure>[\s\S]*?<\/figure>)/g);
     const figures = inner.match(/<figure>[\s\S]*?<\/figure>/g) ?? [];
 

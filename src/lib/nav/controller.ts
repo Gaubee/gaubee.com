@@ -133,8 +133,8 @@ type KernelEvent =
       tabId: TabId;
     }
   | {
-      /** 退出应用：从任务栏移除（非 pinned）。若是当前激活，location 回 /（桌面显现）。
-       *  pinned 应用拒绝退出（UI 层应灰显）。 */
+      /** 退出应用：从任务栏移除（非 pinned）。若是当前激活，location 回
+       *  DESKTOP_PATH（SPA 桌面 /app；根 `/` 已是阅读站头版）。pinned 应用拒绝退出。 */
       type: "QUIT_APP";
       tabId: TabId;
     }
@@ -705,7 +705,7 @@ export function reduceKernel(state: KernelState, event: KernelEvent): KernelTran
     }
 
     case "QUIT_APP": {
-      // 退出应用：从任务栏移除（pinned 拒绝）。若是当前激活，location 回 /（桌面显现）。
+      // 退出应用：从任务栏移除（pinned 拒绝）。若是当前激活，location 回 DESKTOP_PATH。
       const tabId = event.tabId;
       if (state.pinnedTabs.includes(tabId)) {
         // pinned 应用不可退出
@@ -1117,8 +1117,8 @@ export class NavController {
     });
     this.state = normalizeState(this.state);
 
-    // 3.5 根路径 / = 桌面背景层（新任务栏模型：桌面是 /，不再强制跳 mainTabs[0]）。
-    // 空任务栏时 mainLocation 保持 / ，桌面自然显现。
+    // 3.5 空任务栏 = 桌面背景层（location 为 DESKTOP_PATH，不再强制跳 mainTabs[0]）。
+    // 注意：根 `/` 自 Milestone A 起是阅读站头版，SPA 桌面是 `/app`。
 
     // 4. 把 URL 规范化为 canonical 形式（深链接推断结果写回 URL）。
     const canonical = buildCanonicalUrl(this.state);
