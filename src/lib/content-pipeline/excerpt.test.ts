@@ -80,6 +80,49 @@ describe("createExcerpt", () => {
     expect(excerpt).not.toContain("mailto");
   });
 
+  /**
+   * 视觉复核 P0：截断必须带省略号，且不得切在词/括号中间。
+   * 修复前 createExcerpt 出 180 字无省略号、调用方再 slice(0,160)，
+   * 文章导语停在「…更具适应性的人工」——读者以为句子写完了。
+   */
+  it("超长正文截断时补「…」，且长度不超过上限", () => {
+    const long =
+      "本文提出了一种新颖的人工智能系统架构理论，该理论借鉴了生物神经系统的层次化组织结构。".repeat(
+        6,
+      );
+    const excerpt = createExcerpt(long, 160);
+    expect(excerpt.length).toBeLessThanOrEqual(160);
+    expect(excerpt.endsWith("…")).toBe(true);
+    // 不得出现「。…」叠用，也不能在词中间硬切：省略号前应是句中标点或完整词
+    expect(excerpt).not.toContain("。…");
+    expect(excerpt.slice(-2, -1)).toMatch(/[，、；：,;:.）)」』】\w]/);
+  });
+
+  it("短于上限的摘要不加省略号", () => {
+    const short = "短摘要，没有到上限。";
+    expect(createExcerpt(short, 160)).toBe(short);
+    expect(createExcerpt(short, 160).endsWith("…")).toBe(false);
+  });
+
+  it("truncate 直接用于 frontmatter preview（同样补省略号）", async () => {
+    const { truncate } = await import("./excerpt");
+    const longPreview = "这是一段手写的导语，".repeat(20);
+    const out = truncate(longPreview, 160);
+    expect(out.length).toBeLessThanOrEqual(160);
+    expect(out.endsWith("…")).toBe(true);
+    expect(truncate("短的导语。", 160)).toBe("短的导语。");
+  });
+
+  it("截断不会切在中文字符串中间产生半个括号词组", () => {
+    const text = "前言" + "并且包含（一个很长的括号说明，里面有逗号、分号和句号）".repeat(5);
+    const out = createExcerpt(text, 120);
+    const openCount = (out.match(/（/g) ?? []).length;
+    const closeCount = (out.match(/）/g) ?? []).length;
+    // 省略号收尾时允许括号未闭合（表示被截断），但不能出现「）…」前缺少「（」
+    expect(closeCount - openCount).toBeLessThanOrEqual(1);
+    expect(out.endsWith("…")).toBe(true);
+  });
+
   it("清理后为空时给可读兜底（不返回空串）", () => {
     const sources = [
       "| a | b |\n| --- | --- |\n| 1 | 2 |\n",

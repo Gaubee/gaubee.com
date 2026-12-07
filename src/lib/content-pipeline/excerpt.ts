@@ -18,9 +18,16 @@
  * 6. 去标题行（# 开头）、引用符、列表符号、强调符号
  * 7. **去残留链接与管道符**：清理步骤 4 之后可能仍残留的 `](`、孤立的 `|`、
  *    连续空格与首尾标点
- * 8. 合并空白，限 180 字符
+ * 8. 合并空白，按 max 截断；**真的截断时补「…」**（不补会让读者以为句子写完了，
+ *    视觉复核 P0 就是这么发现的：导语停在「…更具适应性的人工」）
+ *
+ * 截断口径统一在 160（P0 修复）：调用方不要再二次 `.slice(0,160)`。
+ * 之前是 `createExcerpt` 出 180 字、`load-content.ts` / 文章页再 `.slice(0,160)`，
+ * 双重截断既丢省略号又按字切在词中间。
  */
-const EXCERPT_MAX = 180;
+const EXCERPT_MAX = 160;
+/** 省略号沿用中文单字符「…」，不占额外视觉宽。 */
+const ELLIPSIS = "…";
 
 /** 表格分隔行：| --- | :---: | ... */
 const TABLE_SEPARATOR_RE = /^[\s|:-]*$|^\s*\|[\s:|-]*\|\s*$/;
@@ -125,5 +132,57 @@ export function createExcerpt(markdown: string, max = EXCERPT_MAX): string {
    */
   if (!cleaned) return "（这篇内容的正文以图表与代码为主，展开阅读查看全文。）";
 
-  return cleaned.slice(0, max);
+  return truncate(cleaned, max);
+}
+
+/**
+ * 按 max 截断并在末尾补「…」。
+ *
+ * 三个要点（P0 / 视觉复核）：
+ * 1. 只有「真的发生了截断」才补省略号 —— 短于上限的摘要保持原样。
+ * 2. 预留 1 个字符给省略号，避免最终长度超过 max。
+ * 3. 尽量在标点或空格处断开，不要把一个词/一个括号词组切断；
+ *    找不到合适边界时才硬切（中文没有空格，边界允许是「，。、；：」等）。
+ */
+export function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const budget = Math.max(1, max - ELLIPSIS.length);
+  const head = text.slice(0, budget);
+  // 从后往前找最近的断句点（最多回退 1/3 预算，避免摘要被削得过短）
+  const breakpoints = /[，。、；：！？,;:.!?）)」』】\s]/;
+  const minKeep = Math.max(1, Math.floor((budget * 2) / 3));
+  let cut = head.trimEnd();
+  for (let index = head.length - 1; index >= minKeep; index -= 1) {
+    if (breakpoints.test(head[index])) {
+      // 句末标点直接由省略号取代（避免「。…」叠用）；
+      // 句中标点保留，省略号紧跟其后。
+      const ch = head[index];
+      cut = /[。！？!?]/.test(ch)
+        ? head.slice(0, index).trimEnd()
+        : head.slice(0, index + 1).trimEnd();
+      break;
+    }
+  }
+  // 单一出口：无论走哪条分支（含「找不到断点时硬切」），都清掉结尾可能残留的
+  // 句末标点与既有省略号，再由下面统一补一个省略号。
+  return `${stripTrailingSentenceEnd(cut)}${ELLIPSIS}`;
+}
+
+/** 去掉结尾多余的句末标点与已有省略号（配合统一收尾用）。 */
+function stripTrailingSentenceEnd(text: string): string {
+  // 顺序很重要：每轮先 trimEnd 再剥句末标点、再剥原有省略号。
+  // 原文常是 `…。<br>` 这类形态——清理 HTML 后留下「。 」，若先剥标点就会
+  // 被尾随空格挡住；多轮直到尾部稳定（原文「……」结尾也靠这个收敛）。
+  let out = text;
+  for (let round = 0; round < 4; round += 1) {
+    const next = out
+      .trimEnd()
+      .replace(/[。！？!?]+$/u, "")
+      .trimEnd()
+      .replace(/\u2026+$/u, "")
+      .trimEnd();
+    if (next === out) break;
+    out = next;
+  }
+  return out;
 }

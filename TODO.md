@@ -256,6 +256,31 @@
 - **P2 excerpt 括号与空摘要**：不再删除所有人写括号，只删 URL/mailto/path 形态；
   清理后为空时返回可读兜底句（不返回空串）。
 
+### ✅ 视觉复核修复（1 P0 + 5 P1 + 3 P2）
+
+- **P0 摘要硬截断无省略号**：`createExcerpt` 的 `slice(0,max)` 不补省略号，且
+  `load-content.ts` 与文章页 `+page.server.ts` 又各做一次 `.slice(0,160)` —— 导语停在
+  「…更具适应性的人工」。现统一：`createExcerpt` 内新增 `truncate()`，只在**真的截断**时
+  补「…」，优先在标点/空格处断开；调用方一律传 `max=160` 不再二次切片；
+  frontmatter `preview` 走同一个 `truncate()`。全站审计 1534 篇：超上限 0、空摘要 0、
+  真实截断样本无「。…」/「……」（原文自带的「……」按语义保留）。
+- **P1-1 头条导语量度**：`.story-standfirst` 加 `max-width: 46rem`，1440 下实测
+  宽 736px / 2 行（原为单行 80 汉字 + 孤行），4px 竖线保留。
+- **P1-2 题头与正文左缘错位**：`.article-head` 加
+  `max-width: calc(var(--paper-measure) + 15rem + 40px); margin-inline: auto`。
+  实测 1440/1024/768/390 四档 `bodyX - h1X = 0`（原 1440 下差 212px）。
+- **P1-3 `--paper-ink-faint` 对比度**：亮 `#9c9081`(2.75:1) → `#75695c`（实测 4.70:1）；
+  暗 `#776b58`(3.59:1) → `#a3967c`（实测 6.42:1）。层级靠 11–11.5px 字号 + 0.1em 字距维持。
+- **P1-4 触控目标**：`.mast-sections a`、`.section-head > a`、`.story-more a` 全部
+  `inline-flex + min-height: 44px`（负 margin 抵掉额外高度，不影响版式）。
+  实测 390/1440 下五类热区均为 44px。
+- **P2-5 行尾孤立「·」**：kicker 分隔点改为每项自带的 `.sep`，`.kicker-item`
+  `white-space: nowrap`，实测 390 下 5 项全部 nowrap、无行首「·」。
+- **P2-6 刊名字距**：`Gaubee` 单独 `.mast-name-latin`（0.06em / 3.36px），
+  「日报」`.mast-name-cjk` 保留 0.3em（16.8px），不再拆成「G a u b e e」。
+- **P2-7 暗色卡片层级**：`--paper-bg-deep` `#1b1814`(1.06:1) → `#241f19`，
+  并给 `.story-card` 加 inset 高光/暗边（`#fffdf6` 55% + 墨 12%），靠边缘对比建层次。
+
 ### 验证
 
 - `pnpm check`（svelte-check）0 错误；3 个 warning 来自未触动的既有文件；

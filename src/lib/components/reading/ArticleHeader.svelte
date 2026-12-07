@@ -41,17 +41,18 @@
 </script>
 
 <header class="article-head">
+  <!--
+    视觉复核 P2-5：分隔点曾是独立 flex 子项，320/390 换行时会出现
+    行首/行尾孤立的「·」。改为每个 kicker 项自带尾部标记（separator 类），
+    并用 CSS `white-space: nowrap` 让「内容 + 分隔点」始终同一行。
+  -->
   <nav aria-label="面包屑" class="article-kicker">
-    <a href="/">头版</a>
-    <span aria-hidden="true">/</span>
-    <a href="/pages">{section}</a>
-    <span aria-hidden="true">·</span>
-    <a href={SITE.author.url} rel="author">{SITE.author.name}</a>
-    <span aria-hidden="true">·</span>
-    <time datetime={date}>{formatDate(date)}</time>
+    <span class="kicker-item"><a href="/">头版</a><span aria-hidden="true" class="sep">/</span></span>
+    <span class="kicker-item"><a href="/pages">{section}</a><span aria-hidden="true" class="sep">·</span></span>
+    <span class="kicker-item"><a href={SITE.author.url} rel="author">{SITE.author.name}</a><span aria-hidden="true" class="sep">·</span></span>
+    <span class="kicker-item"><time datetime={date}>{formatDate(date)}</time>{#if updated && updated !== date}<span aria-hidden="true" class="sep">·</span>{/if}</span>
     {#if updated && updated !== date}
-      <span aria-hidden="true">·</span>
-      <span>更新于 <time datetime={updated}>{formatDate(updated)}</time></span>
+      <span class="kicker-item">更新于 <time datetime={updated}>{formatDate(updated)}</time></span>
     {/if}
   </nav>
 
