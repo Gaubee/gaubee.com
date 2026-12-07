@@ -299,6 +299,56 @@ pub fn language_label(language: Option<&str>) -> String {
     }
 }
 
+/// 仓库描述的展示文本：GitHub 的 description 是纯文本字段，但不少人直接
+/// 在里面写 Markdown（如 `[OpenSpec](https://…)`）。仓库列表与概览共用这
+/// 一份剥离逻辑：保留链接文字、丢掉目标与包裹符号，避免把 `](https://…)`
+/// 原样渲染出来。
+pub fn description_text(description: Option<&str>) -> String {
+    let raw = description.unwrap_or("").trim();
+    if raw.is_empty() {
+        return String::new();
+    }
+    let mut out = String::new();
+    let mut rest = raw;
+    while let Some(open) = rest.find('[') {
+        // 方括号前的内容原样保留。
+        let (head, tail) = rest.split_at(open);
+        out.push_str(head);
+        let Some(close) = tail.find(']') else {
+            out.push_str(tail);
+            rest = "";
+            break;
+        };
+        let label = &tail[1..close];
+        let after = &tail[close + 1..];
+        // `[label](target)` 与 `[label][ref]` 保留 label；目标是纯文本
+        // 字段里最常见的两种写法，不尝试解析嵌套括号等罕见形态。
+        let strip_link = after
+            .strip_prefix('(')
+            .and_then(|inner| inner.find(')').map(|end| &inner[end + 1..]))
+            .or_else(|| {
+                after
+                    .strip_prefix('[')
+                    .and_then(|inner| inner.find(']').map(|end| &inner[end + 1..]))
+            });
+        match strip_link {
+            Some(remainder) => {
+                out.push_str(label);
+                rest = remainder;
+            }
+            // 不是链接语法的方括号：原样输出，继续往后找。
+            None => {
+                out.push_str(&tail[..=close]);
+                rest = after;
+            }
+        }
+    }
+    if !rest.is_empty() {
+        out.push_str(rest);
+    }
+    out.trim().to_string()
+}
+
 /// 父目录路径；根目录或单段路径返回空字符串。
 pub fn parent_path(path: &str) -> String {
     let path = path.trim().trim_matches('/');
@@ -699,6 +749,33 @@ mod tests {
         assert_eq!(language_label(Some("")), "未标注");
         assert_eq!(language_label(Some("   ")), "未标注");
         assert_eq!(language_label(None), "未标注");
+    }
+
+    #[test]
+    fn description_text_strips_markdown_links() {
+        // v0.1.24 线上真实描述：直接写了 Markdown 链接。
+        assert_eq!(
+            description_text(Some(
+                "Dream for [OpenSpec](https://github.com/Fission-AI/OpenSpec)"
+            )),
+            "Dream for OpenSpec"
+        );
+        // 纯文本原样保留。
+        assert_eq!(description_text(Some("博客")), "博客");
+        // 空值与空串归一。
+        assert_eq!(description_text(None), "");
+        assert_eq!(description_text(Some("   ")), "");
+        // 引用式链接与相对链接。
+        assert_eq!(description_text(Some("see [docs][ref]")), "see docs");
+        assert_eq!(description_text(Some("[站点](/x)")), "站点");
+        // 多个链接与夹在中间的普通文本。
+        assert_eq!(
+            description_text(Some("[a](http://a) 与 [b](http://b)")),
+            "a 与 b"
+        );
+        // 不成对的方括号不当链接，原样保留。
+        assert_eq!(description_text(Some("array[0] 索引")), "array[0] 索引");
+        assert_eq!(description_text(Some("未闭合 [括号")), "未闭合 [括号");
     }
 
     #[test]

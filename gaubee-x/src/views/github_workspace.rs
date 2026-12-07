@@ -11,8 +11,8 @@ use nsh_core::element::input;
 use nsh_core::prelude::*;
 
 use crate::engine::github::{
-    self, CommitSummary, ContentEntry, IssueItem, RepoFilter, RepoSummary, first_line,
-    is_temp_repo, language_label, repo_counts, short_sha,
+    self, CommitSummary, ContentEntry, IssueItem, RepoFilter, RepoSummary, description_text,
+    first_line, is_temp_repo, language_label, repo_counts, short_sha,
 };
 use crate::engine::model::human_bytes;
 use crate::ui::{Glass, Squircle, empty_state, icon_at, kubai_icon};
@@ -670,7 +670,9 @@ fn repo_row(state: GithubView, repo: ReadSignal<RepoSummary>) -> impl IntoElemen
                         .font_weight(FontWeight::SEMIBOLD),
                 )
                 .child(
-                    text(move || repo.get().description.clone().unwrap_or_default())
+                    // 描述可能是 Markdown（线上有 `[OpenSpec](https://…)`）：
+                    // 与概览共用同一份剥离函数，列表也不再直出链接目标。
+                    text(move || description_text(repo.get().description.as_deref()))
                         .text_size(px(11.0))
                         .text_color(move || theme().muted_foreground),
                 )
@@ -849,13 +851,17 @@ fn repo_detail(state: GithubView) -> impl IntoElement {
     let commits_loader = state.commits.loader();
     let open_repo_url = format!("https://github.com/{name}");
     let show_list = state.show_list;
-    let description = repo.description.clone().unwrap_or_default();
+    let description = description_text(repo.description.as_deref());
     let has_description = !description.trim().is_empty();
     view()
         .flex_col()
         .gap_3()
+        // 移动端返回列表：小号文字返回，让「浏览文件」等主操作保持视觉主导，
+        // 不再用整行灰条压过卡片。
         .child(when(move || !desktop(), move || {
-            action_button("← 全部仓库", "github-repo-back-list", move || show_list.set(true))
+            text_button("← 全部仓库", "github-repo-back-list", move || {
+                show_list.set(true)
+            })
         }))
         .child(
             view()
@@ -963,11 +969,16 @@ fn repo_detail(state: GithubView) -> impl IntoElement {
                                 .text_size(px(15.0))
                                 .font_weight(FontWeight::BOLD),
                         )
-                        .child(
-                            text(move || commits_status.get())
-                                .text_size(px(10.0))
-                                .text_color(move || theme().muted_foreground),
-                        ),
+                        // 加载中只留一处提示（下方正文），这里不再叠一行
+                        // 「加载中…」，避免同屏两句同义 loading。
+                        .child(when(
+                            move || commits.get().is_some() || !commits_busy.get(),
+                            move || {
+                                text(move || commits_status.get())
+                                    .text_size(px(10.0))
+                                    .text_color(move || theme().muted_foreground)
+                            },
+                        )),
                 )
                 .child(when(
                     move || commits.get().is_none() && commits_busy.get(),
@@ -1744,12 +1755,37 @@ fn primary_action(
         )
 }
 
+/// 纯文字返回（无底色）：移动端的「← 全部仓库」，热区按 44px 保留，
+/// 视觉上不与卡片抢主次；水平/垂直 padding 让热区不只是一个字宽。
+fn text_button(
+    label: &'static str,
+    test_id: &'static str,
+    action: impl Fn() + 'static,
+) -> impl IntoElement {
+    view()
+        .test_id(test_id)
+        .min_h(px(44.0))
+        .items_center()
+        .self_start()
+        .px_1()
+        .transition()
+        .active(|s| s.opacity(0.7))
+        .on_press(move || action())
+        .child(
+            text(label)
+                .text_size(px(11.0))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(move || theme().primary),
+        )
+}
+
 fn small_button(
     label: &'static str,
     test_id: &'static str,
     action: impl Fn() + 'static,
 ) -> impl IntoElement {
-    // 外层透明容器承担 44px 热区，内层保持原来的紧凑外观。
+    // 外层透明容器承担 44px 热区，内层保持紧凑外观；内层 padding 调到
+    // 视觉高度 ~28pt（与左侧路径条 32pt 基本齐平，热区仍是 44）。
     view()
         .test_id(test_id)
         .min_h(px(44.0))
@@ -1760,8 +1796,10 @@ fn small_button(
         .on_press(move || action())
         .child(
             view()
-                .px_2()
-                .py_1()
+                .px_3()
+                // 视觉高度：10pt 文本（行高约 14）+ 上下各 7pt ≈ 28pt，
+                // 与左侧 32pt 路径条基本齐平；热区仍是外层的 44pt。
+                .py(px(7.0))
                 .rounded(px(7.0))
                 .squircle()
                 .bg(move || theme().muted)

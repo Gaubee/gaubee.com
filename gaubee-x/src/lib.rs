@@ -1089,6 +1089,8 @@ pub fn App() -> impl IntoElement {
             let open_recent = open_app.clone();
             let open_settings = open_app.clone();
             let stars_home = stars.clone();
+            // 首页 GitHub 卡要区分「验证已保存登录中」与「未连接」。
+            let verifying_home = verifying;
             let package_platform = platform.clone();
             let packages_dir_for_ui = local_packages_dir.clone();
             let is_desktop = move || window().width.0 >= 1024.0;
@@ -1500,7 +1502,14 @@ pub fn App() -> impl IntoElement {
                                         let open_recent = open_recent.clone();
                                         let stars_home = stars_home.clone();
                                         move || {
+                                            // 首页也有收藏卡：进入首页（或数据被清空）时
+                                            // 静默拉一次，否则骨架会永久常驻（卡片路径
+                                            // 自己不会触发加载）。`ensure_loaded` 自带
+                                            // 「有数据/正在加载就不动」的守卫，不会重复请求。
+                                            stars_home.ensure_loaded();
                                             let stars_data = stars_home.data;
+                                            let stars_busy = stars_home.busy;
+                                            let stars_status = stars_home.status;
                                             view()
                                                 .grid()
                                                 .grid_cols(move || {
@@ -1540,22 +1549,33 @@ pub fn App() -> impl IntoElement {
                                                                 ),
                                                         )
                                                         .child(
-                                                            text(move || match auth_login.get() {
-                                                                Some(login) => {
+                                                            // 验证已保存的登录期间，账号名还未知：
+                                                            // 与副文案的「验证已保存的登录…」矛盾
+                                                            // 的「未连接」不再显示，改写为验证中。
+                                                            text(move || {
+                                                                if let Some(login) = auth_login.get() {
                                                                     format!("@{login}")
+                                                                } else if verifying_home.get() {
+                                                                    "验证中…".into()
+                                                                } else {
+                                                                    "未连接".into()
                                                                 }
-                                                                None => "未连接".into(),
                                                             })
                                                             .text_size(px(20.0))
                                                             .font_weight(FontWeight::BOLD),
                                                         )
-                                                        .child(
-                                                            text(move || auth_status.get())
-                                                                .text_size(px(10.0))
-                                                                .text_color(move || {
-                                                                    theme().secondary_foreground
-                                                                }),
-                                                        )
+                                                        .child(when(
+                                                            // 验证中已经由上面的「验证中…」表达，
+                                                            // 副文案留空，避免同屏两句冲突状态。
+                                                            move || !verifying_home.get(),
+                                                            move || {
+                                                                text(move || auth_status.get())
+                                                                    .text_size(px(10.0))
+                                                                    .text_color(move || {
+                                                                        theme().secondary_foreground
+                                                                    })
+                                                            },
+                                                        ))
                                                         .child(
                                                             view()
                                                                 .flex_row()
@@ -1611,8 +1631,9 @@ pub fn App() -> impl IntoElement {
                                                                 ),
                                                         )
                                                         .child(
-                                                            // 加载中显示骨架而不是破折号：计数未知时
-                                                            // 不摆一个像「0」或「—」的读数。
+                                                            // 三态：有数据 → 数值；正在加载 → 骨架；
+                                                            // 加载完仍无数据（未登录/失败）→ 明确空态，
+                                                            // 绝不停在骨架或破折号上。
                                                             when(
                                                                 move || stars_data.get().is_some(),
                                                                 move || {
@@ -1628,12 +1649,35 @@ pub fn App() -> impl IntoElement {
                                                                     .font_weight(FontWeight::BOLD)
                                                                 },
                                                             )
-                                                            .otherwise(move || {
-                                                                view()
-                                                                    .h(px(24.0))
-                                                                    .w(px(56.0))
-                                                                    .rounded(px(6.0))
-                                                                    .bg(move || theme().muted)
+                                                            .otherwise({
+                                                                move || {
+                                                                    when(
+                                                                        move || stars_busy.get(),
+                                                                        move || {
+                                                                            // 骨架一档更亮 + 呼吸动画：
+                                                                            // 既与卡片底拉开对比，也表明「还在加载」。
+                                                                            view()
+                                                                                .h(px(24.0))
+                                                                                .w(px(56.0))
+                                                                                .rounded(px(6.0))
+                                                                                .squircle()
+                                                                                .bg(crate::ui::skeleton_fill())
+                                                                                .animate_pulse()
+                                                                        },
+                                                                    )
+                                                                    .otherwise(move || {
+                                                                        // 明确空态：加载中以外的无数据，
+                                                                        // 把 RemoteState 的状态行原样带出来
+                                                                        // （未登录/网络失败的文案），
+                                                                        // 而不是留一个无解释的空档。
+                                                                        text(move || stars_status.get())
+                                                                            .text_size(px(12.0))
+                                                                            .font_weight(FontWeight::MEDIUM)
+                                                                            .text_color(move || {
+                                                                                theme().secondary_foreground
+                                                                            })
+                                                                    })
+                                                                }
                                                             }),
                                                         )
                                                         .child(
@@ -3108,11 +3152,27 @@ fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoE
                         .test_id(app.id)
                         .on_press(move || open_tile(app.id))
                         .child(crate::ui::app_icon_tile(app.id, 52.0, 44.0))
+                        // 应用名直接压在壁纸上时，暗色壁纸的亮带会把白字压到
+                        // 1.7–2.4:1。给文字单独一层局部 scrim（只衬文字、不
+                        // 铺满图标区，首页整体仍是壁纸）：亮色白 52% / 暗色
+                        // 近黑 62%，在壁纸实测极端底色下仍 ≥4.9:1。
                         .child(
-                            text(app.name)
-                                .text_size(px(11.0))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_center(),
+                            view()
+                                .px_2()
+                                .py(px(2.0))
+                                .rounded(px(6.0))
+                                .squircle()
+                                .bg(crate::ui::app_label_scrim())
+                                .child(
+                                    // 单行不折行：scrim 只衬一行，长名
+                                    // （如「LLM 内存估算」）也不会被切成两行
+                                    // 撑成药丸。
+                                    text(app.name)
+                                        .text_size(px(11.0))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_center()
+                                        .whitespace_nowrap(),
+                                ),
                         ),
                 )
             })),
@@ -3279,7 +3339,9 @@ fn compact_card(
                     .h(px(20.0))
                     .w(px(56.0))
                     .rounded(px(5.0))
-                    .bg(move || theme().muted)
+                    .squircle()
+                    .bg(crate::ui::skeleton_fill())
+                    .animate_pulse()
             }),
         )
         .child(

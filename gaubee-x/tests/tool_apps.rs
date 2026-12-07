@@ -46,7 +46,7 @@ const GRAPH: &str = r#"{"stats":{"projects":1,"techs":1,"stars":0,"edges":1},"no
 
 const REPOS: &str = r#"[
   {"full_name":"Gaubee/gaubee.com","name":"gaubee.com","description":"博客","private":false,"language":"TypeScript","stargazers_count":3,"pushed_at":"2026-12-01T00:00:00Z","default_branch":"main"},
-  {"full_name":"Gaubee/gaubee-x","name":"gaubee-x","description":"tools","private":true,"language":"Rust","stargazers_count":0,"pushed_at":"2026-12-03T00:00:00Z","default_branch":"main"},
+  {"full_name":"Gaubee/gaubee-x","name":"gaubee-x","description":"Dream for [OpenSpec](https://github.com/Fission-AI/OpenSpec)","private":true,"language":"Rust","stargazers_count":0,"pushed_at":"2026-12-03T00:00:00Z","default_branch":"main"},
   {"full_name":"Gaubee/keei-test-superagent-e2e-fixture","name":"keei-test-superagent-e2e-fixture","description":"","private":false,"stargazers_count":0,"pushed_at":"2026-12-04T00:00:00Z","default_branch":"main"}
 ]"#;
 
@@ -803,6 +803,35 @@ fn github_repo_without_language_or_description_uses_readable_placeholders() -> R
     // 无描述仓库的概览卡：给明确空态，而不是标题与元数据之间的空洞。
     app.press("Gaubee/keei-test-superagent-e2e-fixture")?;
     app.wait_for("暂无仓库描述")?;
+
+    Ok(())
+}
+
+#[test]
+fn github_descriptions_render_without_markdown_link_targets() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
+    // 列表行：描述里的 `[OpenSpec](https://…)` 剥成纯文字。
+    app.wait_for("Dream for OpenSpec")?;
+    assert!(
+        !app.screen().texts().iter().any(|text| text.contains("](https")),
+        "列表不应直出 Markdown 链接目标：{:?}",
+        app.screen().texts()
+    );
+
+    // 概览卡共用同一份剥离逻辑（该仓库没有提交夹具，等概览操作出现即可）。
+    app.press("Gaubee/gaubee-x")?;
+    app.wait_for_within("浏览文件", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("Dream for OpenSpec"));
+    assert!(
+        !app.screen().texts().iter().any(|text| text.contains("](https")),
+        "概览不应直出 Markdown 链接目标：{:?}",
+        app.screen().texts()
+    );
 
     Ok(())
 }

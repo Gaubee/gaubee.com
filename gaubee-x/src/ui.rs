@@ -7,6 +7,25 @@ use nsh_base::theme;
 use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
+/// 首页应用名的局部底衬：只衬文字那一条，不铺满图标区，首页整体仍是壁纸。
+/// 亮色白 52% / 暗色近黑（`#0B0D11`）62%：在壁纸实测最亮/最暗底色下
+/// 深字与白字仍 ≥4.9:1（AA 4.5:1 之上），同时尽量不把标签画成实心药丸。
+pub fn app_label_scrim() -> AdaptiveColor {
+    AdaptiveColor::new(
+        rgb(0xffffff).to_hsla().opacity(0.52),
+        rgb(0x0b0d11).to_hsla().opacity(0.62),
+    )
+}
+
+/// 骨架占位的填充：比 `theme().muted` 亮一档（对卡片底 1.5:1+），
+/// 配合 `animate_pulse()` 表达「仍在加载」，不再像一块缺失的空白。
+pub fn skeleton_fill() -> AdaptiveColor {
+    AdaptiveColor::new(
+        rgb(0xd2d7df).to_hsla(),
+        rgb(0x333a48).to_hsla(),
+    )
+}
+
 /// iOS 26 官方 Dusk 壁纸（1290×2796，随包静态资源）。
 const IOS26_DUSK_LIGHT: ImageAsset = asset!("wallpapers/ios26-dusk-light.jpg");
 const IOS26_DUSK_DARK: ImageAsset = asset!("wallpapers/ios26-dusk-dark.jpg");
