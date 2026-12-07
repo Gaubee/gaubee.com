@@ -38273,5 +38273,86 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01957.github-daily-2026-12-06.md",
+    "collection": "events",
+    "filename": "01957.github-daily-2026-12-06.md",
+    "id": {
+      "seq": "01957",
+      "slug": "github-daily-2026-12-06",
+      "stem": "01957.github-daily-2026-12-06"
+    },
+    "title": "GitHub 日报：2026-12-06",
+    "date": "2026-12-06T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 1 个（总数 1858）。另有 1 个是改名，不计入新增： kuratlielia/arc-library 换成了 kuratlielia/uiarc 。 - [TarunTomar122/deltasr] — 脉冲神经网络的实时视频超分：只在画面变化的地方计算，省掉大部分推理开销。 没有元数据变更。 提交 63 条（公开 23 条 + 私有 4",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-06",
+      "date": "2026-12-06T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01958.x-daily-2026-12-06.md",
+    "collection": "events",
+    "filename": "01958.x-daily-2026-12-06.md",
+    "id": {
+      "seq": "01958",
+      "slug": "x-daily-2026-12-06",
+      "stem": "01958.x-daily-2026-12-06"
+    },
+    "title": "X 日报：2026-12-06",
+    "date": "2026-12-06T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "10 条动态 · 图 8 · 视频 2 @TeksEdge 04:21 译 原 原推文 🗜 New Quant! 📱 Qwen4-35B-A3B with just 3.5GB peak RAM?! Yesterday we were talking about running Qwen4 on an 8GB laptop GPU. Now @shinb",
+    "metadata": {
+      "title": "X 日报：2026-12-06",
+      "date": "2026-12-06T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01959.signals-weekly-W49.md",
+    "collection": "events",
+    "filename": "01959.signals-weekly-W49.md",
+    "id": {
+      "seq": "01959",
+      "slug": "signals-weekly-W49",
+      "stem": "01959.signals-weekly-W49"
+    },
+    "title": "GitHub 周报：2026-11-30～2026-12-06",
+    "date": "2026-12-06T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "weekly"
+    ],
+    "excerpt": "周报 2026-W49（2026-11-30 2026-12-06） 事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 概览 - 新增： 128 项 - 移除：2 项 - 元数据变化：61 项 逐日 × 源 | 日期 | 源 | 新增 | 移除 | 元数据 | | --- | --- | --- | ---",
+    "metadata": {
+      "title": "GitHub 周报：2026-11-30～2026-12-06",
+      "date": "2026-12-06T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "weekly"
+      ]
+    }
   }
 ];
