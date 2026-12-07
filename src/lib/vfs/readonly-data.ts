@@ -293,7 +293,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "lift",
       "trivial"
     ],
-    "excerpt": "",
+    "excerpt": "（这篇内容的正文以图表与代码为主，展开阅读查看全文。）",
     "metadata": {
       "title": "Quete of the Day",
       "date": "2013-09-30T11:19:45.000Z",
@@ -320,7 +320,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "JS解决方案当然是最万能的。 所以这里主要讲的是CSS解决方案，整理自鬼懿IT高级群的讨论 10-11-2013 。 先上一段官方的说辞： The placeholder attribute represents a short hint intended to aid the user with data entry. A hint could be a ",
+    "excerpt": "JS解决方案当然是最万能的。 所以这里主要讲的是CSS解决方案，整理自鬼懿IT高级群的讨论 10-11-2013 。 先上一段官方的说辞： The placeholder attribute represents a short hint (a word or short phrase) intended to aid the user with data ",
     "metadata": {
       "title": "textArea的placeholder不能换行的解决方案",
       "date": "2013-10-11T12:49:35.000Z",
@@ -605,7 +605,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "javascript",
       "cogitation"
     ],
-    "excerpt": "需求如下： 写了一个类： function A {/ ... /} ，然后想给他暴露到全局中，作为一个可require的模块，无需再通过路径查找获取。 这里推荐三种方法： 1. 重写require函数，加一层请求拦截的包裹。 2. 根据process.mainModule.filename来获取对应的node modules文件夹，在里面创建对应的临时文件来",
+    "excerpt": "需求如下： 写了一个类： function A(){/ ... /} ，然后想给他暴露到全局中，作为一个可require的模块，无需再通过路径查找获取。 这里推荐三种方法： 1. 重写require函数，加一层请求拦截的包裹。 2. 根据process.mainModule.filename来获取对应的node modules文件夹，在里面创建对应的临时文件",
     "metadata": {
       "title": "nodejs的自定义全局模块",
       "date": "2015-02-23T16:31:49.000Z",
@@ -942,7 +942,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "假若有两个promise: a, b，现在它们都 Promise.race 所包裹。 此时，如果a先完成了resolve，race也就有了返回值。 然而，b却迟迟没有被resolve或者reject…… 结果会带来隐式的内存问题，就是a看上去被释放了，但其实没有。 v8论坛上有类似的bug提交：https://bugs.chromium.org/p/v8/i",
+    "excerpt": "假若有两个promise: a, b，现在它们都 Promise.race([a,b]) 所包裹。 此时，如果a先完成了resolve，race也就有了返回值。 然而，b却迟迟没有被resolve或者reject…… 结果会带来隐式的内存问题，就是a看上去被释放了，但其实没有。 v8论坛上有类似的bug提交：https://bugs.chromium.org",
     "metadata": {
       "title": "Promise.race会带来内存泄露",
       "date": "2020-04-23T01:00:08.000Z",
@@ -1502,7 +1502,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "上一篇文章咱们聊了 View Transitions API 如何优雅地解决了 SPA（单页应用）里那为了动画而扭曲 DOM、编写复杂 JS 的痛点。通过 document.startViewTransition 、快照机制和神奇的伪元素树，它成功地将 DOM 状态更新 与 视觉过渡动画 解耦，让开发者能轻松实现丝滑的同文档视图切换。 但是，Level 1 ",
+    "excerpt": "上一篇文章咱们聊了 View Transitions API (Level-1 single-document) 如何优雅地解决了 SPA（单页应用）里那为了动画而扭曲 DOM、编写复杂 JS 的痛点。通过 document.startViewTransition 、快照机制和神奇的伪元素树，它成功地将 DOM 状态更新 与 视觉过渡动画 解耦，让开发者能轻",
     "metadata": {
       "title": "View Transitions API (Level-2 cross-document)",
       "date": "2025-04-07T10:14:23.721Z",
@@ -1627,7 +1627,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "摘要： 本文提出了一种新颖的人工智能系统架构理论，该理论借鉴了生物神经系统的层次化组织结构。我们依次定义了三个核心概念：作为基本计算单元的 AI 神经元 、作为功能模块的 AI 神经簇 ，以及作为自主、持久化系统的 AI 生命体 。本框架旨在通过模块化、功能特化和动态自组织的原则，为构建更复杂、更鲁棒、更具适应性的人工智能系统提供一个可行的理论基础。 1.1",
+    "excerpt": "摘要： 本文提出了一种新颖的人工智能系统架构理论，该理论借鉴了生物神经系统的层次化组织结构。我们依次定义了三个核心概念：作为基本计算单元的 AI 神经元 (AiNeuron) 、作为功能模块的 AI 神经簇 (AiNerveFascicle) ，以及作为自主、持久化系统的 AI 生命体 (AiLifeform) 。本框架旨在通过模块化、功能特化和动态自组织的",
     "metadata": {
       "title": "AI 生命体的系统性设计初稿",
       "date": "2025-09-15T04:01:02.048Z",
@@ -1839,7 +1839,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "我发现浏览器有一个很离谱的 BUG，我不知道它是出于什么原因 这个协议头不规范，居然能宽容地正确解析出来。 也就意味着在浏览器中， new URL 能被合法解析成 new URL : 这个 bug，可以带来一个玩法。我可以利用这个 bug，用 node 实现类似 deno 的功能。因为 deno 近乎是完全使用浏览器的标准，所以说浏览器上面的这个 bug，在",
+    "excerpt": "我发现浏览器有一个很离谱的 BUG，我不知道它是出于什么原因 这个协议头不规范，居然能宽容地正确解析出来。 也就意味着在浏览器中， new URL(\"https:/qaq.dweb/index.ts\") 能被合法解析成 new URL(\"https://qaq.dweb/index.ts\") : 这个 bug，可以带来一个玩法。我可以利用这个 bug，用 n",
     "metadata": {
       "date": "2023-05-14T11:05:08.970Z",
       "tags": [
@@ -2037,7 +2037,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "Minimal CSS-only blurry-image-placeholders 这是一个天才般的想法，它把原本需要用 js 解码的工作，直接放到 css 表达式里，不仅仅是计算加快了，而且消除了很多中间成本。 我们项目有用到类似的需求。在我们项目中，图片名称（url）的一部分包含了 blurhash。 简单来说，我们使用文件名来存在 blurhash，",
+    "excerpt": "Minimal CSS-only blurry-image-placeholders(LQIPs) 这是一个天才般的想法，它把原本需要用 js 解码的工作，直接放到 css 表达式里，不仅仅是计算加快了，而且消除了很多中间成本。 我们项目有用到类似的需求。在我们项目中，图片名称（url）的一部分包含了 blurhash。 简单来说，我们使用文件名来存在 bl",
     "metadata": {
       "date": "2025-04-25T02:44:05.459Z",
       "tags": [
@@ -2059,7 +2059,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "@gaubee/util 包中的 delay 函数，相比于市面上的 delay 函数，有着很特别的能力，就是它不仅仅是可以传递一个数字（毫秒），还可以传递一个 timmer 对象。 以下是详细的能力介绍： 1. delay 0 毫秒，那么它不会使用 setTimeout 来计时，而是会使用 queueMicrotask 来创建延迟队列。然而你知道 await",
+    "excerpt": "@gaubee/util 包中的 delay 函数，相比于市面上的 delay 函数，有着很特别的能力，就是它不仅仅是可以传递一个数字（毫秒），还可以传递一个 timmer 对象。 以下是详细的能力介绍： 1. delay(0) 0 毫秒，那么它不会使用 setTimeout 来计时，而是会使用 queueMicrotask 来创建延迟队列。然而你知道 aw",
     "metadata": {
       "date": "2025-04-25T04:08:25.117Z",
       "tags": [
@@ -2699,7 +2699,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Visual Studio Code 现在能把冗长的 Promise.then 链转换成 async/await 了！🎊 在 JavaScript 和 TypeScript 文件里都很好用。.catch 也能正确转换为 try/catch ✅",
+    "excerpt": "Visual Studio Code 现在能把冗长的 Promise.then() 链转换成 async/await 了！🎊 在 JavaScript 和 TypeScript 文件里都很好用。.catch() 也能正确转换为 try/catch ✅",
     "metadata": {
       "title": "X 归档 2018-10-01",
       "date": "2018-10-01T00:00:00.000Z",
@@ -2816,7 +2816,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🚀 V8 v7.2 加速了 Array.from 以及 [...array]、[...string]、[...set]、[...map.keys ] 和 [...map.values ]（当展开元素位于数组字面量开头时）。 https://v8.dev/blog/spread-elements 📝 介绍 Background Fetch。 ➡️ 在后台执",
+    "excerpt": "🚀 V8 v7.2 加速了 Array.from(iterable) 以及 [...array]、[...string]、[...set]、[...map.keys()] 和 [...map.values()]（当展开元素位于数组字面量开头时）。 https://v8.dev/blog/spread-elements 📝 介绍 Background Fe",
     "metadata": {
       "title": "X 归档 2018-12-09",
       "date": "2018-12-09T00:00:00.000Z",
@@ -3377,7 +3377,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "✅用 SelectableText 让应用里的展示文本可以选中 ✅ SelectableText 拥有与 text widget 相同的全部字段，所以你可以指定字体和颜色。还能指定光标参数和样式！ 观看更多 WidgetoftheWeek → 🔥 使用 Intl.RelativeTimeFormat 获得格式美观的相对时间字符串。 🔥 使用 Intl.R",
+    "excerpt": "✅用 SelectableText 让应用里的展示文本可以选中 ✅ SelectableText 拥有与 text widget 相同的全部字段，所以你可以指定字体和颜色。还能指定光标参数和样式！ 观看更多 WidgetoftheWeek → 🔥 使用 Intl.RelativeTimeFormat() 获得格式美观的相对时间字符串。 🔥 使用 Intl",
     "metadata": {
       "title": "X 归档 2019-10-18",
       "date": "2019-10-18T00:00:00.000Z",
@@ -3428,7 +3428,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "类似效果： &gt; Number.parseInt 1 更好的写法： &gt; Math.trunc 1e+21 https://exploringjs.com/impatient-js/ch numbers.html static-methods-of-number",
+    "excerpt": "类似效果： &gt; Number.parseInt(1e21, 10) 1 更好的写法： &gt; Math.trunc(1e21) 1e+21 https://exploringjs.com/impatient-js/ch numbers.html static-methods-of-number",
     "metadata": {
       "title": "X 归档 2019-10-29",
       "date": "2019-10-29T00:00:00.000Z",
@@ -3954,7 +3954,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "有些随机数据来源比其他的更靠谱。比如： 🥉 Math.random 🥈 crypto.getRandomValues 🥇 任何 Android 设备上的指南针 Chrome 中 JavaScript 的加载优先级： http://bit.ly/loading-priorities &lt;script&gt;、&lt;script defer&gt;、",
+    "excerpt": "有些随机数据来源比其他的更靠谱。比如： 🥉 Math.random() 🥈 crypto.getRandomValues(array) 🥇 任何 Android 设备上的指南针 Chrome 中 JavaScript 的加载优先级： http://bit.ly/loading-priorities &lt;script&gt;、&lt;script d",
     "metadata": {
       "title": "X 归档 2020-02-24",
       "date": "2020-02-24T00:00:00.000Z",
@@ -4227,7 +4227,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "我们很自豪地宣布 JavaScript 开源大奖的获奖者是…… TensorFlow.js Isomorphic-Git Lint-staged Storybook WarriorJS 恭喜！🏆",
+    "excerpt": "我们很自豪地宣布 JavaScript 开源大奖的获奖者是…… TensorFlow.js (@TensorFlow) Isomorphic-Git (@IsomorphicGit) Lint-staged (@okonetchnikov) Storybook (@NorbertdeLangen) WarriorJS (@warrior js) 恭喜！🏆",
     "metadata": {
       "title": "X 归档 2020-05-07",
       "date": "2020-05-07T00:00:00.000Z",
@@ -4350,7 +4350,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "",
+    "excerpt": "(存档)",
     "metadata": {
       "title": "X 归档 2020-07-29",
       "date": "2020-07-29T00:00:00.000Z",
@@ -4517,7 +4517,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "frontend"
     ],
-    "excerpt": "很高兴 CSS 能帮助分发 AVIF 图像！下面是一段遵循当前规范草案的演示代码： - 如果处于省流量 / 轻量模式 - 匹配第一个受支持的格式 - 匹配第一个受支持的分辨率 - 把那张图设为背景 image-set 规范 https://t.co/mAcol5JOOp 想在本地跑 https，又不想折腾一堆东西？ 这就是你的票，太舒服了！ 五星好评 😂 ",
+    "excerpt": "很高兴 CSS 能帮助分发 AVIF 图像！下面是一段遵循当前规范草案的演示代码： - 如果处于省流量 / 轻量模式 - 匹配第一个受支持的格式 - 匹配第一个受支持的分辨率 - 把那张图设为背景 image-set() 规范 https://t.co/mAcol5JOOp 想在本地跑 https，又不想折腾一堆东西？ 这就是你的票，太舒服了！ 五星好评 \ud83d",
     "metadata": {
       "title": "X 归档 2020-09-09",
       "date": "2020-09-09T00:00:00.000Z",
@@ -4544,7 +4544,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "devops"
     ],
-    "excerpt": "很高兴 CSS 能帮助分发 AVIF 图像！下面是一段遵循当前规范草案的演示代码： - 如果处于省流量 / 轻量模式 - 匹配第一个受支持的格式 - 匹配第一个受支持的分辨率 - 把那张图设为背景 image-set 规范 https://drafts.csswg.org/css-images-4/ image-set-notation 想在本地跑 http",
+    "excerpt": "很高兴 CSS 能帮助分发 AVIF 图像！下面是一段遵循当前规范草案的演示代码： - 如果处于省流量 / 轻量模式 - 匹配第一个受支持的格式 - 匹配第一个受支持的分辨率 - 把那张图设为背景 image-set() 规范 https://drafts.csswg.org/css-images-4/ image-set-notation 想在本地跑 ht",
     "metadata": {
       "title": "X 归档 2020-09-11",
       "date": "2020-09-11T00:00:00.000Z",
@@ -4892,7 +4892,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "等等，看看 4g 和 4h 步骤。 照那个说法，BigInt 与 NaN 比较（比如 123n &lt; Number.NaN ）按规范会返回……undefined？？！ 我猜规范里其他地方会有到布尔的强制转换，因为 V8 返回 false，而 Boolean 是 false。 https://t.co/Lc4NlKwTEF @DasSurma https:",
+    "excerpt": "等等，看看 4g 和 4h 步骤。 照那个说法，BigInt 与 NaN 比较（比如 123n &lt; Number.NaN ）按规范会返回……undefined？？！ 我猜规范里其他地方会有到布尔的强制转换，因为 V8 返回 false，而 Boolean(undefined) 是 false。 https://t.co/Lc4NlKwTEF @DasS",
     "metadata": {
       "title": "X 归档 2020-11-25",
       "date": "2020-11-25T00:00:00.000Z",
@@ -4915,7 +4915,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "",
+    "excerpt": "(存档)",
     "metadata": {
       "title": "X 归档 2020-11-26",
       "date": "2020-11-26T00:00:00.000Z",
@@ -5483,7 +5483,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "@mojtabaseyedi 的一个小技巧：他如何利用 :where 的 0 特异性来充当某种 CSS reset。 https://css-tricks.com/using-the-specificity-of-where-as-a-css-reset/",
+    "excerpt": "@mojtabaseyedi 的一个小技巧：他如何利用 :where() 的 0 特异性来充当某种 CSS reset。 https://css-tricks.com/using-the-specificity-of-where-as-a-css-reset/",
     "metadata": {
       "title": "X 归档 2021-07-14",
       "date": "2021-07-14T00:00:00.000Z",
@@ -5561,7 +5561,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "",
+    "excerpt": "(存档)",
     "metadata": {
       "title": "X 归档 2021-08-10",
       "date": "2021-08-10T00:00:00.000Z",
@@ -5732,7 +5732,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "",
+    "excerpt": "(存档)",
     "metadata": {
       "title": "X 归档 2021-10-14",
       "date": "2021-10-14T00:00:00.000Z",
@@ -5853,7 +5853,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "design",
       "frontend"
     ],
-    "excerpt": "CSS 的 :has 选择器远不止是一个「父选择器」。 🔗 https://www.bram.us/2021/12/21/the-css-has-selector-is-way-more-than-a-parent-selector/ 🏷 css selectors 🥳 很高兴分享 ，这是我和 @addyosmani 一起打造的免费资源！它涵盖了许多能",
+    "excerpt": "CSS 的 :has() 选择器远不止是一个「父选择器」。 🔗 https://www.bram.us/2021/12/21/the-css-has-selector-is-way-more-than-a-parent-selector/ 🏷 css selectors 🥳 很高兴分享 ，这是我和 @addyosmani 一起打造的免费资源！它涵盖了许",
     "metadata": {
       "title": "X 归档 2021-12-22",
       "date": "2021-12-22T00:00:00.000Z",
@@ -5953,7 +5953,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "ai"
     ],
-    "excerpt": "用新的 HTML &lt;dialog&gt; 替换 JavaScript 的 alert 、confirm 和 prompt @madsstoumann @css https://css-tricks.com/replace-javascript-dialogs-html-dialog-element/ 📣 新鲜出炉：在 11ty 中渲染 web com",
+    "excerpt": "用新的 HTML &lt;dialog&gt; 替换 JavaScript 的 alert()、confirm() 和 prompt() @madsstoumann @css https://css-tricks.com/replace-javascript-dialogs-html-dialog-element/ 📣 新鲜出炉：在 11ty 中渲染 we",
     "metadata": {
       "title": "X 归档 2022-02-09",
       "date": "2022-02-09T00:00:00.000Z",
@@ -6504,7 +6504,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "这是复用 UI 逻辑的新方式 🔥 在 Node.js 中用 util.parseArgs 解析命令行参数 https://2ality.com/2022/08/node-util-parseargs.html 这一条给库作者们：是否苦恼于不同 TS 版本对你的包处理起来略有差异，但又不想用 TypesVersions 附上整套类型副本？现在你可以根据 TS",
+    "excerpt": "这是复用 UI 逻辑的新方式 🔥 在 Node.js 中用 util.parseArgs() 解析命令行参数 https://2ality.com/2022/08/node-util-parseargs.html 这一条给库作者们：是否苦恼于不同 TS 版本对你的包处理起来略有差异，但又不想用 TypesVersions 附上整套类型副本？现在你可以根据 ",
     "metadata": {
       "title": "X 归档 2022-08-05",
       "date": "2022-08-05T00:00:00.000Z",
@@ -6554,7 +6554,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "再来一个，这次非常含蓄： { 0% { mask: linear-gradient 150% 0 / 400% no-repeat; opacity: .2; } 100% { mask: linear-gradient 0 / 400% no-repeat; opacity: 1; } } @mattpocockuk 一个对 TypeScript Comp",
+    "excerpt": "再来一个，这次非常含蓄： { 0% { mask: linear-gradient(90deg, 000 25%, 000000e6 50%, 00000000) 150% 0 / 400% no-repeat; opacity: .2; } 100% { mask: linear-gradient(90deg, 000 25%, 000000e6 50%,",
     "metadata": {
       "title": "X 归档 2022-08-08",
       "date": "2022-08-08T00:00:00.000Z",
@@ -6602,7 +6602,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "JavaScript &amp;&amp; CSS 小技巧！✨ 用低阈值的 IntersectionObserver 搭配自定义属性来驱动列表动画 🔥 http://el.style.setProperty li { scale: calc 0.75));} 演示链接在下面！👇",
+    "excerpt": "JavaScript &amp;&amp; CSS 小技巧！✨ 用低阈值的 IntersectionObserver(IO) 搭配自定义属性来驱动列表动画 🔥 http://el.style.setProperty('--shown', entry.isIntersecting ? 1 : 0) li { scale: calc(0.25 + (var(-",
     "metadata": {
       "title": "X 归档 2022-08-15",
       "date": "2022-08-15T00:00:00.000Z",
@@ -6921,7 +6921,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "ai"
     ],
-    "excerpt": "CSS 技巧！🚀 用自定义属性驱动视差效果 😎 用 JavaScript 把指针位置传给 CSS，剩下的交给 CSS，让元素以不同的速率移动 💪 card:hover{ rotate: calc 50deg); } 来玩玩卡片效果 ✨ Demo 链接在下方！👇 这是那个 @CodePen 链接！⚡️ 想在一条推文里把这里面的门道全讲清楚还真有点难 \ud83d",
+    "excerpt": "CSS 技巧！🚀 用自定义属性驱动视差效果 😎 用 JavaScript 把指针位置传给 CSS，剩下的交给 CSS，让元素以不同的速率移动 💪 card:hover{ rotate: calc(var(--ratio-y) 50deg); } 来玩玩卡片效果 ✨ Demo 链接在下方！👇 这是那个 @CodePen 链接！⚡️ 想在一条推文里把这里",
     "metadata": {
       "title": "X 归档 2022-11-12",
       "date": "2022-11-12T00:00:00.000Z",
@@ -6949,7 +6949,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "agent-tooling"
     ],
-    "excerpt": "🤯 preact signals 在 react 之外也能用。用 postMessage 把它们连起来，一行代码就能实现跨 frame 的响应式。比如同步不同的 vscode webview。或者浏览器标签页之间。或者在 chrome 扩展里。或者在 iframe 之间对话。绝了 chef's kiss 我们把 @raymondmuller 写的超赞 Sv",
+    "excerpt": "🤯 preact signals 在 (p)react 之外也能用。用 postMessage 把它们连起来，一行代码就能实现跨 frame 的响应式。比如同步不同的 vscode webview。或者浏览器标签页之间。或者在 chrome 扩展里。或者在 iframe 之间对话。绝了 chef's kiss 我们把 @raymondmuller 写的超赞",
     "metadata": {
       "title": "X 归档 2022-11-13",
       "date": "2022-11-13T00:00:00.000Z",
@@ -7200,7 +7200,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "🤫 🤩 Chrome Canary 111.0.5530.0 引入了对 CSS 中复杂 :nth-child 选择的支持！ 通过向 :nth-child 传入一个选择器列表，你可以选中匹配该选择器的第 n 个子元素。 例如，可以用 :nth-child 选中“带 .bar 类的第 2 个元素” ✨ Tailwind CSS 技巧 ✨ 你可以用 peer/",
+    "excerpt": "🤫 🤩 Chrome Canary 111.0.5530.0 引入了对 CSS 中复杂 :nth-child 选择的支持！ 通过向 :nth-child 传入一个选择器列表，你可以选中匹配该选择器的第 n 个子元素。 例如，可以用 :nth-child(2 of .bar) 选中“带 .bar 类的第 2 个元素” ✨ Tailwind CSS 技巧 ✨",
     "metadata": {
       "title": "X 归档 2023-01-10",
       "date": "2023-01-10T00:00:00.000Z",
@@ -7322,7 +7322,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "frontend"
     ],
-    "excerpt": "🤩 JSPI 让你可以在同步 WebAssembly 中使用异步 JS API，而不必把整个应用异步化。详情见 https://t.co/WygwnducF2，了解这个激动人心的实验性特性。🧪 Tailwind CSS 技巧 ✨ 你可以用 @tailwindcss 做出这样精美的加载骨架屏动画（鸣谢：@delba oliveira） 查看代码 👇 关注",
+    "excerpt": "🤩 JSPI 让你可以在同步 WebAssembly 中使用异步 JS API，而不必把整个应用异步化。详情见 https://t.co/WygwnducF2，了解这个激动人心的实验性特性。🧪 Tailwind CSS 技巧 ✨ 你可以用 @tailwindcss 做出这样精美的加载骨架屏动画（鸣谢：@delba oliveira） 查看代码 👇 (1",
     "metadata": {
       "title": "X 归档 2023-01-24",
       "date": "2023-01-24T00:00:00.000Z",
@@ -7741,7 +7741,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "Framer 10 用 @framer 做的灵动岛导航栏。 CSS 小技巧！✨ 做那种闪闪发光的边框流动效果 👀 其实是一个旋转的 conic-gradient，中途翻转一下，再配上有意思的缓动 🤓 animation: flip 2s infinite steps ; @ keyframes flip { to { rotate: 360deg; } ",
+    "excerpt": "Framer 10 用 @framer 做的灵动岛导航栏。 CSS 小技巧！✨ 做那种闪闪发光的边框流动效果 👀 其实是一个旋转的 conic-gradient，中途翻转一下，再配上有意思的缓动 🤓 animation: flip 2s infinite steps(2, end); @ keyframes flip { to { rotate: 360",
     "metadata": {
       "title": "X 归档 2023-03-23",
       "date": "2023-03-23T00:00:00.000Z",
@@ -7957,7 +7957,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "✨Reflect 正式发布✨——为多人协作 Web 打造的高性能同步： https://reflect.net/ 这是 @replicache 的下一步，也是我们一段时间以来一直在努力和梦想的事情。 细节和背后的故事见下方 ⬇️ 如果可以直接在 JSX 里用 web workers 呢？🤯 &lt;button onClick$={worker$ =&gt",
+    "excerpt": "✨Reflect 正式发布✨——为多人协作 Web 打造的高性能同步： https://reflect.net/ 这是 @replicache 的下一步，也是我们一段时间以来一直在努力和梦想的事情。 细节和背后的故事见下方 ⬇️ 如果可以直接在 JSX 里用 web workers 呢？🤯 &lt;button onClick$={worker$(() =",
     "metadata": {
       "title": "X 归档 2023-05-17",
       "date": "2023-05-17T00:00:00.000Z",
@@ -8256,7 +8256,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "这真的很酷！ Chrome DevTools 有一个实验性功能，可以把整个元素树在 DOM 树和无障碍树之间切换，让你更直观地看到辅助技术会如何读取你的网站。 SwiftUI 中的 kerning 和 tracking 修饰符💡 → 这真的很酷！ Chrome DevTools 有一个实验性功能，可以把整个元素树在 DOM 树和无障碍树之间切换，让你更直观",
+    "excerpt": "这真的很酷！ Chrome DevTools 有一个实验性功能，可以把整个元素树在 DOM 树和无障碍树之间切换，让你更直观地看到辅助技术会如何读取你的网站。 SwiftUI 中的 kerning() 和 tracking() 修饰符💡 → 这真的很酷！ Chrome DevTools 有一个实验性功能，可以把整个元素树在 DOM 树和无障碍树之间切换，让",
     "metadata": {
       "title": "X 归档 2023-06-26",
       "date": "2023-06-26T00:00:00.000Z",
@@ -8385,7 +8385,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "design"
     ],
-    "excerpt": "伴随 v16.1，我们发布了内置控制流 RFC，引入无 Zone 应用所需的响应式控制流。 下面是新语法的示意。 https://github.com/angular/angular/discussions/50719 tinyCSStip 想让元素的阴影或其他视觉效果呈现 currentColor 的半透明版本？ 用 color-mix ！ 通过 Dev ",
+    "excerpt": "伴随 v16.1，我们发布了内置控制流 RFC，引入无 Zone 应用所需的响应式控制流。 下面是新语法的示意。 https://github.com/angular/angular/discussions/50719 tinyCSStip 想让元素的阴影或其他视觉效果呈现 currentColor 的半透明版本？ 用 color-mix() ！ 通过 De",
     "metadata": {
       "title": "X 归档 2023-07-13",
       "date": "2023-07-13T00:00:00.000Z",
@@ -8616,7 +8616,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "未来 CSS &amp;&amp; UI 小技巧！⚡️ 你可以用 View Transitions 做出那种词语轮播的效果 😍 span:nth-of-type { view-transition-name: swap; } ::view-transition-old { animation-name: slide-down; } ::view-trans",
+    "excerpt": "未来 CSS &amp;&amp; UI 小技巧！⚡️ 你可以用 View Transitions 做出那种词语轮播的效果 😍 span:nth-of-type(2) { view-transition-name: swap; } ::view-transition-old(swap) { animation-name: slide-down; } ::v",
     "metadata": {
       "title": "X 归档 2023-09-06",
       "date": "2023-09-06T00:00:00.000Z",
@@ -8891,7 +8891,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "CSS 小技巧！🚥 用 scroll-driven animations 加 flex，就能做出这些正流行的展开式滚动指示器 🤙 .indicator { animation: grow; animation-range: contain calc ...; animation-timeline: var ; } @keyframes grow { 50",
+    "excerpt": "CSS 小技巧！🚥 用 scroll-driven animations 加 flex，就能做出这些正流行的展开式滚动指示器 🤙 .indicator { animation: grow; animation-range: contain calc(50% - var(--size)...; animation-timeline: var(--card)",
     "metadata": {
       "title": "X 归档 2024-01-09",
       "date": "2024-01-09T00:00:00.000Z",
@@ -9253,7 +9253,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "用 CSS 滚动动画实现滚动遮罩，作为渐进增强 ⭐️ .scroller { animation: mask-up; animation-timeline: scroll ; animation-range: 0 1rem; mask-composite: exclude; } @keyframes mask-up { to { mask-size: 100",
+    "excerpt": "用 CSS 滚动动画实现滚动遮罩，作为渐进增强 ⭐️ .scroller { animation: mask-up; animation-timeline: scroll(self); animation-range: 0 1rem; mask-composite: exclude; } @keyframes mask-up { to { mask-size",
     "metadata": {
       "title": "X 归档 2024-05-12",
       "date": "2024-05-12T00:00:00.000Z",
@@ -9306,7 +9306,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "devops"
     ],
-    "excerpt": "CSS 魔法：现在可以通过 calc-size 让 height 从 0 动画过渡到 auto 了 跟 JS 计算高度说再见吧！ 再配合 &lt;details name=&quot;&quot;&gt;，现在就能实现一个近乎完美且专属的手风琴（Accordion）组件。 @Una @davidbaron https://codepen.io/yisi/pe",
+    "excerpt": "CSS 魔法：现在可以通过 calc-size(auto) 让 height 从 0 动画过渡到 auto 了 跟 JS 计算高度说再见吧！ 再配合 &lt;details name=&quot;&quot;&gt;，现在就能实现一个近乎完美且专属的手风琴（Accordion）组件。 @Una @davidbaron https://codepen.io/y",
     "metadata": {
       "title": "X 归档 2024-05-18",
       "date": "2024-05-18T00:00:00.000Z",
@@ -9332,7 +9332,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "在 CSS 中让 height 从 0 动画到 auto！不错。 .item { height: 0; } .item.is-active { height: calc-size ; } 不太清楚为什么是 calc-size 而不是 calc ，也许这个新函数还有一些我不知道的其他用途。",
+    "excerpt": "在 CSS 中让 height 从 0 动画到 auto！不错。 .item { height: 0; } .item.is-active { height: calc-size(auto); } 不太清楚为什么是 calc-size() 而不是 calc()，也许这个新函数还有一些我不知道的其他用途。",
     "metadata": {
       "title": "X 归档 2024-05-20",
       "date": "2024-05-20T00:00:00.000Z",
@@ -9430,7 +9430,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "用 CSS 让元素在窗口中随滚动淡入淡出？✅ ul { scroll-padding-inline: 200px; } article { animation: highlight; animation-timeline: view ; } @keyframes highlight { entry 0%, exit 100% { opacity: 0; } ",
+    "excerpt": "用 CSS 让元素在窗口中随滚动淡入淡出？✅ ul { scroll-padding-inline: 200px; } article { animation: highlight; animation-timeline: view(inline); } @keyframes highlight { entry 0%, exit 100% { opacity",
     "metadata": {
       "title": "X 归档 2024-06-08",
       "date": "2024-06-08T00:00:00.000Z",
@@ -9482,7 +9482,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "用 CSS 相对颜色语法来加深/调浅边框、背景等处的颜色 🔥 .success { --c: green; } aside { background: oklch calc c h / 0.5); color: oklch calc c h); } 太神奇了！✨",
+    "excerpt": "用 CSS 相对颜色语法来加深/调浅边框、背景等处的颜色 🔥 .success { --c: green; } aside { background: oklch(from var(--c) calc(l 0.75) c h / 0.5); color: oklch(from var(--c) calc(l 1.5) c h); } 太神奇了！✨",
     "metadata": {
       "title": "X 归档 2024-06-17",
       "date": "2024-06-17T00:00:00.000Z",
@@ -9507,7 +9507,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "动画图片轮播 🤙 用 CSS 三角函数算出半径，把图片排成一个圆柱面 🤓 用滚动动画让圆柱旋转 📜 :root { --a: calc ) 1deg); --r: calc / sin )) -1); } 讲解 👇",
+    "excerpt": "动画图片轮播 🤙 用 CSS 三角函数算出半径，把图片排成一个圆柱面 🤓 用滚动动画让圆柱旋转 📜 :root { --a: calc((360 / var(--total)) 1deg); --r: calc((var(--item-width) / sin(var(--a))) -1); } 讲解 👇",
     "metadata": {
       "title": "X 归档 2024-06-20",
       "date": "2024-06-20T00:00:00.000Z",
@@ -9635,7 +9635,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "media"
     ],
-    "excerpt": "聊聊那个海平面 🌊 pixelart indiedev gamedev indiegame GameMaker 用 :has &amp;&amp; linear 做 CSS grid 列过渡的好机会 🤙 label { --selected: 0; grid-template-columns: auto calc 20px); } label svg {",
+    "excerpt": "聊聊那个海平面 🌊 pixelart indiedev gamedev indiegame GameMaker 用 :has() &amp;&amp; linear() 做 CSS grid 列过渡的好机会 🤙 label { --selected: 0; grid-template-columns: auto calc(var(--selected) ",
     "metadata": {
       "title": "X 归档 2024-07-09",
       "date": "2024-07-09T00:00:00.000Z",
@@ -9740,7 +9740,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "apple"
     ],
-    "excerpt": "最好的感觉不是做完素材，而是第一次在游戏里看到它。 带子菜单的 CSS macOS 风格 Dock 导航 🤙 用 :has 做放大效果 ✅ 用 [popover] 做子菜单 ✅ 用 anchor 系住菜单 ✅ 用 offset-path 把菜单项排到弧线上 ✅ 用 linear 做弹性过渡 ✅ 组合多个酷炫 API，不用 JS 实现常见 UI 模式 ⭐️ ",
+    "excerpt": "最好的感觉不是做完素材，而是第一次在游戏里看到它。 带子菜单的 CSS macOS 风格 Dock 导航 🤙 用 :has() 做放大效果 ✅ 用 [popover] 做子菜单 ✅ 用 anchor() 系住菜单 ✅ 用 offset-path 把菜单项排到弧线上 ✅ 用 linear() 做弹性过渡 ✅ 组合多个酷炫 API，不用 JS 实现常见 UI ",
     "metadata": {
       "title": "X 归档 2024-07-27",
       "date": "2024-07-27T00:00:00.000Z",
@@ -10422,7 +10422,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@ng-rspack/build 这个包的 deps 和 peerDeps 还需要一些整理，但 0.0.31 版本包含了 pluginAngular 一个面向 @angular 的 Rsbuild 插件，可以配合下面展示的 rsbuild 配置使用，产出结果也如下所示。 @rspack dev 生态 🤯",
+    "excerpt": "@ng-rspack/build 这个包的 deps 和 peerDeps 还需要一些整理，但 0.0.31 版本包含了 pluginAngular() 一个面向 @angular 的 Rsbuild 插件，可以配合下面展示的 rsbuild 配置使用，产出结果也如下所示。 @rspack dev 生态 🤯",
     "metadata": {
       "title": "X 归档 2024-12-28",
       "date": "2024-12-28T00:00:00.000Z",
@@ -10969,7 +10969,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Zod 4 进入 beta 了！ 💎 对象解析快 7 倍 💎 tsc 实例化次数减少 20 倍 💎 核心 bundle 体积缩小 57% 💎 通过 .meta 添加 metadata 💎 z.toJSONSchema 💎 z.templateLiteral 💎 z.stringbool 💎 z.int32 、z.float32 等 💎 z.",
+    "excerpt": "Zod 4 进入 beta 了！ 💎 对象解析快 7 倍 💎 tsc 实例化次数减少 20 倍 💎 核心 bundle 体积缩小 57% 💎 通过 .meta() 添加 metadata 💎 z.toJSONSchema() 💎 z.templateLiteral() 💎 z.stringbool() 💎 z.int32()、z.float3",
     "metadata": {
       "title": "X 归档 2025-04-12",
       "date": "2025-04-12T00:00:00.000Z",
@@ -11227,7 +11227,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "devops",
       "agent-tooling"
     ],
-    "excerpt": "Zod 4 现已稳定，可用于生产环境！ 💎 对象解析快 7 倍 💎 tsc 实例化次数减少 100 倍 💎 支持 34 种语言的本地化 💎 递归的 z.object ！ 💎 元数据 💎 z.toJSONSchema 💎 z.templateLiteral 💎 z.int32 、z.float32 等 💎 z.file 💎 还有全新的 lo",
+    "excerpt": "Zod 4 现已稳定，可用于生产环境！ 💎 对象解析快 7 倍 💎 tsc 实例化次数减少 100 倍 💎 支持 34 种语言的本地化 💎 递归的 z.object()！ 💎 元数据 💎 z.toJSONSchema() 💎 z.templateLiteral() 💎 z.int32()、z.float32() 等 💎 z.file() \ud83d",
     "metadata": {
       "title": "X 归档 2025-05-20",
       "date": "2025-05-20T00:00:00.000Z",
@@ -11558,7 +11558,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Zod 4.1 来了，还有它的招牌特性：CODECS z.codec 是 Zod 中用于定义 双向转换 的新 API",
+    "excerpt": "Zod 4.1 来了，还有它的招牌特性：CODECS z.codec() 是 Zod 中用于定义 双向转换 的新 API",
     "metadata": {
       "title": "X 归档 2025-08-25",
       "date": "2025-08-25T00:00:00.000Z",
@@ -11604,7 +11604,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "ECMAScript 好消息 😉 恭喜 @bakkoting 本周在 TC39 将 Math.sumPrecise 推进到 Stage 4 🎉 let vals = [1e20, 0.1, -1e20]; Math.sumPrecise ; //👉 0.1 它可以让你计算数字数组的总和。在循环里手动相加可能会丢失精度。",
+    "excerpt": "ECMAScript 好消息 😉 恭喜 @bakkoting 本周在 TC39 将 Math.sumPrecise 推进到 Stage 4 🎉 let vals = [1e20, 0.1, -1e20]; Math.sumPrecise(vals); //👉 0.1 它可以让你计算数字数组的总和。在循环里手动相加可能会丢失精度。",
     "metadata": {
       "title": "X 归档 2025-08-31",
       "date": "2025-08-31T00:00:00.000Z",
@@ -11629,7 +11629,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "apple"
     ],
-    "excerpt": "用 CSS grid 可以在保持响应式的同时避免父容器宽度变化 🤙 诀窍：在 :focus/:hover 时更新并过渡列表的 grid-template-columns ✨ 你可以用渐进式的 CSS 滚动驱动动画做出这种动态遮罩 🧑‍🍳 要点如下 👇 input { animation: in; animation-timeline: scroll ",
+    "excerpt": "用 CSS grid 可以在保持响应式的同时避免父容器宽度变化 🤙 诀窍：在 :focus/:hover 时更新并过渡列表的 grid-template-columns ✨ 你可以用渐进式的 CSS 滚动驱动动画做出这种动态遮罩 🧑‍🍳 要点如下 👇 input { animation: in; animation-timeline: scroll(",
     "metadata": {
       "title": "X 归档 2025-09-27",
       "date": "2025-09-27T00:00:00.000Z",
@@ -12442,7 +12442,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "在用 &lt;dialog&gt; 元素吗？🤔 别用 .close ，它会立即关闭对话框。 改用 HTMLDialogElement.requestClose ，它会先触发一个 close 事件，给你的应用一个拦截的机会，适合做确认弹窗或动画。 马上试试 👇 https://developer.mozilla.org/en-US/docs/Web/API",
+    "excerpt": "在用 &lt;dialog&gt; 元素吗？🤔 别用 .close()，它会立即关闭对话框。 改用 HTMLDialogElement.requestClose()，它会先触发一个 close 事件，给你的应用一个拦截的机会，适合做确认弹窗或动画。 马上试试 👇 https://developer.mozilla.org/en-US/docs/Web/A",
     "metadata": {
       "title": "X 归档 2026-02-14",
       "date": "2026-02-14T00:00:00.000Z",
@@ -12858,7 +12858,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "agent-tooling"
     ],
-    "excerpt": "Qwen3.7! 就在今天! ArenAI , 刚刚发布了 Qwen3.7-Max-Preview 在 ArenAI 的内测跑分. 整体排名在第13, 处于目前版本国模SOTA. 本次提升最高的是数学能力, 达到了总榜第7, 编程水平在第10. 另外视觉能力测试也来到了第16. 我直接试了一下 ArenaAI 上面的 Qwen3.7-Max-Preview,",
+    "excerpt": "Qwen3.7! 就在今天! ArenAI (就是之前的 LMArena), 刚刚发布了 Qwen3.7-Max-Preview 在 ArenAI 的内测跑分. 整体排名在第13, 处于目前版本国模SOTA. 本次提升最高的是数学能力, 达到了总榜第7, 编程水平在第10. 另外视觉能力测试也来到了第16. 我直接试了一下 ArenaAI 上面的 Qwen3",
     "metadata": {
       "title": "X 归档 2026-05-19",
       "date": "2026-05-19T00:00:00.000Z",
@@ -14043,7 +14043,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "rust"
     ],
-    "excerpt": "一种做法：css 里的 clip-path: shape 单元素，画轮廓，挖角 不用拼碎片、不用 mask 杂技 🧙 https://t.co/AhfiaMJ4fS @Saadeghi 是的，这个批评非常公允，我们不该做这个改动。 动机是想让更多 node 测试通过——但把它排在「会不会弄坏用户代码」之前显然是错的 我们会在 1.4.1 加回对这个选项的支",
+    "excerpt": "一种做法：css 里的 clip-path: shape() 单元素，画轮廓，挖角 不用拼碎片、不用 mask 杂技 🧙 https://t.co/AhfiaMJ4fS @Saadeghi 是的，这个批评非常公允，我们不该做这个改动。 动机是想让更多 node 测试通过——但把它排在「会不会弄坏用户代码」之前显然是错的 我们会在 1.4.1 加回对这个选项",
     "metadata": {
       "title": "X 归档 2026-08-21",
       "date": "2026-08-21T00:00:00.000Z",
@@ -14159,7 +14159,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "agent-tooling",
       "frontend"
     ],
-    "excerpt": "我喜欢的一个 css 小技巧 ↓ 根据可用空间渐变调整圆角 在 --g 范围内从 --r 缩到 0 🧑‍🍳 .card surface { --r: 42px; --g: 24px; border-radius: clamp / 2 var / var , var ); } https://t.co/iGZWEEKfvC 周下载量刚破 100 万 🎉 ",
+    "excerpt": "我喜欢的一个 css 小技巧 ↓ 根据可用空间渐变调整圆角 在 --g 范围内从 --r 缩到 0 🧑‍🍳 .card surface { --r: 42px; --g: 24px; border-radius: clamp( 0px, (100vi - 100cqi) / 2 var(--r) / var(--g), var(--r) ); } htt",
     "metadata": {
       "title": "X 归档 2026-08-28",
       "date": "2026-08-28T00:00:00.000Z",
@@ -14476,7 +14476,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "agent-tooling",
       "rust"
     ],
-    "excerpt": "没错，AI 生成 UI 确实越来越「好」了 全在前期制作环节 0.9.0 来了，带来呼声最高的 herdr 特性： 所有跑着 herdr 的机器，汇进同一个客户端 🎉 跨本地和远程机器控制你的智能体和项目，不用在终端标签页之间跳来跳去。 QuickGUI 已改为使用 Go / Moonbit 写 UI + Rust WGPU 渲染的组合 我找到了 PDF ",
+    "excerpt": "没错，AI 生成 UI 确实越来越「好」了 全在前期制作环节 0.9.0 来了，带来呼声最高的 herdr 特性： 所有跑着 herdr 的机器，汇进同一个客户端 🎉 跨本地和远程机器控制你的智能体和项目，不用在终端标签页之间跳来跳去。 QuickGUI 已改为使用 Go / Moonbit 写 UI + Rust WGPU (ffi) 渲染的组合 我找到",
     "metadata": {
       "title": "X 归档 2026-09-08",
       "date": "2026-09-08T00:00:00.000Z",
@@ -15073,7 +15073,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "有了 :matches ，谁还需要 Sass—— .syntax-highlighted :matches { ... } https://www.webkit.org/blog/3615/css-selectors-inside-selectors-discover-matches-not-and-nth-child/",
+    "excerpt": "有了 :matches()，谁还需要 Sass—— .syntax-highlighted :matches(.css-keyword, .css-tag) { ... } https://www.webkit.org/blog/3615/css-selectors-inside-selectors-discover-matches-not-and-nth-",
     "metadata": {
       "title": "X 归档 2015-08-18",
       "date": "2015-08-18T00:00:00.000Z",
@@ -15895,7 +15895,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "跑啊啊啊 everydayinmotion. 无论你是结对编程，还是和整个团队一起完成一次提交，现在都可以通过 co-authors 看到每一位贡献者。到 GitHub 和 GitHub Desktop 上试试吧。 https://github.com/blog/2496-commit-together-with-co-authors ✈️ 旅行与交通主题的",
+    "excerpt": "跑啊啊啊(N) everydayinmotion. 无论你是结对编程，还是和整个团队一起完成一次提交，现在都可以通过 co-authors 看到每一位贡献者。到 GitHub 和 GitHub Desktop 上试试吧。 https://github.com/blog/2496-commit-together-with-co-authors ✈️ 旅行与交通",
     "metadata": {
       "title": "X 归档 2018-01-30",
       "date": "2018-01-30T00:00:00.000Z",
@@ -16258,7 +16258,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "database"
     ],
-    "excerpt": "MongoDB 4.0 将增加多文档 transactions（事务）支持 💰 使其成为唯一一个把文档模型的速度、灵活性与强大能力同 ACID 数据完整性保证结合起来的数据库。了解更多 👉 所以说，我能想到的给动态函数分配名字的最好办法是：{ [name]: function { } }[name]; 比起用 defineProperty 给 “name",
+    "excerpt": "MongoDB 4.0 将增加多文档 transactions（事务）支持 💰 使其成为唯一一个把文档模型的速度、灵活性与强大能力同 ACID 数据完整性保证结合起来的数据库。了解更多 👉 所以说，我能想到的给动态函数分配名字的最好办法是：{ [name]: function () { } }[name]; 比起用 defineProperty 给 “n",
     "metadata": {
       "title": "X 归档 2018-02-16",
       "date": "2018-02-16T00:00:00.000Z",
@@ -16492,7 +16492,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🔥 新的 ECMAScript 提案：添加 Object.fromEntries，与 Object.entries 互补： Object.fromEntries ) ≈ object 它类似于 Lodash 里的 .fromPairs。",
+    "excerpt": "🔥 新的 ECMAScript 提案：添加 Object.fromEntries，与 Object.entries 互补： Object.fromEntries(Object.entries(object)) ≈ object 它类似于 Lodash 里的 .fromPairs。",
     "metadata": {
       "title": "X 归档 2018-03-12",
       "date": "2018-03-12T00:00:00.000Z",
@@ -17052,7 +17052,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "需要在并行线程上做计算？用 compute 函数。它接收一个函数和一些数据，返回一个包着结果的 Future。 FlutterFriday 在这里了解更多 → @addaleax @addaleax 我知道得有点晚，没法投票了，但我期望 require 返回一个更新版本的 fs，顶层就是 promise。 【 了不起的中國 中國企業亮相SID國際顯示周】當地",
+    "excerpt": "需要在并行线程上做计算？用 compute() 函数。它接收一个函数和一些数据，返回一个包着结果的 Future。 FlutterFriday 在这里了解更多 → @addaleax @addaleax 我知道得有点晚，没法投票了，但我期望 require('@nodejs/fs') 返回一个更新版本的 fs，顶层就是 promise。 【 了不起的中國 中",
     "metadata": {
       "title": "X 归档 2018-05-26",
       "date": "2018-05-26T00:00:00.000Z",
@@ -17754,7 +17754,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Visual Studio Code 现在能把冗长的 Promise.then 链转换成 async/await 了！🎊 在 JavaScript 和 TypeScript 文件里都很好用。.catch 也能正确转换为 try/catch ✅",
+    "excerpt": "Visual Studio Code 现在能把冗长的 Promise.then() 链转换成 async/await 了！🎊 在 JavaScript 和 TypeScript 文件里都很好用。.catch() 也能正确转换为 try/catch ✅",
     "metadata": {
       "title": "X 归档 2018-09-28",
       "date": "2018-09-28T00:00:00.000Z",
@@ -17777,7 +17777,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🎥 全新一期 HTTP203！@DasSurma 和我一起看看 可能出现在未来 JavaScript 里的东西 ，包括： ➡️ Promise.try ➡️ wait.w?.tf?. ➡️ do { 'some stuff' } ➡️ what.might ?? 'this be' ➡️ omg { return 'does this do?' } ➡️ ",
+    "excerpt": "🎥 全新一期 HTTP203！@DasSurma 和我一起看看 可能出现在未来 JavaScript 里的东西 ，包括： ➡️ Promise.try ➡️ wait.w?.tf?.() ➡️ do { 'some stuff' } ➡️ what.might ?? 'this be' ➡️ omg('what') { return 'does this ",
     "metadata": {
       "title": "X 归档 2018-10-03",
       "date": "2018-10-03T00:00:00.000Z",
@@ -18613,7 +18613,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "// ⚡ 一条推文里的 polyfill：performance 的 now 与 timeOrigin API（IE9+） export const timeOrigin = performance.timeOrigin performance.timing.navigationStart; export const now = =&gt; ? : ;",
+    "excerpt": "// ⚡ 一条推文里的 polyfill：performance 的 now() 与 timeOrigin API（IE9+） export const timeOrigin = performance.timeOrigin performance.timing.navigationStart; export const now = () =&gt; ? (",
     "metadata": {
       "title": "X 归档 2019-04-27",
       "date": "2019-04-27T00:00:00.000Z",
@@ -19281,7 +19281,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "人烟稀少、美如童话的小镇，一下子揭爆150多起性侵！黑暗的真相为什么60年不见天日？施虐者就在身边，当地人怎样直面？",
+    "excerpt": "(精选回顾)人烟稀少、美如童话的小镇，一下子揭爆150多起性侵！黑暗的真相为什么60年不见天日？施虐者就在身边，当地人怎样直面？",
     "metadata": {
       "title": "X 归档 2019-09-19",
       "date": "2019-09-19T00:00:00.000Z",
@@ -19514,7 +19514,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "类似效果： &gt; Number.parseInt 1 更好的写法： &gt; Math.trunc 1e+21 https://exploringjs.com/impatient-js/ch numbers.html static-methods-of-number",
+    "excerpt": "类似效果： &gt; Number.parseInt(1e21, 10) 1 更好的写法： &gt; Math.trunc(1e21) 1e+21 https://exploringjs.com/impatient-js/ch numbers.html static-methods-of-number",
     "metadata": {
       "title": "X 归档 2019-10-28",
       "date": "2019-10-28T00:00:00.000Z",
@@ -19584,7 +19584,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "不错！fs.mkdir 和 fs.rmdir 的 sync、async 和 promise 化版本都支持递归模式了。 https://t.co/JwQbt4VOVz 欢迎来到全新的 Microsoft Edge。 MSIgnite",
+    "excerpt": "不错！fs.mkdir() 和 fs.rmdir() 的 sync、async 和 promise 化版本都支持递归模式了。 https://t.co/JwQbt4VOVz 欢迎来到全新的 Microsoft Edge。 MSIgnite",
     "metadata": {
       "title": "X 归档 2019-11-04",
       "date": "2019-11-04T00:00:00.000Z",
@@ -19899,7 +19899,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Safari Tech Preview 98 现已支持 clamp 函数，calc 的支持也更好了。快去看看！ https://webkit.org/blog/9689/release-notes-for-safari-technology-preview-98/",
+    "excerpt": "Safari Tech Preview 98 现已支持 clamp() 函数，calc() 的支持也更好了。快去看看！ https://webkit.org/blog/9689/release-notes-for-safari-technology-preview-98/",
     "metadata": {
       "title": "X 归档 2020-01-09",
       "date": "2020-01-09T00:00:00.000Z",
@@ -19993,7 +19993,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "PSA：想要 .finally 不必引入整个 Promise polyfill 这里有一个 153 字节的 polyfill： 📦 npm i finally-polyfill 🥽",
+    "excerpt": "PSA：想要 .finally() 不必引入整个 Promise polyfill 这里有一个 153 字节的 polyfill： 📦 npm i finally-polyfill 🥽",
     "metadata": {
       "title": "X 归档 2020-01-22",
       "date": "2020-01-22T00:00:00.000Z",
@@ -20973,7 +20973,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "既然 Web 有 TextEncoder/Decoder，我们能不能也要求一个 BinaryEncoder/Decoder？ btoa atob 处理二进制数据并不可靠，为了这么简单的任务，我们还是太依赖外部库或者各种“hack”。 有现成的开放提案吗？如果没有，我该去哪里提一个？ 近乎魔法：“从单张图像以前所未有的细节和质量重建 3D 人体” https:",
+    "excerpt": "既然 Web 有 TextEncoder/Decoder，我们能不能也要求一个 BinaryEncoder/Decoder？ btoa() atob() 处理二进制数据并不可靠，为了这么简单的任务，我们还是太依赖外部库或者各种“hack”。 有现成的开放提案吗？如果没有，我该去哪里提一个？ 近乎魔法：“从单张图像以前所未有的细节和质量重建 3D 人体” ht",
     "metadata": {
       "title": "X 归档 2020-06-13",
       "date": "2020-06-13T00:00:00.000Z",
@@ -21452,7 +21452,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "这里有一个很妙的小技巧，可以把代码藏进 BigInt 里。思路是使用八进制转义序列，并把反斜杠 \\ 替换成数字 9。 // 编码后的 alert x = 91419154914591629164950961951n; // 解码器 [ '${x}' .replace ].map .map",
+    "excerpt": "这里有一个很妙的小技巧，可以把代码藏进 BigInt 里。思路是使用八进制转义序列，并把反斜杠 \\ 替换成数字 9。 // 编码后的 alert(1) x = 91419154914591629164950961951n; // 解码器 [ '${x}' .replace ].map(eval).map(eval)",
     "metadata": {
       "title": "X 归档 2020-09-02",
       "date": "2020-09-02T00:00:00.000Z",
@@ -22050,7 +22050,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "我应该写写 WMR 中的 CSS 优化。为了让输出达到理想状态，要做的事情实在太多…… 例如：foo.js 动态导入 bar.js，而 bar.js 又导入了一些 CSS。WMR 会在 import 处预加载这些 CSS，如果足够小，就直接内联到父级 CSS 文件里。",
+    "excerpt": "我应该写写 WMR 中的 CSS 优化。为了让输出达到理想状态，要做的事情实在太多…… 例如：foo.js 动态导入 bar.js，而 bar.js 又导入了一些 CSS。WMR 会在 import() 处预加载这些 CSS，如果足够小，就直接内联到父级 CSS 文件里。",
     "metadata": {
       "title": "X 归档 2020-12-03",
       "date": "2020-12-03T00:00:00.000Z",
@@ -22243,7 +22243,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@simevidas 这种用例似乎很少见。你现在可以这么写： let variable; if { // 用 variable 做点什么 } 也许可以作为新特性： if { // 用 variable 做点什么 }",
+    "excerpt": "@simevidas 这种用例似乎很少见。你现在可以这么写： let variable; if (variable = expression) { // 用 variable 做点什么 } 也许可以作为新特性： if (const variable = expression) { // 用 variable 做点什么 }",
     "metadata": {
       "title": "X 归档 2021-01-03",
       "date": "2021-01-03T00:00:00.000Z",
@@ -22510,7 +22510,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🤩 激动人心的消息！我准备好分享过去两个月一直在做的项目了。 ✨ Wormhole – 最快的文件发送方式 ✨ Wormhole 让你以端到端加密的方式共享文件，而且速度超快。 只需 2 秒就能发出一个文件： fetch API？呕。你竟然用“对象”去驱动一个纯文本的协议。他们真把我们当傻子耍。 按 TBL 的本意来发 HTTP 请求——用 HTTP-Te",
+    "excerpt": "🤩 激动人心的消息！我准备好分享过去两个月一直在做的项目了。 ✨ Wormhole – 最快的文件发送方式 ✨ Wormhole 让你以端到端加密的方式共享文件，而且速度超快。 只需 2 秒就能发出一个文件： fetch() API？呕。你竟然用“对象”去驱动一个纯文本的协议。他们真把我们当傻子耍。 按 TBL 的本意来发 HTTP 请求——用 HTTP-",
     "metadata": {
       "title": "X 归档 2021-04-01",
       "date": "2021-04-01T00:00:00.000Z",
@@ -22678,7 +22678,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "初次探索 color-contrast 。 https://css-tricks.com/exploring-color-contrast-for-the-first-time/",
+    "excerpt": "初次探索 color-contrast()。 https://css-tricks.com/exploring-color-contrast-for-the-first-time/",
     "metadata": {
       "title": "X 归档 2021-04-27",
       "date": "2021-04-27T00:00:00.000Z",
@@ -22702,7 +22702,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "浏览器太棒了！ ： window.showOpenFilePicker 让你既能读取也能写入本地文件！🤯 那么……我们何不用在线代码编辑器来做一款在线文本编辑器？😁 先从文件同步开始：",
+    "excerpt": "浏览器太棒了！(4)： window.showOpenFilePicker() 让你既能读取也能写入本地文件！🤯 那么……我们何不用在线代码编辑器来做一款在线文本编辑器？😁 先从文件同步开始：",
     "metadata": {
       "title": "X 归档 2021-04-28",
       "date": "2021-04-28T00:00:00.000Z",
@@ -22967,7 +22967,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@rauschma 这种场景用 Reduce 可能更高效。可能有错别字，抱歉，我是在手机上打的： const findIndexes = =&gt; arr.reduce =&gt; ), indexes), [])",
+    "excerpt": "@rauschma 这种场景用 Reduce 可能更高效。可能有错别字，抱歉，我是在手机上打的： const findIndexes = (arr, value) =&gt; arr.reduce((indexes, v, i) =&gt; ((v === value &amp;&amp; indexes.push(i)), indexes), [])",
     "metadata": {
       "title": "X 归档 2021-05-30",
       "date": "2021-05-30T00:00:00.000Z",
@@ -23162,7 +23162,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "@ivanpopelyshev 现在已经让 PixiJS Layers Kit 兼容 PixiJS 6 了。我还帮他写了文档 - http://www.shukantpal.com/blog/pixijs/pixijs-layers-kit/ @mojtabaseyedi 的一个小技巧：他如何利用 :where 的 0 特异性来充当某种 CSS reset。",
+    "excerpt": "@ivanpopelyshev 现在已经让 PixiJS Layers Kit 兼容 PixiJS 6 了。我还帮他写了文档 - http://www.shukantpal.com/blog/pixijs/pixijs-layers-kit/ @mojtabaseyedi 的一个小技巧：他如何利用 :where() 的 0 特异性来充当某种 CSS rese",
     "metadata": {
       "title": "X 归档 2021-07-12",
       "date": "2021-07-12T00:00:00.000Z",
@@ -23687,7 +23687,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "",
+    "excerpt": "(存档)",
     "metadata": {
       "title": "X 归档 2021-11-09",
       "date": "2021-11-09T00:00:00.000Z",
@@ -23807,7 +23807,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "CSS 的 :has 选择器远不止是一个「父选择器」。 🔗 https://www.bram.us/2021/12/21/the-css-has-selector-is-way-more-than-a-parent-selector/ 🏷 css selectors",
+    "excerpt": "CSS 的 :has() 选择器远不止是一个「父选择器」。 🔗 https://www.bram.us/2021/12/21/the-css-has-selector-is-way-more-than-a-parent-selector/ 🏷 css selectors",
     "metadata": {
       "title": "X 归档 2021-12-21",
       "date": "2021-12-21T00:00:00.000Z",
@@ -24126,7 +24126,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": ".NET 7 WebAssembly 计划：混合模式 AOT、多线程、Web Crypto https://visualstudiomagazine.com/articles/2022/02/18/net-7-webassembly.aspx?m=1 👀👀👀 https://t.co/cvNbprcqsN",
+    "excerpt": ".NET 7 WebAssembly 计划：混合模式 AOT、多线程、Web Crypto https://visualstudiomagazine.com/articles/2022/02/18/net-7-webassembly.aspx?m=1 (存档) 👀👀👀 https://t.co/cvNbprcqsN",
     "metadata": {
       "title": "X 归档 2022-02-22",
       "date": "2022-02-22T00:00:00.000Z",
@@ -24391,7 +24391,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "为新的 Node.js test runner 编写测试： import test from 'node:test'; import as assert from 'assert/strict'; test =&gt; { assert.equal ; }); test =&gt; { assert.equal ; }); https://nodejs.or",
+    "excerpt": "为新的 Node.js test runner 编写测试： import test from 'node:test'; import as assert from 'assert/strict'; test('synchronous test', (t) =&gt; { assert.equal(1, 1); }); test('asynchronous t",
     "metadata": {
       "title": "X 归档 2022-04-03",
       "date": "2022-04-03T00:00:00.000Z",
@@ -24633,7 +24633,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "design",
       "media"
     ],
-    "excerpt": "CSS 快速小贴士。🙈 如果你在流式排版这类场景中把 clamp 和 calc 搭配使用，其实可以把 calc 省掉。 它是内置的！💪 1️⃣ font-size: clamp , 5rem); 2️⃣ font-size: clamp ; 视频描述：演示可以省掉 calc 的例子。 我最喜欢的快速重构技巧之一：把旧的函数/方法保留在旁边，并在开发环境中",
+    "excerpt": "CSS 快速小贴士。🙈 如果你在流式排版这类场景中把 clamp 和 calc 搭配使用，其实可以把 calc 省掉。 它是内置的！💪 1️⃣ font-size: clamp(1rem, calc(5vw + 1rem), 5rem); 2️⃣ font-size: clamp(1rem, 5vw + 1rem, 5rem); 视频描述：演示可以省掉 ",
     "metadata": {
       "title": "X 归档 2022-07-10",
       "date": "2022-07-10T00:00:00.000Z",
@@ -24780,7 +24780,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "一个不那么无聊的淡入动画： { 0% { opacity: 0; filter: brightness blur } 10% { opacity: 1; filter: brightness blur } 100% { opacity: 1; filter: brightness blur } }",
+    "excerpt": "一个不那么无聊的淡入动画： { 0% { opacity: 0; filter: brightness(1) blur(20px) } 10% { opacity: 1; filter: brightness(2) blur(10px) } 100% { opacity: 1; filter: brightness(1) blur(0) } }",
     "metadata": {
       "title": "X 归档 2022-07-28",
       "date": "2022-07-28T00:00:00.000Z",
@@ -24877,7 +24877,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "艺术家 Greg Edwards 用 Mental Canvas 推开时间与空间的边界，带我们踏上一段图像化的沉浸之旅，穿越他奇幻想象中无限缩放的空间 [作者的 Instagram 账号：] 手势驱动电子产品的未来 JavaScript &amp;&amp; CSS 小技巧！✨ 用低阈值的 IntersectionObserver 搭配自定义属性来驱动列表动",
+    "excerpt": "艺术家 Greg Edwards 用 Mental Canvas 推开时间与空间的边界，带我们踏上一段图像化的沉浸之旅，穿越他奇幻想象中无限缩放的空间 [作者的 Instagram 账号：] 手势驱动电子产品的未来 JavaScript &amp;&amp; CSS 小技巧！✨ 用低阈值的 IntersectionObserver(IO) 搭配自定义属性来驱",
     "metadata": {
       "title": "X 归档 2022-08-14",
       "date": "2022-08-14T00:00:00.000Z",
@@ -25478,7 +25478,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "🤯 preact signals 在 react 之外也能用。用 postMessage 把它们连起来，一行代码就能实现跨 frame 的响应式。比如同步不同的 vscode webview。或者浏览器标签页之间。或者在 chrome 扩展里。或者在 iframe 之间对话。绝了 chef's kiss",
+    "excerpt": "🤯 preact signals 在 (p)react 之外也能用。用 postMessage 把它们连起来，一行代码就能实现跨 frame 的响应式。比如同步不同的 vscode webview。或者浏览器标签页之间。或者在 chrome 扩展里。或者在 iframe 之间对话。绝了 chef's kiss",
     "metadata": {
       "title": "X 归档 2022-11-11",
       "date": "2022-11-11T00:00:00.000Z",
@@ -25552,7 +25552,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "今日 AngularTip。写一个超级简单的指令，加上一点点 DI，就能在 Angular 中实现一个好用的 resize。在线演示： 即将来到你身边的 Taiga UI 😎 类型参数的 const 修饰符要登陆 TS 5.0 了，我之前就预感这事快来了 爱了，太爱了 ❤️ declare function bar&lt;const T&gt; : T; ",
+    "excerpt": "今日 AngularTip。写一个超级简单的指令，加上一点点 DI，就能在 Angular 中实现一个好用的 resize。在线演示： 即将来到你身边的 Taiga UI 😎 类型参数的 const 修饰符要登陆 TS 5.0 了，我之前就预感这事快来了 爱了，太爱了 ❤️ declare function bar&lt;const T&gt;(obj: ",
     "metadata": {
       "title": "X 归档 2022-12-13",
       "date": "2022-12-13T00:00:00.000Z",
@@ -26037,7 +26037,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "@nextjs 即将支持静态类型链接： ◆ 自动补全 ◆ 无效路由直接报错 ◆ 构建时防止 404 链接 ◆ 支持动态、catch-all 和可选 catch-all 路由 ◆ pages 和 app 皆可使用 ◆ 无需任何额外配置！ 随机一问：有哪些只在单一浏览器里可用的浏览器功能，是你希望全面普及的？ 对我来说是 element CSS 函数，我在博客上",
+    "excerpt": "@nextjs 即将支持静态类型链接： ◆ 自动补全 ◆ 无效路由直接报错 ◆ 构建时防止 404 链接 ◆ 支持动态、catch-all 和可选 catch-all 路由 ◆ pages 和 app 皆可使用 ◆ 无需任何额外配置！ 随机一问：有哪些只在单一浏览器里可用的浏览器功能，是你希望全面普及的？ 对我来说是 element() CSS 函数，我在博",
     "metadata": {
       "title": "X 归档 2023-01-31",
       "date": "2023-01-31T00:00:00.000Z",
@@ -26434,7 +26434,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "つぶやきGLSL float e,i,a,w,x,g;for {vec3 p=vec3 /r.y g,g-3.);p.zy =rotate2D ;i&lt;1e2?p:p+=1e-4;e=p.y;for p.xz =rotate2D ,x= /a+t+t,w=exp -2.5) a,o.gb+=w/4e2,p.xz-=w cos ,e-=w;g+=e;}o+",
+    "excerpt": "つぶやきGLSL float e,i,a,w,x,g;for(;i++&lt;1e2;){vec3 p=vec3((FC.xy-.5 r)/r.y g,g-3.);p.zy =rotate2D(.6);i&lt;1e2?p:p+=1e-4;e=p.y;for(a=.8;a&gt;.003;a =.8)p.xz =rotate2D(5.),x=(++p.x+p",
     "metadata": {
       "title": "X 归档 2023-03-05",
       "date": "2023-03-05T00:00:00.000Z",
@@ -26646,7 +26646,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "CSS 小技巧！✨ 通过调整 brightness、contrast 等，为你的淡入动画增添视觉趣味 🔥 keyframes enter { 0% { opacity: 0; filter: brightness ; } } @CodePen 链接在下面！👇 ng-morph 太神奇了，我们从 Taiga UI 2 迁移到 3 时，根本没想到能为所有破坏",
+    "excerpt": "CSS 小技巧！✨ 通过调整 brightness、contrast 等，为你的淡入动画增添视觉趣味 🔥 keyframes enter { 0% { opacity: 0; filter: brightness(2); } } @CodePen 链接在下面！👇 ng-morph 太神奇了，我们从 Taiga UI 2 迁移到 3 时，根本没想到能为所有",
     "metadata": {
       "title": "X 归档 2023-04-05",
       "date": "2023-04-05T00:00:00.000Z",
@@ -26867,7 +26867,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "python",
       "game"
     ],
-    "excerpt": "一个更能展示能力的例子：观察那根被墙面反射的红色间接光照亮的柱子。 趁这条内容有了些热度：顺便说一句，我目前可接外包/远程工作。擅长领域：C 、Python、UNIX、GPGPU、SIMD、游戏 AI、物理模拟。 在浏览器里无限绽放的花。秘诀就是旋转矩阵 webgl",
+    "excerpt": "一个更能展示能力的例子：观察那根被墙面反射的红色间接光照亮的柱子。 趁这条内容有了些热度：顺便说一句，我目前可接外包/远程工作。擅长领域：C(++)、Python、UNIX、GPGPU、SIMD、游戏 AI、物理模拟。 在浏览器里无限绽放的花。秘诀就是旋转矩阵 webgl",
     "metadata": {
       "title": "X 归档 2023-05-08",
       "date": "2023-05-08T00:00:00.000Z",
@@ -26939,7 +26939,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "如果可以直接在 JSX 里用 web workers 呢？🤯 &lt;button onClick$={worker$ =&gt; expensiveStuff )} &gt; Run in web worker! &lt;/button&gt; 我太喜欢 Qwik 的 API 了：易上手，特性又暴露得恰到好处。worker$ 是个非常酷的概念。 http",
+    "excerpt": "如果可以直接在 JSX 里用 web workers 呢？🤯 &lt;button onClick$={worker$(() =&gt; expensiveStuff())} &gt; Run in web worker! &lt;/button&gt; 我太喜欢 Qwik 的 API 了：易上手，特性又暴露得恰到好处。worker$ 是个非常酷的概念。 ",
     "metadata": {
       "title": "X 归档 2023-05-14",
       "date": "2023-05-14T00:00:00.000Z",
@@ -27509,7 +27509,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "活在这个时代真好。 我会这么做 🤙 CSS 技巧在于用 animation-timeline 搭配 scroll ⚡️ 再给 animation-range 用一个自定义属性 💙 .scroll-container { --buffer: 2rem; } .indicator { opacity: 0; animation: reveal both li",
+    "excerpt": "活在这个时代真好。 我会这么做 🤙 CSS 技巧在于用 animation-timeline 搭配 scroll(nearest) ⚡️ 再给 animation-range 用一个自定义属性 💙 .scroll-container { --buffer: 2rem; } .indicator { opacity: 0; animation: revea",
     "metadata": {
       "title": "X 归档 2023-09-04",
       "date": "2023-09-04T00:00:00.000Z",
@@ -27748,7 +27748,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "在 Bun 的下一个版本里 修复了一个影响 fetch 的内存泄漏 左：bun v1.0.4 右：bun v1.0.5",
+    "excerpt": "在 Bun 的下一个版本里 修复了一个影响 fetch() 的内存泄漏 左：bun v1.0.4 右：bun v1.0.5",
     "metadata": {
       "title": "X 归档 2023-10-07",
       "date": "2023-10-07T00:00:00.000Z",
@@ -28195,7 +28195,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "CSS 小技巧！🚥 用 scroll-driven animations 加 flex，就能做出这些正流行的展开式滚动指示器 🤙 .indicator { animation: grow; animation-range: contain calc ...; animation-timeline: var ; } @keyframes grow { 50",
+    "excerpt": "CSS 小技巧！🚥 用 scroll-driven animations 加 flex，就能做出这些正流行的展开式滚动指示器 🤙 .indicator { animation: grow; animation-range: contain calc(50% - var(--size)...; animation-timeline: var(--card)",
     "metadata": {
       "title": "X 归档 2024-01-07",
       "date": "2024-01-07T00:00:00.000Z",
@@ -28470,7 +28470,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "database"
     ],
-    "excerpt": "𝗧𝗼𝗽 𝟮𝟬 𝗦𝗤𝗟 𝗾𝘂𝗲𝗿𝘆 𝗼𝗽𝘁𝗶𝗺𝗶𝘇𝗮𝘁𝗶𝗼𝗻 𝘁𝗲𝗰𝗵𝗻𝗶𝗾𝘂𝗲𝘀 以下是我认为值得关注的 20 大 SQL 查询优化技巧： 1. 在巨型表（&gt;1.000.000 行）上创建索引 2. 用 EXIST 代替 COUNT 在表中查找元素……",
+    "excerpt": "𝗧𝗼𝗽 𝟮𝟬 𝗦𝗤𝗟 𝗾𝘂𝗲𝗿𝘆 𝗼𝗽𝘁𝗶𝗺𝗶𝘇𝗮𝘁𝗶𝗼𝗻 𝘁𝗲𝗰𝗵𝗻𝗶𝗾𝘂𝗲𝘀 以下是我认为值得关注的 20 大 SQL 查询优化技巧： 1. 在巨型表（&gt;1.000.000 行）上创建索引 2. 用 EXIST() 代替 COUNT() 在表中查找元素……",
     "metadata": {
       "title": "X 归档 2024-02-17",
       "date": "2024-02-17T00:00:00.000Z",
@@ -28745,7 +28745,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "用 CSS 相对颜色语法来加深/调浅边框、背景等处的颜色 🔥 .success { --c: green; } aside { background: oklch calc c h / 0.5); color: oklch calc c h); } 太神奇了！✨ https://t.co/jT244tltG3",
+    "excerpt": "用 CSS 相对颜色语法来加深/调浅边框、背景等处的颜色 🔥 .success { --c: green; } aside { background: oklch(from var(--c) calc(l 0.75) c h / 0.5); color: oklch(from var(--c) calc(l 1.5) c h); } 太神奇了！✨ http",
     "metadata": {
       "title": "X 归档 2024-03-22",
       "date": "2024-03-22T00:00:00.000Z",
@@ -29008,7 +29008,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "动画图片轮播 🤙 用 CSS 三角函数算出半径，把图片排成一个圆柱面 🤓 用滚动动画让圆柱旋转 📜 :root { --a: calc ) 1deg); --r: calc / sin )) -1); } 讲解 👇 https://t.co/S9w6hponFp",
+    "excerpt": "动画图片轮播 🤙 用 CSS 三角函数算出半径，把图片排成一个圆柱面 🤓 用滚动动画让圆柱旋转 📜 :root { --a: calc((360 / var(--total)) 1deg); --r: calc((var(--item-width) / sin(var(--a))) -1); } 讲解 👇 https://t.co/S9w6hponF",
     "metadata": {
       "title": "X 归档 2024-05-09",
       "date": "2024-05-09T00:00:00.000Z",
@@ -29106,7 +29106,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "CSS 魔法：现在可以通过 calc-size 让 height 从 0 动画过渡到 auto 了 跟 JS 计算高度说再见吧！ 再配合 &lt;details name=&quot;&quot;&gt;，现在就能实现一个近乎完美且专属的手风琴（Accordion）组件。 @Una @davidbaron",
+    "excerpt": "CSS 魔法：现在可以通过 calc-size(auto) 让 height 从 0 动画过渡到 auto 了 跟 JS 计算高度说再见吧！ 再配合 &lt;details name=&quot;&quot;&gt;，现在就能实现一个近乎完美且专属的手风琴（Accordion）组件。 @Una @davidbaron",
     "metadata": {
       "title": "X 归档 2024-05-17",
       "date": "2024-05-17T00:00:00.000Z",
@@ -29131,7 +29131,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "在 CSS 中让 height 从 0 动画到 auto！不错。 .item { height: 0; } .item.is-active { height: calc-size ; } 不太清楚为什么是 calc-size 而不是 calc ，也许这个新函数还有一些我不知道的其他用途。 https://t.co/NRElEhyhsA",
+    "excerpt": "在 CSS 中让 height 从 0 动画到 auto！不错。 .item { height: 0; } .item.is-active { height: calc-size(auto); } 不太清楚为什么是 calc-size() 而不是 calc()，也许这个新函数还有一些我不知道的其他用途。 https://t.co/NRElEhyhsA",
     "metadata": {
       "title": "X 归档 2024-05-19",
       "date": "2024-05-19T00:00:00.000Z",
@@ -29325,7 +29325,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "打磨小细节™ 用一点点 JavaScript 加上一些 CSS linear ，渐进增强过度拖拽的回弹效果 ✨ https://t.co/Lc6ALl8Fhv",
+    "excerpt": "打磨小细节™ 用一点点 JavaScript 加上一些 CSS linear()，渐进增强过度拖拽的回弹效果 ✨ https://t.co/Lc6ALl8Fhv",
     "metadata": {
       "title": "X 归档 2024-06-19",
       "date": "2024-06-19T00:00:00.000Z",
@@ -29350,7 +29350,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "在 CSS 里用 pow /sin 实现渐进模糊 🤙 1. 创建叠加层 2. 用 sin /pow 按索引进行遮罩和模糊 .layer { backdrop-filter: blur - var ) / var ) 90deg) 30px )); } 做了个沙盒 👇🤓",
+    "excerpt": "在 CSS 里用 pow()/sin() 实现渐进模糊 🤙 1. 创建叠加层 2. 用 sin()/pow() 按索引进行遮罩和模糊 .layer { backdrop-filter: blur(calc( sin(((var(--layers) - var(--i)) / var(--layers)) 90deg) 30px )); } 做了个沙盒 👇",
     "metadata": {
       "title": "X 归档 2024-06-22",
       "date": "2024-06-22T00:00:00.000Z",
@@ -29402,7 +29402,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "用 CSS 做响应式的反向揭示滚动效果 🤙 img { position: fixed; animation: clip; animation-timeline: --section; animation-range: exit; } @keyframes clip { to { clip-path: inset ; } 固定图片，在父级滚动位置（--se",
+    "excerpt": "用 CSS 做响应式的反向揭示滚动效果 🤙 img { position: fixed; animation: clip; animation-timeline: --section; animation-range: exit; } @keyframes clip { to { clip-path: inset(100% 0 0 0); } 固定图片，在",
     "metadata": {
       "title": "X 归档 2024-06-26",
       "date": "2024-06-26T00:00:00.000Z",
@@ -30179,7 +30179,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "解锁 scheduler.yield 的威力，提升应用的性能！ 这个函数能帮你拆分长任务、把控制权交还主线程，带来更好的用户体验。 更多内容请看开发者布道师 @petele 的讲解： ECMAScript 令人兴奋 😉 本周 @TC39 推进了以下提案 🎉 4⃣ Import Attributes 4⃣ Iterator Helpers 4⃣ Promi",
+    "excerpt": "解锁 scheduler.yield() 的威力，提升应用的性能！ 这个函数能帮你拆分长任务、把控制权交还主线程，带来更好的用户体验。 更多内容请看开发者布道师 @petele 的讲解： ECMAScript 令人兴奋 😉 本周 @TC39 推进了以下提案 🎉 4⃣ Import Attributes 4⃣ Iterator Helpers 4⃣ Pro",
     "metadata": {
       "title": "X 归档 2024-10-10",
       "date": "2024-10-10T00:00:00.000Z",
@@ -30765,7 +30765,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "frontend"
     ],
-    "excerpt": "我更新了「Water」！ 这个模拟跑在单个 CPU 线程上。 现在应该更快了：渲染经过优化，还支持 WebAssembly SIMD！ 不过 wasm 带来的加速似乎有限，因为内存访问模式太分散了 😇 被 @ingamana 新站的滚动网格动画迷住了——绝对的 🔥！ → CSS scroll-state 容器查询 登陆 Chrome 133！ @cont",
+    "excerpt": "我更新了「Water」！ 这个模拟跑在单个 CPU 线程上。 现在应该更快了：渲染经过优化，还支持 WebAssembly SIMD！ 不过 wasm 带来的加速似乎有限，因为内存访问模式太分散了 😇 被 @ingamana 新站的滚动网格动画迷住了——绝对的 🔥！ → CSS scroll-state() 容器查询 登陆 Chrome 133！ @co",
     "metadata": {
       "title": "X 归档 2025-01-16",
       "date": "2025-01-16T00:00:00.000Z",
@@ -30872,7 +30872,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "用 CSS :has 高亮 &lt;table&gt; 💡 td:has , / 前面的兄弟单元格 / table:has :hover) / 列单元格 / tr:not :has td:nth-of-type { background: var ; }",
+    "excerpt": "用 CSS :has() 高亮 &lt;table&gt; 💡 td:has( td:hover), / 前面的兄弟单元格 / table:has(td:nth-of-type(3):hover) / 列单元格 / tr:not(:first-of-type):has( tr:hover) td:nth-of-type(3) { background: v",
     "metadata": {
       "title": "X 归档 2025-02-06",
       "date": "2025-02-06T00:00:00.000Z",
@@ -31042,7 +31042,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "devops"
     ],
-    "excerpt": "😍 爱上 Expo Router 里的 React.use API 了。 调用 server 函数无需 await，把 promise 传给包在 React.Suspense 里的组件，再用 use 等待。 ◆ 不用 hooks——完全声明式。 ◆ 轻松添加自定义缓存/同步。 ◆ 类型安全的 API。",
+    "excerpt": "😍 爱上 Expo Router 里的 React.use() API 了。 调用 server 函数无需 await，把 promise 传给包在 React.Suspense 里的组件，再用 use() 等待。 ◆ 不用 hooks——完全声明式。 ◆ 轻松添加自定义缓存/同步。 ◆ 类型安全的 API。",
     "metadata": {
       "title": "X 归档 2025-03-19",
       "date": "2025-03-19T00:00:00.000Z",
@@ -31169,7 +31169,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "database"
     ],
-    "excerpt": "现在可以把 SQLite 放进浏览器了？没错，做法如下 👀 time to revisit and polish some customizable &lt;select&gt; demos 🎈 select, select::picker { appearance: base-select; / opts out of default / } ship",
+    "excerpt": "现在可以把 SQLite 放进浏览器了？没错，做法如下 👀 time to revisit and polish some customizable &lt;select&gt; demos 🎈 select, select::picker(select) { appearance: base-select; / opts out of default ",
     "metadata": {
       "title": "X 归档 2025-04-01",
       "date": "2025-04-01T00:00:00.000Z",
@@ -31418,7 +31418,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "如果你更喜欢读简洁的 TypeScript 类型而不是复杂的正则表达式，敬请期待我们的下一个版本👀 你可以用渐进式的 CSS 滚动驱动动画做出这种动态遮罩 🧑‍🍳 要点如下 👇 input { animation: in; animation-timeline: scroll ; animation-range: 0 6ch; mask-positi",
+    "excerpt": "如果你更喜欢读简洁的 TypeScript 类型而不是复杂的正则表达式，敬请期待我们的下一个版本👀 你可以用渐进式的 CSS 滚动驱动动画做出这种动态遮罩 🧑‍🍳 要点如下 👇 input { animation: in; animation-timeline: scroll(self inline); animation-range: 0 6ch;",
     "metadata": {
       "title": "X 归档 2025-05-02",
       "date": "2025-05-02T00:00:00.000Z",
@@ -31571,7 +31571,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "在 Dioxus 0.7 里，只需按一下 d 就能打开调试器。🛠️ Web、桌面和移动端都可用。 零配置即可自动附加到正在运行的应用。 不用写一行 println! 就能快速诊断 panic 和 bug",
+    "excerpt": "在 Dioxus 0.7 里，只需按一下 d 就能打开调试器。🛠️ Web、桌面和移动端都可用。 零配置即可自动附加到正在运行的应用。 不用写一行 println!() 就能快速诊断 panic 和 bug",
     "metadata": {
       "title": "X 归档 2025-05-18",
       "date": "2025-05-18T00:00:00.000Z",
@@ -31992,7 +31992,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "ECMAScript 好消息 😉 恭喜 @bakkoting 本周在 TC39 将 Math.sumPrecise 推进到 Stage 4 🎉 let vals = [1e20, 0.1, -1e20]; Math.sumPrecise ; //👉 0.1 它可以让你计算数字数组的总和。在循环里手动相加可能会丢失精度。",
+    "excerpt": "ECMAScript 好消息 😉 恭喜 @bakkoting 本周在 TC39 将 Math.sumPrecise 推进到 Stage 4 🎉 let vals = [1e20, 0.1, -1e20]; Math.sumPrecise(vals); //👉 0.1 它可以让你计算数字数组的总和。在循环里手动相加可能会丢失精度。",
     "metadata": {
       "title": "X 归档 2025-07-30",
       "date": "2025-07-30T00:00:00.000Z",
@@ -32115,7 +32115,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Zod 4.1 来了，还有它的招牌特性：CODECS z.codec 是 Zod 中用于定义 双向转换 的新 API",
+    "excerpt": "Zod 4.1 来了，还有它的招牌特性：CODECS z.codec() 是 Zod 中用于定义 双向转换 的新 API",
     "metadata": {
       "title": "X 归档 2025-08-24",
       "date": "2025-08-24T00:00:00.000Z",
@@ -32418,7 +32418,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "devops"
     ],
-    "excerpt": "细节 🤌 :hover 意图 + 安全三角 🦺 .triangle { pointer-events: none; } .toggle:hover .triangle { pointer-events: all; } .toggle:has .triangle { scale: 0; } .toggle:is + aside { translate: 0",
+    "excerpt": "细节 🤌 :hover 意图 + 安全三角 🦺 .triangle { pointer-events: none; } .toggle:hover .triangle { pointer-events: all; } .toggle:has(+ :popover-open) .triangle { scale: 0; } .toggle:is(:hove",
     "metadata": {
       "title": "X 归档 2025-10-14",
       "date": "2025-10-14T00:00:00.000Z",
@@ -32698,7 +32698,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "design"
     ],
-    "excerpt": "1.4B 的点云大模型? 还要啥自行车! 给大家带来字节跳动刚发布的模型 depth anything 3 实测, 这是一个可以将视频重建为点云的大模型, 跟之前给大家测过的腾讯 hunyuan world 差不多. 本次测试使用了三个场景, 包括固定机位拍摄的固定场景视频, 低速运动 场景视频,… ⚠️ 提醒所有在用 DeepSeek-V3.2-Exp 推",
+    "excerpt": "1.4B 的点云大模型? 还要啥自行车! 给大家带来字节跳动刚发布的模型 depth anything 3 实测, 这是一个可以将视频重建为点云的大模型, 跟之前给大家测过的腾讯 hunyuan world 差不多. 本次测试使用了三个场景, 包括固定机位拍摄的固定场景视频, 低速运动(步行)场景视频,… ⚠️ 提醒所有在用 DeepSeek-V3.2-Ex",
     "metadata": {
       "title": "X 归档 2025-11-18",
       "date": "2025-11-18T00:00:00.000Z",
@@ -32902,7 +32902,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "python"
     ],
-    "excerpt": "提醒：做这种 CSS 文字效果不需要复制一份重复的文本 text-shadow + 1lh 位移 🧑‍🍳 span { text-shadow: 0 -1lh var ; } a:is span { translate: 0 1lh; } 彩蛋：还自带方向感知 🤙 揭晓 👇 Python 和 JavaScript 是世界上最流行的两门语言。 做 ML",
+    "excerpt": "提醒：做这种 CSS 文字效果不需要复制一份重复的文本 text-shadow + 1lh 位移 🧑‍🍳 span { text-shadow: 0 -1lh var(--clr); } a:is(:focus-visible, :hover) span { translate: 0 1lh; } 彩蛋：还自带方向感知 🤙 揭晓 👇 Python 和",
     "metadata": {
       "title": "X 归档 2025-12-18",
       "date": "2025-12-18T00:00:00.000Z",
@@ -33099,7 +33099,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "不敢想象，gemini Deep thinking 编程能力 比 opus 4.6 提高 40%, 到底是个什么水平。 在用 &lt;dialog&gt; 元素吗？🤔 别用 .close ，它会立即关闭对话框。 改用 HTMLDialogElement.requestClose ，它会先触发一个 close 事件，给你的应用一个拦截的机会，适合做确认弹窗或",
+    "excerpt": "不敢想象，gemini Deep thinking 编程能力 比 opus 4.6 提高 40%, 到底是个什么水平。 在用 &lt;dialog&gt; 元素吗？🤔 别用 .close()，它会立即关闭对话框。 改用 HTMLDialogElement.requestClose()，它会先触发一个 close 事件，给你的应用一个拦截的机会，适合做确认弹",
     "metadata": {
       "title": "X 归档 2026-02-13",
       "date": "2026-02-13T00:00:00.000Z",
@@ -33415,7 +33415,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "在下一个版本的 Bun 中 fetch 获得实验性的 HTTP/3 内置支持",
+    "excerpt": "在下一个版本的 Bun 中 fetch() 获得实验性的 HTTP/3 内置支持",
     "metadata": {
       "title": "X 归档 2026-04-28",
       "date": "2026-04-28T00:00:00.000Z",
@@ -33615,7 +33615,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Deno 2.8.3 发布！ Deno.serve 更快了：我们上线了新的 HTTP/1.1 快速路径，还修复了流式 body、header 处理和压缩协商方面的问题。 另外还有一次大规模的 LSP 清理，总计 170 项修复。 deno desktop 即将到来！ zod-compiler 在构建期把 Zod schema 编译成零开销的校验函数。这让 Z",
+    "excerpt": "Deno 2.8.3 发布！ Deno.serve() 更快了：我们上线了新的 HTTP/1.1 快速路径，还修复了流式 body、header 处理和压缩协商方面的问题。 另外还有一次大规模的 LSP 清理，总计 170 项修复。 deno desktop 即将到来！ zod-compiler 在构建期把 Zod schema 编译成零开销的校验函数。这让",
     "metadata": {
       "title": "X 归档 2026-06-12",
       "date": "2026-06-12T00:00:00.000Z",
@@ -34697,7 +34697,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "想看 Paper Mono 发布视频的完整制作过程吗？ 全都是代码，但我一行都没写 🔥 来了： 我非常非常好奇： 一家企业 能让中国第一通讯社——新华社 删搞下架负面新闻； 能让中国第一大的互联网公司——字节跳动旗下 清空负面视频。 这家企业是不是过于牛逼了？ 华为的文化有点问题了！ 这他妈谁惹得起？？？ 我们解决了 SQLite 的单写者限制。 ✅ 多个",
+    "excerpt": "想看 Paper Mono 发布视频的完整制作过程吗？ 全都是代码，但我一行都没写 🔥 来了： 我非常非常好奇： 一家企业 能让中国第一通讯社——新华社 删搞下架负面新闻； 能让中国第一大的互联网公司——字节跳动旗下(懂车帝)清空负面视频。 这家企业是不是过于牛逼了？ 华为的文化有点问题了！ 这他妈谁惹得起？？？ 我们解决了 SQLite 的单写者限制。 ",
     "metadata": {
       "title": "X 日报：2026-10-10",
       "date": "2026-10-10T00:00:00.000Z",
@@ -36692,7 +36692,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "weekly"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 125 项 移除：0 项 元数据变化：55 项 2026-11-03 github-commits jixoai/fde2e-tools（2 commits） — fix : 并发渲染以最后发起者为准——初始示例慢渲染不得覆盖 AI render c",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 125 项 移除：0 项 元数据变化：55 项 2026-11-03 github-commits jixoai/fde2e-tools（2 commits） — fix(canvas): 并发渲染以最后发起者为准——初始示例慢渲染不得覆盖 AI r",
     "metadata": {
       "title": "GitHub 周报：2026-11-02～2026-11-08",
       "date": "2026-11-08T00:00:00.000Z",

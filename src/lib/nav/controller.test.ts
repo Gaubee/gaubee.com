@@ -10,6 +10,7 @@ import {
   ALL_TABS,
   DEFAULT_BOTTOM_TABS,
   DEFAULT_MAIN_TABS,
+  DESKTOP_PATH,
   POP_ROUTES,
   areaForPath,
   buildCanonicalUrl,
@@ -271,7 +272,7 @@ describe("reduceKernel: MOVE_TAB", () => {
     expect(result.changed).toBe(false);
   });
 
-  it("移动当前激活的 tab：source area location 清空", () => {
+  it("移动当前激活的 tab：source area location 回桌面（main → DESKTOP_PATH）", () => {
     const state = makeInitialState();
     // /feed 是初始 main location，把它移到 bottom
     const result = reduceKernel(state, {
@@ -279,7 +280,7 @@ describe("reduceKernel: MOVE_TAB", () => {
       tabId: "/app/articles",
       targetArea: "bottom",
     });
-    expect(result.nextState.mainLocation.pathname).toBe("/");
+    expect(result.nextState.mainLocation.pathname).toBe(DESKTOP_PATH);
   });
 });
 
@@ -351,14 +352,14 @@ describe("reduceKernel: CLOSE_TAB", () => {
     expect(result.changed).toBe(false);
   });
 
-  it("关闭当前活动 main tab：location 回 /", () => {
+  it("关闭当前活动 main tab：location 回 SPA 桌面（DESKTOP_PATH）", () => {
     const state = makeInitialState();
     const result = reduceKernel(state, {
       type: "CLOSE_TAB",
       tabId: "/app/articles",
     });
     expect(result.changed).toBe(true);
-    expect(result.nextState.mainLocation.pathname).toBe("/");
+    expect(result.nextState.mainLocation.pathname).toBe(DESKTOP_PATH);
   });
 
   it("关闭不存在的 tab：无变化", () => {
@@ -534,9 +535,9 @@ describe("URL 序列化往返", () => {
       pinnedTabs: [],
     };
     const parsed = parseBrowserLocation(window.location, layout);
-    // /app/github 被识别为 bottom，main 回 /
+    // /app/github 被识别为 bottom，main 回 SPA 桌面（DESKTOP_PATH）
     expect(parsed.bottom.pathname).toBe("/app/github");
-    expect(parsed.main.pathname).toBe("/");
+    expect(parsed.main.pathname).toBe(DESKTOP_PATH);
   });
 
   it("深链接推断：URL 直接是 pop 路径且无 _p，推断为 pop", () => {
@@ -548,7 +549,7 @@ describe("URL 序列化往返", () => {
     };
     const parsed = parseBrowserLocation(window.location, layout);
     expect(parsed.pop.pathname).toBe("/app/notifications");
-    expect(parsed.main.pathname).toBe("/");
+    expect(parsed.main.pathname).toBe(DESKTOP_PATH);
   });
 
   it("buildCanonicalUrl：main + bottom + pop 全编码（/ 会被编码为 %2F）", () => {
@@ -640,13 +641,13 @@ describe("NavController 实例", () => {
     vi.unstubAllGlobals();
   });
 
-  it("初始状态：任务栏默认空，location=/（桌面）", () => {
+  it("初始状态：任务栏默认空，location=DESKTOP_PATH（SPA 桌面）", () => {
     const controller = new NavController();
     const snap = controller.getSnapshot();
     expect(snap.mainTabs).toEqual([]);
     expect(snap.bottomTabs).toEqual([]);
     expect(snap.pinnedTabs).toEqual([]);
-    expect(snap.mainLocation.pathname).toBe("/");
+    expect(snap.mainLocation.pathname).toBe(DESKTOP_PATH);
   });
 
   it("navigate 到深链接（/article/0001）：location 更新（深链接不依赖 tab 归属）", () => {
@@ -752,9 +753,26 @@ describe("任务栏模型: QUIT_APP", () => {
     };
     const result = reduceKernel(state, { type: "QUIT_APP", tabId: "/app/articles" });
     expect(result.nextState.mainTabs).toEqual(["/app/settings"]);
-    // 当前激活的应用退出，location 回 /（桌面显现）
-    expect(result.nextState.mainLocation.pathname).toBe("/");
+    // 当前激活的应用退出，location 回 SPA 桌面（P1-2：不能回 `/`，那是阅读站头版）
+    expect(result.nextState.mainLocation.pathname).toBe(DESKTOP_PATH);
     expect(result.persist).toBe("local");
+  });
+
+  it("quitApp 是 URL 往返稳定的：桌面态序列化后仍是 DESKTOP_PATH", () => {
+    const state: KernelState = {
+      mainTabs: ["/app/articles"],
+      bottomTabs: [],
+      pinnedTabs: [],
+      updatedAt: 0,
+      mainLocation: makeLocation("/app/articles"),
+      bottomLocation: makeLocation("/"),
+      popLocation: makeLocation("/"),
+      appScenes: {},
+    };
+    const result = reduceKernel(state, { type: "QUIT_APP", tabId: "/app/articles" });
+    expect(result.nextState.mainLocation.pathname).toBe(DESKTOP_PATH);
+    // bottom/pop 的空槽位仍是 `/`（不写进 URL）
+    expect(result.nextState.bottomLocation.pathname).toBe("/");
   });
 
   it("quitApp pinned 应用：拒绝退出", () => {

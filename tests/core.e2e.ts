@@ -36,6 +36,38 @@ test.describe("桌面端核心流程", () => {
     expect(bodyLen).toBeGreaterThan(50);
   });
 
+  /**
+   * 复核 P1-2：退出应用（QUIT_APP）后 URL 必须回 SPA 桌面 `/app`，而不是 `/`。
+   * `/` 已是静态报纸头版（阅读站），落在那儿会显示 NotFound 404 ——
+   * 实测「退出应用后 URL 变 `/` 且 404」正是旧实现的症状。
+   */
+  test("退出应用后回到 SPA 桌面层（URL 是 /app，不是 /）", async ({ page }) => {
+    await page.goto("/app/articles");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1500);
+
+    // 任务栏 tab 右键 → 退出应用
+    const tab = page.locator('[role="tab"]').first();
+    await expect(tab).toHaveCount(1);
+    await tab.click({ button: "right" });
+    const quitItem = page.locator('[role="menuitem"]').filter({ hasText: "退出应用" }).first();
+    await expect(quitItem).toBeVisible({ timeout: 5000 });
+    await quitItem.click();
+    await page.waitForTimeout(1200);
+
+    // 1. URL 落在 SPA 桌面，而不是阅读站根路径
+    expect(new URL(page.url()).pathname).toBe("/app");
+
+    // 2. 仍在 SPA 外壳内（不是阅读站），且桌面层可见
+    await expect(page.locator(".app-layout")).toHaveCount(1);
+    await expect(page.locator(".paper-root")).toHaveCount(0);
+    await expect(page.locator(".desktop-layer")).toHaveCount(1);
+    await expect(page.locator(".desktop-sidebar")).toHaveCount(1);
+
+    // 3. 没有 404 文案
+    await expect(page.getByText("页面未找到")).toHaveCount(0);
+  });
+
   test("搜索应用在主区激活", async ({ page }) => {
     await page.goto("/app/articles");
     await page.waitForLoadState("networkidle");

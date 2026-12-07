@@ -17,7 +17,8 @@
       email: SITE.author.email,
       sameAs: [...SITE.author.sameAs],
     },
-    isPartOf: { "@type": "WebSite", "@id": `${SITE.origin}/pages#website` },
+    // 与 WebSite 节点的 @id 一致（见 $lib/seo/schema 的 WEBSITE_ID 注释）
+    isPartOf: { "@type": "WebSite", "@id": `${SITE.origin}/#website` },
   });
 </script>
 

@@ -6,8 +6,8 @@
  * SPA（/app/*）与 raw markdown 不进 sitemap。
  */
 import { FEED_PAGE_SIZE, feedPageHref } from "$lib/pages/feed";
-import { SITE, contentUrl, tagUrl } from "$lib/site/site";
 import { escapeXml, isoDate, loadSeoPosts } from "$lib/seo/load-content";
+import { SITE, contentUrl, tagUrl } from "$lib/site/site";
 
 export const prerender = true;
 
@@ -31,6 +31,8 @@ export async function GET(): Promise<Response> {
   }
 
   const urls: string[] = [
+    // 头版（根 `/`）自 canonical，是可索引的主页；`/pages` 是全部内容时间流
+    urlNode(`${SITE.origin}/`, latest ? isoDate(latest) : undefined),
     urlNode(`${SITE.origin}/pages`, latest ? isoDate(latest) : undefined),
     urlNode(`${SITE.origin}/pages/archive`, latest ? isoDate(latest) : undefined),
     urlNode(`${SITE.origin}/pages/tags`, latest ? isoDate(latest) : undefined),

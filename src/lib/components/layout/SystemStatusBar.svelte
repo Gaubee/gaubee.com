@@ -9,6 +9,7 @@
 	取代 MobileHeader（移动端顶栏）+ 废除底部 StatusBar（功能上移顶部）。
 -->
 <script lang="ts">
+  import { DESKTOP_PATH } from '$lib/nav/controller'
   import { navStore } from '$lib/nav/nav.svelte'
   import { navController } from '$lib/nav/nav-controller-instance'
   import { appManager } from '$lib/apps/AppManager.svelte'
@@ -37,7 +38,7 @@
   const activeAppId = $derived(appManager.findIdByRoute(activeAppRoute ?? ''))
   const activeApp = $derived(activeAppRoute ? appManager.findByRoute(activeAppRoute) : undefined)
   // 2026-12-08 工具迁出：SPA 桌面改由 /app 承载（根路径 `/` 是阅读站头版）。
-  const onDesktop = $derived(navState.mainLocation.pathname === '/app')
+  const onDesktop = $derived(navState.mainLocation.pathname === DESKTOP_PATH)
 
   // 三类菜单（按 placement 过滤）
   const systemMenus = $derived(appMenuRegistry.forPlacement('system'))
@@ -66,7 +67,7 @@
   // 最小化 = 显示桌面（保留应用在任务栏）。
   // 2026-12-08：SPA 桌面改由 /app 承载；根路径 `/` 是阅读站头版，不是桌面。
   function minimize() {
-    navController.navigateMain('/app')
+    navController.navigateMain(DESKTOP_PATH)
   }
   // 退出当前应用（移出任务栏）
   function quitCurrentApp() {

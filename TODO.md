@@ -216,6 +216,45 @@
 - 头版 kicker（`.front-kicker`）：窄屏改竖排两行、日期禁折行，
   避免 `2026-12-06` 被 flex 压成三行。
 
+### ✅ 独立复核修复（P1 × 4 + P2）
+
+- **P1-1 reader island grammars**：microlighter 运行时 `import("./grammars/<lang>.js")`
+  是相对动态导入，产物路径 `/reader/grammars/<lang>.js`。构建脚本原先没产出该目录，
+  请求落到 SPA fallback 的 HTML（MIME text/html）→ 模块被拒、高亮静默失效。
+  `scripts/build-reader-island.ts` 现在在 Vite 构建后拷贝 microlighter 的
+  40 个 grammar（66.5 KiB）到 `static/reader/grammars/`，缺失即构建失败。
+- **P1-1b `::highlight()` 着色**：Range 算对了但仓库里**没有任何 `::highlight()` 规则**，
+  颜色不可见（等于高亮失效）。`x-archive.css` 补齐 20 条 token 着色规则
+  （`light-dark()` 自动适配明暗）。
+- **P1-2 SPA 退出应用**：`QUIT_APP` / `CLOSE_TAB` / 初始态 / 深链接推断 / `MOVE_TAB`
+  曾把 `mainLocation` 回 `/`，而 `AreaOutlet` 只认 `/app` → 「退出应用后 URL 变 `/`
+  并 404」。新增 `DESKTOP_PATH = "/app"` 常量并在上述全部路径统一使用，
+  `AreaOutlet` / `DesktopSidebar` / `SystemStatusBar` / `TagsView` / `NotFoundView`
+  同步改为引用常量（不再有 `/app` 字面量散落）。
+- **P1-3 `.html` 直链入口卡启动屏**：`/index.html`、`/pages.html`、`archive.html`
+  的 pathname 不匹配 `/pages` 前缀，启动屏永久覆盖。`app.html` 与 `static/reading.js`
+  都改为「DOM 里存在 `.paper-root` 即阅读站」，对任意入口形态成立。
+- **P1-4 阅读页 UA reset**：`reading.css` 补 `html, body { margin:0; padding:0 }`
+  + `body { background: var(--paper-bg) }` + 全局 `box-sizing: border-box`
+  （只在阅读路由加载，不影响 SPA）。
+- **P2 字体 preload / theme-color 下沉**：从根 layout 移到 `(reader)/+layout.svelte`，
+  SPA 工具不再请求 MiSans。
+- **P2 Masthead active**：原先从未传入，`aria-current="page"` 永远落在「头版」。
+  改为布局按路由推导（含 `.html` 入口归一），归档/标签/关于/文章页各自正确高亮。
+- **P2 TOC h1 兜底**：正文 h1 已降级为 h2，目录却只收 level 2–3，
+  导致「整篇只有 `#` 标题」的文章（0002）目录为空。`extractMarkdownHeadings`
+  现在把源 h1 归一为 level 2 收进来，h4+ 仍排除。
+- **P2 代码块字体**：`MiSans Read` 曾排在 `ui-monospace` 之前，代码列对齐随回退字体
+  漂移。等宽族提到首位，MiSans 只做最后兜底。
+- **P2 figure 非法嵌套**：marked 把图片放进段落，产出 `<p><figure>…</figure></p>`
+  （HTML 规范不允许）。`renderMarkdown` 新增后处理：整段只有图 → 拆掉 p；
+  行内混排 → 拆成「文字段 + figure + 文字段」。
+- **P2 sitemap / llms / schema / SW**：sitemap 与 llms.txt 收录 `/`；
+  WebSite 节点 `@id` 由 `/pages#website` 改为 `/#website`、`url` 改为 `/`
+  （与头版 canonical 一致，about 页的 `isPartOf` 同步）；SW 预缓存补 `/`。
+- **P2 excerpt 括号与空摘要**：不再删除所有人写括号，只删 URL/mailto/path 形态；
+  清理后为空时返回可读兜底句（不返回空串）。
+
 ### 验证
 
 - `pnpm check`（svelte-check）0 错误；3 个 warning 来自未触动的既有文件；

@@ -102,7 +102,13 @@ export function createExcerpt(markdown: string, max = EXCERPT_MAX): string {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     // 残留链接片段：`](url` 或裸 URL 前缀
     .replace(/\]\([^)]*\)?/g, " ")
-    .replace(/\([^)]*\)/g, " ")
+    /*
+     * 只删「URL 形态」的括号（复核 P2，2026-12-08）。
+     * 原实现 `replace(/\([^)]*\)/g, " ")` 会把人写的括号全删掉：
+     * 「AI 神经元 (AiNeuron)」变成「AI 神经元 」，语义与可读性双损。
+     * 现在仅当括号内容看起来像 URL / 路径 / 邮箱时才删，其余保留。
+     */
+    .replace(/\((?:\s*(?:https?:|ftp:|mailto:|\/\/|www\.|\/|#)|[\w.+-]+@[\w.-]+)[^)]*\)/gi, " ")
     // 列表符号 / 引用符 / 强调符号
     .replace(/^\s*[>|*+-]\s+/gm, " ")
     .replace(/[#>*_`~]/g, " ")
@@ -112,6 +118,12 @@ export function createExcerpt(markdown: string, max = EXCERPT_MAX): string {
     .replace(/\s+/g, " ")
     .replace(/^[\s·•,，、;；:：\-–—]+/, "")
     .trim();
+
+  /*
+   * 空摘要兜底（复核 P2）：正文全是图片/表格/代码时，清理后可能只剩空串。
+   * 返回空串会让 SERP 描述与列表摘要整段消失，这里给一句可读的静态兜底。
+   */
+  if (!cleaned) return "（这篇内容的正文以图表与代码为主，展开阅读查看全文。）";
 
   return cleaned.slice(0, max);
 }

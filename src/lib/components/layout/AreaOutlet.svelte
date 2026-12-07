@@ -32,7 +32,7 @@
   import AppShell from "$lib/app-scaffold/AppShell.svelte";
   import DesktopView from "$lib/apps/views/DesktopView.svelte";
   import NotFoundView from "$lib/views/NotFoundView.svelte";
-  import type { Area, HistoryLocation, TabId } from "$lib/nav/controller";
+  import { DESKTOP_PATH, type Area, type HistoryLocation, type TabId } from "$lib/nav/controller";
   import type { Component } from "svelte";
 
   let { area }: { area: Area } = $props();
@@ -188,7 +188,7 @@
   // SPA 桌面改为 `/app`（无对应 activity 路由，由本判断兜住）。
   // 因此这里 `/` 不再特判——留在 SPA 里导航 `/` 会由 SvelteKit 走阅读站路由，
   // 桌面入口统一用 DesktopSidebar 的 `/app` 链接。
-  const isDesktop = $derived(area === "main" && location.pathname === "/app");
+  const isDesktop = $derived(area === "main" && location.pathname === DESKTOP_PATH);
   const isNotFound = $derived(area === "main" && !isDesktop && mainResolution === null);
   // 非 entry activity 激活时，tab 浮层让位（隐藏但保活）。
   // 例外：hiddenFromNav 应用的 entry activity（如 app-store/account）无常驻 tab，

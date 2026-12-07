@@ -70,6 +70,40 @@ function wrapTables(html: string): string {
 }
 
 /**
+ * 后处理：把 `<figure>` 从 `<p>` 里解出来（复核 P2，2026-12-08）。
+ *
+ * marked 把图片渲染在段落内，产出 `<p><figure>...</figure></p>`（独占一行）
+ * 或 `<p>文字前 <figure>…</figure> 文字后</p>`（行内混排）。HTML 规范里
+ * `<figure>` 不是 phrasing content，`<p>` 内部一律非法：浏览器解析时隐式闭合
+ * `<p>`，DOM 与源码不一致，`.read-body > p` 的缩进/间距规则也随之错位。
+ *
+ * 策略：逐段处理。整段只有 figure → 直接拆掉 p；段落里夹着 figure →
+ * 把段落切成「文字段 + figure + 文字段」，文字部分各自留在 `<p>` 里。
+ */
+function unwrapFigureParagraphs(html: string): string {
+  return html.replace(/<p>([\s\S]*?)<\/p>/g, (match, inner: string) => {
+    if (!inner.includes("<figure>")) return match;
+
+    // 按 figure 切块，保留每段文字（空段丢弃）
+    const parts = inner.split(/(?:<figure>[\s\S]*?<\/figure>)/g);
+    const figures = inner.match(/<figure>[\s\S]*?<\/figure>/g) ?? [];
+
+    if (parts.filter((part) => part.trim()).length === 0 && figures.length === 1) {
+      // 整段只有一张图：最常见形态，直接留 figure
+      return figures[0];
+    }
+
+    const blocks: string[] = [];
+    for (let index = 0; index < parts.length; index += 1) {
+      const text = parts[index].trim();
+      if (text) blocks.push(`<p>${text}</p>`);
+      if (index < figures.length) blocks.push(figures[index]);
+    }
+    return blocks.join("\n");
+  });
+}
+
+/**
  * 渲染 markdown 为 HTML（同步，需先 await ensureShikiLoaded）。
  * 代码块用 Shiki 高亮（已加载则高亮，否则 plain code）。
  * 图片响应式 + lazy，属性已 HTML 转义防 XSS。
@@ -113,5 +147,5 @@ export function renderMarkdown(src: string): string {
   marked.use({ renderer });
 
   const html = marked.parse(src, { async: false }) as string;
-  return wrapTables(demoteH1(html));
+  return unwrapFigureParagraphs(wrapTables(demoteH1(html)));
 }
