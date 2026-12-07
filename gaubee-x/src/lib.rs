@@ -334,6 +334,9 @@ pub fn App() -> impl IntoElement {
     let progress = signal(None::<(u64, Option<u64>)>);
     let saved = signal(String::new());
     let media_failed = signal(false);
+    // 失败原因是否为「空输入」：提交时定格，之后用户开始打字也不会把
+    // 提示改成「链接无法识别」或冒出无效的「重试」。
+    let media_empty_prompt = signal(false);
 
     let auth_login = signal(None::<String>);
     let auth_status = signal(if platform.load_token().is_some() {
@@ -970,10 +973,12 @@ pub fn App() -> impl IntoElement {
             let raw = url.get();
             if raw.trim().is_empty() {
                 media_failed.set(true);
+                media_empty_prompt.set(true);
                 status.set("请输入 X 或 YouTube 链接".into());
                 return;
             }
             media_failed.set(false);
+            media_empty_prompt.set(false);
             busy.set(true);
             info.set(None);
             saved.set(String::new());
@@ -1066,6 +1071,7 @@ pub fn App() -> impl IntoElement {
         downloading.set(None);
         busy.set(false);
         media_failed.set(false);
+        media_empty_prompt.set(false);
         status.set("粘贴 X 或 YouTube 链接开始".into());
     });
 
@@ -1083,6 +1089,8 @@ pub fn App() -> impl IntoElement {
             let open_recent = open_app.clone();
             let open_settings = open_app.clone();
             let stars_home = stars.clone();
+            // 首页 GitHub 卡要区分「验证已保存登录中」与「未连接」。
+            let verifying_home = verifying;
             let package_platform = platform.clone();
             let packages_dir_for_ui = local_packages_dir.clone();
             let is_desktop = move || window().width.0 >= 1024.0;
@@ -1320,7 +1328,9 @@ pub fn App() -> impl IntoElement {
                                                 .flex_col()
                                                 .gap_2()
                                                 .p_3()
-                                                .glass()
+                                                // 首页壁纸上的卡片与其它小组件同材质，次级
+                                                // 文案才在亮暗壁纸上都可读。
+                                                .glass_surface()
                                                 .border_1()
                                                 .border_color(move || theme().border)
                                                 .rounded(px(12.0))
@@ -1366,7 +1376,7 @@ pub fn App() -> impl IntoElement {
                                                                         .text_size(px(11.0))
                                                                         .text_color(move || {
                                                                             theme()
-                                                                                .muted_foreground
+                                                                                .secondary_foreground
                                                                         }),
                                                                 ),
                                                         ),
@@ -1379,7 +1389,7 @@ pub fn App() -> impl IntoElement {
                                                             text(move || detail())
                                                                 .text_size(px(11.0))
                                                                 .text_color(move || {
-                                                                    theme().muted_foreground
+                                                                    theme().secondary_foreground
                                                                 }),
                                                         )
                                                     },
@@ -1437,17 +1447,29 @@ pub fn App() -> impl IntoElement {
                                             .gap_2()
                                             .px_3()
                                             .py_1()
-                                            .glass()
+                                            .glass_surface()
                                             .border_1()
                                             .border_color(move || theme().border)
                                             .rounded(px(12.0)).squircle()
-                                            .text_color(move || theme().muted_foreground)
+                                            .text_color(move || theme().secondary_foreground)
                                             .child(crate::ui::icon_at("search", 18.0))
                                             .child(
                                                 input()
                                                     .flex_1()
                                                     .value(move || home_query.get())
                                                     .placeholder("搜索应用，例如收藏、GitHub")
+                                                    // 占位色不跟随半透明输入框默认的 50% 前景：
+                                                    // 固定用 secondary_foreground，配合 88% 白底；
+                                                    // 渲染截图实测灰墙处由 1.7:1 提到 ≥6.5:1
+                                                    // （亮 6.63:1 / 暗 8.12:1）。
+                                                    .placeholder_color(move || {
+                                                        let theme = theme();
+                                                        if dark() {
+                                                            theme.secondary_foreground.dark
+                                                        } else {
+                                                            theme.secondary_foreground.light
+                                                        }
+                                                    })
                                                     .px_0()
                                                     .py_2()
                                                     .bg(AdaptiveColor::TRANSPARENT)
@@ -1480,7 +1502,14 @@ pub fn App() -> impl IntoElement {
                                         let open_recent = open_recent.clone();
                                         let stars_home = stars_home.clone();
                                         move || {
+                                            // 首页也有收藏卡：进入首页（或数据被清空）时
+                                            // 静默拉一次，否则骨架会永久常驻（卡片路径
+                                            // 自己不会触发加载）。`ensure_loaded` 自带
+                                            // 「有数据/正在加载就不动」的守卫，不会重复请求。
+                                            stars_home.ensure_loaded();
                                             let stars_data = stars_home.data;
+                                            let stars_busy = stars_home.busy;
+                                            let stars_status = stars_home.status;
                                             view()
                                                 .grid()
                                                 .grid_cols(move || {
@@ -1497,7 +1526,7 @@ pub fn App() -> impl IntoElement {
                                                         .justify_between()
                                                         .gap_2()
                                                         .p_4()
-                                                        .glass()
+                                                        .glass_surface()
                                                         .border_1()
                                                         .border_color(move || theme().border)
                                                         .rounded(px(16.0)).squircle()
@@ -1509,7 +1538,7 @@ pub fn App() -> impl IntoElement {
                                                                 .items_center()
                                                                 .gap_2()
                                                                 .text_color(move || {
-                                                                    theme().muted_foreground
+                                                                    theme().secondary_foreground
                                                                 })
                                                                 .child(crate::ui::icon_at(
                                                                     "repo", 18.0,
@@ -1520,22 +1549,33 @@ pub fn App() -> impl IntoElement {
                                                                 ),
                                                         )
                                                         .child(
-                                                            text(move || match auth_login.get() {
-                                                                Some(login) => {
+                                                            // 验证已保存的登录期间，账号名还未知：
+                                                            // 与副文案的「验证已保存的登录…」矛盾
+                                                            // 的「未连接」不再显示，改写为验证中。
+                                                            text(move || {
+                                                                if let Some(login) = auth_login.get() {
                                                                     format!("@{login}")
+                                                                } else if verifying_home.get() {
+                                                                    "验证中…".into()
+                                                                } else {
+                                                                    "未连接".into()
                                                                 }
-                                                                None => "未连接".into(),
                                                             })
                                                             .text_size(px(20.0))
                                                             .font_weight(FontWeight::BOLD),
                                                         )
-                                                        .child(
-                                                            text(move || auth_status.get())
-                                                                .text_size(px(10.0))
-                                                                .text_color(move || {
-                                                                    theme().muted_foreground
-                                                                }),
-                                                        )
+                                                        .child(when(
+                                                            // 验证中已经由上面的「验证中…」表达，
+                                                            // 副文案留空，避免同屏两句冲突状态。
+                                                            move || !verifying_home.get(),
+                                                            move || {
+                                                                text(move || auth_status.get())
+                                                                    .text_size(px(10.0))
+                                                                    .text_color(move || {
+                                                                        theme().secondary_foreground
+                                                                    })
+                                                            },
+                                                        ))
                                                         .child(
                                                             view()
                                                                 .flex_row()
@@ -1546,7 +1586,7 @@ pub fn App() -> impl IntoElement {
                                                                         .text_size(px(10.0))
                                                                         .text_color(move || {
                                                                             theme()
-                                                                                .muted_foreground
+                                                                                .secondary_foreground
                                                                         }),
                                                                 )
                                                                 .child(crate::ui::icon_at(
@@ -1565,7 +1605,7 @@ pub fn App() -> impl IntoElement {
                                                         .justify_between()
                                                         .gap_2()
                                                         .p_4()
-                                                        .glass()
+                                                        .glass_surface()
                                                         .border_1()
                                                         .border_color(move || theme().border)
                                                         .rounded(px(16.0)).squircle()
@@ -1579,7 +1619,7 @@ pub fn App() -> impl IntoElement {
                                                                 .items_center()
                                                                 .gap_2()
                                                                 .text_color(move || {
-                                                                    theme().muted_foreground
+                                                                    theme().secondary_foreground
                                                                 })
                                                                 .child(crate::ui::icon_at(
                                                                     "bookmark",
@@ -1591,22 +1631,60 @@ pub fn App() -> impl IntoElement {
                                                                 ),
                                                         )
                                                         .child(
-                                                            text(move || {
-                                                                stars_data
-                                                                    .get()
-                                                                    .map(|list| {
-                                                                        format!("{}", list.len())
+                                                            // 三态：有数据 → 数值；正在加载 → 骨架；
+                                                            // 加载完仍无数据（未登录/失败）→ 明确空态，
+                                                            // 绝不停在骨架或破折号上。
+                                                            when(
+                                                                move || stars_data.get().is_some(),
+                                                                move || {
+                                                                    text(move || {
+                                                                        stars_data
+                                                                            .get()
+                                                                            .map(|list| {
+                                                                                format!("{}", list.len())
+                                                                            })
+                                                                            .unwrap_or_default()
                                                                     })
-                                                                    .unwrap_or_else(|| "—".into())
-                                                            })
-                                                            .text_size(px(24.0))
-                                                            .font_weight(FontWeight::BOLD),
+                                                                    .text_size(px(24.0))
+                                                                    .font_weight(FontWeight::BOLD)
+                                                                },
+                                                            )
+                                                            .otherwise({
+                                                                move || {
+                                                                    when(
+                                                                        move || stars_busy.get(),
+                                                                        move || {
+                                                                            // 骨架一档更亮 + 呼吸动画：
+                                                                            // 既与卡片底拉开对比，也表明「还在加载」。
+                                                                            view()
+                                                                                .h(px(24.0))
+                                                                                .w(px(56.0))
+                                                                                .rounded(px(6.0))
+                                                                                .squircle()
+                                                                                .bg(crate::ui::skeleton_fill())
+                                                                                .animate_pulse()
+                                                                        },
+                                                                    )
+                                                                    .otherwise(move || {
+                                                                        // 明确空态：加载中以外的无数据，
+                                                                        // 把 RemoteState 的状态行原样带出来
+                                                                        // （未登录/网络失败的文案），
+                                                                        // 而不是留一个无解释的空档。
+                                                                        text(move || stars_status.get())
+                                                                            .text_size(px(12.0))
+                                                                            .font_weight(FontWeight::MEDIUM)
+                                                                            .text_color(move || {
+                                                                                theme().secondary_foreground
+                                                                            })
+                                                                    })
+                                                                }
+                                                            }),
                                                         )
                                                         .child(
                                                             text("个星标")
                                                                 .text_size(px(10.0))
                                                                 .text_color(move || {
-                                                                    theme().muted_foreground
+                                                                    theme().secondary_foreground
                                                                 }),
                                                         )
                                                         .child(
@@ -1619,7 +1697,7 @@ pub fn App() -> impl IntoElement {
                                                                         .text_size(px(10.0))
                                                                         .text_color(move || {
                                                                             theme()
-                                                                                .muted_foreground
+                                                                                .secondary_foreground
                                                                         }),
                                                                 )
                                                                 .child(crate::ui::icon_at(
@@ -1639,7 +1717,7 @@ pub fn App() -> impl IntoElement {
                                                         .flex_col()
                                                         .gap_2()
                                                         .p_4()
-                                                        .glass()
+                                                        .glass_surface()
                                                         .border_1()
                                                         .border_color(move || theme().border)
                                                         .rounded(px(16.0)).squircle()
@@ -1653,17 +1731,24 @@ pub fn App() -> impl IntoElement {
                                                                         .text_size(px(11.0))
                                                                         .text_color(move || {
                                                                             theme()
-                                                                                .muted_foreground
+                                                                                .secondary_foreground
                                                                         }),
                                                                 )
                                                                 .child(
-                                                                    text(format!(
-                                                                        "{}",
-                                                                        recent_apps.get().len()
-                                                                    ))
+                                                                    // 计数与展示行数同口径（最多 3 行）：
+                                                                    // 之前显示 4 而只有 3 行，读起来自相矛盾。
+                                                                    text(move || {
+                                                                        format!(
+                                                                            "{}",
+                                                                            recent_rows(
+                                                                                recent_apps.get()
+                                                                                    .len()
+                                                                            )
+                                                                        )
+                                                                    })
                                                                     .text_size(px(10.0))
                                                                     .text_color(move || {
-                                                                        theme().muted_foreground
+                                                                        theme().secondary_foreground
                                                                     }),
                                                                 ),
                                                         )
@@ -1671,7 +1756,7 @@ pub fn App() -> impl IntoElement {
                                                             recent_apps
                                                                 .get()
                                                                 .into_iter()
-                                                                .take(3)
+                                                                .take(RECENT_ROWS)
                                                                 .filter_map(|id| {
                                                                     let app =
                                                                         crate::apps::find_app(id)?;
@@ -2445,6 +2530,7 @@ pub fn App() -> impl IntoElement {
                                         url,
                                         busy,
                                         failed: media_failed,
+                                        empty_prompt: media_empty_prompt,
                                         status,
                                         info,
                                         downloading,
@@ -3066,11 +3152,27 @@ fn app_grid(query: Signal<String>, open: Rc<dyn Fn(&'static str)>) -> impl IntoE
                         .test_id(app.id)
                         .on_press(move || open_tile(app.id))
                         .child(crate::ui::app_icon_tile(app.id, 52.0, 44.0))
+                        // 应用名直接压在壁纸上时，暗色壁纸的亮带会把白字压到
+                        // 1.7–2.4:1。给文字单独一层局部 scrim（只衬文字、不
+                        // 铺满图标区，首页整体仍是壁纸）：亮色白 52% / 暗色
+                        // 近黑 62%，在壁纸实测极端底色下仍 ≥4.9:1。
                         .child(
-                            text(app.name)
-                                .text_size(px(11.0))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_center(),
+                            view()
+                                .px_2()
+                                .py(px(2.0))
+                                .rounded(px(6.0))
+                                .squircle()
+                                .bg(crate::ui::app_label_scrim())
+                                .child(
+                                    // 单行不折行：scrim 只衬一行，长名
+                                    // （如「LLM 内存估算」）也不会被切成两行
+                                    // 撑成药丸。
+                                    text(app.name)
+                                        .text_size(px(11.0))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_center()
+                                        .whitespace_nowrap(),
+                                ),
                         ),
                 )
             })),
@@ -3129,9 +3231,11 @@ fn negative_panel(
             compact_card(
                 "github-repos",
                 "GitHub",
-                move || match auth_login.get() {
-                    Some(login) => format!("@{login}"),
-                    None => "未连接".into(),
+                move || {
+                    Some(match auth_login.get() {
+                        Some(login) => format!("@{login}"),
+                        None => "未连接".into(),
+                    })
                 },
                 move || auth_status.get(),
             )
@@ -3143,12 +3247,7 @@ fn negative_panel(
             compact_card(
                 "stars-search",
                 "收藏",
-                move || {
-                    stars_data
-                        .get()
-                        .map(|list| format!("{}", list.len()))
-                        .unwrap_or_else(|| "—".into())
-                },
+                move || stars_data.get().map(|list| format!("{}", list.len())),
                 || "个星标".to_string(),
             )
             .squircle()
@@ -3160,7 +3259,7 @@ fn negative_panel(
                 .flex_col()
                 .gap_2()
                 .p_3()
-                .glass()
+                .glass_surface()
                 .border_1()
                 .border_color(move || theme().border)
                 .rounded(px(16.0))
@@ -3168,9 +3267,9 @@ fn negative_panel(
                 .child(
                     text("最近使用")
                         .text_size(px(11.0))
-                        .text_color(move || theme().muted_foreground),
+                        .text_color(move || theme().secondary_foreground),
                 )
-                .children(recent.get().into_iter().take(3).filter_map(|id| {
+                .children(recent.get().into_iter().take(RECENT_ROWS).filter_map(|id| {
                     let app = crate::apps::find_app(id)?;
                     let open_item = open_recent.clone();
                     Some(
@@ -3191,17 +3290,29 @@ fn negative_panel(
         )
 }
 
+/// 首页最近使用最多展示的行数；计数文案与列表同口径。
+const RECENT_ROWS: usize = 3;
+
+/// 最近使用的「展示行数」：计数与 `.take(RECENT_ROWS)` 的列表保持一致。
+fn recent_rows(total: usize) -> usize {
+    total.min(RECENT_ROWS)
+}
+
 fn compact_card(
     app_id: &'static str,
     title: &'static str,
-    value: impl Fn() -> String + 'static,
+    value: impl Fn() -> Option<String> + 'static,
     meta: impl Fn() -> String + 'static,
 ) -> View {
+    // `when` 的两个分支都要读 value：包一层 Rc，避免把 Fn 值 move 两次。
+    let value = std::rc::Rc::new(value);
+    let has_value = value.clone();
+    let ready_value = value.clone();
     view()
         .flex_col()
         .gap_1()
         .p_3()
-        .glass()
+        .glass_surface()
         .border_1()
         .border_color(move || theme().border)
         .rounded(px(16.0))
@@ -3210,18 +3321,47 @@ fn compact_card(
                 .flex_row()
                 .items_center()
                 .gap_2()
-                .text_color(move || theme().muted_foreground)
+                .text_color(move || theme().secondary_foreground)
                 .child(crate::ui::kubai_icon(app_id, 18.0))
                 .child(text(title).text_size(px(11.0))),
         )
+        // 读数未就绪时给骨架，不显示会读成「0」或「—」的占位字符。
         .child(
-            text(value)
-                .text_size(px(20.0))
-                .font_weight(FontWeight::BOLD),
+            when(move || has_value().is_some(), move || {
+                // 外层按 `Fn` 反复调用，不能把捕获的 Rc move 出去：每次 clone。
+                let ready_value = ready_value.clone();
+                text(move || ready_value().unwrap_or_default())
+                    .text_size(px(20.0))
+                    .font_weight(FontWeight::BOLD)
+            })
+            .otherwise(move || {
+                view()
+                    .h(px(20.0))
+                    .w(px(56.0))
+                    .rounded(px(5.0))
+                    .squircle()
+                    .bg(crate::ui::skeleton_fill())
+                    .animate_pulse()
+            }),
         )
         .child(
             text(meta)
                 .text_size(px(10.0))
-                .text_color(move || theme().muted_foreground),
+                .text_color(move || theme().secondary_foreground),
         )
+}
+
+#[cfg(test)]
+mod home_tests {
+    use super::*;
+
+    #[test]
+    fn recent_count_matches_the_rendered_rows() {
+        assert_eq!(recent_rows(0), 0);
+        assert_eq!(recent_rows(1), 1);
+        assert_eq!(recent_rows(3), 3);
+        assert_eq!(recent_rows(4), RECENT_ROWS);
+        assert_eq!(recent_rows(9), RECENT_ROWS);
+        assert_eq!(RECENT_ROWS, 3, "列表用 take(RECENT_ROWS)，计数上限必须一致");
+    }
 }

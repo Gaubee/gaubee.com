@@ -13,7 +13,7 @@ await app.screenshot("tests/screens/00-home.png")
 await app.press("id:x-video-download")
 await app.screenshot("tests/screens/01-x-video-download.png")
 await app.press("id:video-parse")
-await app.waitFor("链接无法识别")
+await app.waitFor("请输入链接")
 await app.screenshot("tests/screens/01b-x-video-error.png")
 await app.press("id:back")
 

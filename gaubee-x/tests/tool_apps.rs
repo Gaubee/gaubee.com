@@ -46,15 +46,17 @@ const GRAPH: &str = r#"{"stats":{"projects":1,"techs":1,"stars":0,"edges":1},"no
 
 const REPOS: &str = r#"[
   {"full_name":"Gaubee/gaubee.com","name":"gaubee.com","description":"博客","private":false,"language":"TypeScript","stargazers_count":3,"pushed_at":"2026-12-01T00:00:00Z","default_branch":"main"},
-  {"full_name":"Gaubee/gaubee-x","name":"gaubee-x","description":"tools","private":true,"language":"Rust","stargazers_count":0,"pushed_at":"2026-12-03T00:00:00Z","default_branch":"main"},
-  {"full_name":"Gaubee/keei-test-superagent-e2e-fixture","name":"keei-test-superagent-e2e-fixture","description":"throwaway","private":false,"language":"TypeScript","stargazers_count":0,"pushed_at":"2026-12-04T00:00:00Z","default_branch":"main"}
+  {"full_name":"Gaubee/gaubee-x","name":"gaubee-x","description":"Dream for [OpenSpec](https://github.com/Fission-AI/OpenSpec)","private":true,"language":"Rust","stargazers_count":0,"pushed_at":"2026-12-03T00:00:00Z","default_branch":"main"},
+  {"full_name":"Gaubee/keei-test-superagent-e2e-fixture","name":"keei-test-superagent-e2e-fixture","description":"","private":false,"stargazers_count":0,"pushed_at":"2026-12-04T00:00:00Z","default_branch":"main"}
 ]"#;
 
 const COMMITS: &str = r#"[{"sha":"abcdef1234567","commit":{"message":"fix: 初始化\n\nbody","author":{"name":"Gaubee","date":"2026-12-01T00:00:00Z"}}}]"#;
 
+// API 原始顺序刻意把文件排在目录前：工作区必须显示为「目录在前、再按名称」。
+// （`.vscode` 夹在文件中间的完整排序由 engine 单测覆盖。）
 const CONTENTS_ROOT: &str = r#"[
-  {"name":"src","path":"src","type":"dir"},
-  {"name":"README.md","path":"README.md","type":"file","size":12}
+  {"name":"README.md","path":"README.md","type":"file","size":12},
+  {"name":"src","path":"src","type":"dir"}
 ]"#;
 
 const CONTENTS_SRC: &str = r#"[{"name":"main.ts","path":"src/main.ts","type":"file","size":7}]"#;
@@ -550,10 +552,18 @@ fn github_repos_commits_and_files_work_through_the_ui() -> Result<(), String> {
     assert!(app.shows("fix: 初始化"));
 
     // 文件：同一个工作区切 tab，自动加载已选仓库根目录。
+    // 夹具刻意把文件排在目录前：工作区显示必须目录优先。
     app.press("id:github-tab-files")?;
     app.wait_for_within("2 项", std::time::Duration::from_secs(10))?;
     assert!(app.shows("src"));
     assert!(app.shows("README.md"));
+    let listed = app.screen().texts();
+    let dir_at = listed.iter().position(|text| *text == "src");
+    let file_at = listed.iter().position(|text| *text == "README.md");
+    assert!(
+        matches!((dir_at, file_at), (Some(dir), Some(file)) if dir < file),
+        "目录应排在文件前：{listed:?}"
+    );
     app.press("README.md")?;
     app.wait_for_within(
         "已读取 README.md（12 字）",
@@ -735,8 +745,93 @@ fn video_app_opens_and_validates_empty_link() -> Result<(), String> {
     app.press("id:x-video-download")?;
     app.wait_for("粘贴链接开始解析")?;
     app.wait_for("支持 X 与 YouTube  ·  自动识别来源  ·  保存到下载文件夹")?;
+    // 空输入是提示而不是失败：标题「请输入链接」，且不给无效的「重试」。
     app.press("id:video-parse")?;
-    app.wait_for("链接无法识别")?;
+    app.wait_for("请输入链接")?;
     app.wait_for("请输入 X 或 YouTube 链接")?;
+    assert!(!app.shows("链接无法识别"));
+    assert!(!app.shows("重试"));
+    Ok(())
+}
+
+#[test]
+fn github_overview_shows_a_primary_action_and_language_metadata() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
+    // 仓库行：语言有值时照常显示，语义未变。
+    app.wait_for("TypeScript · ★3 · 2026-12-01")?;
+    app.press("Gaubee/gaubee.com")?;
+    app.wait_for_within("已加载 1 条提交", std::time::Duration::from_secs(10))?;
+
+    // 概览：主操作「浏览文件」与次级操作、仓库描述都在。
+    app.wait_for("浏览文件")?;
+    app.wait_for("在 GitHub 打开")?;
+    app.wait_for("博客")?;
+
+    // 主操作可用：直接切到文件 tab。
+    app.press("id:github-repo-files")?;
+    app.wait_for_within("2 项", std::time::Duration::from_secs(10))?;
+
+    Ok(())
+}
+
+#[test]
+fn github_repo_without_language_or_description_uses_readable_placeholders() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
+    // 临时仓库 fixture 没有 language：行内元数据显示「未标注」，不出现「? ·」。
+    app.press("临时仓库 · 1 个")?;
+    app.wait_for_within(
+        "Gaubee/keei-test-superagent-e2e-fixture",
+        std::time::Duration::from_secs(5),
+    )?;
+    assert!(app.shows("未标注 · ★0 · 2026-12-04"));
+    assert!(
+        !app.screen().texts().iter().any(|text| text.starts_with("? · ")),
+        "不应出现字面 ? 语言占位：{:?}",
+        app.screen().texts()
+    );
+
+    // 无描述仓库的概览卡：给明确空态，而不是标题与元数据之间的空洞。
+    app.press("Gaubee/keei-test-superagent-e2e-fixture")?;
+    app.wait_for("暂无仓库描述")?;
+
+    Ok(())
+}
+
+#[test]
+fn github_descriptions_render_without_markdown_link_targets() -> Result<(), String> {
+    fixtures();
+    let mut app = start();
+
+    app.wait_for("GitHub")?;
+    app.press("id:github")?;
+    app.wait_for_within("已加载 3 个仓库", std::time::Duration::from_secs(10))?;
+    // 列表行：描述里的 `[OpenSpec](https://…)` 剥成纯文字。
+    app.wait_for("Dream for OpenSpec")?;
+    assert!(
+        !app.screen().texts().iter().any(|text| text.contains("](https")),
+        "列表不应直出 Markdown 链接目标：{:?}",
+        app.screen().texts()
+    );
+
+    // 概览卡共用同一份剥离逻辑（该仓库没有提交夹具，等概览操作出现即可）。
+    app.press("Gaubee/gaubee-x")?;
+    app.wait_for_within("浏览文件", std::time::Duration::from_secs(10))?;
+    assert!(app.shows("Dream for OpenSpec"));
+    assert!(
+        !app.screen().texts().iter().any(|text| text.contains("](https")),
+        "概览不应直出 Markdown 链接目标：{:?}",
+        app.screen().texts()
+    );
+
     Ok(())
 }

@@ -20,6 +20,8 @@ pub struct VideoView {
     pub url: Signal<String>,
     pub busy: Signal<bool>,
     pub failed: Signal<bool>,
+    /// 本次失败是否由空输入触发（提交时定格，不随输入框内容漂移）。
+    pub empty_prompt: Signal<bool>,
     pub status: Signal<String>,
     pub info: Signal<Option<MediaInfo>>,
     pub downloading: Signal<Option<String>>,
@@ -117,6 +119,7 @@ fn input_card(state: VideoView) -> impl IntoElement {
     let failed = state.failed;
     let busy = state.busy;
     let status = state.status;
+    let empty_prompt = state.empty_prompt;
 
     view()
         .flex_col()
@@ -237,6 +240,10 @@ fn input_card(state: VideoView) -> impl IntoElement {
             {
                 let parse = parse.clone();
                 move || {
+                    // 空输入是「还没开始解析」，不是失败重试：标题改为提示，
+                    // 也不显示按了只会得到同一提示的「重试」。判定在提交时
+                    // 定格，用户开始补输入后提示不会自行改写。
+                    let empty = empty_prompt;
                     view()
                         .flex_row()
                         .items_start()
@@ -254,9 +261,15 @@ fn input_card(state: VideoView) -> impl IntoElement {
                                 .gap_2()
                                 .flex_1()
                                 .child(
-                                    text("链接无法识别")
-                                        .text_size(px(12.0))
-                                        .font_weight(FontWeight::SEMIBOLD),
+                                    text(move || {
+                                        if empty.get() {
+                                            "请输入链接".to_string()
+                                        } else {
+                                            "链接无法识别".to_string()
+                                        }
+                                    })
+                                    .text_size(px(12.0))
+                                    .font_weight(FontWeight::SEMIBOLD),
                                 )
                                 .child(
                                     text(move || status.get())
@@ -264,7 +277,10 @@ fn input_card(state: VideoView) -> impl IntoElement {
                                         .text_color(move || theme().muted_foreground),
                                 ),
                         )
-                        .child(flat_button("重试", parse.clone()))
+                        .child(when(move || !empty.get(), {
+                            let parse = parse.clone();
+                            move || flat_button("重试", parse.clone())
+                        }))
                 }
             },
         ))

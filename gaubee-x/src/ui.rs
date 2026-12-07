@@ -7,6 +7,25 @@ use nsh_base::theme;
 use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
+/// 首页应用名的局部底衬：只衬文字那一条，不铺满图标区，首页整体仍是壁纸。
+/// 亮色白 52% / 暗色近黑（`#0B0D11`）62%：在壁纸实测最亮/最暗底色下
+/// 深字与白字仍 ≥4.9:1（AA 4.5:1 之上），同时尽量不把标签画成实心药丸。
+pub fn app_label_scrim() -> AdaptiveColor {
+    AdaptiveColor::new(
+        rgb(0xffffff).to_hsla().opacity(0.52),
+        rgb(0x0b0d11).to_hsla().opacity(0.62),
+    )
+}
+
+/// 骨架占位的填充：比 `theme().muted` 亮一档（对卡片底 1.5:1+），
+/// 配合 `animate_pulse()` 表达「仍在加载」，不再像一块缺失的空白。
+pub fn skeleton_fill() -> AdaptiveColor {
+    AdaptiveColor::new(
+        rgb(0xd2d7df).to_hsla(),
+        rgb(0x333a48).to_hsla(),
+    )
+}
+
 /// iOS 26 官方 Dusk 壁纸（1290×2796，随包静态资源）。
 const IOS26_DUSK_LIGHT: ImageAsset = asset!("wallpapers/ios26-dusk-light.jpg");
 const IOS26_DUSK_DARK: ImageAsset = asset!("wallpapers/ios26-dusk-dark.jpg");
@@ -149,6 +168,10 @@ pub trait Glass: Sized {
     fn glass_bar(self) -> Self;
     /// 输入框/小控件：更薄的一层半透明材质。
     fn glass_field(self) -> Self;
+    /// 壁纸上的实体化玻璃卡：填充提到 88%，让卡片内的次级文字在
+    /// 任意壁纸（深紫/灰墙/高光）上都稳定达到 AA；模糊与对比度仍按
+    /// 项目毛玻璃标准固定搭配（不是纯色块）。
+    fn glass_surface(self) -> Self;
 }
 
 impl<T: Styled> Glass for T {
@@ -157,6 +180,26 @@ impl<T: Styled> Glass for T {
             .border_1()
             .border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.58))
             .dark(|s| s.border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.14)))
+    }
+
+    fn glass_surface(self) -> Self {
+        // 首页壁纸明暗跨度大（实测亮色壁纸亮度 0.00–0.80、暗色 0.00–0.68），
+        // 62% 的普通玻璃会把次级文字压到 2.1–2.9:1。这里固定 88% 填充：
+        // 亮色白 / 暗色 card 色，配合 secondary_foreground；按渲染截图实测
+        // （glyph 核心 vs 卡片填充色），次级文字最差 ≥6.5:1（亮色最亮壁纸处
+        // 的收藏卡 6.62:1，暗色最亮处 7.29:1）。左右卡片与搜索框一致。
+        // 仍保留 12% 透明度透出壁纸，并沿用标准 blur + contrast/brightness
+        // 搭配，不是纯色实心块。
+        self.bg(AdaptiveColor::rgb(0xffffff, 0x15181f).opacity(0.88))
+            .border_1()
+            .border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.58))
+            .dark(|s| s.border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.16)))
+            .glass_effect(nsh_core::GlassEffect::Regular)
+            .glass_tint_color(AdaptiveColor::rgb(0xffffff, 0x1b2230).opacity(0.16))
+            .backdrop_blur(px(16.0))
+            .backdrop_contrast(2.0)
+            .backdrop_brightness(0.8)
+            .dark(|s| s.backdrop_contrast(1.2).backdrop_brightness(0.8))
     }
 
     fn glass_bar(self) -> Self {
