@@ -6,8 +6,9 @@
  *    米黄纸 + 墨色 + 深红强调，报纸式刊头与分隔线。
  * 2. 阅读路由**不引入 Tailwind**：本文件是独立 CSS，只服务于 /、/pages/**。
  *    SPA 工具（/app/*）继续使用 app.css（tailwind + shadcn），两者不交叉。
- * 3. 性能：目标 gzip ≤25KB。所有选择器挂在 .paper* / .read-* 命名空间，
- *    不做全局 reset（避免与 SPA 冲突）。
+ * 3. 性能：目标 gzip ≤25KB。组件选择器挂在 .paper* / .read-* 命名空间下；
+ *    全局只保留 UA 必需的最小 reset（html/body 归零 + box-sizing，见 §2.5），
+ *    因为本文件只在阅读路由加载，不会影响 SPA 工具。
  *
  * 字体：static/fonts/ 自托管 MiSans 子集（scripts/build-fonts.py 生成）。
  * 许可要求「在软件中特别注明使用了 MiSans 字体」→ 页脚署名（MastheadFooter）。

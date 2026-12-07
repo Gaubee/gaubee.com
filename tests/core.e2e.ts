@@ -47,8 +47,11 @@ test.describe("桌面端核心流程", () => {
     await page.waitForTimeout(1500);
 
     // 任务栏 tab 右键 → 退出应用
-    const tab = page.locator('[role="tab"]').first();
-    await expect(tab).toHaveCount(1);
+    // 复核 P2-6：不要断言「恰好 1 个 tab」——默认 tab 集变化会让用例误红。
+    const tabs = page.locator('[role="tab"]');
+    expect(await tabs.count()).toBeGreaterThanOrEqual(1);
+    const tab = tabs.first();
+    await expect(tab).toBeVisible();
     await tab.click({ button: "right" });
     const quitItem = page.locator('[role="menuitem"]').filter({ hasText: "退出应用" }).first();
     await expect(quitItem).toBeVisible({ timeout: 5000 });

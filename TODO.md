@@ -181,7 +181,7 @@
   去「译 / 原」重复段、去残留链接片段与管道符、去首尾标点。
 - `renderMarkdown`：表格包 `.read-scroll`、代码块包 `.read-scroll`、
   图片输出 `figure` + `figcaption`（title 作说明）+ `width/height` 占位（1200×675，`height:auto`）
-  + `loading=lazy` / `decoding=async`；`h1→h2` 后处理保留 GFM heading id（TOC 依赖）。
+  - `loading=lazy` / `decoding=async`；`h1→h2` 后处理保留 GFM heading id（TOC 依赖）。
 
 ### ✅ 字体（自托管 MiSans 子集）
 
@@ -224,8 +224,9 @@
   `scripts/build-reader-island.ts` 现在在 Vite 构建后拷贝 microlighter 的
   40 个 grammar（66.5 KiB）到 `static/reader/grammars/`，缺失即构建失败。
 - **P1-1b `::highlight()` 着色**：Range 算对了但仓库里**没有任何 `::highlight()` 规则**，
-  颜色不可见（等于高亮失效）。`x-archive.css` 补齐 20 条 token 着色规则
-  （`light-dark()` 自动适配明暗）。
+  颜色不可见（等于高亮失效）。`x-archive.css` 补齐 token 着色规则；第二轮复核后
+  扩展到 **26 个 highlight 名 / 37 条选择器**（对齐 microlighter 官方 github 主题），
+  并改为显式亮/暗两套变量（站点 `.dark` 覆盖），不再依赖 OS `color-scheme`。
 - **P1-2 SPA 退出应用**：`QUIT_APP` / `CLOSE_TAB` / 初始态 / 深链接推断 / `MOVE_TAB`
   曾把 `mainLocation` 回 `/`，而 `AreaOutlet` 只认 `/app` → 「退出应用后 URL 变 `/`
   并 404」。新增 `DESKTOP_PATH = "/app"` 常量并在上述全部路径统一使用，
@@ -235,8 +236,8 @@
   的 pathname 不匹配 `/pages` 前缀，启动屏永久覆盖。`app.html` 与 `static/reading.js`
   都改为「DOM 里存在 `.paper-root` 即阅读站」，对任意入口形态成立。
 - **P1-4 阅读页 UA reset**：`reading.css` 补 `html, body { margin:0; padding:0 }`
-  + `body { background: var(--paper-bg) }` + 全局 `box-sizing: border-box`
-  （只在阅读路由加载，不影响 SPA）。
+  - `body { background: var(--paper-bg) }` + 全局 `box-sizing: border-box`
+    （只在阅读路由加载，不影响 SPA）。
 - **P2 字体 preload / theme-color 下沉**：从根 layout 移到 `(reader)/+layout.svelte`，
   SPA 工具不再请求 MiSans。
 - **P2 Masthead active**：原先从未传入，`aria-current="page"` 永远落在「头版」。

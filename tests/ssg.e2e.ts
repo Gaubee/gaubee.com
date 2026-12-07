@@ -164,9 +164,7 @@ test.describe("预渲染 .html 直链入口（启动屏退场）", () => {
       document.documentElement.classList.remove("dark");
       document.documentElement.style.colorScheme = "light";
     });
-    const before = await page.evaluate(() =>
-      document.documentElement.classList.contains("dark"),
-    );
+    const before = await page.evaluate(() => document.documentElement.classList.contains("dark"));
     expect(before).toBe(false);
 
     // light → system（app.html 阵营判定）；再点一次 system → dark，必然变色
@@ -175,9 +173,7 @@ test.describe("预渲染 .html 直链入口（启动屏退场）", () => {
     await toggle.click();
     await page.waitForTimeout(400);
 
-    const after = await page.evaluate(() =>
-      document.documentElement.classList.contains("dark"),
-    );
+    const after = await page.evaluate(() => document.documentElement.classList.contains("dark"));
     expect(after, "点击两次后应切到另一态").not.toBe(before);
 
     // 偏好确实落盘（与 SPA 共用 mode-watcher-mode）
@@ -311,6 +307,97 @@ test.describe("阅读层性能契约（B+C 无 hydration）", () => {
     });
     expect(highlightState, "CSS Custom Highlights 不可用").not.toBeNull();
     expect(highlightState!.tokenCount, "没有任何 token 高亮范围").toBeGreaterThan(0);
+  });
+
+  /**
+   * 复核 P2-4：island 构建出的 reader-island.css（PhotoSwipe 主体样式）
+   * 此前全仓无引用，灯箱能打开但完全没样式。
+   */
+  /**
+   * 复核 P2-1：代码块配色必须跟随**站点** `.dark`，而不是 OS color-scheme。
+   * 旧实现用 `color-scheme: light dark` + `light-dark()`，站点夜间 + OS 日间时
+   * 代码块仍是浅底（实测 rgb(246,248,250)），与纸面打架。
+   */
+  test("代码块配色跟随站点主题（不跟随 OS color-scheme）", async ({ page }) => {
+    // 站点显式日间、OS 显式夜间 —— 这是旧实现会出错的组合
+    const context = page.context();
+    await context.clearCookies();
+    await page.goto("/pages/article/articles/0054.css-view-transitions-1", {
+      waitUntil: "networkidle",
+    });
+
+    const read = async (siteDark: boolean) => {
+      await page.evaluate((dark) => {
+        localStorage.setItem("mode-watcher-mode", dark ? "dark" : "light");
+        document.documentElement.classList.toggle("dark", dark);
+      }, siteDark);
+      return page.evaluate(() => {
+        const pre = document.querySelector(".read-body pre");
+        if (!pre) throw new Error("正文缺少 pre");
+        return {
+          siteDark: document.documentElement.classList.contains("dark"),
+          bg: getComputedStyle(pre).backgroundColor,
+          varBg: getComputedStyle(pre).getPropertyValue("--syntax-background").trim(),
+        };
+      });
+    };
+
+    /** "rgb(r, g, b)" → 三个通道值；用平均亮度判断深浅，避免边界相等误判 */
+    const luminance = (rgb: string) => {
+      const channels = rgb.match(/[0-9]+/g)!.map(Number).slice(0, 3);
+      return channels.reduce((sum, value) => sum + value, 0) / channels.length;
+    };
+
+    const light = await read(false);
+    expect(light.siteDark).toBe(false);
+    // 亮色：浅底（平均通道 >= 200）
+    expect(luminance(light.bg)).toBeGreaterThanOrEqual(200);
+
+    const dark = await read(true);
+    expect(dark.siteDark).toBe(true);
+    // 暗色：深底（平均通道 < 60）
+    expect(luminance(dark.bg)).toBeLessThan(60);
+    expect(dark.bg).not.toBe(light.bg);
+  });
+
+  test("PhotoSwipe 灯箱样式已引用且灯箱可打开", async ({ page }) => {
+    // 0026 有 8 张正文图片（0060 没有图，点不到灯箱）
+    await page.goto("/pages/article/articles/0026.PIXI-implements-thick-dotted-line-drawing", {
+      waitUntil: "networkidle",
+    });
+    await page.waitForTimeout(1200);
+
+    // 1. 样式表已声明且真实可下载
+    const cssLink = page.locator('link[rel="stylesheet"][href="/reader/reader-island.css"]');
+    await expect(cssLink).toHaveCount(1);
+    const response = await page.request.get("/reader/reader-island.css");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"] ?? "").toContain("text/css");
+
+    // 2. 样式真的进了 CSSOM（含 PhotoSwipe 根类）
+    const hasPswpRule = await page.evaluate(() => {
+      for (const sheet of document.styleSheets) {
+        if (!sheet.href?.includes("reader-island.css")) continue;
+        try {
+          return [...sheet.cssRules].some((rule) => rule.cssText.includes(".pswp"));
+        } catch {
+          return false;
+        }
+      }
+      return false;
+    });
+    expect(hasPswpRule, "reader-island.css 未生效或缺少 .pswp 规则").toBe(true);
+
+    // 3. 点击图片能打开灯箱且带样式（.pswp 容器出现且可见）
+    const img = page.locator("[data-reader-media] img").first();
+    await img.scrollIntoViewIfNeeded();
+    await img.click();
+    await page.waitForTimeout(1200);
+    const pswp = page.locator(".pswp");
+    await expect(pswp).toHaveCount(1);
+    await expect(pswp).toBeVisible();
+    const bg = await pswp.evaluate((el) => getComputedStyle(el).getPropertyValue("--pswp-bg"));
+    expect(bg.trim().length).toBeGreaterThan(0);
   });
 
   test("工具站（/app）仍加载 SPA 样式与脚本", async ({ page }) => {

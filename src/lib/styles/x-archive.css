@@ -325,92 +325,143 @@
 }
 
 /* ---------------------------------------------------------------------------
- * microlighter 主题（CSS Custom Highlights API，light-dark 单文件适配明暗）
+ * microlighter 主题（CSS Custom Highlights API）
+ *
+ * 正交意图：
+ * 1. 原始需求（复核 P1-1）：Range 算对了但缺 `::highlight()` 规则 → 颜色不可见。
+ * 2. 复核 P2-1：原先 `color-scheme: light dark` + `light-dark()` 让代码块跟随
+ *    **OS** 明暗，而本站明暗由「站点 .dark class」表达（用户可手动切夜间版）。
+ *    两者相反时（站点夜间 + OS 日间）代码块会变浅底，与纸面打架。
+ *    现在不声明 color-scheme，改为显式给出亮/暗两套值，.dark 覆盖。
+ * 3. 复核 P2-2：token 分类对齐 microlighter 官方 github 主题的完整映射
+ *    （见 microlighter/dist/themes/github.css 与 highlight.js 的归类逻辑）：
+ *    comment/quote · keyword/storage/at-rule/doctype/important/section ·
+ *    operator/punctuation · string/regexp/attribute-value/link/raw ·
+ *    numeric/boolean/constant/symbol/character-entity/anchor/entity ·
+ *    function/decorator/animation · type/support · variable/interpolation ·
+ *    property/key/attribute-name · tag · selector · inserted · deleted
  * ------------------------------------------------------------------------- */
 [data-syntax-theme="gaubee"] {
-  color-scheme: light dark;
-  --syntax-background: light-dark(#f6f8fa, #12161c);
-  --syntax-foreground: light-dark(#1f2328, #e6edf3);
-  --syntax-comment: light-dark(#6e7781, #8b949e);
-  --syntax-keyword: light-dark(#cf222e, #ff7b72);
-  --syntax-operator: light-dark(#0550ae, #79c0ff);
-  --syntax-string: light-dark(#0a3069, #a5d6ff);
-  --syntax-constant: light-dark(#0550ae, #79c0ff);
-  --syntax-function: light-dark(#8250df, #d2a8ff);
-  --syntax-type: light-dark(#953800, #ffa657);
-  --syntax-variable: light-dark(#953800, #ffa657);
-  --syntax-property: light-dark(#0550ae, #79c0ff);
-  --syntax-tag: light-dark(#116329, #7ee787);
-  --syntax-selector: light-dark(#116329, #7ee787);
+  /* 亮色（默认） */
+  --syntax-background: #f6f8fa;
+  --syntax-foreground: #1f2328;
+  --syntax-comment: #6e7781;
+  --syntax-keyword: #cf222e;
+  --syntax-operator: #24292f;
+  --syntax-string: #0a3069;
+  --syntax-constant: #0550ae;
+  --syntax-function: #8250df;
+  --syntax-type: #8250df;
+  --syntax-variable: #953800;
+  --syntax-property: #0550ae;
+  --syntax-tag: #116329;
+  --syntax-selector: #8250df;
+  --syntax-inserted: #116329;
+  --syntax-deleted: #cf222e;
 }
-[data-syntax-theme="gaubee"] .x-arch-code:has(code) {
+
+/* 暗色（站点 .dark）——显式覆盖，不依赖 OS color-scheme */
+.dark [data-syntax-theme="gaubee"] {
+  --syntax-background: #12161c;
+  --syntax-foreground: #e6edf3;
+  --syntax-comment: #8b949e;
+  --syntax-keyword: #ff7b72;
+  --syntax-operator: #e6edf3;
+  --syntax-string: #a5d6ff;
+  --syntax-constant: #79c0ff;
+  --syntax-function: #d2a8ff;
+  --syntax-type: #d2a8ff;
+  --syntax-variable: #ffa657;
+  --syntax-property: #79c0ff;
+  --syntax-tag: #7ee787;
+  --syntax-selector: #d2a8ff;
+  --syntax-inserted: #7ee787;
+  --syntax-deleted: #ff7b72;
+}
+
+/* 代码块底色/前景：X 归档卡片（.x-arch-code）与普通文章（.read-body pre）共用 */
+[data-syntax-theme="gaubee"] .x-arch-code:has(code),
+[data-syntax-theme="gaubee"] .read-body pre {
   background: var(--syntax-background);
   color: var(--syntax-foreground);
 }
 
 /* ---------------------------------------------------------------------------
- * microlighter token 着色（2026-12-08 复核 P1-1 修复）
- *
- * microlighter 用 CSS Custom Highlights API 标记 token：它只创建
- * `CSS.highlights.set(name, Highlight)`，**着色必须由本文件用 `::highlight()`
- * 提供**。此前只有变量声明、没有任何 `::highlight()` 规则，于是 Range 全算对了
- * （实测 6 类 / 28 段）却完全看不见颜色——等于高亮失效。
- *
- * 高亮名与 microlighter 的 token 分类一一对应（见其 README 的变量表）。
- * `::highlight()` 不接受继承的 CSS 变量，只能在选择器里直接写值；
- * 明暗通过 `light-dark()` + 外层 color-scheme 自动切换。
+ * token 着色：26 个 highlight 名，按官方 github 主题映射（复核 P2-2）
+ * `::highlight()` 不继承 CSS 变量，故每条直接引用上表的 token 变量
+ * （变量已在 .dark 下被覆盖，所以暗色自动成立）。
  * ------------------------------------------------------------------------- */
-[data-syntax-theme="gaubee"] ::highlight(comment) {
-  color: light-dark(#6e7781, #8b949e);
+[data-syntax-theme="gaubee"] ::highlight(comment),
+[data-syntax-theme="gaubee"] ::highlight(quote) {
+  color: var(--syntax-comment);
 }
-[data-syntax-theme="gaubee"] ::highlight(keyword) {
-  color: light-dark(#cf222e, #ff7b72);
+
+[data-syntax-theme="gaubee"] ::highlight(keyword),
+[data-syntax-theme="gaubee"] ::highlight(storage),
+[data-syntax-theme="gaubee"] ::highlight(at-rule),
+[data-syntax-theme="gaubee"] ::highlight(doctype),
+[data-syntax-theme="gaubee"] ::highlight(important),
+[data-syntax-theme="gaubee"] ::highlight(section) {
+  color: var(--syntax-keyword);
 }
-[data-syntax-theme="gaubee"] ::highlight(operator) {
-  color: light-dark(#0550ae, #79c0ff);
+
+[data-syntax-theme="gaubee"] ::highlight(operator),
+[data-syntax-theme="gaubee"] ::highlight(punctuation) {
+  color: var(--syntax-operator);
 }
+
 [data-syntax-theme="gaubee"] ::highlight(string),
-[data-syntax-theme="gaubee"] ::highlight(link) {
-  color: light-dark(#0a3069, #a5d6ff);
+[data-syntax-theme="gaubee"] ::highlight(regexp),
+[data-syntax-theme="gaubee"] ::highlight(attribute-value),
+[data-syntax-theme="gaubee"] ::highlight(link),
+[data-syntax-theme="gaubee"] ::highlight(raw) {
+  color: var(--syntax-string);
 }
-[data-syntax-theme="gaubee"] ::highlight(constant),
+
 [data-syntax-theme="gaubee"] ::highlight(numeric),
-[data-syntax-theme="gaubee"] ::highlight(character-entity) {
-  color: light-dark(#0550ae, #79c0ff);
+[data-syntax-theme="gaubee"] ::highlight(boolean),
+[data-syntax-theme="gaubee"] ::highlight(constant),
+[data-syntax-theme="gaubee"] ::highlight(symbol),
+[data-syntax-theme="gaubee"] ::highlight(character-entity),
+[data-syntax-theme="gaubee"] ::highlight(anchor),
+[data-syntax-theme="gaubee"] ::highlight(entity) {
+  color: var(--syntax-constant);
 }
-[data-syntax-theme="gaubee"] ::highlight(function) {
-  color: light-dark(#8250df, #d2a8ff);
+
+[data-syntax-theme="gaubee"] ::highlight(function),
+[data-syntax-theme="gaubee"] ::highlight(decorator),
+[data-syntax-theme="gaubee"] ::highlight(animation) {
+  color: var(--syntax-function);
 }
+
 [data-syntax-theme="gaubee"] ::highlight(type),
 [data-syntax-theme="gaubee"] ::highlight(support) {
-  color: light-dark(#953800, #ffa657);
+  color: var(--syntax-type);
 }
-[data-syntax-theme="gaubee"] ::highlight(variable) {
-  color: light-dark(#953800, #ffa657);
+
+[data-syntax-theme="gaubee"] ::highlight(variable),
+[data-syntax-theme="gaubee"] ::highlight(interpolation) {
+  color: var(--syntax-variable);
 }
+
 [data-syntax-theme="gaubee"] ::highlight(property),
-[data-syntax-theme="gaubee"] ::highlight(attribute-name),
-[data-syntax-theme="gaubee"] ::highlight(attribute-value) {
-  color: light-dark(#0550ae, #79c0ff);
+[data-syntax-theme="gaubee"] ::highlight(key),
+[data-syntax-theme="gaubee"] ::highlight(attribute-name) {
+  color: var(--syntax-property);
 }
+
 [data-syntax-theme="gaubee"] ::highlight(tag) {
-  color: light-dark(#116329, #7ee787);
+  color: var(--syntax-tag);
 }
+
 [data-syntax-theme="gaubee"] ::highlight(selector) {
-  color: light-dark(#116329, #7ee787);
+  color: var(--syntax-selector);
 }
+
 [data-syntax-theme="gaubee"] ::highlight(inserted) {
-  color: light-dark(#116329, #7ee787);
+  color: var(--syntax-inserted);
 }
+
 [data-syntax-theme="gaubee"] ::highlight(deleted) {
-  color: light-dark(#cf222e, #ff7b72);
-}
-[data-syntax-theme="gaubee"] ::highlight(doctype),
-[data-syntax-theme="gaubee"] ::highlight(at-rule),
-[data-syntax-theme="gaubee"] ::highlight(important),
-[data-syntax-theme="gaubee"] ::highlight(regexp),
-[data-syntax-theme="gaubee"] ::highlight(boolean),
-[data-syntax-theme="gaubee"] ::highlight(symbol),
-[data-syntax-theme="gaubee"] ::highlight(entity) {
-  color: light-dark(#0550ae, #79c0ff);
+  color: var(--syntax-deleted);
 }
