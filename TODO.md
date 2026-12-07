@@ -1431,3 +1431,10 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 
 - [x] v0.1.21（build 22）：终端 UX 修正，不扩展命令集。输出日志每次追加后自动滚到底部：`scroll()` 挂 `element_ref()`，`effect` 订阅日志后调用 `scroll_to_end(false)`，core 在下一轮布局后按真实内容高度解析为 `ScrollTo`（无定时器轮询）；`on_layout` 让首次挂载/尺寸变化也停在最新一行。`HELP` 改为每条命令单独一行、命令与说明用 `—` 分隔，窄屏换行不再依赖空格列对齐，保留全部命令与「不是系统 shell」说明。输入框 ↑/↓ 调出命令历史（相邻重复只记一条、最多 50 条），回车改用 `SubmitBehavior::Submit` 保持焦点。命令行为、异步模式、测试 id、busy 防重复与等宽字体不变。无头测试断言新 HELP 格式与长日志后的 `ScrollTo y > 0`，历史导航补纯逻辑单测；`cargo test` 98 项（83 单元 + 5 app + 1 lock + 9 工具应用）全绿，`cargo check --all-targets` 与 `cargo check --target wasm32-unknown-unknown --lib` 通过；macOS `nsh test` 真实 GitHub 连续 ls 后截图确认自动滚底、↑/↓ 历史可调出与清空，截图 `gaubee-x/tests/screens/terminal-01-help.png` / `terminal-02-ls-scrolled.png` / `terminal-03-history.png`；APK v0.1.21（sha256 `7a38dd1d5d47d057bc78c0007528609b26ba5c03f2824d9917a8ef7e1a50b681`，Release `gaubee-x-v0.1.21`），Web 已部署并验证 help 排版与 ls 自动滚底，真机 API 33 安装启动正常
 
+## 2026-12-07：gaubee-x Android nshpkg 宿主
+
+- [x] v0.1.23（build 24）：设置页「导入 .nshpkg」走系统 picker → 验签 → 按 app id/build 命名复制到私有 `files/packages`，列表即时刷新；点已验签包 → 应用内 `MiniAppActivity`，`NshTrust.openPackage` + `NshView.setGrantedCapabilities`（除空 network 外全关）+ `runPackage`；root/ceiling 编译期常量、包路径限定私有目录、trust store 持久化最高 build（防降级；revocation 未接线）；Web 确认无运行期包验签 API，只显示不支持提示。
+- [x] 两轮对抗复核：`Capabilities::all()` 默认不含 process/fs/host/sockets 但含 network `*`/webview `*`/application/homeDir 等；宿主 ceiling 已收窄，恶意声明测试锁定 process/fs/host/network 全拒。
+- [x] 验证：`cargo test` 125 项（110 单元 + 5 app + 1 lock + 9 工具应用）全绿，native/wasm/Android `cargo check --lib` 通过；模拟器 API 35 与 Pixel 4 API 33 真机完成 v0.1.21→v0.1.22→v0.1.23 应用内更新、Play Protect 扫描后安装、fixture 导入、MiniAppActivity 运行、亮/暗状态栏；Web 已部署并走查 5 项断言。
+- [x] APK sha256 `953af7d1f1ef66c14cb7d22439fa4efa824914aeb0102a64886489d56983e24b`，Release `gaubee-x-v0.1.23`，镜像与 Web 已更新。
+- [ ] 已知待办：sample package 顶部未避让安全区（标题贴状态栏，需包侧修）；revocation 列表未接线；坏 build 需清 trust state 才能回退；暂无删除包入口。
