@@ -53,5 +53,8 @@ mkdir -p android/libraries "$CACHE/classes"
   -cp "$CACHE/classes.jar:$ANDROID_JAR" \
   -d "$CACHE/classes" \
   android/java/com/gaubee/x/gaubee/MiniAppActivity.java
-"$JAVA_HOME/bin/jar" cf "$JAR_OUT" -C "$CACHE/classes" .
+"$JAVA_HOME/bin/jar" cf0 "$JAR_OUT" -C "$CACHE/classes" .
+# `cf0` 不压缩：几个类只有几 KB，而未压缩的 ZIP 条目能被单测直接读出来做
+# 内容校验（`MiniAppActivity.class` 的常量池里能看到实际编译进去的 root/天花板），
+# 拉住「改了 Java 源却没重建 jar」的漂移。
 echo "已写出 $JAR_OUT"

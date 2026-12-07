@@ -169,19 +169,23 @@ TSX 后才能被单独打包、热更新。
 设置页「本地包」列出目录里的 `.nshpkg`，每个都用内置 root 公钥
 （`assets/nshpkg/root.pub`）验签后才显示「已验证」。
 
-| 平台 | 包目录 | 打开方式 | 验签 | 能力 |
-|---|---|---|---|---|
-| 桌面 | `~/.gaubee-x/packages/` | `--open-package` 子进程独立窗口 | 宿主 `TrustStore::verify` | 包声明（NSH 默认放开） |
-| Android | 应用私有 `files/packages/` | 应用内独立 `MiniAppActivity` | 三次：启动扫描 / 点击 / Activity 内 `NshTrust.openPackage` | **最小天花板**，见下 |
-| Web | 无 | **不支持** | — | — |
+| 平台 | 包目录 | 导入 | 打开方式 | 验签 | 能力 |
+|---|---|---|---|---|---|
+| 桌面 | `~/.gaubee-x/packages/` | 直接放文件 | `--open-package` 子进程独立窗口 | 宿主 `TrustStore::verify` | 包声明（NSH 默认放开） |
+| Android | 应用私有 `files/packages/` | **设置页「导入 .nshpkg」**（系统 picker） | 应用内独立 `MiniAppActivity` | 三次：启动扫描 / 点击 / Activity 内 `NshTrust.openPackage` | **最小天花板**，见下 |
+| Web | 无 | — | **不支持** | — | — |
 
-Android 包目前只能由外部落进应用私有目录（开发期 `adb push` + `chown` 到应用
-uid/SELinux category）；应用内还没有导入或下载安装入口。
+Android 的导入走系统文件选择器（`pick_paths`，`ACTION_OPEN_DOCUMENT`）：
+NSH 把选中的文件复制到应用 cache，`packages::import` 再检查扩展名、宿主验签、
+按**验签后的 app id + build** 命名并复制进 `files/packages/`（同名不同内容加
+`-<n>` 后缀，绝不覆盖）。开发期仍可 `adb push`（仅 debug/模拟器包可 `run-as`
+或 root 访问该目录；零售 Pixel 的非 debuggable 包不可用）。
 
 Android 的实现只有一层薄 Java（`android/java/com/gaubee/x/gaubee/MiniAppActivity.java`，
 编译成 `android/libraries/miniapp-activity.jar`，见
-`scripts/build-miniapp-activity.sh`），其余全是 NSH 现成能力。jar 已随仓库提交，
-`nsh package --target android` 可直接使用；改动 Java 后跑一次脚本重建即可：
+`scripts/build-miniapp-activity.sh`），其余全是 NSH 现成能力。jar 已随仓库提交
+（`cf0` 不压缩，单测会读 class 常量做反漂移），`nsh package --target android`
+可直接使用；改动 Java 后跑一次脚本重建即可：
 
 1. `Intent`（显式 `ComponentName`）**只带包路径**；root 公钥与能力天花板是 Activity
    里的编译期常量（单测锁住与 `assets/nshpkg/root.pub` / `ANDROID_CEILING_JSON` 一致），
@@ -193,8 +197,9 @@ Android 的实现只有一层薄 Java（`android/java/com/gaubee/x/gaubee/MiniAp
 3. `NshTrust` 持久化每个 app 已接受的最高 build，**防降级**；revocation 列表
    **未接线**（没有调用 `updateRevocations`）。坏的新 build 一旦被接受，旧 build
    会被拒——需要清 `files/mini-app-trust/` 才能回退；
-4. 返回键 `NshView.handleBack()`，`onDestroy` 里 `view.destroy()` + `trust.close()`。
-   实测关闭前后宿主进程线程数（29）不变、RSS 约 191–193 MB（开包期间 +3 线程）。
+4. 返回键 `NshView.handleBack()`，`onDestroy` 里 `view.destroy()` + `trust.close()`
+   （两者各自 `try/finally`，view 回收抛错也关 trust）。线程数/RSS 只在模拟器上
+   人工观察过（关闭前后 29 线程、RSS 约 191–193 MB），未自动化。
 5. manifest 的 `android.application` 声明了常见 `configChanges`（方向/尺寸/密度/
    字体/locale/深浅色等），旋转不会重建 Activity（实测同 PID、同 Activity 记录）；
    万一被系统重建，就整页重启包——NSH 的 `enterActivity` 是包内可见，宿主类无法

@@ -153,6 +153,123 @@ pub fn scan_in(dir: &Path) -> Vec<LocalPackage> {
     }
 }
 
+/// 导入结果：成功时的包摘要（`path` 是复制后的最终路径）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImportedPackage {
+    pub package: LocalPackage,
+    /// 目标文件名因冲突被改过（`true` 时 UI 应提示）。
+    pub renamed: bool,
+}
+
+/// Web 上没有任何包验签路径，导入入口不显示；这里保留同签名以便 UI 代码
+/// 在 wasm 目标下也能编译，调用即拒绝。
+#[cfg(target_arch = "wasm32")]
+pub fn import(_path: &Path, _packages_dir: &Path) -> Result<ImportedPackage, String> {
+    Err("Web 暂不支持导入本地 nshpkg：签名包目前没有 Web 验签路径".into())
+}
+
+/// 从 picker 给的路径导入一个 `.nshpkg` 到 `packages_dir`。
+///
+/// 纯逻辑，不依赖 UI/平台：iOS/Android 的系统 picker 会把选中的文件复制进
+/// 应用 cache，这里的输入是那份可读副本。步骤：
+/// 1. 扩展名白名单：只接受 `.nshpkg`（不区分大小写）；
+/// 2. 先宿主验签：未通过签名的文件不落盘（避免让设置页出现一个「验签失败」
+///    的本地包，也避免占空间）；
+/// 3. 复制到 `packages_dir`（目录不存在则创建）；文件名以**验签后的 app id**
+///    与 build 为准（`<id>-<build>.nshpkg`），不使用 picker 给的原始文件名，
+///    避免路径穿越/奇怪字符；
+/// 4. 目标已存在：内容逐字节相同则复用（`renamed: false`，不重复写）；内容
+///    不同则加安全后缀 `-<n>`，绝不覆盖已有包；
+/// 5. 写入采用 `<name>.part` 再 rename，失败时清掉临时文件。
+#[cfg(not(target_arch = "wasm32"))]
+pub fn import(path: &Path, packages_dir: &Path) -> Result<ImportedPackage, String> {
+    let extension = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| ext.to_ascii_lowercase());
+    if extension.as_deref() != Some("nshpkg") {
+        return Err("只支持 .nshpkg 包（签名包才能运行）".into());
+    }
+    // 验签决定 app id 与 build，也保证坏包不会落盘。
+    let verified = verified(path)?;
+    let file_name = format!(
+        "{}-{}.nshpkg",
+        safe_file_stem(&verified.app.id),
+        verified.app.build
+    );
+    std::fs::create_dir_all(packages_dir).map_err(|error| format!("创建包目录失败：{error}"))?;
+    let bytes = std::fs::read(path).map_err(|error| format!("读取失败：{error}"))?;
+    let (dest, renamed) = unique_destination(packages_dir, &file_name, &bytes)?;
+    if dest.exists() {
+        // 已存在完全相同的内容：直接复用，不重写。
+        let package = read_package(&dest);
+        return Ok(ImportedPackage { package, renamed });
+    }
+    let part = dest.with_extension("nshpkg.part");
+    std::fs::write(&part, &bytes).map_err(|error| format!("写入失败：{error}"))?;
+    if let Err(error) = std::fs::rename(&part, &dest) {
+        let _ = std::fs::remove_file(&part);
+        return Err(format!("保存失败：{error}"));
+    }
+    let package = read_package(&dest);
+    Ok(ImportedPackage { package, renamed })
+}
+
+/// 目标路径：同名且内容相同→复用；同名但内容不同→加 `-<n>` 后缀；
+/// 返回是否改名。
+#[cfg(not(target_arch = "wasm32"))]
+fn unique_destination(
+    dir: &Path,
+    file_name: &str,
+    bytes: &[u8],
+) -> Result<(PathBuf, bool), String> {
+    let stem = file_name
+        .strip_suffix(".nshpkg")
+        .ok_or("内部错误：导入文件名缺少 .nshpkg 后缀")?;
+    for index in 0..1000 {
+        let candidate = if index == 0 {
+            file_name.to_string()
+        } else {
+            format!("{stem}-{index}.nshpkg")
+        };
+        let dest = dir.join(candidate);
+        match std::fs::read(&dest) {
+            // 完全相同：复用，不覆盖也不改名。
+            Ok(existing) if existing == bytes => return Ok((dest, index != 0)),
+            Ok(_) => continue,
+            Err(_) => return Ok((dest, index != 0)),
+        }
+    }
+    Err("同名包过多，放弃导入".into())
+}
+
+/// 文件名安全化：只保留字母数字与 `-_.`，其余替换成 `-`；不以 `.` 开头，
+/// 截断到 64 字符，空则用 `package`。
+#[cfg(not(target_arch = "wasm32"))]
+fn safe_file_stem(input: &str) -> String {
+    let mut out = String::new();
+    let mut last_dash = false;
+    for c in input.chars() {
+        let keep = c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.');
+        if keep {
+            out.push(c);
+            last_dash = false;
+        } else if !last_dash {
+            out.push('-');
+            last_dash = true;
+        }
+        if out.chars().count() >= 64 {
+            break;
+        }
+    }
+    let trimmed = out.trim_matches(|c| c == '-' || c == '.').to_string();
+    if trimmed.is_empty() {
+        "package".into()
+    } else {
+        trimmed
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn read_package(path: &Path) -> LocalPackage {
     match verified(path) {
@@ -420,14 +537,278 @@ mod tests {
         );
     }
 
-    /// Activity 只接受应用私有包目录内的文件；这里锁住目录名与本模块一致。
+    /// Activity 只接受应用私有包目录内的文件；锁住 Activity 里的目录常量与
+    /// Android bridge（`platform/android.rs` 的 `packages_dir()`）一致。
+    /// 桌面的 `~/.gaubee-x/packages` 不参与这条断言（Android 不走它）。
     #[test]
     fn android_package_dir_name_matches_activity() {
         let java = include_str!("../android/java/com/gaubee/x/gaubee/MiniAppActivity.java");
         assert!(
             java.contains("getFilesDir(), \"packages\""),
-            "MiniAppActivity 的包目录校验与 packages_dir() 不一致"
+            "MiniAppActivity 的包目录校验不是 files/packages"
         );
-        assert!(packages_dir().ends_with(".gaubee-x/packages"));
+        let bridge = include_str!("platform/android.rs");
+        assert!(
+            bridge.contains("files_dir()?.join(\"packages\")"),
+            "platform/android.rs 的 packages_dir 不是 files/packages"
+        );
+    }
+
+    /// 反漂移：`android/libraries/miniapp-activity.jar` 里的类必须真的编译进了
+    /// 当前 Java 源码的常量（root 公钥、天花板 JSON、签名中的方法名）。
+    /// jar 由 `cf0`（不压缩）生成，存储条目可直接按字节读取，不需要解压。
+    #[test]
+    fn bundled_jar_contains_the_activity_compiled_from_current_source() {
+        let jar = std::fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("android/libraries/miniapp-activity.jar"),
+        )
+        .expect("读取 miniapp-activity.jar 失败：请跑 scripts/build-miniapp-activity.sh");
+        let class = stored_zip_entry(&jar, "com/gaubee/x/gaubee/MiniAppActivity.class")
+            .expect("jar 里没有 MiniAppActivity.class");
+        let expected_root = root_public_key_base64();
+        // 类文件常量池按 UTF8 原样保存字符串。
+        assert!(
+            contains_bytes(class, expected_root.as_bytes()),
+            "jar 里的 MiniAppActivity 不含当前 root 公钥；改过 Java 后要重建 jar"
+        );
+        assert!(
+            contains_bytes(class, ANDROID_CEILING_JSON.as_bytes()),
+            "jar 里的 MiniAppActivity 不含当前天花板 JSON；改过 Java 后要重建 jar"
+        );
+        for method in [
+            b"setGrantedCapabilities".as_slice(),
+            b"openPackage",
+            b"runPackage",
+            b"handleBack",
+            b"getCanonicalFile",
+        ] {
+            assert!(
+                contains_bytes(class, method),
+                "jar 里的 MiniAppActivity 缺少 {method:?}：看起来是用旧源码编译的"
+            );
+        }
+        // 从 Java 源里取出两个常量字面量，断言它们也在 class 里：只改 Java、
+        // 不重建 jar 时，这条会失败（比只对比 Rust 常量更贴近真实漂移）。
+        let java = include_str!("../android/java/com/gaubee/x/gaubee/MiniAppActivity.java");
+        let java_root = java_string_literal(java, "ROOT_PUBLIC_KEY")
+            .expect("Java 源里没有 ROOT_PUBLIC_KEY 字面量");
+        let java_ceiling =
+            java_string_literal(java, "CEILING_JSON").expect("Java 源里没有 CEILING_JSON 字面量");
+        for (name, literal) in [
+            ("ROOT_PUBLIC_KEY", java_root.as_str()),
+            ("CEILING_JSON", java_ceiling.as_str()),
+        ] {
+            assert!(
+                contains_bytes(class, literal.as_bytes()),
+                "jar 里的 MiniAppActivity 不含 Java 源当前的 {name}；改过 Java 后要跑 scripts/build-miniapp-activity.sh"
+            );
+        }
+        // Java 源与 Rust 常量还必须一致（Activity 不从 Intent 读它们）。
+        assert_eq!(java_root, expected_root, "Java 源与 root.pub 不一致");
+        assert_eq!(
+            java_ceiling, ANDROID_CEILING_JSON,
+            "Java 源与 ANDROID_CEILING_JSON 不一致"
+        );
+    }
+
+    /// 从 `… NAME = "…";` 里取出字符串字面量（处理 `\"` 转义；只处理本仓库这一
+    /// 种写法，够用）。
+    #[cfg(not(target_arch = "wasm32"))]
+    fn java_string_literal(source: &str, name: &str) -> Option<String> {
+        let start = source.find(&format!("{name} = \""))?;
+        let rest = &source[start + name.len() + 4..];
+        let mut literal = String::new();
+        let mut chars = rest.chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' => match chars.next()? {
+                    'n' => literal.push('\n'),
+                    't' => literal.push('\t'),
+                    'r' => literal.push('\r'),
+                    other => literal.push(other),
+                },
+                '"' => return Some(literal),
+                c => literal.push(c),
+            }
+        }
+        None
+    }
+
+    /// 从 ZIP 里读一个 **stored**（不压缩）条目的字节；找不到或压缩了返回 None。
+    /// 只支持本仓库 jar 的形态（`jar cf0` 不压缩），够用来做反漂移。
+    #[cfg(not(target_arch = "wasm32"))]
+    fn stored_zip_entry<'a>(zip: &'a [u8], name: &str) -> Option<&'a [u8]> {
+        const LOCAL: [u8; 4] = [0x50, 0x4b, 0x03, 0x04];
+        let mut offset = 0;
+        while offset + 30 <= zip.len() {
+            if zip[offset..offset + 4] != LOCAL {
+                offset += 1;
+                continue;
+            }
+            let method = u16::from_le_bytes([zip[offset + 8], zip[offset + 9]]);
+            let size = u32::from_le_bytes([
+                zip[offset + 18],
+                zip[offset + 19],
+                zip[offset + 20],
+                zip[offset + 21],
+            ]) as usize;
+            let name_len = u16::from_le_bytes([zip[offset + 26], zip[offset + 27]]) as usize;
+            let extra_len = u16::from_le_bytes([zip[offset + 28], zip[offset + 29]]) as usize;
+            let entry_name = &zip[offset + 30..offset + 30 + name_len];
+            if entry_name == name.as_bytes() {
+                if method != 0 {
+                    return None; // 压缩条目：重建 jar 时请用 cf0。
+                }
+                let start = offset + 30 + name_len + extra_len;
+                return zip.get(start..start + size);
+            }
+            offset += 30 + name_len + extra_len.max(0) + size;
+        }
+        None
+    }
+
+    /// `haystack` 是否包含 `needle` 的连续字节。
+    #[cfg(not(target_arch = "wasm32"))]
+    fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
+        needle.len() <= haystack.len() && haystack.windows(needle.len()).any(|w| w == needle)
+    }
+
+    /// 导入纯逻辑：合法 fixture 成功、落到 `packages_dir`、文件名以验签后的
+    /// app id + build 生成（不用 picker 的原始名）。
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn import_accepts_a_verified_fixture() {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/com.gaubee.x.llm-mem-fit-1.nshpkg");
+        let temp = std::env::temp_dir().join(format!("gaubee-x-import-ok-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&temp);
+        let target = temp.join("packages");
+        let imported = import(&source, &target).expect("合法 fixture 应导入成功");
+        assert!(imported.package.valid, "{:?}", imported.package.error);
+        assert_eq!(imported.package.id, "com.gaubee.x.llm-mem-fit");
+        assert_eq!(imported.package.build, 1);
+        assert!(!imported.renamed);
+        assert_eq!(
+            imported.package.path,
+            target.join("com.gaubee.x.llm-mem-fit-1.nshpkg"),
+            "文件名应由验签后的 app id + build 生成"
+        );
+        assert!(imported.package.path.exists());
+        // 再扫一遍能看到这个包。
+        let scanned = scan_dir(&target);
+        assert_eq!(scanned.len(), 1);
+        assert!(scanned[0].valid);
+        let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    /// 非 `.nshpkg` 扩展名直接拒绝（不看内容）。
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn import_rejects_a_non_nshpkg_extension() {
+        let temp = std::env::temp_dir().join(format!("gaubee-x-import-ext-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&temp);
+        std::fs::create_dir_all(&temp).expect("temp");
+        let source = temp.join("package.zip");
+        std::fs::write(&source, b"not a package").expect("write");
+        let target = temp.join("packages");
+        let error = import(&source, &target).expect_err("应拒绝非 nshpkg");
+        assert!(error.contains(".nshpkg"), "{error}");
+        assert!(!target.exists(), "拒绝时不应创建包目录");
+        let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    /// 未过验签的 `.nshpkg`（内容被改过/伪造）拒绝，且不落盘。
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn import_rejects_an_unverified_package() {
+        let temp = std::env::temp_dir().join(format!("gaubee-x-import-bad-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&temp);
+        std::fs::create_dir_all(&temp).expect("temp");
+        // 合法 fixture 的字节改一位：签名不再匹配。
+        let source_fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/com.gaubee.x.llm-mem-fit-1.nshpkg");
+        let mut bytes = std::fs::read(&source_fixture).expect("fixture");
+        let mid = bytes.len() / 2;
+        bytes[mid] ^= 0x01;
+        let source = temp.join("tampered.nshpkg");
+        std::fs::write(&source, &bytes).expect("write");
+        let target = temp.join("packages");
+        let error = import(&source, &target).expect_err("篡改包应被拒绝");
+        assert!(!error.is_empty());
+        assert!(
+            !target.exists() || scan_dir(&target).is_empty(),
+            "拒绝的包不应落盘"
+        );
+        let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    /// 同名冲突：同内容复用同名文件（不重复写、不改名）；不同内容加 `-n`
+    /// 后缀，绝不覆盖已有包。
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn import_never_overwrites_an_existing_file() {
+        let temp =
+            std::env::temp_dir().join(format!("gaubee-x-import-conflict-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&temp);
+        let target = temp.join("packages");
+        let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/com.gaubee.x.llm-mem-fit-1.nshpkg");
+
+        // 第一次导入：正常落下。
+        let first = import(&source, &target).expect("第一次导入");
+        let first_path = first.package.path.clone();
+        let first_bytes = std::fs::read(&first_path).expect("read");
+        assert_eq!(
+            first_path.file_name().and_then(|n| n.to_str()),
+            Some("com.gaubee.x.llm-mem-fit-1.nshpkg")
+        );
+
+        // 同内容再导一次：复用同名文件，内容不变，不改名。
+        let same = import(&source, &target).expect("重复导入");
+        assert!(!same.renamed);
+        assert_eq!(same.package.path, first_path);
+        assert_eq!(
+            std::fs::read(&same.package.path).expect("read"),
+            first_bytes
+        );
+
+        // 在目标目录里放一个同名但内容不同的文件（模拟已有旧包/占位），
+        // 导入必须改名而不是覆盖。
+        let blocker = target.join("com.gaubee.x.llm-mem-fit-1.nshpkg");
+        std::fs::write(&blocker, b"a different file that must survive").expect("blocker");
+        let different = import(&source, &target).expect("冲突导入");
+        assert!(different.renamed, "同名不同内容应改名");
+        assert_eq!(
+            std::fs::read(&blocker).expect("blocker"),
+            b"a different file that must survive",
+            "已有文件不能被覆盖"
+        );
+        assert_eq!(
+            different.package.path.file_name().and_then(|n| n.to_str()),
+            Some("com.gaubee.x.llm-mem-fit-1-1.nshpkg")
+        );
+        let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    /// picker 给的文件名不可信：即便原名为恶意路径片段，也只用验签后的
+    /// id + build 命名。
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn import_ignores_the_picker_file_name() {
+        let temp =
+            std::env::temp_dir().join(format!("gaubee-x-import-name-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&temp);
+        std::fs::create_dir_all(&temp).expect("temp");
+        let source_fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/com.gaubee.x.llm-mem-fit-1.nshpkg");
+        let source = temp.join("..weird name.nshpkg");
+        std::fs::copy(&source_fixture, &source).expect("copy");
+        let target = temp.join("packages");
+        let imported = import(&source, &target).expect("导入");
+        assert_eq!(
+            imported.package.path.file_name().and_then(|n| n.to_str()),
+            Some("com.gaubee.x.llm-mem-fit-1.nshpkg")
+        );
+        let _ = std::fs::remove_dir_all(&temp);
     }
 }

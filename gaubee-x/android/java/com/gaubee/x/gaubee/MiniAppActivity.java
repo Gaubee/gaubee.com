@@ -121,12 +121,25 @@ public final class MiniAppActivity extends Activity {
         }
     }
 
-    /** 失败路径：关闭未运行的包与 trust store，销毁 view，给出原因并结束。 */
+    /**
+     * 失败路径：关闭未运行的包与 trust store、销毁 view，再给出原因并结束。
+     * 三段回收各自 try/finally：前一段抛错（例如 view.destroy 失败）时，后面的
+     * trust 仍会被关闭。
+     */
     private void abort(NshView created, NshTrust opened, NshPackage pkg, String message) {
-        if (pkg != null) pkg.close();
-        if (opened != null) opened.close();
-        created.destroy();
-        finishWith(message);
+        try {
+            if (pkg != null) pkg.close();
+        } finally {
+            try {
+                if (opened != null) opened.close();
+            } finally {
+                try {
+                    created.destroy();
+                } finally {
+                    finishWith(message);
+                }
+            }
+        }
     }
 
     private void finishWith(String message) {
@@ -159,14 +172,22 @@ public final class MiniAppActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (view != null) {
-            view.destroy();
-            view = null;
+        // view.destroy 抛错也不能漏掉 trust.close（否则 trust store 的句柄
+        // 泄漏到进程结束）。
+        try {
+            if (view != null) {
+                view.destroy();
+                view = null;
+            }
+        } finally {
+            try {
+                if (trust != null) {
+                    trust.close();
+                    trust = null;
+                }
+            } finally {
+                super.onDestroy();
+            }
         }
-        if (trust != null) {
-            trust.close();
-            trust = null;
-        }
-        super.onDestroy();
     }
 }

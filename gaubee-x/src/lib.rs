@@ -1821,10 +1821,12 @@ pub fn App() -> impl IntoElement {
                                                             .items_center()
                                                             .justify_between()
                                                             .child(
-                                                                text(format!(
-                                                                    "已发现 {} 个 .nshpkg",
-                                                                    local_packages.get().len()
-                                                                ))
+                                                                text(move || {
+                                                                    format!(
+                                                                        "已发现 {} 个 .nshpkg",
+                                                                        local_packages.get().len()
+                                                                    )
+                                                                })
                                                                 .text_size(px(13.0))
                                                                 .font_weight(FontWeight::SEMIBOLD),
                                                             )
@@ -1857,71 +1859,173 @@ pub fn App() -> impl IntoElement {
                                                                 )
                                                             ),
                                                     )
-                                                    .children(
-                                                        local_packages.get().into_iter().map(|pkg| {
-                                                            let path = pkg.path.clone();
-                                                            let open_platform = package_platform.clone();
-                                                            view()
-                                                                .flex_row()
-                                                                .items_center()
-                                                                .justify_between()
-                                                                .gap_2()
-                                                                .py_1()
-                                                                .on_press(move || {
-                                                                    let opened = open_platform.open_package(&path);
-                                                                    match opened {
-                                                                        Ok(()) => package_status
-                                                                            .set(package_open_message()),
-                                                                        Err(error) => package_status
-                                                                            .set(error),
-                                                                    }
-                                                                })
-                                                                .child(
-                                                                    view()
-                                                                        .flex_col()
-                                                                        .gap_1()
-                                                                        .child(
-                                                                            text(format!(
-                                                                                "{} · {}",
-                                                                                pkg.name, pkg.id
-                                                                            ))
-                                                                            .text_size(px(12.0)),
-                                                                        )
-                                                                        .child(
-                                                                            text(if pkg.valid {
-                                                                                format!(
-                                                                                    "v{} · build {}",
-                                                                                    pkg.version, pkg.build
-                                                                                )
-                                                                            } else {
-                                                                                pkg.error
-                                                                                    .clone()
-                                                                                    .unwrap_or_default()
-                                                                            })
-                                                                            .text_size(px(10.0))
-                                                                            .text_color(move || {
-                                                                                theme().muted_foreground
-                                                                            }),
-                                                                        ),
-                                                                )
-                                                                .child(
-                                                                    text(if pkg.valid {
-                                                                        "已验证"
-                                                                    } else {
-                                                                        "验签失败"
-                                                                    })
-                                                                    .text_size(px(10.0))
-                                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .child(when(
+                                                        cfg!(not(target_arch = "wasm32")),
+                                                        {
+                                                            let packages = local_packages;
+                                                            let status = package_status;
+                                                            let import_dir =
+                                                                packages_dir_for_ui.clone();
+                                                            move || {
+                                                                let import_dir = import_dir.clone();
+                                                                view()
+                                                                    .flex_row()
+                                                                    .items_center()
+                                                                    .justify_center()
+                                                                    .py_1()
+                                                                    .rounded(px(8.0))
+                                                                    .squircle()
+                                                                    .bg(move || theme().muted)
                                                                     .text_color(move || {
-                                                                        if pkg.valid {
-                                                                            theme().primary
-                                                                        } else {
-                                                                            theme().destructive
+                                                                        theme().muted_foreground
+                                                                    })
+                                                                    .transition()
+                                                                    .active(|style| style.opacity(0.7))
+                                                                    .test_id("package-import")
+                                                                    .on_press(move || {
+                                                                        status.set(
+                                                                            "选择 .nshpkg…".into(),
+                                                                        );
+                                                                        let import_dir = import_dir.clone();
+                                                                        spawn(async move {
+                                                                            let dialog = nsh_core::file_dialog::OpenDialog::files()
+                                                                                .filter(nsh_core::file_dialog::FileFilter::new(
+                                                                                    "nshpkg",
+                                                                                    ["nshpkg"],
+                                                                                ))
+                                                                                .title("导入 nshpkg 包");
+                                                                            let picked =
+                                                                                nsh_core::element::pick_paths(dialog).await;
+                                                                            match picked {
+                                                                                Ok(None) => status.set(
+                                                                                    "已取消导入".into(),
+                                                                                ),
+                                                                                Ok(Some(paths)) => {
+                                                                                    let mut messages =
+                                                                                        Vec::new();
+                                                                                    for path in paths {
+                                                                                        match crate::packages::import(&path, &import_dir) {
+                                                                                            Ok(imported) => {
+                                                                                                messages.push(format!(
+                                                                                                    "已导入 {}（build {}）{}",
+                                                                                                    imported.package.id,
+                                                                                                    imported.package.build,
+                                                                                                    if imported.renamed {
+                                                                                                        "，同名已存，另存为新文件"
+                                                                                                    } else {
+                                                                                                        ""
+                                                                                                    }
+                                                                                                ));
+                                                                                            }
+                                                                                            Err(error) => {
+                                                                                                messages.push(format!(
+                                                                                                    "导入失败：{error}"
+                                                                                                ));
+                                                                                                break;
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                    if messages.is_empty() {
+                                                                                        messages.push(
+                                                                                            "没有可导入的文件".into(),
+                                                                                        );
+                                                                                    }
+                                                                                    packages.set(crate::packages::scan_in(&import_dir));
+                                                                                    status.set(messages.join("；"));
+                                                                                }
+                                                                                Err(error) => status.set(
+                                                                                    format!("打开选择器失败：{error}"),
+                                                                                ),
+                                                                            }
+                                                                        });
+                                                                    })
+                                                                    .child(
+                                                                        text("导入 .nshpkg")
+                                                                            .text_size(px(11.0))
+                                                                            .font_weight(FontWeight::SEMIBOLD),
+                                                                    )
+                                                            }
+                                                        },
+                                                    ))
+                                                    .child(each(
+                                                        move || local_packages.get(),
+                                                        |pkg: &crate::packages::LocalPackage| {
+                                                            (pkg.id.clone(), pkg.build, pkg.path.clone())
+                                                        },
+                                                        {
+                                                            let open_platform = package_platform.clone();
+                                                            move |pkg: ReadSignal<
+                                                                crate::packages::LocalPackage,
+                                                            >,
+                                                                  _| {
+                                                                let package = pkg.get();
+                                                                let path = package.path.clone();
+                                                                let open_platform = open_platform.clone();
+                                                                view()
+                                                                    .flex_row()
+                                                                    .items_center()
+                                                                    .justify_between()
+                                                                    .gap_2()
+                                                                    .py_1()
+                                                                    .on_press(move || {
+                                                                        let opened = open_platform.open_package(&path);
+                                                                        match opened {
+                                                                            Ok(()) => package_status
+                                                                                .set(package_open_message()),
+                                                                            Err(error) => package_status
+                                                                                .set(error),
                                                                         }
-                                                                    }),
-                                                                )
-                                                        }),
-                                                    )
+                                                                    })
+                                                                    .child(
+                                                                        view()
+                                                                            .flex_col()
+                                                                            .gap_1()
+                                                                            .child(
+                                                                                text(format!(
+                                                                                    "{} · {}",
+                                                                                    package.name,
+                                                                                    package.id
+                                                                                ))
+                                                                                .text_size(px(12.0)),
+                                                                            )
+                                                                            .child(
+                                                                                text(if package.valid {
+                                                                                    format!(
+                                                                                        "v{} · build {}",
+                                                                                        package.version,
+                                                                                        package.build
+                                                                                    )
+                                                                                } else {
+                                                                                    package
+                                                                                        .error
+                                                                                        .clone()
+                                                                                        .unwrap_or_default()
+                                                                                })
+                                                                                .text_size(px(10.0))
+                                                                                .text_color(move || {
+                                                                                    theme().muted_foreground
+                                                                                }),
+                                                                            ),
+                                                                    )
+                                                                    .child(
+                                                                        text(if package.valid {
+                                                                            "已验证"
+                                                                        } else {
+                                                                            "验签失败"
+                                                                        })
+                                                                        .text_size(px(10.0))
+                                                                        .font_weight(FontWeight::SEMIBOLD)
+                                                                        .text_color(move || {
+                                                                            if package.valid {
+                                                                                theme().primary
+                                                                            } else {
+                                                                                theme().destructive
+                                                                            }
+                                                                        }),
+                                                                    )
+                                                            }
+                                                        },
+                                                    ))
                                                     .child(
                                                         text(move || {
                                                             let message = package_status.get();
