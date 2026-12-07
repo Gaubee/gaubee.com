@@ -1441,7 +1441,7 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 
 ## 2026-12-07：gaubee-x 主应用重设计（视频下载 / GitHub，进行中）
 
-- [x] OpenDesign 项目 `gaubee-x-main-apps` 完成高保真原型：视频空/解析/结果/下载中/保存/错误；GitHub 仓库列表/概览/文件/Issues/编辑；移动 390×844、桌面 1280×900、明暗两套；设计说明与 18 张截图在 `gaubee-x/design/main-apps/`。
+- [x] OpenDesign 项目 `gaubee-x-main-apps` 完成高保真原型：视频空/解析/结果/下载中/保存/错误；GitHub 仓库列表/概览/文件/Issues/编辑；移动 390×844、桌面 1280×900、明暗两套；设计说明与 20 张截图在 `gaubee-x/design/main-apps/`。
 - [x] 视频页改为完整状态机：链接输入、媒体摘要、档位推荐、DASH 不可用明示、进度条、保存路径与「再下一个」；不伪造暂停/取消。
 - [x] GitHub 四合一：`github` 新应用，概览 / 文件 / Issues / 编辑共享当前仓库；仓库搜索、私有/Fork/归档筛选、临时仓库折叠、仓库概览 + 最近提交；桌面侧栏 + 右侧工作区，移动列表/概览切换。
 - [x] 数据层：`RemoteState` 增加 generation 守卫，切换仓库时晚到的旧请求不会覆盖新上下文；文件大小按 B/KB/MB；临时仓库识别与筛选为 engine 纯函数并补单测；`human_bytes`、档位推荐补单测。
