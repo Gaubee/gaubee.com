@@ -1,0 +1,1461 @@
+/*
+ * reading.css — 报纸式阅读层（Milestone A，2026-12-08）
+ *
+ * 正交意图：
+ * 1. 原始需求（Owner 2026-12-08）：内容站优先。全站正文/标题/UI 用 MiSans，
+ *    米黄纸 + 墨色 + 深红强调，报纸式刊头与分隔线。
+ * 2. 阅读路由**不引入 Tailwind**：本文件是独立 CSS，只服务于 /、/pages/**。
+ *    SPA 工具（/app/*）继续使用 app.css（tailwind + shadcn），两者不交叉。
+ * 3. 性能：目标 gzip ≤25KB。所有选择器挂在 .paper* / .read-* 命名空间，
+ *    不做全局 reset（避免与 SPA 冲突）。
+ *
+ * 字体：static/fonts/ 自托管 MiSans 子集（scripts/build-fonts.py 生成）。
+ * 许可要求「在软件中特别注明使用了 MiSans 字体」→ 页脚署名（MastheadFooter）。
+ */
+
+/* ---------------------------------------------------------------------------
+ * 1. 字体（MiSans 自托管子集）
+ *    @font-face 由 scripts/build-fonts.py 生成到 src/lib/styles/fonts.generated.css：
+ *    - latin 片：ASCII + Latin-1 + 通用标点 + 全角标点，首屏必载
+ *    - han-common：高频 500 汉字，首屏必载
+ *    - han-extra：其余用字，浏览器按 unicode-range 按需拉取
+ *    分片 unicode-range 互斥（各自 cmap 精确导出），重叠会让浏览器只取最后一片。
+ *    font-display: swap —— 字体未就绪先用系统字体渲染，避免 FOIT。
+ * ------------------------------------------------------------------------- */
+@import "./fonts.generated.css";
+
+/* ---------------------------------------------------------------------------
+ * 2. 令牌（报纸色板）
+ *    亮色 = 米黄纸；暗色 = 深墨纸 + 米色墨。不做简单 invert：
+ *    强调红在暗底上提亮一档（#c4553f），纸面降为 #14120f，仍保持「纸上印墨」的观感。
+ * ------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --paper-bg: #f7f0dd;
+  --paper-bg-deep: #f1e6c8;
+  --paper-bg-tint: #efe4c4;
+  --paper-bg-card: #fffdf6;
+  --paper-ink: #171512;
+  --paper-ink-soft: #6d6353;
+  --paper-ink-faint: #9c9081;
+  --paper-rule: #171512;
+  --paper-rule-soft: rgba(23, 21, 18, 0.55);
+  --paper-rule-faint: rgba(23, 21, 18, 0.18);
+  --paper-accent: #8c1f14;
+  --paper-accent-soft: #5c2a20;
+  --paper-quote-bg: rgba(23, 21, 18, 0.04);
+  --paper-code-bg: #e9dfc8;
+  --paper-marker: #c9bda0;
+  /* 版面上限与量度 */
+  --paper-width: 1220px;
+  --paper-measure: 40rem; /* 版心（单栏阅读） */
+  --read-font-size: 17px;
+  --read-line-height: 1.9;
+  --shadow-stamp: 3px 4px 0 rgba(23, 21, 18, 0.22);
+}
+
+/* 暗色「夜间版」：深墨纸 + 米色墨，红线提亮保持可读 */
+.dark {
+  color-scheme: dark;
+  --paper-bg: #14120f;
+  --paper-bg-deep: #1b1814;
+  --paper-bg-tint: #221e18;
+  --paper-bg-card: #1d1a15;
+  --paper-ink: #ece2c8;
+  --paper-ink-soft: #a89a80;
+  --paper-ink-faint: #776b58;
+  --paper-rule: #ece2c8;
+  --paper-rule-soft: rgba(236, 226, 200, 0.45);
+  --paper-rule-faint: rgba(236, 226, 200, 0.16);
+  --paper-accent: #d99070;
+  --paper-accent-soft: #c4745c;
+  --paper-quote-bg: rgba(236, 226, 200, 0.05);
+  --paper-code-bg: #241f19;
+  --paper-marker: #4a4238;
+  --shadow-stamp: 3px 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* 视觉隐藏但保留给读屏/爬虫的标题（每页唯一 h1 用） */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. 纸张与版面
+ *    .paper-root 是阅读路由的外层（由 reading 布局挂载），
+ *    .paper-sheet 是 1220px 版心。
+ * ------------------------------------------------------------------------- */
+.paper-root {
+  min-height: 100dvh;
+  background: var(--paper-bg);
+  color: var(--paper-ink);
+  font-family: "MiSans Read", "MiSans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  /* 中文标点挤压：避免行首出现半角标点 */
+  hanging-punctuation: allow-end;
+}
+
+.paper-sheet {
+  max-width: var(--paper-width);
+  margin: 0 auto;
+  padding: 0 26px;
+}
+
+/* 版心黑框（报纸的「版面」层）：屏幕为装饰，打印为主角 */
+.paper-frame {
+  border: 1.5px solid var(--paper-rule);
+  margin: 18px;
+  padding: 26px 30px 34px;
+  background: var(--paper-bg);
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. 刊头（Masthead）
+ *    结构：刊名 → 期号条 → 副题 → 栏目标签行 → 4px double 刊头线
+ * ------------------------------------------------------------------------- */
+.mast {
+  text-align: center;
+  padding: 8px 0 0;
+}
+
+.mast-name {
+  font-size: clamp(34px, 5.5vw, 56px);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  /* letter-spacing 会在末字后多留一份间距，text-indent 抵消使视觉居中 */
+  text-indent: 0.3em;
+  line-height: 1.15;
+  color: var(--paper-accent);
+  margin: 0;
+}
+
+.mast-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mast-strip {
+  display: inline-flex;
+  align-items: stretch;
+  margin-top: 10px;
+  background: var(--paper-accent);
+  color: var(--paper-bg);
+  font-size: 13px;
+  letter-spacing: 0.22em;
+}
+
+.mast-strip > * {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.mast-strip > a + * {
+  border-left: 1px solid rgba(247, 240, 221, 0.35);
+}
+
+.mast-strip .is-off {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.mast-iss {
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--paper-ink-soft);
+  margin: 10px 0 10px;
+}
+
+.mast-sections {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 12.5px;
+  letter-spacing: 0.18em;
+  border-top: 1px solid var(--paper-rule);
+  border-bottom: 1px solid var(--paper-rule);
+  padding: 6px 0;
+  margin: 0 0 4px;
+}
+
+.mast-sections a {
+  color: var(--paper-ink);
+  text-decoration: none;
+}
+
+.mast-sections a:hover,
+.mast-sections a[aria-current="page"] {
+  color: var(--paper-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 4px double 刊头线 */
+.mast-rule {
+  border-bottom: 4px double var(--paper-rule);
+  margin-bottom: 22px;
+}
+
+/* 搜索入口占位（Milestone B 接完整索引；A 阶段只做视觉入口） */
+.mast-tools {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--paper-ink-soft);
+}
+
+.mast-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  /* 触控目标 ≥44px（移动端） */
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--paper-rule-faint);
+  border-radius: 2px;
+  color: var(--paper-ink-soft);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mast-search:hover {
+  border-color: var(--paper-rule-soft);
+  color: var(--paper-ink);
+}
+
+/* ---------------------------------------------------------------------------
+ * 5. 头版（Front page）
+ *    版式：头条（整栏）→ 二三筒（2 栏）→ 短评简报 + 侧栏（2.1fr/.9fr）
+ * ------------------------------------------------------------------------- */
+.front-kicker {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11.5px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--paper-rule);
+  padding-bottom: 5px;
+  margin: 0 0 14px;
+}
+
+.front-kicker > a {
+  letter-spacing: 0.1em;
+  text-transform: none;
+  color: var(--paper-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.front-kicker > a:hover {
+  text-decoration: underline;
+}
+
+/* 头条：标题 clamp + 导语 + 正文摘要 */
+.lead-story {
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--paper-rule);
+}
+
+.lead-story .story-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--paper-ink-soft);
+  margin-bottom: 8px;
+}
+
+.story-kind {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 1px 5px;
+  color: var(--paper-accent);
+}
+
+.lead-story h2 {
+  font-size: clamp(26px, 4.4vw, 40px);
+  line-height: 1.22;
+  letter-spacing: 0.01em;
+  margin: 0 0 10px;
+  text-wrap: balance;
+  font-weight: 700;
+}
+
+.lead-story h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lead-story h2 a:hover {
+  color: var(--paper-accent);
+}
+
+/* 导语：4px 左边框引用条 */
+.story-standfirst {
+  font-size: 16px;
+  line-height: 1.9;
+  border-left: 4px solid var(--paper-rule);
+  padding-left: 14px;
+  margin: 0;
+  color: var(--paper-ink);
+}
+
+.story-standfirst + .story-more {
+  margin-top: 12px;
+}
+
+.story-more {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.story-more a {
+  color: var(--paper-accent);
+  text-decoration: none;
+}
+
+.story-more a:hover {
+  text-decoration: underline;
+}
+
+/* 二三筒：两栏卡片（背景比纸面深一档） */
+.second-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 26px;
+  margin-bottom: 24px;
+}
+
+.story-card {
+  border: 1.5px solid var(--paper-rule);
+  padding: 12px 16px;
+  background: var(--paper-bg-deep);
+  position: relative;
+}
+
+.story-card h3 {
+  font-size: 17.5px;
+  line-height: 1.5;
+  margin: 0 0 6px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.story-card h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.story-card h3 a:hover {
+  color: var(--paper-accent);
+}
+
+.story-card p {
+  font-size: 13.5px;
+  line-height: 1.85;
+  margin: 0;
+  color: var(--paper-ink);
+}
+
+/* 主体两栏：主栏（短评简报） + 侧栏（近期文章/标签/归档） */
+.front-cols {
+  display: grid;
+  grid-template-columns: 2.1fr 0.9fr;
+}
+
+.front-main {
+  padding-right: 24px;
+  border-right: 1px solid var(--paper-rule-soft);
+}
+
+.front-side {
+  padding-left: 22px;
+}
+
+/* 栏目标题（报纸节题）：中文直陈 + 上分隔线 */
+.section-head {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  border-top: 2px solid var(--paper-rule);
+  border-bottom: 1px solid var(--paper-rule);
+  padding: 6px 0;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.section-head > a {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--paper-accent);
+  text-decoration: none;
+}
+
+/* 短评简报：每条 = 日期 + 标题 + 摘要，细线分隔 */
+.brief-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.brief-item {
+  padding: 10px 0;
+  border-bottom: 1px dotted var(--paper-marker);
+}
+
+.brief-item:first-child {
+  padding-top: 0;
+}
+
+.brief-item:last-child {
+  border-bottom: 0;
+}
+
+.brief-day {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--paper-ink-soft);
+  margin-right: 8px;
+}
+
+.brief-item h3 {
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 600;
+  margin: 2px 0 3px;
+}
+
+.brief-item h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.brief-item h3 a:hover {
+  color: var(--paper-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.brief-body {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--paper-ink-soft);
+  margin: 0;
+  /* 长 URL / 长串必须可折行 */
+  overflow-wrap: anywhere;
+}
+
+/* 侧栏：近期文章（纯标题列表） */
+.side-list {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+}
+
+.side-list li {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--paper-rule-faint);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.side-list li:last-child {
+  border-bottom: 0;
+}
+
+.side-list a {
+  color: var(--paper-ink);
+  text-decoration: none;
+}
+
+.side-list a:hover {
+  color: var(--paper-accent);
+}
+
+.side-meta {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--paper-ink-faint);
+}
+
+/* 侧栏标签：方角小签 */
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 22px;
+}
+
+.tag-cloud a {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  padding: 4px 9px;
+  border: 1px solid var(--paper-rule-faint);
+  border-radius: 2px;
+  color: var(--paper-ink-soft);
+  text-decoration: none;
+}
+
+.tag-cloud a:hover {
+  border-color: var(--paper-rule-soft);
+  color: var(--paper-accent);
+}
+
+/* ---------------------------------------------------------------------------
+ * 5.5 X 归档事件样式的语义变量兜底
+ *
+ * `x-archive.css`（X 归档事件的 .x-arch-* 命名空间）原本按 shadcn 语义变量
+ * 写（--border / --card / --muted-foreground / --primary / --primary-foreground）。
+ * 阅读路由不再加载 app.css（Tailwind + shadcn），所以这里把同样的变量名
+ * 映射到纸面令牌，让归档事件卡片继续有边框/底色/强调色，而不是塌成纯文本。
+ * ------------------------------------------------------------------------- */
+.paper-root {
+  --border: var(--paper-rule-faint);
+  --card: var(--paper-bg-deep);
+  --muted-foreground: var(--paper-ink-soft);
+  --primary: var(--paper-accent);
+  --primary-foreground: var(--paper-bg);
+}
+
+/* ---------------------------------------------------------------------------
+ * 6. 文章页（ArticleHeader / ArticleBody）
+ * ------------------------------------------------------------------------- */
+.article-head {
+  margin-bottom: 26px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--paper-rule);
+}
+
+.article-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--paper-ink-soft);
+  margin-bottom: 10px;
+}
+
+.article-kicker a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.article-head h1 {
+  font-size: clamp(28px, 4.2vw, 42px);
+  line-height: 1.24;
+  letter-spacing: 0.01em;
+  margin: 0 0 12px;
+  text-wrap: balance;
+  font-weight: 700;
+}
+
+.article-dek {
+  font-size: 16px;
+  line-height: 1.9;
+  border-left: 4px solid var(--paper-rule);
+  padding-left: 14px;
+  margin: 0 0 14px;
+}
+
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.article-tags a {
+  padding: 3px 9px;
+  border: 1px solid var(--paper-rule-faint);
+  border-radius: 2px;
+  color: var(--paper-ink-soft);
+  text-decoration: none;
+}
+
+.article-tags a:hover {
+  color: var(--paper-accent);
+  border-color: var(--paper-rule-soft);
+}
+
+/* 文章 + 目录两栏：正文 max-width 控制量度，TOC 右栏 sticky。
+   两栏默认同在右侧一栏（grid 第二列），正文列用 max-width 收量度。 */
+.article-cols {
+  display: grid;
+  grid-template-columns: minmax(0, var(--paper-measure)) 15rem;
+  gap: 0 40px;
+  justify-content: center;
+}
+
+.article-cols > div {
+  min-width: 0;
+}
+
+/* 正文（Markdown 渲染结果全部走 .read-body） */
+.read-body {
+  font-size: var(--read-font-size);
+  line-height: var(--read-line-height);
+  /* 中文两端对齐；配合 2em 首行缩进形成报纸正文观感 */
+  text-align: justify;
+  text-justify: inter-ideograph;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.read-body > p,
+.read-body > ul,
+.read-body > ol,
+.read-body > blockquote,
+.read-body > dl {
+  text-indent: 2em;
+}
+
+/* 列表不缩进正文首行：项目符号自身已有 2em 视觉缩进 */
+.read-body > ul,
+.read-body > ol {
+  text-indent: 0;
+  padding-inline-start: 2.4em;
+  margin: 0 0 14px;
+}
+
+.read-body li > p {
+  text-indent: 0;
+}
+
+.read-body > p {
+  margin: 0 0 12px;
+}
+
+.read-body > p.noindent,
+.read-body > h2 + p:first-of-type {
+  /* 标题后第一段不缩进（报纸惯例：题下即文） */
+  text-indent: 0;
+}
+
+.read-body h2 {
+  font-size: 20px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin: 30px 0 8px;
+  text-wrap: balance;
+  /* 标题不参与两端对齐，否则字距被拉散 */
+  text-align: left;
+}
+
+/* 正文内 h1 统一降级为 h2（页面唯一 h1 属于 ArticleHeader）：
+   render.ts 已把 body 一级标题改写成 h2，这里再做一层视觉兜底。 */
+.read-body h1 {
+  font-size: 20px;
+  line-height: 1.5;
+  font-weight: 600;
+  margin: 30px 0 8px;
+  text-align: left;
+}
+
+.read-body h3 {
+  font-size: 17.5px;
+  line-height: 1.55;
+  font-weight: 600;
+  margin: 26px 0 6px;
+  text-align: left;
+}
+
+.read-body h4 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 22px 0 6px;
+  text-align: left;
+}
+
+.read-body blockquote {
+  margin: 14px 0;
+  padding: 2px 0 2px 14px;
+  border-left: 4px solid var(--paper-rule);
+  color: var(--paper-ink-soft);
+  font-style: normal;
+}
+
+.read-body blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.read-body a {
+  color: var(--paper-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.read-body a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* 外链尾标（复用 app.css 语义，但阅读层独立声明） */
+.read-body a.md-link-external::after {
+  content: "";
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.12em;
+  vertical-align: -0.05em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/></svg>")
+    no-repeat center / contain;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/></svg>")
+    no-repeat center / contain;
+}
+
+/* 图片：居中、单线边框、说明文字（GFM 的 title 变成 figcaption 由 render.ts 包 figure） */
+.read-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 18px auto;
+  border: 1px solid var(--paper-rule-faint);
+}
+
+.read-body figure {
+  margin: 18px 0;
+  text-align: center;
+}
+
+.read-body figure img {
+  margin: 0 auto 8px;
+}
+
+.read-body figcaption {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--paper-ink-soft);
+  text-indent: 0;
+}
+
+/* 宽表格/宽媒体：横向滚动容器（render.ts 输出 .read-scroll） */
+.read-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 16px 0;
+  /* 窄屏下允许容器自身出横条，但不撑破版心 */
+  max-width: 100%;
+}
+
+.read-scroll > table,
+.read-scroll > pre {
+  margin: 0;
+}
+
+.read-body table {
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.7;
+  min-width: 100%;
+}
+
+.read-body th,
+.read-body td {
+  border: 1px solid var(--paper-rule-soft);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.read-body thead th {
+  background: var(--paper-bg-deep);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.read-body pre {
+  background: var(--paper-code-bg);
+  border: 1px solid var(--paper-rule-faint);
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  text-indent: 0;
+  text-align: left;
+}
+
+.read-body code {
+  font-family: "MiSans Read", ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.92em;
+}
+
+/* 行内代码：纸面深一档 + 细边 */
+.read-body :not(pre) > code {
+  background: var(--paper-code-bg);
+  border: 1px solid var(--paper-rule-faint);
+  border-radius: 2px;
+  padding: 0.05em 0.28em;
+}
+
+.read-body hr {
+  border: 0;
+  border-top: 1px solid var(--paper-rule-soft);
+  margin: 22px 0;
+}
+
+/* Shiki 高亮：亮色用 --shiki-light，暗色用 --shiki-dark（render.ts defaultColor:false） */
+.shiki {
+  border-radius: 2px;
+}
+
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}
+
+/* ---------------------------------------------------------------------------
+ * 7. 目录（Toc）
+ *    宽屏右侧 sticky；窄屏收成 <details> 折叠块（见 Toc.svelte）
+ * ------------------------------------------------------------------------- */
+.toc {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  font-size: 13px;
+  line-height: 1.6;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border-top: 2px solid var(--paper-rule);
+  padding-top: 8px;
+}
+
+.toc-title {
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  color: var(--paper-ink-soft);
+  margin: 0 0 8px;
+}
+
+.toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc li {
+  margin: 0;
+}
+
+.toc li[data-level="3"] {
+  padding-left: 14px;
+}
+
+.toc a {
+  display: block;
+  padding: 4px 0;
+  color: var(--paper-ink-soft);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  padding-left: 8px;
+  overflow-wrap: anywhere;
+}
+
+.toc a:hover {
+  color: var(--paper-ink);
+}
+
+.toc a[aria-current="true"] {
+  color: var(--paper-accent);
+  border-left-color: var(--paper-accent);
+  font-weight: 600;
+}
+
+/* 窄屏折叠目录 */
+.toc-collapsed {
+  display: none;
+  border: 1px solid var(--paper-rule-faint);
+  border-radius: 2px;
+  margin-bottom: 18px;
+}
+
+.toc-collapsed > summary {
+  cursor: pointer;
+  padding: 12px 14px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  /* 触控目标 ≥44px */
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toc-collapsed > summary::after {
+  content: "+";
+  font-size: 16px;
+  color: var(--paper-accent);
+}
+
+.toc-collapsed[open] > summary::after {
+  content: "−";
+}
+
+.toc-collapsed .toc-inner {
+  padding: 0 14px 12px;
+  border-top: 1px solid var(--paper-rule-faint);
+}
+
+/* ---------------------------------------------------------------------------
+ * 8. 上一篇/下一篇 + 相关阅读
+ * ------------------------------------------------------------------------- */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 30px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--paper-rule);
+  font-size: 13px;
+}
+
+.post-nav a {
+  display: block;
+  border: 1px solid var(--paper-rule-faint);
+  border-radius: 2px;
+  padding: 10px 12px;
+  color: var(--paper-ink);
+  text-decoration: none;
+  min-height: 44px;
+}
+
+.post-nav a:hover {
+  border-color: var(--paper-rule-soft);
+  color: var(--paper-accent);
+}
+
+.post-nav .post-nav-label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--paper-ink-soft);
+  margin-bottom: 4px;
+}
+
+.post-nav .post-nav-next {
+  text-align: right;
+}
+
+.related {
+  margin: 26px 0 0;
+  padding-top: 14px;
+  border-top: 3px double var(--paper-rule);
+}
+
+.related h2 {
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.related ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.related li {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--paper-rule-faint);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.related li:last-child {
+  border-bottom: 0;
+}
+
+.related a {
+  color: var(--paper-ink);
+  text-decoration: none;
+}
+
+.related a:hover {
+  color: var(--paper-accent);
+}
+
+/* ---------------------------------------------------------------------------
+ * 9. 列表页（FeedPage：全部内容时间流 / 归档 / 标签）
+ * ------------------------------------------------------------------------- */
+.feed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.feed-item {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0 18px;
+  padding: 12px 0;
+  border-bottom: 1px dotted var(--paper-marker);
+}
+
+.feed-item:first-child {
+  padding-top: 0;
+}
+
+.feed-date {
+  font-size: 12px;
+  line-height: 1.9;
+  letter-spacing: 0.06em;
+  color: var(--paper-ink-soft);
+  white-space: nowrap;
+}
+
+.feed-item h2,
+.feed-item h3 {
+  font-size: 16.5px;
+  line-height: 1.5;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.feed-item h2 a,
+.feed-item h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.feed-item h2 a:hover,
+.feed-item h3 a:hover {
+  color: var(--paper-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.feed-item p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--paper-ink-soft);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.feed-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 5px;
+  font-size: 11.5px;
+}
+
+.feed-tags a {
+  color: var(--paper-ink-faint);
+  text-decoration: none;
+}
+
+.feed-tags a:hover {
+  color: var(--paper-accent);
+}
+
+/* 分页 */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 2px solid var(--paper-rule);
+  font-size: 13px;
+}
+
+.pager a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--paper-accent);
+  text-decoration: none;
+}
+
+.pager a:hover {
+  text-decoration: underline;
+}
+
+.pager span {
+  color: var(--paper-ink-soft);
+  letter-spacing: 0.1em;
+}
+
+/* 归档：年月分组 */
+.archive-month {
+  margin: 0 0 22px;
+}
+
+.archive-month h2 {
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--paper-ink-soft);
+  border-bottom: 1px solid var(--paper-rule);
+  padding-bottom: 5px;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.archive-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.archive-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 13.5px;
+}
+
+.archive-list .archive-day {
+  width: 2rem;
+  flex: none;
+  font-size: 11.5px;
+  color: var(--paper-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-list a {
+  color: var(--paper-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.archive-list a:hover {
+  color: var(--paper-accent);
+}
+
+.archive-list .archive-kind {
+  margin-left: auto;
+  flex: none;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--paper-ink-faint);
+  border: 1px solid var(--paper-rule-faint);
+  border-radius: 2px;
+  padding: 0 5px;
+}
+
+/* 标签索引：方签网格 */
+.tag-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0 26px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13.5px;
+}
+
+.tag-index li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--paper-rule-faint);
+}
+
+.tag-index a {
+  color: var(--paper-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tag-index a:hover {
+  color: var(--paper-accent);
+}
+
+.tag-index .tag-count {
+  font-size: 11px;
+  color: var(--paper-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------------
+ * 10. 页脚（MastheadFooter）
+ * ------------------------------------------------------------------------- */
+.paper-footer {
+  margin-top: 34px;
+  border-top: 4px double var(--paper-rule);
+  padding: 16px 0 6px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--paper-ink-soft);
+}
+
+.paper-footer .footer-line + .footer-line {
+  margin-top: 6px;
+}
+
+.paper-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.paper-footer a:hover {
+  color: var(--paper-accent);
+}
+
+/* ---------------------------------------------------------------------------
+ * 11. 主题切换（ThemeToggle）
+ *     sun/moon 两态；无 JS 时保持系统偏好（app.html 的首屏脚本仍然有效）
+ * ------------------------------------------------------------------------- */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--paper-rule-faint);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--paper-ink-soft);
+  cursor: pointer;
+  font: inherit;
+}
+
+.theme-toggle:hover {
+  border-color: var(--paper-rule-soft);
+  color: var(--paper-ink);
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.theme-toggle .vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+ * 12. 响应式（960px 收单栏；640px 移动版）
+ * ------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .paper-frame {
+    margin: 8px;
+    padding: 18px 16px 24px;
+  }
+
+  .paper-sheet {
+    padding: 0 4px;
+  }
+
+  .front-cols {
+    grid-template-columns: 1fr;
+  }
+
+  .front-main {
+    padding-right: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--paper-rule);
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+  }
+
+  .front-side {
+    padding-left: 0;
+  }
+
+  /* 正文两栏收单栏；TOC 从右栏改为顶部折叠块 */
+  .article-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .toc {
+    display: none;
+  }
+
+  .toc-collapsed {
+    display: block;
+  }
+
+  .second-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .second-row .story-card + .story-card {
+    margin-top: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --read-font-size: 16px;
+    --read-line-height: 1.85;
+  }
+
+  .mast-name {
+    letter-spacing: 0.18em;
+    text-indent: 0.18em;
+    font-size: clamp(28px, 9vw, 40px);
+  }
+
+  .mast-sections {
+    gap: 2px 14px;
+    letter-spacing: 0.1em;
+    font-size: 12px;
+  }
+
+  .mast-iss {
+    letter-spacing: 0.16em;
+    font-size: 11px;
+  }
+
+  /*
+   * 320px 实测：期号条两项各自被压断（「全部内/容」「内容站 · 静态生/成」）。
+   * 修法：item 内部禁折行（white-space: nowrap），整条改为可换行 +
+   * 收紧字距/内边距，让两个 item 各自整体落到一行。
+   */
+  .mast-strip {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+
+  .mast-strip > * {
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+
+  .article-head h1 {
+    font-size: clamp(24px, 7.6vw, 32px);
+  }
+
+  .lead-story h2 {
+    font-size: clamp(22px, 7vw, 30px);
+  }
+
+  /*
+   * 320px 实测：kicker 左项「2026-12-06」被 flex 压成三行。
+   * 修法：窄屏改竖排两行 + 收紧字距；日期禁折行，右项计数整行可换。
+   */
+  .front-kicker {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  .front-kicker > span {
+    white-space: nowrap;
+  }
+
+  .front-kicker > a {
+    white-space: normal;
+  }
+
+  .feed-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .feed-date {
+    font-size: 11px;
+  }
+
+  .read-body > p {
+    /* 移动端 2em 缩进在窄栏里压迫感过强，收到 1em */
+    text-indent: 1em;
+  }
+
+  .post-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .post-nav .post-nav-next {
+    text-align: left;
+  }
+
+  .tag-index {
+    grid-template-columns: 1fr;
+  }
+
+  .paper-footer {
+    letter-spacing: 0.1em;
+  }
+}
+
+/* 打印：A3 横向报纸版面（装饰层退场，印刷为主角） */
+@media print {
+  :root {
+    --paper-bg: #fff;
+    --paper-ink: #000;
+  }
+
+  .paper-frame {
+    border: 1.5pt solid #000;
+    margin: 0;
+    padding: 10mm 12mm;
+    max-width: none;
+  }
+
+  .mast-tools,
+  .toc-collapsed,
+  .theme-toggle,
+  .pager {
+    display: none !important;
+  }
+}
+
+/* 减少动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}

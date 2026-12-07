@@ -7,6 +7,9 @@
   import { TerminalController } from '$lib/terminal/TerminalController'
   import { mode } from 'mode-watcher'
   import '@xterm/xterm/css/xterm.css'
+  // 根 layout 不再全局加载 app.css（阅读站样式独立）；本测试页用 Tailwind 类，
+  // 自行引入。
+  import '../../../app.css'
 
   let container = $state<HTMLDivElement | null>(null)
   let controller: TerminalController | null = null

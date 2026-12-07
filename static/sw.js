@@ -2,10 +2,14 @@
  * Gaubee Service Worker —— SSG 阅读站加速 + SPA 首屏主题态注入。
  *
  * 范围：
- * 1. /pages 开头的 GET（HTML/JS/CSS/字体/图片）：stale-while-revalidate（先返回缓存，后台更新）。
- *    跳过 /pages/raw/*（原始 markdown 总取最新）。
- * 2. SPA navigation 请求（Accept: text/html，非 /pages）：网络优先 + 主题态注入。
+ * 1. 阅读路由 GET：`/`（头版）与 `/pages/**`（HTML/JS/CSS/字体/图片）
+ *    → stale-while-revalidate（先返回缓存，后台更新）。
+ *    跳过 `/pages/raw/*`（原始 markdown 总取最新）。
+ * 2. SPA navigation 请求（Accept: text/html，非阅读路由）：网络优先 + 主题态注入。
  *    在返回的 HTML <head> 末尾注入 <style>--primary-h</style>，杜绝刷新主题闪烁（增强）。
+ *
+ * 2026-12-08 Milestone A：根路径 `/` 从 SPA 桌面改为静态报纸头版，
+ * 因此 `/` 归入阅读路由（走 SSG 缓存），不再被当成 SPA navigation 注入主题样式。
  *
  * 主题持久化：client postMessage({type:"THEME_HUE",hue}) 通知 SW，
  * SW 存入 Cache Storage 特殊 key，fetch 时读取注入。
@@ -14,7 +18,7 @@
  * 注册：见 src/lib/sw/register.ts，仅在 production + browser 注册（dev 下避免破坏 HMR）。
  */
 
-const CACHE_VERSION = "gaubee-sw-v6";
+const CACHE_VERSION = "gaubee-sw-v7";
 const CACHE_KEY = `gaubee-cache-${CACHE_VERSION}`;
 /**
  * 主题色相持久化的特殊 cache key。
@@ -26,11 +30,12 @@ const THEME_CACHE_KEY = "/__sw__/theme-hue";
 // 预缓存的核心 SSG 入口（install 时主动拉取，保证首次离线可用）
 const PRECACHE_URLS = ["/pages", "/pages/archive"];
 
-/** 是否应该 SSG 缓存该请求（/pages 范围）。 */
+/** 是否应该 SSG 缓存该请求（阅读路由范围：`/` 头版 + `/pages/**`）。 */
 function shouldSsgCache(request, url) {
   if (request.method !== "GET") return false;
   const p = url.pathname;
-  if (p !== "/pages" && !p.startsWith("/pages/")) return false;
+  const isReading = p === "/" || p === "/pages" || p.startsWith("/pages/");
+  if (!isReading) return false;
   if (p.startsWith("/pages/raw/")) return false;
   return true;
 }
@@ -38,7 +43,8 @@ function shouldSsgCache(request, url) {
 /** 是否是 SPA navigation 请求（HTML 文档，非 /pages）。 */
 function isSpaNavigation(request, url) {
   if (request.method !== "GET") return false;
-  if (url.pathname === "/pages" || url.pathname.startsWith("/pages/")) return false;
+  const p = url.pathname;
+  if (p === "/" || p === "/pages" || p.startsWith("/pages/")) return false;
   // navigation 请求的 Accept 头含 text/html
   const accept = request.headers.get("accept") || "";
   return accept.includes("text/html");

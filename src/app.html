@@ -143,11 +143,14 @@
     <div style="display: contents">%sveltekit.body%</div>
     <!--
       阅读站不 hydration 时，根 layout 的 dismissBoot 不会执行。
-      这里只对 /pages/* 做兜底退场；SPA 路由仍由 boot.ts 在 app ready 时接管。
+      阅读路由范围 = `/`（头版）+ `/pages/**`（Milestone A 起根路径也是静态站）。
+      SPA 工具路由（/app）仍由 boot.ts 在 app ready 时接管。
     -->
     <script>
       (function () {
-        if (!location.pathname.startsWith("/pages")) return;
+        var path = location.pathname;
+        var isReading = path === "/" || path === "/pages" || path.startsWith("/pages/");
+        if (!isReading) return;
         function dismiss() {
           var boot = document.getElementById("gaubee-boot");
           if (!boot) return;

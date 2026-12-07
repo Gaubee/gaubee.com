@@ -11,6 +11,16 @@
  *   确保 Shiki highlighter 已加载（否则代码块退回 plain code）。
  * - 客户端 MarkdownViewer 走另一条路径（shiki-highlighter.ts 的同步
  *   highlightCode + onMount 重渲染），不经过本函数。
+ *
+ * 报纸阅读层契约（2026-12-08 Milestone A）：
+ * - 正文 h1 → h2：页面唯一 h1 属于 ArticleHeader（ArticleHeader.svelte），
+ *   正文标题不能抢层级。转换放在 HTML 后处理，保住 marked-gfm-heading-id
+ *   生成的 id（TOC 依赖同一 id，绝不能自己重算 slug）。
+ * - 表格包 `.read-scroll` 横向滚动容器：窄屏不被宽表格撑破版心。
+ * - 代码块同样包 `.read-scroll`（renderer.code 内完成）。
+ * - 图片输出 figure + figcaption（有 title 时），并给 width/height 占位：
+ *   构建期同步渲染拿不到真实像素，用 1200×675（16:9）提示比例 + `height:auto`，
+ *   让浏览器预留版面高度、降低 CLS。
  */
 import { marked } from "marked";
 import { gfmHeadingId } from "marked-gfm-heading-id";
@@ -34,12 +44,29 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/** 图片占位尺寸：16:9，配合 `height: auto` 只做比例提示。 */
+const IMAGE_PLACEHOLDER_WIDTH = 1200;
+const IMAGE_PLACEHOLDER_HEIGHT = 675;
+
 /**
  * 确保 Shiki highlighter 已加载（构建期调用）。
  * 在 renderMarkdown 前调用一次，保证后续同步 highlightCode 能拿到缓存的实例。
  */
 export async function ensureShikiLoaded(): Promise<void> {
   await primeHighlighter();
+}
+
+/** 后处理：正文 h1 降为 h2（保留 plugin 生成的 id）。 */
+function demoteH1(html: string): string {
+  return html.replace(/<h1(\s+[^>]*)?>/g, "<h2$1>").replace(/<\/h1>/g, "</h2>");
+}
+
+/** 后处理：表格包横向滚动容器（已包过的不重复包）。 */
+function wrapTables(html: string): string {
+  return html.replace(
+    /(?<!<div class="read-scroll">)(<table>[\s\S]*?<\/table>)/g,
+    (match) => `<div class="read-scroll">${match}</div>`,
+  );
 }
 
 /**
@@ -54,15 +81,30 @@ export function renderMarkdown(src: string): string {
   ensureConfigured();
 
   const renderer = new marked.Renderer();
+
+  // 代码块：Shiki 高亮后包横向滚动容器
   renderer.code = ({ text, lang }) => {
     const highlighted = highlightCode(text, lang ?? "");
-    if (highlighted) return highlighted;
-    return `<pre><code class="language-${escapeHtml(lang ?? "text")}">${escapeHtml(text)}</code></pre>`;
+    const inner = highlighted
+      ? highlighted
+      : `<pre><code class="language-${escapeHtml(lang ?? "text")}">${escapeHtml(text)}</code></pre>`;
+    return `<div class="read-scroll">${inner}</div>`;
   };
+
+  // 图片：figure + figcaption（title 当说明），width/height 占位 + lazy
   renderer.image = ({ href, title, text }) => {
+    const alt = escapeHtml(text ?? "");
     const t = title ?? "";
-    return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text ?? "")}"${t ? ` title="${escapeHtml(t)}"` : ""} loading="lazy" style="max-width:100%;height:auto;border-radius:8px" />`;
+    const img =
+      `<img src="${escapeHtml(href)}" alt="${alt}"` +
+      ` width="${IMAGE_PLACEHOLDER_WIDTH}" height="${IMAGE_PLACEHOLDER_HEIGHT}"` +
+      `${t ? ` title="${escapeHtml(t)}"` : ""} loading="lazy" decoding="async" />`;
+    if (t) {
+      return `<figure>${img}<figcaption>${escapeHtml(t)}</figcaption></figure>`;
+    }
+    return `<figure>${img}</figure>`;
   };
+
   // 链接：外链加图标 + 新窗口；内链加 data-internal-link（SSG 无 JS 时走原生跳转）
   renderer.link = ({ href, title, tokens }) => {
     const text = marked.Parser.parseInline(tokens as never);
@@ -70,5 +112,6 @@ export function renderMarkdown(src: string): string {
   };
   marked.use({ renderer });
 
-  return marked.parse(src, { async: false }) as string;
+  const html = marked.parse(src, { async: false }) as string;
+  return wrapTables(demoteH1(html));
 }

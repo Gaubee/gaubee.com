@@ -31,6 +31,9 @@ playwright-report
 blob-report
 playwright/.cache
 
+# 报纸站视觉走查截图（不入库）
+tests/screens/
+
 # AI 工具临时目录
 .zcode/
 jules-scratch/

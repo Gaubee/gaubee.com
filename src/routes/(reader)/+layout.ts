@@ -1,4 +1,4 @@
-// SSG 阅读站：构建时预渲染成静态 HTML（SEO + no-JS + AI 友好）。
+// 阅读路由组：全站静态预渲染（SEO + no-JS + AI 友好）。
 import { dev } from "$app/environment";
 
 export const prerender = true;

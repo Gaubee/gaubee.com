@@ -34,8 +34,9 @@
     return d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
   }
 
+  // 2026-12-08：回 SPA 桌面（/app），不是阅读站头版（/）。
   function back() {
-    navController.navigateMain('/')
+    navController.navigateMain('/app')
   }
 
   function selectTag(t: string) {

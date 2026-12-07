@@ -29,7 +29,7 @@ test.describe("桌面端核心流程", () => {
   });
 
   test("根路径 / 能正常渲染（非空白）", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { name: "文章" })).toBeVisible();
     const bodyLen = await page.evaluate(() => document.body.innerText.length);
