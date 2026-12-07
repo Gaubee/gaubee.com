@@ -1457,8 +1457,9 @@ pub fn App() -> impl IntoElement {
                                                     .value(move || home_query.get())
                                                     .placeholder("搜索应用，例如收藏、GitHub")
                                                     // 占位色不跟随半透明输入框默认的 50% 前景：
-                                                    // 固定用 secondary_foreground，配合 88% 白底，
-                                                    // 亮/暗壁纸上都 ≥5.5:1（实测灰墙区由 1.7:1 提升）。
+                                                    // 固定用 secondary_foreground，配合 88% 白底；
+                                                    // 渲染截图实测灰墙处由 1.7:1 提到 ≥6.5:1
+                                                    // （亮 6.63:1 / 暗 8.12:1）。
                                                     .placeholder_color(move || {
                                                         let theme = theme();
                                                         if dark() {

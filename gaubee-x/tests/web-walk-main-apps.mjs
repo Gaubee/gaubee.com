@@ -1,4 +1,4 @@
-// v0.1.24 线上 Web 走查：解锁首页 → 视频下载空链接校验 → GitHub 统一工作区
+// v0.1.25 线上 Web 走查：解锁首页 → 视频下载空链接校验 → GitHub 统一工作区
 // → 文件 tab。锁屏登录态用 localStorage 的 `nsh:com.gaubee.x:` 前缀注入。
 import { chromium } from "playwright";
 
@@ -87,4 +87,4 @@ if (failures.length) {
   console.error(`FAILED: ${failures.join("；")}`);
   process.exit(1);
 }
-console.log("web v0.1.24 walk 通过");
+console.log("web v0.1.25 walk 通过");

@@ -21,7 +21,7 @@
 - [x] Android nshpkg 宿主加载（v0.1.23）：设置页点击已验签本地包 → 应用内独立 `MiniAppActivity` 运行；Activity 用编译期 root/天花板常量（除 network 全关）收窄能力，`NshTrust.openPackage` 验签并持久化已接受最高 build（防降级），`NshView.runPackage` 渲染，返回/销毁回收 view 与 trust；Web 确认无运行期验签 API，只显示准确不支持提示
 - [x] 主应用重设计（v0.1.24）：视频下载改为「链接 → 媒体摘要 → 档位/推荐 → 进度 → 保存路径」的完整状态机；GitHub 四个独立应用合并为一个工作区（概览 / 文件 / Issues / 编辑），带仓库搜索、私有/Fork/归档筛选、临时仓库折叠、仓库概览与最近提交；`RemoteState` 增加 generation 守卫，晚到的旧仓库请求不会覆盖新上下文；文件大小按 B/KB/MB 显示；设计稿与验收截图见 `design/main-apps/`。
 - [x] 独立视觉复核修复（v0.1.25）：
-      P1 首页对比度：新增 `ui::Glass::glass_surface`（88% 填充 + 标准 blur/contrast 搭配），GitHub/收藏/最近使用卡与搜索框统一使用，次级文字改用 `secondary_foreground`；搜索占位显式 `placeholder_color`，不再随半透明输入框默认 50% 前景漂移，灰墙区由 1.7:1 提升到 ≥5:1。
+      P1 首页对比度：新增 `ui::Glass::glass_surface`（88% 填充 + 标准 blur/contrast 搭配），GitHub/收藏/最近使用卡与搜索框统一使用，次级文字改用 `secondary_foreground`；按渲染截图实测（glyph 核心 vs 卡片填充色）次级文字最差 ≥6.5:1（亮色最亮壁纸处 6.62:1，暗色 7.29:1）；搜索占位显式 `placeholder_color`，不再随半透明输入框默认 50% 前景漂移，灰墙区占位尾部由 1.7:1 提升到 ≥6.5:1（实测 6.63:1 / 暗色 8.12:1）。
       P1 GitHub 概览：`浏览文件` 改为 cobalt 实心主操作（`primary_action`），其余三个保持次级；四个按钮高度 ≥44px，文件页「刷新/根目录/返回目录/编辑/在 GitHub 打开」与筛选 chips、Issues 开关、tab 均补到 44px 热区。
       P2：视频空输入标题改「请输入链接」且不显示无效「重试」；仓库语言缺失显示「未标注」不再出现「?」；`list_contents` 统一走目录优先排序（引擎里做，所有消费者共享）；首页「最近使用」计数与 3 行展示同口径；收藏卡与 Sidebar 读数加载中显示骨架而非破折号；概览卡无描述时显示「暂无仓库描述」。
       `cargo test` 139 项全绿（120 单元 + 5 app + 1 lock + 13 工具 UI）；native / wasm check 通过；macOS `nsh test` 截图在 `tests/screens/v0125/`。

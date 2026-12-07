@@ -9,7 +9,7 @@ use nsh_core::prelude::*;
 use crate::ui::{Glass, Squircle, empty_state};
 
 use crate::engine::github::{
-    CommitSummary, ContentEntry, IssueItem, RepoSummary, first_line, short_sha,
+    CommitSummary, ContentEntry, IssueItem, RepoSummary, first_line, language_label, short_sha,
 };
 use crate::views::remote::{RemoteState, header};
 
@@ -98,7 +98,7 @@ pub fn panel(
                             let item = repo.get();
                             let mut meta = format!(
                                 "{} · ★{} · {}",
-                                item.language.clone().unwrap_or_else(|| "?".into()),
+                                language_label(item.language.as_deref()),
                                 item.stargazers_count,
                                 item.pushed_at.chars().take(10).collect::<String>()
                             );

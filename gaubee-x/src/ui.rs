@@ -166,9 +166,11 @@ impl<T: Styled> Glass for T {
     fn glass_surface(self) -> Self {
         // 首页壁纸明暗跨度大（实测亮色壁纸亮度 0.00–0.80、暗色 0.00–0.68），
         // 62% 的普通玻璃会把次级文字压到 2.1–2.9:1。这里固定 88% 填充：
-        // 亮色白 / 暗色 card 色，配合 secondary_foreground（任意壁纸位置
-        // ≥4.9:1），左右卡片与搜索框一致。仍保留 12% 透明度透出壁纸，
-        // 并沿用标准 blur + contrast/brightness 搭配，不是纯色实心块。
+        // 亮色白 / 暗色 card 色，配合 secondary_foreground；按渲染截图实测
+        // （glyph 核心 vs 卡片填充色），次级文字最差 ≥6.5:1（亮色最亮壁纸处
+        // 的收藏卡 6.62:1，暗色最亮处 7.29:1）。左右卡片与搜索框一致。
+        // 仍保留 12% 透明度透出壁纸，并沿用标准 blur + contrast/brightness
+        // 搭配，不是纯色实心块。
         self.bg(AdaptiveColor::rgb(0xffffff, 0x15181f).opacity(0.88))
             .border_1()
             .border_color(AdaptiveColor::rgb(0xffffff, 0xffffff).opacity(0.58))
