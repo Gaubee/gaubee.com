@@ -51,4 +51,30 @@ describe("renderMarkdown（报纸阅读层契约）", () => {
     const html = renderMarkdown('![alt 文本](/a.png "图片说明")\n');
     expect(html).toContain("<figcaption>图片说明</figcaption>");
   });
+
+  it("figure 不会被包在 <p> 里（非法嵌套；复核 P2）", () => {
+    const cases = [
+      "![单独一行](/a.png)\n",
+      '![alt](/a.png "说明")\n',
+      "第一段\n\n![图](/b.png)\n\n第二段\n",
+      "![a](/a.png)\n![b](/b.png)\n",
+    ];
+    for (const source of cases) {
+      const html = renderMarkdown(source);
+      for (const match of html.matchAll(/<p>([\s\S]*?)<\/p>/g)) {
+        expect(match[1], `<p> 内不应出现 figure：${source}`).not.toContain("<figure");
+      }
+    }
+  });
+
+  it("行内图片：段落被拆开，文字与 figure 各自合法", () => {
+    const html = renderMarkdown("文字前 ![行内](/a.png) 文字后\n");
+    expect(html).toContain("<p>文字前</p>");
+    expect(html).toContain("<p>文字后</p>");
+    expect(html).toContain("<figure>");
+    // 逐段检查（不能用跨段落的全局正则：`<p>…</p>\n<figure>` 会误报）
+    for (const match of html.matchAll(/<p>([\s\S]*?)<\/p>/g)) {
+      expect(match[1]).not.toContain("<figure");
+    }
+  });
 });

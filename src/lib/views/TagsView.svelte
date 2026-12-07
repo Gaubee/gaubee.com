@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
   import { contentQuery } from '$lib/content-pipeline/query.svelte'
+  import { DESKTOP_PATH } from '$lib/nav/controller'
   import { navController } from '$lib/nav/nav-controller-instance'
   import { useParams } from '$lib/router'
   import * as Card from '$lib/components/ui/card'
@@ -36,7 +37,7 @@
 
   // 2026-12-08：回 SPA 桌面（/app），不是阅读站头版（/）。
   function back() {
-    navController.navigateMain('/app')
+    navController.navigateMain(DESKTOP_PATH)
   }
 
   function selectTag(t: string) {

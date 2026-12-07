@@ -12,7 +12,14 @@ import { SITE } from "$lib/site/site";
 
 export type JsonLdObject = Record<string, unknown>;
 
-const WEBSITE_ID = `${SITE.origin}/pages#website`;
+/**
+ * 站点节点 @id（复核 P2，2026-12-08）。
+ *
+ * 必须与「头版就是站点主页」这件事对齐：根 `/` 是静态报纸头版（自 canonical），
+ * 而 `/pages` 是「全部内容」时间流。原先网站节点挂在 `/pages#website` 上，
+ * 与 canonical 不一致，搜索引擎会把两个 URL 视为两个站点实体。
+ */
+const WEBSITE_ID = `${SITE.origin}/#website`;
 const PERSON_ID = `${SITE.origin}/#person`;
 
 /** 序列化为可安全放进 <head> 的 script 标签（转义 `<` 防提前闭合）。 */
@@ -29,7 +36,8 @@ export function websiteJsonLd(): JsonLdObject {
     "@id": WEBSITE_ID,
     name: SITE.title,
     alternateName: SITE.name,
-    url: `${SITE.origin}/pages`,
+    // 与根 `/` 的 canonical 一致（头版即站点主页）
+    url: `${SITE.origin}/`,
     description: SITE.description,
     inLanguage: "zh-CN",
     publisher: { "@id": PERSON_ID },

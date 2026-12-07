@@ -31,10 +31,10 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#f7f0dd" />
-  <!-- 首屏字体预加载：latin + 高频汉字段（其余切片由 unicode-range 按需拉取） -->
-  <link rel="preload" href="/fonts/misans-regular.latin.woff2" as="font" type="font/woff2" crossorigin="" />
-  <link rel="preload" href="/fonts/misans-regular.han-common.woff2" as="font" type="font/woff2" crossorigin="" />
+  <!--
+    字体预加载与 reading 站 theme-color 已下沉到 (reader)/+layout.svelte
+    （复核 P2）：SPA 工具不请求 MiSans，只有阅读页付这笔首屏开销。
+  -->
 </svelte:head>
 
 {@render children?.()}

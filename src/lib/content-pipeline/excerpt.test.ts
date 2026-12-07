@@ -66,10 +66,30 @@ describe("createExcerpt", () => {
     expect(excerpt.length).toBeLessThanOrEqual(40);
   });
 
-  it("普通文章摘要保持可读（不误伤正文括号）", () => {
-    const excerpt = createExcerpt("AI 神经元（Neuron）是最小计算单元，负责把输入映射为激活值。");
-    // 现有实现会把中文全角括号内容当「括号」清掉：只要不产生空摘要即可
-    expect(excerpt.length).toBeGreaterThan(5);
-    expect(excerpt).toContain("AI 神经元");
+  it("保留人写的括号（含英文缩写与全角括号）", () => {
+    const english = createExcerpt("AI 神经元 (AiNeuron) 是最小计算单元。");
+    expect(english).toBe("AI 神经元 (AiNeuron) 是最小计算单元。");
+
+    const fullwidth = createExcerpt("神经元（Neuron）与小括号 (x) 都要保留。");
+    expect(fullwidth).toBe("神经元（Neuron）与小括号 (x) 都要保留。");
+  });
+
+  it("只删 URL 形态的括号", () => {
+    const excerpt = createExcerpt("见 (https://example.com/x) 与 (mailto:a@b.com) 部分。");
+    expect(excerpt).not.toContain("example.com");
+    expect(excerpt).not.toContain("mailto");
+  });
+
+  it("清理后为空时给可读兜底（不返回空串）", () => {
+    const sources = [
+      "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+      "```js\nconst a=1;\n```\n",
+      "![图](/a.png)\n",
+    ];
+    for (const source of sources) {
+      const excerpt = createExcerpt(source);
+      expect(excerpt.length).toBeGreaterThan(10);
+      expect(excerpt).toContain("展开阅读");
+    }
   });
 });

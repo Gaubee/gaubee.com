@@ -28,7 +28,10 @@ const CACHE_KEY = `gaubee-cache-${CACHE_VERSION}`;
 const THEME_CACHE_KEY = "/__sw__/theme-hue";
 
 // 预缓存的核心 SSG 入口（install 时主动拉取，保证首次离线可用）
-const PRECACHE_URLS = ["/pages", "/pages/archive"];
+// 预缓存：头版（`/`，阅读站主页）+ 全部内容入口 + 归档（复核 P2：补 `/`）。
+// 故意不预缓存 `.html` 直链形态（/index.html、/pages.html）——它们是同一产物的
+// 另一条 URL，缓存两份没有收益，且会让缓存版本升级时的失效面变大。
+const PRECACHE_URLS = ["/", "/pages", "/pages/archive"];
 
 /** 是否应该 SSG 缓存该请求（阅读路由范围：`/` 头版 + `/pages/**`）。 */
 function shouldSsgCache(request, url) {

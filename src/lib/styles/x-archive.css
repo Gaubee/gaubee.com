@@ -67,17 +67,31 @@
   width: 13px;
   height: 13px;
 }
-.x-arch-kind-liked { color: oklch(0.62 0.19 25); background: oklch(0.62 0.19 25 / 14%); }
-.x-arch-kind-posted { color: oklch(0.55 0.16 260); background: oklch(0.55 0.16 260 / 14%); }
-.x-arch-kind-reposted { color: oklch(0.6 0.14 150); background: oklch(0.6 0.14 150 / 14%); }
-.x-arch-kind-bookmarked { color: oklch(0.6 0.12 85); background: oklch(0.6 0.12 85 / 14%); }
+.x-arch-kind-liked {
+  color: oklch(0.62 0.19 25);
+  background: oklch(0.62 0.19 25 / 14%);
+}
+.x-arch-kind-posted {
+  color: oklch(0.55 0.16 260);
+  background: oklch(0.55 0.16 260 / 14%);
+}
+.x-arch-kind-reposted {
+  color: oklch(0.6 0.14 150);
+  background: oklch(0.6 0.14 150 / 14%);
+}
+.x-arch-kind-bookmarked {
+  color: oklch(0.6 0.12 85);
+  background: oklch(0.6 0.12 85 / 14%);
+}
 
 .x-arch-author {
   font-weight: 600;
   color: inherit;
   text-decoration: none;
 }
-.x-arch-author:hover { color: var(--primary); }
+.x-arch-author:hover {
+  color: var(--primary);
+}
 
 .x-arch-time {
   color: var(--muted-foreground);
@@ -93,7 +107,9 @@
   flex: none;
   white-space: nowrap;
 }
-.x-arch-link:hover { color: var(--primary); }
+.x-arch-link:hover {
+  color: var(--primary);
+}
 .x-arch-link .x-arch-ext {
   /* Tailwind preflight 把 svg 设为 display:block——块级会让图标在锚点内独占一行
      （vision 验收 blocker 实证 svgTop=21），inline-block 才参与行内布局 */
@@ -330,4 +346,71 @@
 [data-syntax-theme="gaubee"] .x-arch-code:has(code) {
   background: var(--syntax-background);
   color: var(--syntax-foreground);
+}
+
+/* ---------------------------------------------------------------------------
+ * microlighter token 着色（2026-12-08 复核 P1-1 修复）
+ *
+ * microlighter 用 CSS Custom Highlights API 标记 token：它只创建
+ * `CSS.highlights.set(name, Highlight)`，**着色必须由本文件用 `::highlight()`
+ * 提供**。此前只有变量声明、没有任何 `::highlight()` 规则，于是 Range 全算对了
+ * （实测 6 类 / 28 段）却完全看不见颜色——等于高亮失效。
+ *
+ * 高亮名与 microlighter 的 token 分类一一对应（见其 README 的变量表）。
+ * `::highlight()` 不接受继承的 CSS 变量，只能在选择器里直接写值；
+ * 明暗通过 `light-dark()` + 外层 color-scheme 自动切换。
+ * ------------------------------------------------------------------------- */
+[data-syntax-theme="gaubee"] ::highlight(comment) {
+  color: light-dark(#6e7781, #8b949e);
+}
+[data-syntax-theme="gaubee"] ::highlight(keyword) {
+  color: light-dark(#cf222e, #ff7b72);
+}
+[data-syntax-theme="gaubee"] ::highlight(operator) {
+  color: light-dark(#0550ae, #79c0ff);
+}
+[data-syntax-theme="gaubee"] ::highlight(string),
+[data-syntax-theme="gaubee"] ::highlight(link) {
+  color: light-dark(#0a3069, #a5d6ff);
+}
+[data-syntax-theme="gaubee"] ::highlight(constant),
+[data-syntax-theme="gaubee"] ::highlight(numeric),
+[data-syntax-theme="gaubee"] ::highlight(character-entity) {
+  color: light-dark(#0550ae, #79c0ff);
+}
+[data-syntax-theme="gaubee"] ::highlight(function) {
+  color: light-dark(#8250df, #d2a8ff);
+}
+[data-syntax-theme="gaubee"] ::highlight(type),
+[data-syntax-theme="gaubee"] ::highlight(support) {
+  color: light-dark(#953800, #ffa657);
+}
+[data-syntax-theme="gaubee"] ::highlight(variable) {
+  color: light-dark(#953800, #ffa657);
+}
+[data-syntax-theme="gaubee"] ::highlight(property),
+[data-syntax-theme="gaubee"] ::highlight(attribute-name),
+[data-syntax-theme="gaubee"] ::highlight(attribute-value) {
+  color: light-dark(#0550ae, #79c0ff);
+}
+[data-syntax-theme="gaubee"] ::highlight(tag) {
+  color: light-dark(#116329, #7ee787);
+}
+[data-syntax-theme="gaubee"] ::highlight(selector) {
+  color: light-dark(#116329, #7ee787);
+}
+[data-syntax-theme="gaubee"] ::highlight(inserted) {
+  color: light-dark(#116329, #7ee787);
+}
+[data-syntax-theme="gaubee"] ::highlight(deleted) {
+  color: light-dark(#cf222e, #ff7b72);
+}
+[data-syntax-theme="gaubee"] ::highlight(doctype),
+[data-syntax-theme="gaubee"] ::highlight(at-rule),
+[data-syntax-theme="gaubee"] ::highlight(important),
+[data-syntax-theme="gaubee"] ::highlight(regexp),
+[data-syntax-theme="gaubee"] ::highlight(boolean),
+[data-syntax-theme="gaubee"] ::highlight(symbol),
+[data-syntax-theme="gaubee"] ::highlight(entity) {
+  color: light-dark(#0550ae, #79c0ff);
 }

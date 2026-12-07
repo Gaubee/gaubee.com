@@ -89,6 +89,32 @@
 }
 
 /* ---------------------------------------------------------------------------
+ * 2.5 UA reset（复核 P1-4，2026-12-08）
+ *
+ * app.css 有 Tailwind preflight 做 reset，但阅读路由不再加载 app.css，
+ * 于是 `body` 保留浏览器默认 margin 8px —— 纸面四周出现一圈白边，纸框
+ * 与窗口边缘不贴合。本文件只在阅读路由加载，做最小 reset 不会影响 SPA 工具。
+ * box-sizing 一并明确，避免后续新增元素因 UA 默认值算错宽度撑破版心。
+ * ------------------------------------------------------------------------- */
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--paper-bg);
+  /* 纸张外的边缘也应是纸色，禁止浏览器默认白 */
+  color: var(--paper-ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------------------
  * 3. 纸张与版面
  *    .paper-root 是阅读路由的外层（由 reading 布局挂载），
  *    .paper-sheet 是 1220px 版心。
@@ -796,6 +822,18 @@
   white-space: nowrap;
 }
 
+/*
+ * 代码块字体（复核 P2）：等宽族必须放首位。
+ * MiSans 是中文正文/标题字体，代码块用它打头会让字母宽度随回退字体漂移，
+ * 列对齐也没了。这里把 ui-monospace 栈提到第一位，MiSans 只做最后兜底。
+ */
+.read-body pre,
+.read-body code,
+.read-body kbd {
+  font-family: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "MiSans Read", monospace;
+  font-variant-ligatures: none;
+}
+
 .read-body pre {
   background: var(--paper-code-bg);
   border: 1px solid var(--paper-rule-faint);
@@ -808,7 +846,6 @@
 }
 
 .read-body code {
-  font-family: "MiSans Read", ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 0.92em;
 }
 

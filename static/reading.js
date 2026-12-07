@@ -15,9 +15,16 @@
 
   var THEME_KEY = "mode-watcher-mode";
 
+  /**
+   * 是否阅读路由（复核 P1-3，2026-12-08）。
+   *
+   * 不用 pathname 前缀判断：预渲染产物可被直接访问为 `/index.html`、
+   * `/pages.html`、`/pages/archive.html` 等，后缀形态不匹配前缀规则，
+   * 会让主题按钮与 TOC 高亮全部失效。以 DOM 里的 `.paper-root` 为准
+   * （只有阅读布局渲染它），对任意入口形态都成立。
+   */
   function isReadingRoute() {
-    var path = location.pathname;
-    return path === "/" || path === "/pages" || path.indexOf("/pages/") === 0;
+    return !!document.querySelector(".paper-root");
   }
 
   // ---- 夜间版切换 ---------------------------------------------------------

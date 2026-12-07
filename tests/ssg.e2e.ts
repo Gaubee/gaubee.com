@@ -132,6 +132,60 @@ test.describe("全部内容（/pages）", () => {
   });
 });
 
+/**
+ * 复核 P1-3：预渲染产物可被直接访问为 `index.html` / `pages.html` /
+ * `archive.html`。启动屏退场不能靠 pathname 前缀（这些形态不匹配 `/pages`），
+ * 必须按 DOM 里的 `.paper-root` 判断，否则永久卡在启动屏。
+ */
+test.describe("预渲染 .html 直链入口（启动屏退场）", () => {
+  for (const path of ["/index.html", "/pages.html", "/pages/archive.html"]) {
+    test(`${path} 启动屏退场且内容可见`, async ({ page }) => {
+      await page.goto(path, { waitUntil: "networkidle" });
+      // 启动屏由 app.html 脚本移除（最长 2500ms 兜底）
+      await expect(page.locator("#gaubee-boot")).toHaveCount(0, { timeout: 6000 });
+      // 阅读站根节点存在，且不是 SPA 外壳
+      await expect(page.locator(".paper-root")).toHaveCount(1);
+      await expect(page.locator(".app-layout")).toHaveCount(0);
+      // 正文/列表真的渲染出来（不是空壳）
+      const text = (await page.locator("body").innerText()).trim();
+      expect(text.length).toBeGreaterThan(200);
+    });
+  }
+
+  test("/pages.html 的主题切换按钮可用（reading.js 也按 DOM 判断）", async ({ page }) => {
+    await page.goto("/pages.html", { waitUntil: "networkidle" });
+
+    const toggle = page.locator("[data-theme-toggle]");
+    await expect(toggle).toHaveCount(1);
+
+    // 先把偏好固定到「日间版」并应用，避免依赖上一用例残留的 localStorage
+    await page.evaluate(() => {
+      localStorage.setItem("mode-watcher-mode", "light");
+      document.documentElement.classList.remove("dark");
+      document.documentElement.style.colorScheme = "light";
+    });
+    const before = await page.evaluate(() =>
+      document.documentElement.classList.contains("dark"),
+    );
+    expect(before).toBe(false);
+
+    // light → system（app.html 阵营判定）；再点一次 system → dark，必然变色
+    await toggle.click();
+    await page.waitForTimeout(250);
+    await toggle.click();
+    await page.waitForTimeout(400);
+
+    const after = await page.evaluate(() =>
+      document.documentElement.classList.contains("dark"),
+    );
+    expect(after, "点击两次后应切到另一态").not.toBe(before);
+
+    // 偏好确实落盘（与 SPA 共用 mode-watcher-mode）
+    const stored = await page.evaluate(() => localStorage.getItem("mode-watcher-mode"));
+    expect(["dark", "light", "system"]).toContain(stored);
+  });
+});
+
 test.describe("SSG no-JS 友好（禁用 JS）", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -193,6 +247,70 @@ test.describe("阅读层性能契约（B+C 无 hydration）", () => {
     await expect(prose).toHaveAttribute("data-reader-enhanced", "1");
     await expect(prose).toHaveClass(/pswp-clickable/);
     expect(await prose.locator("video").count()).toBeGreaterThan(0);
+  });
+
+  /**
+   * 复核 P1-1：microlighter 的语法文件是运行时按语言名动态导入的
+   * （`/reader/grammars/<lang>.js`）。构建脚本若没把它们产出到 static/reader，
+   * 请求会落到 SPA fallback 的 HTML，模块脚本因 MIME 被拒 → 控制台报错、
+   * 代码高亮静默失效。
+   */
+  test("代码块语法文件可加载：无 404 / 无 MIME 错误，且高亮真的生效", async ({ page }) => {
+    const problems: string[] = [];
+    const readerRequests: Array<{ url: string; status: number; contentType: string }> = [];
+
+    page.on("response", (response) => {
+      const url = response.url();
+      if (!url.includes("/reader/")) return;
+      readerRequests.push({
+        url: url.split("/reader/")[1] ?? url,
+        status: response.status(),
+        contentType: response.headers()["content-type"] ?? "",
+      });
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") problems.push(message.text());
+    });
+
+    await page.goto("/pages/article/events/01947.x-daily-2026-12-01.html", {
+      waitUntil: "networkidle",
+    });
+    // 等 island 完成语法加载与高亮（动态 import + tokenizer 需要几个 tick）
+    await page.waitForTimeout(2500);
+
+    // 1. 语法文件被真实请求且是 JS（不是 SPA fallback 的 HTML）
+    const grammar = readerRequests.find((request) => request.url.includes("grammars/"));
+    expect(grammar, "未请求任何 grammar 文件").toBeTruthy();
+    expect(grammar!.status).toBe(200);
+    expect(grammar!.contentType).toContain("javascript");
+
+    // 2. 没有任何 /reader/* 请求是非 200 或被当成 HTML 返回
+    for (const request of readerRequests) {
+      expect(request.status, `${request.url} 状态异常`).toBe(200);
+      expect(request.contentType, `${request.url} MIME 异常（模块脚本被拒）`).not.toContain(
+        "text/html",
+      );
+    }
+
+    // 3. 控制台没有 MIME / 模块加载错误
+    expect(problems.filter((text) => /MIME|module script|Failed to load/i.test(text))).toEqual([]);
+
+    // 4. 着色规则存在（::highlight 生效的必要条件）且 token 范围已注册
+    const highlightState = await page.evaluate(() => {
+      const registry = CSS.highlights as unknown as {
+        keys: () => Iterable<string>;
+        get: (name: string) => { size: number } | undefined;
+      };
+      if (!registry) return null;
+      const names = [...registry.keys()];
+      const code = document.querySelector("pre > code");
+      const tokenCount = code
+        ? [...registry.keys()].reduce((sum, name) => sum + (registry.get(name)?.size ?? 0), 0)
+        : 0;
+      return { names, tokenCount };
+    });
+    expect(highlightState, "CSS Custom Highlights 不可用").not.toBeNull();
+    expect(highlightState!.tokenCount, "没有任何 token 高亮范围").toBeGreaterThan(0);
   });
 
   test("工具站（/app）仍加载 SPA 样式与脚本", async ({ page }) => {

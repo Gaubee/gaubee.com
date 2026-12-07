@@ -12,6 +12,7 @@
 -->
 <script lang="ts">
   import { dev } from "$app/environment";
+  import { page } from "$app/state";
 
   import "$lib/styles/reading.css";
   import { SITE } from "$lib/site/site";
@@ -23,6 +24,27 @@
 
   /** 全站身份结构化数据（每页注入一次，详情页通过 @id 引用）。 */
   const siteJsonLd = jsonLdHtml([websiteJsonLd(), personJsonLd()]);
+
+  type SectionId = "front" | "feed" | "archive" | "tags" | "about";
+
+  /**
+   * 当前栏目（复核 P2）：从路由推导，而不是让每个页面手动传。
+   * 之前 `Masthead` 的 active 从未传入，导致 `aria-current="page"` 永远落在「头版」，
+   * 归档/标签/关于页都读成「你在头版」，对读屏与视觉都错。
+   */
+  function sectionFor(pathname: string): SectionId {
+    // 兼容直接访问预渲染产物（/pages.html、/pages/archive.html、/index.html）
+    const normalized = pathname.replace(/\.html$/, "").replace(/\/index$/, "") || "/";
+    if (normalized === "/") return "front";
+    if (normalized === "/pages") return "feed";
+    if (normalized.startsWith("/pages/archive")) return "archive";
+    if (normalized.startsWith("/pages/tags")) return "tags";
+    if (normalized.startsWith("/pages/about")) return "about";
+    // 文章详情属于「全部内容」的时间流
+    return "feed";
+  }
+
+  const activeSection = $derived(sectionFor(page.url.pathname));
 </script>
 
 <svelte:head>
@@ -38,6 +60,14 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content={`${SITE.origin}${SITE.defaultOgImage}`} />
   <link rel="alternate" type="application/rss+xml" title={SITE.title} href={`${SITE.origin}/feed.xml`} />
+  <!--
+    字体预加载与 theme-color 下沉到这里（复核 P2）：
+    阅读站才用 MiSans，SPA 工具不该为它付首屏预加载（原来放在根 layout，
+    所有路由都会请求）。theme-color 同样是阅读站的纸色，不是 SPA 的强调色。
+  -->
+  <meta name="theme-color" content="#f7f0dd" />
+  <link rel="preload" href="/fonts/misans-regular.latin.woff2" as="font" type="font/woff2" crossorigin="" />
+  <link rel="preload" href="/fonts/misans-regular.han-common.woff2" as="font" type="font/woff2" crossorigin="" />
   {#if !dev}
     <!-- 阅读站交互（夜间版切换 + TOC 高亮）：独立静态脚本，不依赖 hydration -->
     <script src="/reading.js" defer></script>
@@ -47,7 +77,7 @@
 
 <div class="paper-root">
   <div class="paper-frame">
-    <Masthead />
+    <Masthead active={activeSection} />
     <main>{@render children?.()}</main>
     <MastheadFooter />
   </div>
