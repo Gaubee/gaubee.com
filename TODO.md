@@ -1447,4 +1447,4 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 数据层：`RemoteState` 增加 generation 守卫，切换仓库时晚到的旧请求不会覆盖新上下文；文件大小按 B/KB/MB；临时仓库识别与筛选为 engine 纯函数并补单测；`human_bytes`、档位推荐补单测。
 - [x] 无头测试：`cargo test` 全绿（含 GitHub 统一工作区、搜索/筛选/临时仓库折叠、视频空链接校验）；native/wasm `cargo check` 通过。
 - [x] macOS 原生截图验收：视频 idle/error、GitHub 仓库/概览/文件/Issues/编辑（fixture 数据）在 `gaubee-x/tests/screens/redesign/`。
-- [ ] 待发布：APK v0.1.24（build 25）、Web 重新部署、Release 与 issue/PR 回报；真机走查（Pixel 4）待设备可用后补。
+- [x] 发布：APK v0.1.24（build 25，arm64-v8a，debug 签名，sha256 `dd67915f012d53e8750037994e8c1561a055e9fa7f35d507afd54fcc4cee47e3`）已上 Release `gaubee-x-v0.1.24` 与 `https://x.gaubee.com/download/gaubee-x.apk`（镜像 sha256 已核对）；Web 已重新部署并通过线上走查（首页解锁、视频空链接校验、GitHub 605 个仓库加载、选中 `Gaubee/gaubee.com`、文件 tab 进入目录），issue #8 已回报。Pixel 4 真机已验首页、视频页与 GitHub 605 仓库列表（覆盖安装保留登录态）；选中仓库后的概览/文件走查以 Web 结果为准（设备与并行 Echo 音频测试共用，不抢占）。
