@@ -12,7 +12,7 @@ use nsh_core::prelude::*;
 
 use crate::engine::github::{
     self, CommitSummary, ContentEntry, IssueItem, RepoFilter, RepoSummary, first_line,
-    is_temp_repo, repo_counts, short_sha,
+    is_temp_repo, language_label, repo_counts, short_sha,
 };
 use crate::engine::model::human_bytes;
 use crate::ui::{Glass, Squircle, empty_state, icon_at, kubai_icon};
@@ -160,9 +160,9 @@ fn tabs(state: GithubView) -> impl IntoElement {
         .children(GITHUB_TABS.iter().copied().map(|(id, label, test_id)| {
             view()
                 .flex_1()
+                .min_h(px(44.0))
                 .items_center()
                 .justify_center()
-                .py_2()
                 .rounded(px(8.0))
                 .squircle()
                 .border_1()
@@ -357,8 +357,10 @@ fn filter_chips(state: GithubView) -> impl IntoElement {
         .children(items.iter().copied().map(|(id, label, test_id)| {
             view()
                 .test_id(test_id)
-                .px_2()
-                .py_2()
+                .min_h(px(44.0))
+                .items_center()
+                .justify_center()
+                .px_3()
                 .rounded(px(999.0))
                 .squircle()
                 .bg(move || {
@@ -685,7 +687,7 @@ fn repo_row(state: GithubView, repo: ReadSignal<RepoSummary>) -> impl IntoElemen
                                 let item = repo.get();
                                 format!(
                                     "{} · ★{} · {}",
-                                    item.language.clone().unwrap_or_else(|| "?".into()),
+                                    language_label(item.language.as_deref()),
                                     fmt_stars(item.stargazers_count),
                                     item.pushed_at.chars().take(10).collect::<String>()
                                 )
@@ -847,6 +849,8 @@ fn repo_detail(state: GithubView) -> impl IntoElement {
     let commits_loader = state.commits.loader();
     let open_repo_url = format!("https://github.com/{name}");
     let show_list = state.show_list;
+    let description = repo.description.clone().unwrap_or_default();
+    let has_description = !description.trim().is_empty();
     view()
         .flex_col()
         .gap_3()
@@ -869,11 +873,20 @@ fn repo_detail(state: GithubView) -> impl IntoElement {
                         .text_size(px(20.0))
                         .font_weight(FontWeight::BOLD),
                 )
-                .child(
-                    text(repo_for_actions.description.clone().unwrap_or_default())
+                // 无描述时给一句明确空态，而不是留下标题与元数据之间的空洞。
+                .child(when(move || has_description, {
+                    let description = description.clone();
+                    move || {
+                        text(description.clone())
+                            .text_size(px(12.0))
+                            .text_color(move || theme().muted_foreground)
+                    }
+                }))
+                .child(when(move || !has_description, move || {
+                    text("暂无仓库描述")
                         .text_size(px(12.0))
-                        .text_color(move || theme().muted_foreground),
-                )
+                        .text_color(move || theme().muted_foreground)
+                }))
                 .child(
                     view()
                         .flex_row()
@@ -884,10 +897,7 @@ fn repo_detail(state: GithubView) -> impl IntoElement {
                         .text_color(move || theme().muted_foreground)
                         .child(text(format!(
                             "{} · ★{} · 更新于 {} · {}",
-                            repo_for_actions
-                                .language
-                                .clone()
-                                .unwrap_or_else(|| "?".into()),
+                            language_label(repo_for_actions.language.as_deref()),
                             fmt_stars(repo_for_actions.stargazers_count),
                             repo_for_actions.pushed_at.chars().take(10).collect::<String>(),
                             if repo_for_actions.private { "私有" } else { "公开" }
@@ -902,7 +912,9 @@ fn repo_detail(state: GithubView) -> impl IntoElement {
                         .flex_row()
                         .flex_wrap()
                         .gap_2()
-                        .child(action_button(
+                        // 「浏览文件」是概览的主操作（cobalt 实心），其余保持次级；
+                        // 四个按钮统一 44px 高，方便触控。
+                        .child(primary_action(
                             "浏览文件",
                             "github-repo-files",
                             {
@@ -1406,8 +1418,10 @@ fn issues_section(state: GithubView) -> impl IntoElement {
                 )
                 .child(
                     view()
+                        .min_h(px(44.0))
+                        .items_center()
+                        .justify_center()
                         .px_3()
-                        .py_2()
                         .rounded(px(10.0))
                         .squircle()
                         .bg(move || theme().muted)
@@ -1683,10 +1697,13 @@ fn action_button(
     test_id: &'static str,
     action: impl Fn() + 'static,
 ) -> impl IntoElement {
+    // 视觉是紧凑的灰色次级按钮，热区按 44px 触控标准补齐。
     view()
         .test_id(test_id)
+        .min_h(px(44.0))
+        .items_center()
+        .justify_center()
         .px_3()
-        .py_2()
         .rounded(px(9.0))
         .squircle()
         .bg(move || theme().muted)
@@ -1701,24 +1718,57 @@ fn action_button(
         )
 }
 
-fn small_button(
+/// 概览的主操作：cobalt 实心，和其余次级按钮拉开主次。
+fn primary_action(
     label: &'static str,
     test_id: &'static str,
     action: impl Fn() + 'static,
 ) -> impl IntoElement {
     view()
         .test_id(test_id)
-        .px_2()
-        .py_1()
-        .rounded(px(7.0))
+        .h(px(44.0))
+        .px_4()
+        .items_center()
+        .justify_center()
+        .rounded(px(9.0))
         .squircle()
-        .bg(move || theme().muted)
+        .bg(move || theme().primary)
+        .transition()
+        .active(|s| s.opacity(0.75))
+        .on_press(move || action())
+        .child(
+            text(label)
+                .text_size(px(11.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(move || theme().primary_foreground),
+        )
+}
+
+fn small_button(
+    label: &'static str,
+    test_id: &'static str,
+    action: impl Fn() + 'static,
+) -> impl IntoElement {
+    // 外层透明容器承担 44px 热区，内层保持原来的紧凑外观。
+    view()
+        .test_id(test_id)
+        .min_h(px(44.0))
+        .items_center()
+        .justify_center()
         .transition()
         .active(|s| s.opacity(0.7))
         .on_press(move || action())
         .child(
-            text(label)
-                .text_size(px(10.0))
-                .text_color(move || theme().muted_foreground),
+            view()
+                .px_2()
+                .py_1()
+                .rounded(px(7.0))
+                .squircle()
+                .bg(move || theme().muted)
+                .child(
+                    text(label)
+                        .text_size(px(10.0))
+                        .text_color(move || theme().muted_foreground),
+                ),
         )
 }

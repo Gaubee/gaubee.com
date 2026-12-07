@@ -20,6 +20,11 @@
 - [x] Android 应用内更新与系统栏主题（v0.1.22）：更新改在应用内多路下载（GitHub 原址 / gh-proxy / ghfast / 自建镜像），`.part` HTTP Range 断点续传，换路继续；未认证 GitHub API 限流时自动改用登录 token；下载完成直接拉起系统安装器（`REQUEST_INSTALL_PACKAGES`，未授权时引导到设置），新版本首次启动清理 `files/updates/` 旧 APK/.part；状态栏与导航栏前景色跟随浅色/深色主题（含「跟随系统」），切换立即生效
 - [x] Android nshpkg 宿主加载（v0.1.23）：设置页点击已验签本地包 → 应用内独立 `MiniAppActivity` 运行；Activity 用编译期 root/天花板常量（除 network 全关）收窄能力，`NshTrust.openPackage` 验签并持久化已接受最高 build（防降级），`NshView.runPackage` 渲染，返回/销毁回收 view 与 trust；Web 确认无运行期验签 API，只显示准确不支持提示
 - [x] 主应用重设计（v0.1.24）：视频下载改为「链接 → 媒体摘要 → 档位/推荐 → 进度 → 保存路径」的完整状态机；GitHub 四个独立应用合并为一个工作区（概览 / 文件 / Issues / 编辑），带仓库搜索、私有/Fork/归档筛选、临时仓库折叠、仓库概览与最近提交；`RemoteState` 增加 generation 守卫，晚到的旧仓库请求不会覆盖新上下文；文件大小按 B/KB/MB 显示；设计稿与验收截图见 `design/main-apps/`。
+- [x] 独立视觉复核修复（v0.1.25）：
+      P1 首页对比度：新增 `ui::Glass::glass_surface`（88% 填充 + 标准 blur/contrast 搭配），GitHub/收藏/最近使用卡与搜索框统一使用，次级文字改用 `secondary_foreground`；搜索占位显式 `placeholder_color`，不再随半透明输入框默认 50% 前景漂移，灰墙区由 1.7:1 提升到 ≥5:1。
+      P1 GitHub 概览：`浏览文件` 改为 cobalt 实心主操作（`primary_action`），其余三个保持次级；四个按钮高度 ≥44px，文件页「刷新/根目录/返回目录/编辑/在 GitHub 打开」与筛选 chips、Issues 开关、tab 均补到 44px 热区。
+      P2：视频空输入标题改「请输入链接」且不显示无效「重试」；仓库语言缺失显示「未标注」不再出现「?」；`list_contents` 统一走目录优先排序（引擎里做，所有消费者共享）；首页「最近使用」计数与 3 行展示同口径；收藏卡与 Sidebar 读数加载中显示骨架而非破折号；概览卡无描述时显示「暂无仓库描述」。
+      `cargo test` 139 项全绿（120 单元 + 5 app + 1 lock + 13 工具 UI）；native / wasm check 通过；macOS `nsh test` 截图在 `tests/screens/v0125/`。
 - [ ] 设备联动 / 访客模式
 
 ## 目录
@@ -65,10 +70,11 @@ nsh test          # 先跑 cargo test，再跑 App.test.tsx
 
 - `tests/app.rs`：首页应用列表、收藏速查面板打开、系统层 Dock 打开应用、返回首页。
 - `tests/tool_apps.rs`：本地 HTTP 夹具驱动收藏 6 个应用、依赖 3 个应用、
-  X 3 个应用、LLM 估算、GitHub 统一工作区（仓库筛选/临时仓库折叠、文件、Issues、
+  X 3 个应用、LLM 估算、GitHub 统一工作区（仓库筛选/临时仓库折叠、目录优先排序、
+  语言缺省「未标注」与无描述空态、概览主操作、文件、Issues、
   编辑与文件选择器、读取 + PUT 提交体 + 新建不带 sha 的 PUT）与终端命令（help 单行排版/repo/ls/
   cat/readme/json/未知命令/use/clear、追加日志后自动滚底的 ScrollTo、未选仓库提示）
-  的整条 UI 路径，不需要外网，约 2s。
+  的整条 UI 路径，不需要外网，约 4s。
 - 各数据地址可用 `GAUBEE_X_STARS_URL` / `GAUBEE_X_TAXONOMY_URL` /
   `GAUBEE_X_DEPS_URL` / `GAUBEE_X_X_URL` / `GAUBEE_X_GRAPH_URL` 覆盖（默认线上公开投影）。
 - GitHub 浏览/编辑测试用 `GAUBEE_X_GITHUB_API` 指向本地夹具、`GAUBEE_X_TOKEN` 注入假 token；

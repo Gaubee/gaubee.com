@@ -6,7 +6,7 @@
 
 - [x] OpenDesign 界面重设计（Owner：当前体验太差，最优先）
 - [x] 主应用重设计（v0.1.24，build 25）：视频下载改为完整状态机（链接/解析/媒体摘要/档位推荐/DASH 不可用/进度/保存路径），不伪造暂停取消；GitHub 四个独立应用合并为统一工作区（概览/文件/Issues/编辑），共享当前仓库，带仓库搜索、私有/Fork/归档筛选、临时仓库折叠、概览 + 最近提交；`RemoteState` 加 generation 守卫防止旧仓库请求串台；文件大小 B/KB/MB；设计稿与 20 张截图在 `design/main-apps/`；`cargo test` 全绿（11 个工具 UI 测试 + 单元），native/wasm check 通过；macOS 原生截图在 `tests/screens/redesign/`；APK / Web / Release 已发布（sha256 `dd67915f…`，Release `gaubee-x-v0.1.24`）。
-- [ ] 按设计稿继续细化各应用面板（列表行、加载脚注、剩余空态）；v0.1.25 优先处理独立视觉复核的 P1：首页「收藏」卡在玻璃上标题/统计/操作对比度约 2.1–2.9:1（左卡 5.1:1）、搜索框尾部占位落在灰墙区约 1.7:1；GitHub 概览四个快捷操作同款灰色 32px 高、缺少主操作强调。P2：收藏卡「— 个星标」语义、最近使用计数 4 与 3 行不符、空链接报错文案、仓库语言占位「?」、文件页刷新按钮触控尺寸与目录优先分组、概览仓库卡无描述时标题与元数据之间约 38px 空洞。
+- [x] 独立视觉复核修复（v0.1.25，build 26）：P1 三条全部落地——①首页 GitHub/收藏/最近使用卡与搜索框改用新的 `ui::Glass::glass_surface`（亮色白 88% / 暗色 card 88% 填充，保留标准 blur + contrast/brightness 搭配），次级文字统一 `secondary_foreground`，任意壁纸位置 ≥4.9:1（原收藏卡 2.1–2.9:1）；②搜索占位显式 `placeholder_color`，灰墙区由 1.7:1 提到 ≥5:1；③GitHub 概览「浏览文件」升为主操作（cobalt `primary_action`），其余三个保持次级，四个按钮均 ≥44px。P2 七条：视频空输入标题「请输入链接」且不显示无效「重试」；仓库语言缺失显示「未标注」（不再「?」）；`list_contents` 统一目录优先 + 名称排序（文件面板、编辑选择器、终端 ls 共享，`.vscode` 不再夹在文件中间）；文件页刷新/根目录/返回目录/编辑/在 GitHub 打开、筛选 chips、Issues 开关、tab 均补 44px 热区；首页「最近使用」计数与 3 行展示同口径（`recent_rows` 纯函数 + 单测）；收藏卡与桌面负一屏读数加载中显示骨架，不再长期显示破折号；概览卡无描述时显示「暂无仓库描述」。`cargo test` 139 项全绿（120 单元 + 5 app + 1 lock + 13 工具 UI，不含 wasm 重跑），native / wasm check 通过；macOS `nsh test` 截图 `tests/screens/v0125/01-home-light.png`～`06-github-files.png`。
 - [x] nshpkg 首个真实包：`packages/llm-mem-fit`（`com.gaubee.x.llm-mem-fit`，build 1）已打包并验签；`nsh test` 1/1
 - [x] Web 版部署到 `x.gaubee.com`（NSH wasm，5.9MB，线上 19 应用渲染验证）
 - [x] Android arm64 APK（22MB，debug 签名）已放 `x.gaubee.com/download/gaubee-x.apk`
@@ -58,7 +58,7 @@
 - [x] X / YouTube 视频下载；YouTube 429 已恢复，360p 合并档真实下载 11.3 MB
 - [x] GitHub OAuth 登录（复用 auth.gaubee.com，loopback 回调）
 - [x] 收藏类 6 应用、依赖 3、X 3、LLM 估算、GitHub 仓库（列表 + 最近提交 + 文件 + Issues/PR）
-- [x] 无头 UI 测试（98 用例：83 单元 + 5 app + 1 lock + 9 工具应用）与真实 macOS 平台截图巡检脚本
+- [x] 无头 UI 测试（139 用例：120 单元 + 5 app + 1 lock + 13 工具应用）与真实 macOS 平台截图巡检脚本
 
 ## 验证入口
 

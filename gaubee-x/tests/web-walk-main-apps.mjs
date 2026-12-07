@@ -47,7 +47,8 @@ check("视频页说明来源", (body ?? "").includes("支持 X 与 YouTube"));
 await page.locator('[data-testid="video-parse"]').click();
 await page.waitForTimeout(500);
 body = await page.textContent("body").catch(() => "");
-check("空链接被拦截", (body ?? "").includes("链接无法识别"));
+check("空链接被拦截", (body ?? "").includes("请输入链接"));
+check("空链接不显示无效重试", !(body ?? "").includes("重试"));
 await page.screenshot({ path: `${OUT}/web-03-video-error.png` });
 
 await page.locator('[data-testid="back"]').click();
