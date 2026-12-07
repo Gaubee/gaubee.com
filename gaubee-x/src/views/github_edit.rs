@@ -204,7 +204,7 @@ impl EditState {
                     }
                     let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
                     if repo_name.is_empty() {
-                        status.set("先在「GitHub 仓库」里选一个仓库".into());
+                        status.set("先在「仓库」里选一个仓库".into());
                         return;
                     }
                     let file_path = normalize_path(&path.get());
@@ -249,7 +249,7 @@ impl EditState {
                     }
                     let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
                     if repo_name.is_empty() {
-                        status.set("先在「GitHub 仓库」里选一个仓库".into());
+                        status.set("先在「仓库」里选一个仓库".into());
                         return;
                     }
                     let file_path = normalize_path(&path.get());
@@ -323,7 +323,7 @@ impl EditState {
                     let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
                     if repo_name.is_empty() {
                         picker_loaded.set(false);
-                        picker_status.set("先在「GitHub 仓库」里选一个仓库".into());
+                        picker_status.set("先在「仓库」里选一个仓库".into());
                         return;
                     }
                     let Some(token) = token_of(platform.as_ref()) else {
@@ -483,7 +483,7 @@ impl EditState {
                     }
                     let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
                     if repo_name.is_empty() {
-                        status.set("先在「GitHub 仓库」里选一个仓库".into());
+                        status.set("先在「仓库」里选一个仓库".into());
                         return;
                     }
                     let file_path = normalize_path(&path.get());
@@ -514,7 +514,7 @@ impl EditState {
                     }
                     let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
                     if repo_name.is_empty() {
-                        status.set("先在「GitHub 仓库」里选一个仓库".into());
+                        status.set("先在「仓库」里选一个仓库".into());
                         return;
                     }
                     let file_path = normalize_path(&path.get());
@@ -577,7 +577,7 @@ impl EditState {
                     let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
                     if repo_name.is_empty() {
                         picker_loaded.set(false);
-                        picker_status.set("先在「GitHub 仓库」里选一个仓库".into());
+                        picker_status.set("先在「仓库」里选一个仓库".into());
                         return;
                     }
                     let Some(token) = token_of(platform.as_ref()) else {
@@ -616,7 +616,7 @@ impl EditState {
                 }
                 let repo_name = repo.lock().map(|guard| guard.clone()).unwrap_or_default();
                 if repo_name.is_empty() {
-                    status.set("先在「GitHub 仓库」里选一个仓库".into());
+                    status.set("先在「仓库」里选一个仓库".into());
                     return;
                 }
                 let file_path = normalize_path(&path.get());
@@ -853,7 +853,6 @@ pub fn panel(
     let busy = state.busy;
     let submitting = state.submitting;
     let commit_url = state.commit_url;
-    let new_mode = state.new_mode;
     let picker_open = state.picker_open;
     let picker_dir = state.picker_dir;
     let picker_repo = state.picker_repo;
@@ -878,9 +877,39 @@ pub fn panel(
         .rounded(px(16.0))
         .squircle()
         .child(
-            text("读取并提交单个文件（需登录，repo scope）。")
-                .text_size(px(12.0))
-                .text_color(move || theme().muted_foreground),
+            view()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .child(
+                    view()
+                        .flex_col()
+                        .gap_1()
+                        .child(
+                            text("编辑文件")
+                                .text_size(px(15.0))
+                                .font_weight(FontWeight::BOLD),
+                        )
+                        .child(
+                            text("读取单个文件并提交 · repo scope")
+                                .text_size(px(10.0))
+                                .text_color(move || theme().muted_foreground),
+                        ),
+                )
+                .child(
+                    text(move || {
+                        let repo = selected.get();
+                        if repo.is_empty() {
+                            "未选择仓库".to_string()
+                        } else {
+                            repo
+                        }
+                    })
+                    .font_family(MONO)
+                    .text_size(px(10.0))
+                    .text_color(move || theme().muted_foreground),
+                ),
         )
         .child(when(
             move || !logged_in,
@@ -900,18 +929,19 @@ pub fn panel(
                     text("仓库")
                         .text_size(px(11.0))
                         .text_color(move || theme().muted_foreground)
-                        .w(px(56.0)),
+                        .w(px(44.0)),
                 )
                 .child(
                     text(move || {
                         let repo = selected.get();
                         if repo.is_empty() {
-                            "未选择：先到「GitHub 仓库」点一个仓库".to_string()
+                            "先在「仓库」里选一个仓库".to_string()
                         } else {
                             repo
                         }
                     })
-                    .text_size(px(13.0))
+                    .font_family(MONO)
+                    .text_size(px(11.0))
                     .font_weight(FontWeight::SEMIBOLD),
                 ),
         )
@@ -925,7 +955,7 @@ pub fn panel(
                     text("文件")
                         .text_size(px(11.0))
                         .text_color(move || theme().muted_foreground)
-                        .w(px(56.0)),
+                        .w(px(44.0)),
                 )
                 .child(
                     input()
@@ -945,13 +975,13 @@ pub fn panel(
                         .text_color(move || theme().foreground)
                         .on_change(move |text: &str| path.set(text.to_string())),
                 )
-                .child(action_button(
-                    "读取文件",
+                .child(secondary_button(
+                    "读取",
                     "github-edit-read",
                     move || !busy.get() && !submitting.get(),
                     read_button,
                 ))
-                .child(action_button(
+                .child(secondary_button(
                     "新建",
                     "github-edit-new",
                     move || !busy.get() && !submitting.get(),
@@ -965,7 +995,7 @@ pub fn panel(
                 .items_center()
                 .gap_2()
                 .flex_wrap()
-                .child(view().w(px(56.0)))
+                .child(view().w(px(44.0)))
                 .child(
                     view()
                         .test_id("github-edit-picker-toggle")
@@ -1168,16 +1198,9 @@ pub fn panel(
                     .flex_col()
                     .gap_2()
                     .child(
-                        text(move || {
-                            format!(
-                                "{}{}（{} 字）",
-                                if new_mode.get() { "新建 " } else { "" },
-                                loaded_path.get(),
-                                content.get().chars().count()
-                            )
-                        })
-                        .text_size(px(11.0))
-                        .text_color(move || theme().muted_foreground),
+                        text("内容")
+                            .text_size(px(10.0))
+                            .text_color(move || theme().muted_foreground),
                     )
                     .child(
                         input()
@@ -1296,6 +1319,31 @@ fn small_button(
             text(label)
                 .text_size(px(10.0))
                 .text_color(move || theme().accent_foreground),
+        )
+}
+
+fn secondary_button(
+    label: &'static str,
+    test_id: &'static str,
+    enabled: impl Fn() -> bool + 'static,
+    action: Rc<dyn Fn()>,
+) -> impl IntoElement {
+    view()
+        .test_id(test_id)
+        .px_3()
+        .py_2()
+        .rounded(px(8.0))
+        .squircle()
+        .transition()
+        .bg(move || theme().muted)
+        .opacity(move || if enabled() { 1.0_f32 } else { 0.5_f32 })
+        .active(|s| s.opacity(0.7))
+        .on_press(move || action())
+        .child(
+            text(label)
+                .text_size(px(11.0))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(move || theme().muted_foreground),
         )
 }
 

@@ -1438,3 +1438,13 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 验证：`cargo test` 125 项（110 单元 + 5 app + 1 lock + 9 工具应用）全绿，native/wasm/Android `cargo check --lib` 通过；模拟器 API 35 与 Pixel 4 API 33 真机完成 v0.1.21→v0.1.22→v0.1.23 应用内更新、Play Protect 扫描后安装、fixture 导入、MiniAppActivity 运行、亮/暗状态栏；Web 已部署并走查 5 项断言。
 - [x] APK sha256 `953af7d1f1ef66c14cb7d22439fa4efa824914aeb0102a64886489d56983e24b`，Release `gaubee-x-v0.1.23`，镜像与 Web 已更新。
 - [ ] 已知待办：sample package 顶部未避让安全区（标题贴状态栏，需包侧修）；revocation 列表未接线；坏 build 需清 trust state 才能回退；暂无删除包入口。
+
+## 2026-12-07：gaubee-x 主应用重设计（视频下载 / GitHub，进行中）
+
+- [x] OpenDesign 项目 `gaubee-x-main-apps` 完成高保真原型：视频空/解析/结果/下载中/保存/错误；GitHub 仓库列表/概览/文件/Issues/编辑；移动 390×844、桌面 1280×900、明暗两套；设计说明与 18 张截图在 `gaubee-x/design/main-apps/`。
+- [x] 视频页改为完整状态机：链接输入、媒体摘要、档位推荐、DASH 不可用明示、进度条、保存路径与「再下一个」；不伪造暂停/取消。
+- [x] GitHub 四合一：`github` 新应用，概览 / 文件 / Issues / 编辑共享当前仓库；仓库搜索、私有/Fork/归档筛选、临时仓库折叠、仓库概览 + 最近提交；桌面侧栏 + 右侧工作区，移动列表/概览切换。
+- [x] 数据层：`RemoteState` 增加 generation 守卫，切换仓库时晚到的旧请求不会覆盖新上下文；文件大小按 B/KB/MB；临时仓库识别与筛选为 engine 纯函数并补单测；`human_bytes`、档位推荐补单测。
+- [x] 无头测试：`cargo test` 全绿（含 GitHub 统一工作区、搜索/筛选/临时仓库折叠、视频空链接校验）；native/wasm `cargo check` 通过。
+- [x] macOS 原生截图验收：视频 idle/error、GitHub 仓库/概览/文件/Issues/编辑（fixture 数据）在 `gaubee-x/tests/screens/redesign/`。
+- [ ] 待发布：APK v0.1.24（build 25）、Web 重新部署、Release 与 issue/PR 回报；真机走查（Pixel 4）待设备可用后补。

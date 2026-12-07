@@ -5,6 +5,7 @@
 ## 进行中
 
 - [x] OpenDesign 界面重设计（Owner：当前体验太差，最优先）
+- [x] 主应用重设计（v0.1.24，build 25）：视频下载改为完整状态机（链接/解析/媒体摘要/档位推荐/DASH 不可用/进度/保存路径），不伪造暂停取消；GitHub 四个独立应用合并为统一工作区（概览/文件/Issues/编辑），共享当前仓库，带仓库搜索、私有/Fork/归档筛选、临时仓库折叠、概览 + 最近提交；`RemoteState` 加 generation 守卫防止旧仓库请求串台；文件大小 B/KB/MB；设计稿与 18 张截图在 `design/main-apps/`；`cargo test` 全绿（11 个工具 UI 测试 + 单元），native/wasm check 通过；macOS 原生截图在 `tests/screens/redesign/`。待发布 APK/Web/Release。
 - [ ] 按设计稿继续细化各应用面板（列表行、加载脚注、剩余空态）
 - [x] nshpkg 首个真实包：`packages/llm-mem-fit`（`com.gaubee.x.llm-mem-fit`，build 1）已打包并验签；`nsh test` 1/1
 - [x] Web 版部署到 `x.gaubee.com`（NSH wasm，5.9MB，线上 19 应用渲染验证）

@@ -36,6 +36,106 @@ pub struct RepoSummary {
     pub archived: bool,
 }
 
+/// 仓库列表的本地筛选。API 只拉一次，视图在内存里过滤。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RepoFilter {
+    All,
+    Private,
+    Fork,
+    Archived,
+}
+
+impl RepoFilter {
+    pub fn from_id(id: &str) -> Self {
+        match id {
+            "private" => Self::Private,
+            "fork" => Self::Fork,
+            "archived" => Self::Archived,
+            _ => Self::All,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::All => "全部",
+            Self::Private => "私有",
+            Self::Fork => "Fork",
+            Self::Archived => "已归档",
+        }
+    }
+
+    fn matches(self, repo: &RepoSummary) -> bool {
+        match self {
+            Self::All => true,
+            Self::Private => repo.private,
+            Self::Fork => repo.fork,
+            Self::Archived => repo.archived,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RepoCounts {
+    pub all: usize,
+    pub private: usize,
+    pub fork: usize,
+    pub archived: usize,
+    pub temp: usize,
+}
+
+/// 临时 e2e 仓库：默认折叠，避免把真正的仓库列表淹没。
+pub fn is_temp_repo(full_name: &str) -> bool {
+    full_name
+        .rsplit('/')
+        .next()
+        .unwrap_or(full_name)
+        .starts_with("keei-test-superagent-e2e-")
+}
+
+/// 按关键词与类型过滤仓库；关键词匹配 full_name 或 description。
+pub fn filter_repos(repos: &[RepoSummary], query: &str, filter: RepoFilter) -> Vec<RepoSummary> {
+    let query = query.trim().to_lowercase();
+    repos
+        .iter()
+        .filter(|repo| filter.matches(repo))
+        .filter(|repo| {
+            if query.is_empty() {
+                return true;
+            }
+            repo.full_name.to_lowercase().contains(&query)
+                || repo
+                    .description
+                    .as_deref()
+                    .unwrap_or_default()
+                    .to_lowercase()
+                    .contains(&query)
+        })
+        .cloned()
+        .collect()
+}
+
+pub fn repo_counts(repos: &[RepoSummary]) -> RepoCounts {
+    let mut counts = RepoCounts {
+        all: repos.len(),
+        ..RepoCounts::default()
+    };
+    for repo in repos {
+        if repo.private {
+            counts.private += 1;
+        }
+        if repo.fork {
+            counts.fork += 1;
+        }
+        if repo.archived {
+            counts.archived += 1;
+        }
+        if is_temp_repo(&repo.full_name) {
+            counts.temp += 1;
+        }
+    }
+    counts
+}
+
 pub async fn list_repos(http: Arc<dyn HttpClient>, token: &str) -> Result<Vec<RepoSummary>> {
     // 最多翻 10 页（1000 个仓库）；不足 100 即最后一页。
     let mut all = Vec::new();
@@ -647,5 +747,70 @@ mod tests {
             encode_content_path("文档/说明.md"),
             "%E6%96%87%E6%A1%A3/%E8%AF%B4%E6%98%8E.md"
         );
+    }
+
+    fn repo(full_name: &str, private: bool, fork: bool, archived: bool) -> RepoSummary {
+        RepoSummary {
+            full_name: full_name.into(),
+            name: full_name.rsplit('/').next().unwrap_or(full_name).into(),
+            description: Some("desc".into()),
+            private,
+            language: Some("Rust".into()),
+            stargazers_count: 1,
+            pushed_at: "2026-12-01T00:00:00Z".into(),
+            default_branch: "main".into(),
+            fork,
+            archived,
+        }
+    }
+
+    #[test]
+    fn temp_repos_are_recognized_by_name() {
+        assert!(is_temp_repo(
+            "Gaubee/keei-test-superagent-e2e-20261126-205544"
+        ));
+        assert!(!is_temp_repo("Gaubee/gaubee-x"));
+        assert!(!is_temp_repo("Gaubee/not-a-temp-repo"));
+    }
+
+    #[test]
+    fn filters_repos_and_counts_types() {
+        let repos = vec![
+            repo("Gaubee/gaubee.com", false, false, false),
+            repo("Gaubee/private", true, false, false),
+            repo("Gaubee/fork", false, true, false),
+            repo("Gaubee/old", false, false, true),
+            repo("Gaubee/keei-test-superagent-e2e-1", false, false, false),
+        ];
+        let counts = repo_counts(&repos);
+        assert_eq!(
+            counts,
+            RepoCounts {
+                all: 5,
+                private: 1,
+                fork: 1,
+                archived: 1,
+                temp: 1
+            }
+        );
+        assert_eq!(
+            filter_repos(&repos, "", RepoFilter::All).len(),
+            5,
+            "全部包含临时仓库，视图再单独折叠"
+        );
+        assert_eq!(
+            filter_repos(&repos, "private", RepoFilter::All)
+                .iter()
+                .map(|item| item.full_name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Gaubee/private"]
+        );
+        assert_eq!(
+            filter_repos(&repos, "", RepoFilter::Private).len(),
+            1,
+            "私有筛选只看 private 标记"
+        );
+        assert_eq!(filter_repos(&repos, "", RepoFilter::Fork).len(), 1);
+        assert_eq!(filter_repos(&repos, "", RepoFilter::Archived).len(), 1);
     }
 }
