@@ -6,14 +6,17 @@
 	   + 4px double 刊头线。米黄纸、深红刊名、墨色栏目。
 	2. 导航是**内容站导航**：头版 / 全部 / 归档 / 标签 / 关于。编辑器入口已迁出
 	   （工具站 /app/* 不再出现在公共阅读导航）。
-	3. 搜索入口在 Milestone A 只留视觉占位（指向 /pages 全部内容），
-	   完整搜索索引在 Milestone B 接入。
+	3. 搜索入口（Milestone B 起为真实入口，见 /pages/search）：按需检索，
+	   首开不加载索引；本组件仍保持纯模板（无生命周期、无客户端状态）。
 
 	SSG 友好：纯模板组件，无生命周期、无客户端状态。
 -->
 <script lang="ts">
   import { SITE } from "$lib/site/site";
   import ThemeToggle from "./ThemeToggle.svelte";
+
+  /** 搜索入口路径（与路由 `/pages/search` 一致；单独提出来便于将来改路径）。 */
+  const SEARCH_HREF = "/pages/search";
 
   /** 当前页面标识（用于栏目高亮）。 */
   let {
@@ -60,12 +63,12 @@
   </nav>
 
   <div class="mast-tools">
-    <a class="mast-search" href="/pages">
+    <a class="mast-search" href={SEARCH_HREF}>
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="m15.5 15.5 4.5 4.5" stroke-linecap="round" />
       </svg>
-      <span>浏览全部内容</span>
+      <span>搜索</span>
     </a>
     <ThemeToggle />
   </div>

@@ -69,14 +69,19 @@ describe("renderMarkdown（报纸阅读层契约）", () => {
     expect(html).toContain("<pre");
   });
 
-  it("图片输出 figure + 说明 + width/height + lazy", () => {
+  it("图片输出 figure + 说明 + width/height；首图 eager，后续 lazy", () => {
     // 清单缺失（未跑变体管线）→ 退回旧行为：原图 + 16:9 占位
     resetImageVariantManifestCache(null);
     const html = renderMarkdown("![说明文字](/assets/a.png)\n");
     expect(html).toContain('<figure><img src="/assets/a.png"');
     expect(html).toContain('alt="说明文字"');
     expect(html).toContain('width="1200" height="675"');
-    expect(html).toContain('loading="lazy"');
+    // 第一张图是 LCP 候选：eager + high
+    expect(html).toContain('loading="eager" fetchpriority="high"');
+
+    const two = renderMarkdown("![一](/assets/a.png)\n\n![二](/assets/b.png)\n");
+    expect(two.match(/loading="eager"/g)?.length, "只有首图 eager").toBe(1);
+    expect(two.match(/loading="lazy"/g)?.length, "第二张 lazy").toBe(1);
   });
 
   // ---- Milestone B：图片变体（srcset / 真实宽高 / 无放大档位） ----
@@ -99,8 +104,8 @@ describe("renderMarkdown（报纸阅读层契约）", () => {
     // 真实宽高防 CLS；兜底 img 仍是原图
     expect(html).toContain('width="3951" height="3243"');
     expect(html).toContain('<img src="/assets/article-0017/tianjing2.jpg"');
-    // 正文图必须 lazy（唯一例外是首屏图，见下一条）
-    expect(html).toContain('loading="lazy"');
+    // 文档首图是 LCP 候选 → eager + high；无第二张图时不应出现 lazy
+    expect(html).toContain('loading="eager" fetchpriority="high"');
     expect(html).toContain('decoding="async"');
   });
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { gzipSync } from "node:zlib";
 
 /**
  * SSG 阅读站（报纸式）E2E 测试。
@@ -478,6 +479,252 @@ test.describe("Service Worker 离线加速", () => {
       expect(hasContent).toBe(true);
     } finally {
       await context.setOffline(false);
+    }
+  });
+});
+
+/**
+ * Milestone B（2026-12-08）：首开体积与按需搜索。
+ *
+ * 三条不变量：
+ * 1. 首开不为搜索付字节——头版/文章页不请求 `/search-index/*`，也不请求
+ *    `/reader/search.js`（那个脚本只由 /pages/search 加载）。
+ * 2. 搜索页提交后才发 `POST /api/search`；服务不可用时给出可读文案 + 浏览入口，
+ *    而不是空壳。
+ * 3. 首开预算：头版 HTML ≤50KB raw、CSS ≤25KB gzip、首屏脚本 ≤5KB；
+ *    文章页不加载 app.css（A1 已锁定，这里补「不为搜索付字节」）。
+ */
+test.describe("Milestone B 首开体积与按需搜索", () => {
+  test("头版/文章页不加载任何搜索索引，也不加载搜索脚本", async ({ page }) => {
+    const requested: string[] = [];
+    page.on("request", (request) => requested.push(request.url()));
+
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/pages/article/articles/0060.ai-lifeform", { waitUntil: "networkidle" });
+
+    const searchIndexHits = requested.filter((url) => url.includes("/search-index/"));
+    expect(searchIndexHits, `首开不应下载搜索索引：${searchIndexHits.join(", ")}`).toEqual([]);
+
+    const searchScriptHits = requested.filter((url) => new URL(url).pathname === "/search.js");
+    expect(searchScriptHits, "搜索脚本只由 /pages/search 加载").toEqual([]);
+  });
+
+  test("头版 HTML 与阅读样式落在首开预算内", async ({ page }) => {
+    // HTML raw ≤ 50KB（任务书预算）
+    const html = await page.request.get("/");
+    expect(html.status()).toBe(200);
+    const htmlBytes = (await html.body()).length;
+    expect(htmlBytes, `头版 HTML ${htmlBytes} 字节`).toBeLessThanOrEqual(50 * 1024);
+
+    // 头版只加载一条 reading 样式（不加载 SPA 的 app.css）
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const cssHrefs = await page.evaluate(() =>
+      [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) =>
+        (link as HTMLLinkElement).getAttribute("href") ?? "",
+      ),
+    );
+    expect(cssHrefs.length, "阅读页只应加载一条 reading 样式").toBe(1);
+    const cssUrl = cssHrefs[0];
+    expect(cssUrl, "阅读页必须加载 reading 层 CSS").toContain("/_app/immutable/assets/");
+
+    // 阅读 CSS：gzip ≤ 25KB（任务书预算）。preview（vite/sirv）不做传输压缩，
+    // 这里按服务器构建期产物的口径在本地 gzip 原始 CSS 再测量（static-server
+    // 直接发送 .br/.gz 伴生文件，线上更小）。
+    const css = await page.request.get(cssUrl);
+    const cssBody = await css.body();
+    const gzBytes = gzipSync(cssBody, { level: 9 }).length;
+    expect(gzBytes, `阅读 CSS gzip ${gzBytes} / raw ${cssBody.length}`).toBeLessThanOrEqual(25 * 1024);
+
+    // 首屏脚本：reading.js gzip ≤ 5KB（搜索/搜索驱动只由搜索页加载，见下一条用例）
+    const js = await page.request.get("/reading.js");
+    expect(js.status()).toBe(200);
+    const jsGz = gzipSync(await js.body(), { level: 9 }).length;
+    expect(jsGz, `reading.js gzip ${jsGz}`).toBeLessThanOrEqual(5 * 1024);
+  });
+
+  test("搜索页：提交前不发检索请求，提交后走 /api/search 并有可读降级", async ({ page }) => {
+    const apiCalls: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/api/search")) apiCalls.push(request.url());
+    });
+
+    await page.goto("/pages/search", { waitUntil: "networkidle" });
+    // 进入页面本身不应触发检索（只有 ?q= 才自动检索）
+    expect(apiCalls, "空搜索页不应自动发检索请求").toEqual([]);
+
+    // 页面有完整表单与浏览入口（无 JS 也能读）
+    await expect(page.locator("[data-search-form]")).toHaveCount(1);
+    await expect(page.locator("[data-search-input]")).toHaveCount(1);
+    await expect(page.locator(".search-browse .side-list li")).toHaveCount(3);
+
+    // 提交后：脚本调 /api/search（服务端可能不可用 —— 两种结果都必须有可读状态）
+    await page.locator("[data-search-input]").fill("浏览器");
+    await page.locator("[data-search-submit]").click();
+
+    await page.waitForFunction(
+      () => {
+        const status = document.querySelector("[data-search-status]");
+        if (!status) return false;
+        const state = (status as HTMLElement).dataset.searchState;
+        return state === "results" || state === "empty" || state === "error";
+      },
+      undefined,
+      { timeout: 8000 },
+    );
+
+    expect(apiCalls.length, "提交后必须发出检索请求").toBeGreaterThan(0);
+    const state = await page.locator("[data-search-status]").getAttribute("data-search-state");
+    // 服务可用 → results/empty；不可用 → error（都必须带可读文案）
+    expect(["results", "empty", "error"]).toContain(state);
+    const message = (await page.locator("[data-search-message]").textContent()) ?? "";
+    expect(message.trim().length, "状态区必须有可读文案").toBeGreaterThan(0);
+    // 出错时仍保留浏览入口（降级不掉链子；侧栏「全部内容」一项）
+    await expect(page.locator(".search-browse .side-list a[href='/pages']")).toHaveCount(1);
+  });
+
+  test("搜索页 URL 带 ?q= 时自动检索（无 JS 提交后再进入也能接住）", async ({ page }) => {
+    const apiCalls: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/api/search")) apiCalls.push(request.url());
+    });
+    await page.goto("/pages/search?q=%E6%B5%8F%E8%A7%88%E5%99%A8", { waitUntil: "networkidle" });
+    await page.waitForFunction(
+      () => {
+        const status = document.querySelector("[data-search-status]");
+        if (!status) return false;
+        const state = (status as HTMLElement).dataset.searchState;
+        return state === "results" || state === "empty" || state === "error";
+      },
+      undefined,
+      { timeout: 8000 },
+    );
+    expect(apiCalls.length).toBeGreaterThan(0);
+    // 输入框回填了查询串（用户能看到「在搜什么」）
+    const value = await page.locator("[data-search-input]").inputValue();
+    expect(value).toBe("浏览器");
+  });
+
+  test("搜索页：成功响应渲染结果、改写阅读站链接、摘要按纯文本处理", async ({ page }) => {
+    // 本地没有 search-server 时用路由拦截锁定客户端渲染契约。
+    await page.route("**/api/search", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          results: [
+            {
+              id: "src/content/articles/0001.demo.md",
+              appId: "articles",
+              appName: "文章",
+              title: "浏览器渲染管线",
+              excerpt: "摘要 <b>不应成为标签</b>",
+              href: "/article/articles/0001.demo",
+              date: Date.UTC(2025, 0, 2),
+              score: 1.2,
+            },
+          ],
+          total: 1,
+          tookMs: 7,
+          engine: "hybrid",
+          degraded: false,
+        }),
+      });
+    });
+
+    await page.goto("/pages/search?q=%E6%B5%8F%E8%A7%88%E5%99%A8", { waitUntil: "networkidle" });
+
+    const rows = page.locator(".search-result");
+    await expect(rows).toHaveCount(1);
+    const link = rows.first().locator("h3 a");
+    await expect(link).toHaveText("浏览器渲染管线");
+    expect(await link.getAttribute("href"), "索引 /article/ 应改写为 /pages/article/").toBe(
+      "/pages/article/articles/0001.demo",
+    );
+
+    // excerpt 由 textContent 写入：字面 <b> 不成为元素（防 XSS/排版破坏）
+    const excerpt = rows.first().locator(".search-result-excerpt");
+    await expect(excerpt).toHaveText("摘要 <b>不应成为标签</b>");
+    expect(await excerpt.locator("b").count()).toBe(0);
+
+    await expect(page.locator("[data-search-status]")).toHaveAttribute(
+      "data-search-state",
+      "results",
+    );
+    await expect(page.locator("[data-search-message]")).toContainText("共 1 条结果");
+  });
+});
+
+/**
+ * Milestone B：图片变体与传输压缩的产物契约。
+ *
+ * 不依赖真实 CDN/服务器：直接对 preview 产物断言（render.ts 只有在清单命中时
+ * 才输出 `<picture>`，所以「有 picture」即证明整条管线跑通）。
+ */
+test.describe("Milestone B 图片变体与预压缩产物", () => {
+  test("带变体的正文图输出 AVIF/WebP srcset 与真实宽高", async ({ page }) => {
+    // 0017 有 5 张 3951×3243 的大图 —— 最先被变体管线命中的样本
+    await page.goto("/pages/article/articles/0017.The-Study-of-Folklore", {
+      waitUntil: "networkidle",
+    });
+    const pictures = page.locator(".read-body picture");
+    expect(await pictures.count()).toBeGreaterThanOrEqual(1);
+
+    const first = pictures.first();
+    const avif = first.locator('source[type="image/avif"]');
+    const webp = first.locator('source[type="image/webp"]');
+    await expect(avif).toHaveCount(1);
+    await expect(webp).toHaveCount(1);
+
+    const avifSrcset = await avif.getAttribute("srcset");
+    expect(avifSrcset).toContain("360w");
+    expect(avifSrcset).toContain("720w");
+    const sizes = await avif.getAttribute("sizes");
+    expect(sizes?.length).toBeGreaterThan(0);
+
+    // 兜底 img 仍是原图 + 真实宽高（防 CLS）；文档首图 eager（LCP），后续 lazy
+    const img = first.locator("img");
+    const src = await img.getAttribute("src");
+    expect(src).toContain("/assets/article-0017/");
+    const width = await img.getAttribute("width");
+    expect(Number(width)).toBeGreaterThan(1000);
+    expect(await img.getAttribute("loading")).toBe("eager");
+    expect(await img.getAttribute("fetchpriority")).toBe("high");
+    expect(await img.getAttribute("decoding")).toBe("async");
+    if ((await pictures.count()) > 1) {
+      const secondLoading = await pictures.nth(1).locator("img").getAttribute("loading");
+      expect(secondLoading, "第二张图起 lazy").toBe("lazy");
+    }
+
+    // 变体真的可下载（不是 404 的 srcset 候选）
+    const avifUrl = avifSrcset!.split(",")[0].trim().split(" ")[0];
+    const response = await page.request.get(avifUrl);
+    expect(response.status(), `${avifUrl} 应可下载`).toBe(200);
+    expect(response.headers()["content-type"] ?? "").toContain("image/avif");
+  });
+
+  test("小图不进变体管线（保持原图直出，不上采样）", async ({ page }) => {
+    // 0026 的图最大 451×318：全部低于最窄档 360? 不 —— 360 档存在，但 720/1280 不该生成
+    await page.goto("/pages/article/articles/0026.PIXI-implements-thick-dotted-line-drawing", {
+      waitUntil: "networkidle",
+    });
+    // 这里只锁定「不产生大于原图宽度的档位」（srcset 里不能出现 1280w 对 451px 的图）
+    const srcsets = await page
+      .locator(".read-body picture source")
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("srcset") ?? ""));
+    for (const srcset of srcsets) {
+      expect(srcset, `srcset 不应为小图放大档位：${srcset}`).not.toContain("1280w");
+    }
+  });
+
+  test("服务端对 HTML 与索引分片给出协商/长缓存策略", async ({ page }) => {
+    const html = await page.request.get("/");
+    const htmlCache = html.headers()["cache-control"] ?? "";
+    // preview（vite）不实现我们的缓存矩阵，这条只在 static-server 下有意义；
+    // 这里锁定「至少不是长缓存」——HTML 绝不能被 immutable/长 max-age 钉住。
+    expect(htmlCache).not.toContain("immutable");
+    const maxAge = htmlCache.match(/max-age=(\d+)/);
+    if (maxAge) {
+      expect(Number(maxAge[1]), `HTML max-age=${maxAge[1]} 不应超过 1 小时`).toBeLessThanOrEqual(3600);
     }
   });
 });

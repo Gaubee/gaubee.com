@@ -1683,3 +1683,49 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 无头测试：`cargo test` 全绿（含 GitHub 统一工作区、搜索/筛选/临时仓库折叠、视频空链接校验）；native/wasm `cargo check` 通过。
 - [x] macOS 原生截图验收：视频 idle/error、GitHub 仓库/概览/文件/Issues/编辑（fixture 数据）在 `gaubee-x/tests/screens/redesign/`。
 - [x] 发布：APK v0.1.24（build 25，arm64-v8a，debug 签名，sha256 `dd67915f012d53e8750037994e8c1561a055e9fa7f35d507afd54fcc4cee47e3`）已上 Release `gaubee-x-v0.1.24` 与 `https://x.gaubee.com/download/gaubee-x.apk`（镜像 sha256 已核对）；Web 已重新部署并通过线上走查（首页解锁、视频空链接校验、GitHub 605 个仓库加载、选中 `Gaubee/gaubee.com`、文件 tab 进入目录），issue #8 已回报。Pixel 4 真机已验首页、视频页与 GitHub 605 仓库列表（覆盖安装保留登录态）；选中仓库后的概览/文件走查以 Web 结果为准（设备与并行 Echo 音频测试共用，不抢占）。
+
+## 第四阶段：报纸式内容站 Milestone B（2026-12-08，性能）
+
+目标：首开体积与传输/缓存/图片管线；不改报纸版式、文案与 URL。
+
+### ✅ 传输与缓存（B1）
+
+- static-server 增开 Brotli；构建期 `.br`/`.gz` 优先，缺失才实时压缩（quality 5）。
+  `/_app/immutable`、`/assets/_variants`、`/reader/chunk-*` → 一年 immutable；
+  `/assets|/fonts|/reader/*|/pwa-*|/og-*` → 30 天 + SWR；`/search-index` → 10 分钟 + SWR；
+  `/sw.js` → no-store；HTML 与其余 → no-cache + 弱 ETag/304（编码参与派生）。
+- `scripts/ssg-compress.ts`：3836 个文件 92.3MiB → br 19.0MiB（20.6%）/ gzip 23.8MiB（25.8%）；
+  Dockerfile 产物闸校验 `index.html.br` 与变体清单。
+- `static-server/src/http_cache.rs` 作为策略单一事实源；Rust 测试 75 → 106 项
+  （HTML 不长缓存、hashed 资产 immutable、编码变体 ETag 独立等）。
+
+### ✅ 图片变体（B1）
+
+- `scripts/build-image-variants.ts`：46 张引用图 × 360/720/1280 双格式（WebP q78 / AVIF q55），
+  124 个变体，18.2MiB → 3.2MiB；目录段用源图 sha256 前缀，可一年 immutable。
+- `render.ts` 输出 `<picture>` + srcset + sizes + 真实宽高；sizes 按实测版心
+  （≤960px = 100vw-50px，其余 640px）——1x 桌面从 1280 档降到 720 档；
+  文档首图 `loading=eager fetchpriority=high`，其余 lazy。0017 五图下载 376KiB → 154KiB（-59%）。
+
+### ✅ 构建清理（B1）
+
+- postbuild 删除 1615 个 `__data.json`（17.4MiB）；static-server 对 `__data.json` 显式 404。
+
+### ✅ 按需搜索（B2）
+
+- 新增 `/pages/search`（SSG，`csr=false`）：表单 GET + 状态机（idle/loading/results/empty/error）
+  + 三个浏览入口 + `<noscript>` 说明；`noindex,follow` + canonical。
+- `static/search.js` 只由搜索页加载：提交后 POST `/api/search`（2.5s 超时），
+  首开不加载 18.7MB 静态索引、不引入 MiniSearch；href `/article/…` → `/pages/article/…`；
+  结果全部 textContent 构建；`?q=` 自动检索 + replaceState 保持可分享。
+- Masthead 搜索入口从 A1 占位改为真实入口；SW v8 预缓存收敛为 `/` + `/pages`，
+  `?q=` 查询态不入缓存，静态资源交给 HTTP 缓存矩阵。
+
+### ✅ 验收与实测
+
+- `pnpm check` 0 错误；`tests/ssg.e2e.ts` 24 → 32 条全过；Rust 106 项全过。
+- 首开（preview + Playwright）：头版 HTML 25.2KB raw / br 6.7KB；阅读 CSS 49.3KB raw /
+  br 9.2KB（gzip 13.7KB）；reading.js 5.0KB raw / br 1.9KB；首屏预载字体 81KB；搜索页索引 0 字节。
+- 已知余量：`/` 实际渲染用字会额外拉 Bold 与 han-extra 子集（合计约 515KB），
+  属 A1 字体分片策略；如需压到 120KB 预算内，后续把 han-extra 再按字频分片或 Bold 改合成。
+

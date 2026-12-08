@@ -1,5 +1,5 @@
 /**
- * 阅读站轻量脚本（无框架，~1.5KB）。
+ * 阅读站轻量脚本（无框架，生产 br ≈1.9KB）。
  *
  * 正交意图：
  * 1. 阅读路由生产环境不 hydration（`csr = dev`），页面上的交互必须靠纯 DOM 脚本：
@@ -8,6 +8,10 @@
  * 2. 只在阅读路由（`/` 与 `/pages/*`）运行：app.html 以 defer 无条件加载，
  *    脚本内部先做路径判断，SPA 工具页直接 return。
  * 3. 幂等：同一容器只绑定一次；重复 import 或 service worker 缓存不影响。
+ * 4. 按需搜索拆到独立文件 `static/search.js`（与本源文件同级），只由
+ *    /pages/search 加载：首开（头版/文章页）不为搜索付任何字节，搜索页
+ *    也不背 TOC/主题的代码。不放 `static/reader/`：该目录由
+ *    `scripts/build-reader-island.ts` 的 emptyOutDir 整体重建。
  */
 
 (function () {

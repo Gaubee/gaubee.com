@@ -52,13 +52,14 @@ const IMAGE_PLACEHOLDER_HEIGHT = 675;
 /**
  * 正文图片的 `sizes` 提示（与 reading.css 的版式保持一致，改版式必须同步改这里）。
  *
- * 版心 `.paper-measure` = 40rem ≈ 640px（17px 基准字号下）。`.paper-frame` 在
- * ≤640px 收边距后可视宽度约 100vw - 32px。三段式：
- * - ≤ 480px：几乎占满视口（窄机单栏）
- * - ≤ 960px：正文栏 100%（版心加 paper-frame 内边距）
- * - 其余：最多 1280px（宽屏正文栏 + 读者可能切到灯箱前的 2x 屏）
+ * 实测（2026-12-08，Playwright 量 .read-body 盒宽）：
+ * - ≤960px 视口：正文栏 = 100vw - 50px（paper-frame 左右内边距合计 50px）
+ * - >960px 视口：正文栏固定 40rem = 640px（`.article-cols` 第一列）
+ *
+ * 之前写 1280px，浏览器在 1x 屏上会挑 1280 档 —— 640px 的栏位下载两倍像素。
+ * 现在 1x 桌面挑 720 档，2x 屏（需要 1280）才挑 1280 档。
  */
-const IMAGE_SIZES = "(max-width: 480px) calc(100vw - 40px), (max-width: 960px) 92vw, 1280px";
+const IMAGE_SIZES = "(max-width: 960px) calc(100vw - 50px), 640px";
 
 /**
  * 单张正文图片的标签（`<img>` 或 `<picture>`）。
@@ -74,22 +75,26 @@ function renderImageTag({
   href,
   alt,
   title,
+  priority = false,
 }: {
   href: string;
   alt: string;
   title: string;
+  /** 正文第一张图：eager + high（LCP 候选），其余 lazy。 */
+  priority?: boolean;
 }): string {
   const entry = imageVariantFor(href);
   const avifSrcset = entry ? buildSrcset(entry, "avif") : null;
   const webpSrcset = entry ? buildSrcset(entry, "webp") : null;
   const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
+  const loadAttr = priority ? ` loading="eager" fetchpriority="high"` : ` loading="lazy"`;
 
   if (!avifSrcset && !webpSrcset) {
-    // 远程图 / 小图 / 未跑变体管线：旧行为（占位比例 + lazy）
+    // 远程图 / 小图 / 未跑变体管线：旧行为（占位比例；首图仍 eager）
     return (
       `<img src="${escapeHtml(href)}" alt="${alt}"` +
       ` width="${IMAGE_PLACEHOLDER_WIDTH}" height="${IMAGE_PLACEHOLDER_HEIGHT}"` +
-      `${titleAttr} loading="lazy" decoding="async" />`
+      `${titleAttr}${loadAttr} decoding="async" />`
     );
   }
 
@@ -109,7 +114,7 @@ function renderImageTag({
   }
   return (
     `<picture>${sources.join("")}<img src="${escapeHtml(href)}" alt="${alt}"` +
-    `${dimensions}${titleAttr} loading="lazy" decoding="async" /></picture>`
+    `${dimensions}${titleAttr}${loadAttr} decoding="async" /></picture>`
   );
 }
 
@@ -206,10 +211,13 @@ export function renderMarkdown(src: string): string {
   };
 
   // 图片：figure + figcaption（title 当说明）；有变体清单时输出 picture/srcset
+  // 第一张图 eager + high（LCP 候选），后续 lazy —— 构建期同一文档里按调用顺序判断。
+  let firstImage = true;
   renderer.image = ({ href, title, text }) => {
     const alt = escapeHtml(text ?? "");
     const t = title ?? "";
-    const img = renderImageTag({ href, alt, title: t });
+    const img = renderImageTag({ href, alt, title: t, priority: firstImage });
+    firstImage = false;
     if (t) {
       return `<figure>${img}<figcaption>${escapeHtml(t)}</figcaption></figure>`;
     }

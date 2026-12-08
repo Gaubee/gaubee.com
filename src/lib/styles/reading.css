@@ -1429,6 +1429,160 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
+ * 9.5 搜索页（/pages/search，Milestone B）
+ *     只复用既有报纸排版类（.front-kicker / .section-head / .side-list），
+ *     这里只补表单与结果行本身。作用域限定在 .paper-root 内（阅读层独占）。
+ * ------------------------------------------------------------------------- */
+.search-form {
+  margin: 0 0 18px;
+}
+
+.search-label {
+  display: block;
+  font-size: 11.5px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--paper-ink-soft);
+  margin-bottom: 6px;
+}
+
+/* 输入行：输入框吃掉剩余宽度，按钮固定宽度（窄屏也不挤成两行） */
+.search-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* 触控目标 ≥44px；17px 与正文同字号，避免 iOS 聚焦缩放 */
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--paper-ink);
+  background: var(--paper-bg-card);
+  border: 1px solid var(--paper-rule-soft);
+  border-radius: 2px;
+}
+
+.search-input:focus-visible {
+  outline: 2px solid var(--paper-accent);
+  outline-offset: 1px;
+}
+
+.search-submit {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: var(--paper-bg-card);
+  background: var(--paper-accent);
+  border: 1px solid var(--paper-accent);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.search-submit:hover:not(:disabled) {
+  background: var(--paper-accent-soft);
+  border-color: var(--paper-accent-soft);
+}
+
+.search-submit:disabled {
+  /* 检索进行中：保持可读但不暗示可再点（与 loading 态文案配合） */
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.search-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--paper-ink-faint);
+}
+
+/*
+ * 状态区：idle/loading/empty/error 共用一块，脚本只换文案 + data-search-state。
+ * results 态时这块仍然显示（「共 N 条」是结果的一部分，不是错误）。
+ */
+.search-status {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--paper-ink-soft);
+  border-left: 3px solid var(--paper-rule-faint);
+  padding-left: 10px;
+}
+
+.search-status[data-search-state="error"] {
+  color: var(--paper-accent);
+  border-left-color: var(--paper-accent);
+}
+
+.search-status[data-search-state="loading"] {
+  color: var(--paper-ink);
+  border-left-color: var(--paper-marker);
+}
+
+.search-status[data-search-state="empty"] {
+  border-left-color: var(--paper-marker);
+}
+
+/* 结果列表：与 .feed-item 同一节奏（日期/分类 + 标题 + 摘要），但单列 */
+.search-results {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+}
+
+.search-result {
+  padding: 12px 0;
+  border-bottom: 1px dotted var(--paper-marker);
+}
+
+.search-result:first-child {
+  padding-top: 0;
+}
+
+.search-result h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.search-result h3 a {
+  color: var(--paper-ink);
+  text-decoration: none;
+}
+
+.search-result h3 a:hover {
+  color: var(--paper-accent);
+}
+
+/* 元信息行（日期 · 应用名）：与 .feed-date 同口径，但跟在标题上方 */
+.search-result-meta {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  color: var(--paper-ink-faint);
+}
+
+.search-result-excerpt {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--paper-ink-soft);
+}
+
+.search-browse {
+  margin-top: 26px;
+}
+
+/* ---------------------------------------------------------------------------
  * 10. 页脚（MastheadFooter）
  * ------------------------------------------------------------------------- */
 .paper-footer {
