@@ -38354,5 +38354,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "weekly"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01960.github-daily-2026-12-07.md",
+    "collection": "events",
+    "filename": "01960.github-daily-2026-12-07.md",
+    "id": {
+      "seq": "01960",
+      "slug": "github-daily-2026-12-07",
+      "stem": "01960.github-daily-2026-12-07"
+    },
+    "title": "GitHub 日报：2026-12-07",
+    "date": "2026-12-07T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 6 个（总数 1864）。另有 1 个是改名，不计入新增： wrong-nebula/forma 换成了 wrong-nebula/sculta 。 - [vercel-labs/vgpu] — 跨运行时的模块化 WebGPU 库：着色器、3D 场景、GPU 张量、神经网络与数学可视化共用一套。 - [DEEIX-AI/Winc] — Rust ",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-07",
+      "date": "2026-12-07T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01961.x-daily-2026-12-07.md",
+    "collection": "events",
+    "filename": "01961.x-daily-2026-12-07.md",
+    "id": {
+      "seq": "01961",
+      "slug": "x-daily-2026-12-07",
+      "stem": "01961.x-daily-2026-12-07"
+    },
+    "title": "X 日报：2026-12-07",
+    "date": "2026-12-07T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "14 条动态 · 图 0 · 视频 5 @yisibl 17:50 译 原 原推文 Implementing polygon(round) was a challenging yet incredibly rewarding process. We received tremendous support from the Blink CSS, Paint, ",
+    "metadata": {
+      "title": "X 日报：2026-12-07",
+      "date": "2026-12-07T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

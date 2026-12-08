@@ -435,7 +435,10 @@ export const CATEGORIES: Category[] = [
         "mobile-development",
         "android-app",
         "ios-app",
-      ) || inLang(r, "Kotlin", "Swift", "Dart", "Objective-C"),
+      ) ||
+      inLang(r, "Kotlin", "Swift", "Dart", "Objective-C") ||
+      // 无 topics 的跨系统子系统移植（2026-12-09：janoschbl/LSM，Linux 桌面跑 macOS 应用）
+      inText(r, "linux subsystem", "subsystem for macos"),
   },
   {
     name: "业务系统与中文生态",
