@@ -25,6 +25,7 @@
 import { marked } from "marked";
 import { gfmHeadingId } from "marked-gfm-heading-id";
 
+import { buildSrcset, imageVariantFor } from "./image-variants";
 import { renderLinkTag } from "./link";
 import { highlightCode, primeHighlighter } from "./shiki-highlighter";
 
@@ -47,6 +48,70 @@ function escapeHtml(s: string): string {
 /** 图片占位尺寸：16:9，配合 `height: auto` 只做比例提示。 */
 const IMAGE_PLACEHOLDER_WIDTH = 1200;
 const IMAGE_PLACEHOLDER_HEIGHT = 675;
+
+/**
+ * 正文图片的 `sizes` 提示（与 reading.css 的版式保持一致，改版式必须同步改这里）。
+ *
+ * 版心 `.paper-measure` = 40rem ≈ 640px（17px 基准字号下）。`.paper-frame` 在
+ * ≤640px 收边距后可视宽度约 100vw - 32px。三段式：
+ * - ≤ 480px：几乎占满视口（窄机单栏）
+ * - ≤ 960px：正文栏 100%（版心加 paper-frame 内边距）
+ * - 其余：最多 1280px（宽屏正文栏 + 读者可能切到灯箱前的 2x 屏）
+ */
+const IMAGE_SIZES = "(max-width: 480px) calc(100vw - 40px), (max-width: 960px) 92vw, 1280px";
+
+/**
+ * 单张正文图片的标签（`<img>` 或 `<picture>`）。
+ *
+ * 有变体清单（`pnpm images:variants` 已跑）时输出 AVIF/WebP 双格式 + srcset +
+ * sizes + 真实 width/height（首屏不跳版）；否则退回原来的「原图 + 16:9 占位」。
+ *
+ * 为什么 AVIF 放前面：现代浏览器按 `<source type>` 顺序挑第一个支持的；
+ * AVIF 同感知质量比 WebP 再省 ~35%（实测截图 1280px：AVIF 102KB / WebP 145KB）。
+ * `<img>` 的 `src` 仍指原图——最老的浏览器也能拿到内容（`<picture>` 的兜底语义）。
+ */
+function renderImageTag({
+  href,
+  alt,
+  title,
+}: {
+  href: string;
+  alt: string;
+  title: string;
+}): string {
+  const entry = imageVariantFor(href);
+  const avifSrcset = entry ? buildSrcset(entry, "avif") : null;
+  const webpSrcset = entry ? buildSrcset(entry, "webp") : null;
+  const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
+
+  if (!avifSrcset && !webpSrcset) {
+    // 远程图 / 小图 / 未跑变体管线：旧行为（占位比例 + lazy）
+    return (
+      `<img src="${escapeHtml(href)}" alt="${alt}"` +
+      ` width="${IMAGE_PLACEHOLDER_WIDTH}" height="${IMAGE_PLACEHOLDER_HEIGHT}"` +
+      `${titleAttr} loading="lazy" decoding="async" />`
+    );
+  }
+
+  const dimensions = entry
+    ? ` width="${entry.width}" height="${entry.height}"`
+    : ` width="${IMAGE_PLACEHOLDER_WIDTH}" height="${IMAGE_PLACEHOLDER_HEIGHT}"`;
+  const sources: string[] = [];
+  if (avifSrcset) {
+    sources.push(
+      `<source type="image/avif" srcset="${escapeHtml(avifSrcset)}" sizes="${IMAGE_SIZES}" />`,
+    );
+  }
+  if (webpSrcset) {
+    sources.push(
+      `<source type="image/webp" srcset="${escapeHtml(webpSrcset)}" sizes="${IMAGE_SIZES}" />`,
+    );
+  }
+  return (
+    `<picture>${sources.join("")}<img src="${escapeHtml(href)}" alt="${alt}"` +
+    `${dimensions}${titleAttr} loading="lazy" decoding="async" /></picture>`
+  );
+}
 
 /**
  * 确保 Shiki highlighter 已加载（构建期调用）。
@@ -140,14 +205,11 @@ export function renderMarkdown(src: string): string {
     return `<div class="read-scroll">${inner}</div>`;
   };
 
-  // 图片：figure + figcaption（title 当说明），width/height 占位 + lazy
+  // 图片：figure + figcaption（title 当说明）；有变体清单时输出 picture/srcset
   renderer.image = ({ href, title, text }) => {
     const alt = escapeHtml(text ?? "");
     const t = title ?? "";
-    const img =
-      `<img src="${escapeHtml(href)}" alt="${alt}"` +
-      ` width="${IMAGE_PLACEHOLDER_WIDTH}" height="${IMAGE_PLACEHOLDER_HEIGHT}"` +
-      `${t ? ` title="${escapeHtml(t)}"` : ""} loading="lazy" decoding="async" />`;
+    const img = renderImageTag({ href, alt, title: t });
     if (t) {
       return `<figure>${img}<figcaption>${escapeHtml(t)}</figcaption></figure>`;
     }

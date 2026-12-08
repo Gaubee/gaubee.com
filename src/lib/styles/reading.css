@@ -919,6 +919,17 @@ body {
   border: 1px solid var(--paper-rule-faint);
 }
 
+/*
+ * 响应式图片容器（Milestone B，2026-12-08）：
+ * render.ts 在变体清单命中时输出 `<picture><source srcset…><img></picture>`。
+ * `<picture>` 默认 inline——里面的 img 是 block，会落进匿名块盒，
+ * max-width 仍生效但容器宽度不再跟随正文栏。显式 block 让版式与改造前一致。
+ */
+.read-body picture {
+  display: block;
+  max-width: 100%;
+}
+
 .read-body figure {
   margin: 18px 0;
   text-align: center;

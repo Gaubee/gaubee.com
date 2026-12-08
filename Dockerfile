@@ -37,7 +37,13 @@ RUN <<'EOS'
     https://*) ;;
     *) echo "::error::VITE_AUTH_BASE 必须是 https:// 开头（当前：'$VITE_AUTH_BASE'）" >&2; exit 1 ;;
   esac
+  # build 链（2026-12-08 Milestone B）：content:prepare → reader:island →
+  # images:variants（sharp，devDependency）→ vite build → postbuild:clean（删 __data.json）
+  # → postbuild:compress（生成 .br/.gz）。镜像里因此带上预压缩伴生文件与图片变体。
   pnpm build
+  # 验收闸（镜像即产物）：主站产物必须存在预压缩文件，否则 brotli 静默失效
+  test -f build/index.html.br || { echo "::error::build/index.html.br 缺失（预压缩链断了）" >&2; exit 1; }
+  test -f build/assets/_variants/manifest.json || { echo "::error::图片变体清单缺失" >&2; exit 1; }
 EOS
 
 # ---- 阶段 2：编译 Rust 静态服务器（alpine musl 静态链接）----

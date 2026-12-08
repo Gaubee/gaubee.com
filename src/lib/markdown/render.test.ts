@@ -1,13 +1,43 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { extractMarkdownHeadings } from "./headings";
+import { resetImageVariantManifestCache, type ImageVariantManifest } from "./image-variants";
 /**
  * 正交意图：
  * 1. 原始需求（2026-12-08 Milestone A）：表格与宽媒体必须横向滚动，
  *    正文 h1 必须降为 h2（页面唯一 h1 属于 ArticleHeader）。
  * 2. 锁定 renderMarkdown 的后处理契约（h1→h2 保留 id / 表格包 read-scroll）。
+ * 3. Milestone B：有变体清单时输出 picture + AVIF/WebP srcset + 真实宽高；
+ *    无清单（远程图 / 未跑变体管线）时退回原图 + 16:9 占位。
  */
 import { renderMarkdown } from "./render";
+
+/** 测试夹具：三档变体（360/720），1280 档故意缺失以验证「只列真实存在的档位」。 */
+const FIXTURE: ImageVariantManifest = {
+  version: 1,
+  widths: [360, 720, 1280],
+  entries: {
+    "/assets/article-0017/tianjing2.jpg": {
+      width: 3951,
+      height: 3243,
+      variants: {
+        "360": {
+          webp: "/assets/_variants/abcd1234/article-0017/tianjing2.360.webp",
+          avif: "/assets/_variants/abcd1234/article-0017/tianjing2.360.avif",
+        },
+        "720": {
+          webp: "/assets/_variants/abcd1234/article-0017/tianjing2.720.webp",
+          avif: "/assets/_variants/abcd1234/article-0017/tianjing2.720.avif",
+        },
+      },
+    },
+  },
+};
+
+afterEach(() => {
+  // 每条用例后恢复真实清单（不污染其它用例）
+  resetImageVariantManifestCache();
+});
 
 describe("renderMarkdown（报纸阅读层契约）", () => {
   it("正文 h1 降为 h2 且保留 GFM heading id", () => {
@@ -40,11 +70,75 @@ describe("renderMarkdown（报纸阅读层契约）", () => {
   });
 
   it("图片输出 figure + 说明 + width/height + lazy", () => {
+    // 清单缺失（未跑变体管线）→ 退回旧行为：原图 + 16:9 占位
+    resetImageVariantManifestCache(null);
     const html = renderMarkdown("![说明文字](/assets/a.png)\n");
     expect(html).toContain('<figure><img src="/assets/a.png"');
     expect(html).toContain('alt="说明文字"');
     expect(html).toContain('width="1200" height="675"');
     expect(html).toContain('loading="lazy"');
+  });
+
+  // ---- Milestone B：图片变体（srcset / 真实宽高 / 无放大档位） ----
+
+  it("有变体清单时输出 AVIF + WebP 双源 srcset 与真实宽高", () => {
+    resetImageVariantManifestCache(FIXTURE);
+    const html = renderMarkdown("![天井2](/assets/article-0017/tianjing2.jpg)\n");
+    // picture 包裹 + 两种格式
+    expect(html).toContain("<picture>");
+    expect(html).toContain('type="image/avif"');
+    expect(html).toContain('type="image/webp"');
+    // srcset 只列真实存在的档位（夹具里 1280 缺失）
+    const avifMatch = html.match(/type="image\/avif" srcset="([^"]+)" sizes="([^"]+)"/);
+    expect(avifMatch, "缺少 avif srcset").toBeTruthy();
+    expect(avifMatch![1]).toContain("360w");
+    expect(avifMatch![1]).toContain("720w");
+    expect(avifMatch![1]).not.toContain("1280w");
+    // sizes 必须存在（否则浏览器假定 100vw，小图也会挑大档）
+    expect(avifMatch![2].length).toBeGreaterThan(0);
+    // 真实宽高防 CLS；兜底 img 仍是原图
+    expect(html).toContain('width="3951" height="3243"');
+    expect(html).toContain('<img src="/assets/article-0017/tianjing2.jpg"');
+    // 正文图必须 lazy（唯一例外是首屏图，见下一条）
+    expect(html).toContain('loading="lazy"');
+    expect(html).toContain('decoding="async"');
+  });
+
+  it("远程图与未登记图保持原样（不产出 picture）", () => {
+    resetImageVariantManifestCache(FIXTURE);
+    for (const href of [
+      "https://example.com/x.png",
+      // 站内但清单未登记（未跑变体 / 小图跳过）
+      "/assets/article-0015/img-1.png",
+    ]) {
+      const html = renderMarkdown(`![alt](${href})\n`);
+      expect(html, href).not.toContain("<picture>");
+      expect(html, href).toContain(`<img src="${href}"`);
+      expect(html, href).toContain('width="1200" height="675"');
+    }
+  });
+
+  it("清单不存在时全部退回原图（构建脚本未跑也不失败）", () => {
+    resetImageVariantManifestCache(null);
+    const html = renderMarkdown("![天井2](/assets/article-0017/tianjing2.jpg)\n");
+    expect(html).not.toContain("<picture>");
+    expect(html).not.toContain("srcset");
+    expect(html).toContain('<img src="/assets/article-0017/tianjing2.jpg"');
+  });
+
+  it("picture 内图片仍满足「figure 不进段落」的不变量", () => {
+    resetImageVariantManifestCache(FIXTURE);
+    const cases = [
+      "![天井](/assets/article-0017/tianjing2.jpg)\n",
+      "文字前 ![行内](/assets/article-0017/tianjing2.jpg) 文字后\n",
+      "**![强调包图](/assets/article-0017/tianjing2.jpg)**\n",
+    ];
+    for (const source of cases) {
+      const html = renderMarkdown(source);
+      for (const match of html.matchAll(/<p>([\s\S]*?)<\/p>/g)) {
+        expect(match[1], `<p> 内不应出现 figure：${source}`).not.toContain("<figure");
+      }
+    }
   });
 
   it("title 存在时生成 figcaption", () => {
