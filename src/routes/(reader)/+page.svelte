@@ -49,8 +49,14 @@
       <span class="story-kind">{kindLabel(front.lead.collection)}</span>
       <time datetime={front.lead.date}>{formatDate(front.lead.date)}</time>
       {#if front.lead.tags.length > 0}
-        <span aria-hidden="true">·</span>
-        <span>{front.lead.tags.slice(0, 4).join(" / ")}</span>
+        <!--
+          视觉复核 P2-5：分隔点曾是独立 flex 项，320 下会单独掉到行尾。
+          把它与 tags 绑成不可拆组（见 .meta-with-sep），整组换行。
+        -->
+        <span class="meta-with-sep">
+          <span aria-hidden="true" class="meta-sep">·</span>
+          <span>{front.lead.tags.slice(0, 4).join(" / ")}</span>
+        </span>
       {/if}
     </div>
     <h2><a href={articleHref(front.lead.collection, front.lead.stem)}>{front.lead.title}</a></h2>

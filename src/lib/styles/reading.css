@@ -355,6 +355,21 @@ body {
   margin-bottom: 8px;
 }
 
+/*
+ * 视觉复核 P2-5：`·` 与后续内容绑定为不可拆组，避免分隔点独占行尾。
+ * 组内用 inline-flex + nowrap，整组作为 flex 子项参与换行。
+ */
+.meta-with-sep {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.meta-with-sep .meta-sep {
+  color: var(--paper-ink-faint);
+}
+
 .story-kind {
   font-size: 10.5px;
   letter-spacing: 0.18em;
@@ -506,11 +521,17 @@ body {
   letter-spacing: 0.1em;
   color: var(--paper-accent);
   text-decoration: none;
-  /* 视觉复核 P1-4：同一触控热区规则（44px 最小高度） */
+  /*
+   * 视觉复核 P1-4：44px 触控热区。
+   * 复核 P2-2：min-height 会把栏目头整行从 35px 抬到 59px（flex 容器被撑高）。
+   * 负 margin-block 抵掉多出的 28px（44-16），视觉行高回到原值，
+   * 热区仍是 44px（负 margin 不缩小元素的命中区域）。
+   */
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 0 2px;
+  margin-block: -14px;
 }
 
 /* 短评简报：每条 = 日期 + 标题 + 摘要，细线分隔 */

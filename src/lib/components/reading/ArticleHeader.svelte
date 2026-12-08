@@ -11,6 +11,7 @@
 <script lang="ts">
   import { SITE } from "$lib/site/site";
   import { formatDate, kindLabel, tagHref } from "./shared";
+  import { truncate } from "$lib/content-pipeline/excerpt";
 
   let {
     collection,
@@ -37,7 +38,8 @@
     `/app/github-editor/repo/gaubee/gaubee.com?file=${encodeURIComponent(`src/content/${collection}/${stem}.md`)}`,
   );
   const rawHref = $derived(`/pages/raw/${collection}/${stem}.md`);
-  const dek = $derived(preview ?? "");
+  // 复核收尾：preview 也可能写超长，统一走 truncate（与 meta description 同口径）
+  const dek = $derived(preview ? truncate(preview, 160) : "");
 </script>
 
 <header class="article-head">

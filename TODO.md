@@ -296,6 +296,38 @@
   `.mobile-header`/`.mobile-tabbar`/`.desktop-status` 类名已随组件删除），
   失败与本次改动无关，未在本提交范围内修正。
 
+### ✅ 最终复核收尾（3 项低成本 P2，2026-12-08）
+
+- **P2-1 摘要「.…」叠用（影响 144/1534 篇）**：`truncate` 的句末剥离只认
+  `。！？!?`，漏 ASCII 句点，英文正文在 `.` 处截断会输出 `history.…`。
+  修复：抽出 `SENTENCE_END = /[。！？!?.]/`，同时用于截断循环与
+  `stripTrailingSentenceEnd` 的字符类；补 2 条单测（ASCII 句点、六种句末标点归一）。
+  重建后按码点（U+002E + U+2026）扫描 1618 个 HTML：`.…` 由 144 降到 **0**
+  （残留 17 处全在 X 归档原文块 `.x-arch-orig` 内，属源内容自带的原推省略号）。
+  摘要字段（meta / og / twitter / ld+json / dek）里 `.…` = **0**；仍有 2 处 `。…`
+  经逐串比对确认是源文原样（探针串在正文逐字命中），非本算法产生。
+- **P2-2 栏目头被 44px 热区抬高**：`.section-head > a` 加 `margin-block: -14px`
+  （44 − 16 = 28，上下各抵 14）。实测 `.section-head` 行高 35px（修复前 59px），
+  链接热区仍 44px；DOM 命中测试越界 2/7px 处仍命中 `a`，且 1440/768/390/320 四档
+  三页（`/`、`/pages`、文章页）可交互元素零重叠。
+- **P2-5 320 行尾孤立「·」**：头条 `.story-meta` 的「`·` + tags」包成
+  `.meta-with-sep`（`inline-flex + gap:10px + nowrap`），实测 320/390/768/1024/1440
+  五档分隔点均与 tags 同行、位于 tags 左侧、间距 10px。
+- **顺手**：`ArticleHeader` 的 frontmatter `preview` 导语改走 `truncate(preview,160)`，
+  与 `description` 同口径；`shared.ts` 的 `clip()` 委托 `truncate()`（原先自己
+  `slice + "…"` 会硬切且可能叠用标点），并合并该文件被拆散的两段文档注释。
+
+### 验证（P2 收尾后重建）
+
+- `svelte-check`：**0 errors, 3 warnings**（warning 全在未触动的 `json-viewer/*`）；
+- `excerpt.test.ts` **14/14**；server 全量单测 **631 passed / 2 failed**
+  —— 失败仅 `publish-helper.test.ts` 两条（`buildHrefById` 在单测环境路由表未注册
+  而回落 `/`），已用 `git stash` 移除本次全部改动后复现，与本次无关；
+- `pnpm build` **EXIT 0**；`tests/ssg.e2e.ts` **24/24 passed**；
+- 体积（gzip）：`build/index.html` 24.6KB raw、阅读层 CSS 46.0KB raw / **13.0KB gzip**、
+  `reading.js` **2.1KB**、首屏字体 preload 81.0KB（latin 23.2 + han-common 57.8）；
+- 截图更新：`front-320/390/1440(.dark)`、`front-768/1024-dark`、`article-1440/390-mobile`。
+
 ## 当前架构（第二阶段改造后）
 
 ```

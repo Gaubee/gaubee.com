@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { createExcerpt } from "./excerpt";
+import { createExcerpt, truncate } from "./excerpt";
 
 describe("createExcerpt", () => {
   it("去掉表格行与分隔行", () => {
@@ -96,6 +96,36 @@ describe("createExcerpt", () => {
     // 不得出现「。…」叠用，也不能在词中间硬切：省略号前应是句中标点或完整词
     expect(excerpt).not.toContain("。…");
     expect(excerpt.slice(-2, -1)).toMatch(/[，、；：,;:.）)」』】\w]/);
+  });
+
+  /**
+   * 复核 P2-1：截断的句末剥离必须认 ASCII `.`。
+   * 英文正文/代码片段在 `.` 处截断时，漏掉 `.` 会输出 `history.…`、`big.…`
+   * 这类形态（修复前全站 144/1534 篇命中）。
+   */
+  it("ASCII 句点后截断不出现 '.…' 叠用", () => {
+    const cases: Array<[string, number]> = [
+      // 句点正好落在预算末尾，后面紧跟字母（无空格）
+      ["A".repeat(38) + ".|x" + "z".repeat(20), 40],
+      // 英文句子在句点处被截断
+      ["This is an English sentence that ends here. And then more text follows to exceed.", 40],
+      // 句点在句中（后接空格）
+      ["Sentence. " + "x".repeat(40), 20],
+    ];
+    for (const [text, max] of cases) {
+      const out = truncate(text, max);
+      expect(out.includes(".\u2026"), `${JSON.stringify(out)} 含 ".…"`).toBe(false);
+      expect(out.length).toBeLessThanOrEqual(max);
+      expect(out.endsWith("\u2026")).toBe(true);
+    }
+  });
+
+  it("中文句末标点 + ASCII 句点都归一到单个省略号", () => {
+    for (const end of ["。", "！", "？", ".", "!", "?"]) {
+      const text = "x".repeat(30) + end + "y".repeat(30);
+      const out = truncate(text, 40);
+      expect(out.includes(`${end}\u2026`), `${end} 叠用`).toBe(false);
+    }
   });
 
   it("短于上限的摘要不加省略号", () => {
