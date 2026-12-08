@@ -328,6 +328,49 @@
   `reading.js` **2.1KB**、首屏字体 preload 81.0KB（latin 23.2 + han-common 57.8）；
 - 截图更新：`front-320/390/1440(.dark)`、`front-768/1024-dark`、`article-1440/390-mobile`。
 
+### ✅ 视觉终检修复（2 P1 + 3 P2，2026-12-08）
+
+- **P1-1 代码块配色坏**（两条根因，都在 CSS 层）：
+  1. `.shiki, .shiki span { background-color: var(--shiki-*-bg) }` 给**每个 token**
+     上了不透明底 —— 亮色下 GitHub 的 `#ffffff` 在米色纸上变成白底片，暗色下整块
+     落到 `#0D1117` 冷蓝。改为 token 与 `.shiki` 自身 `background-color: transparent`，
+     底色只由 `pre` 容器提供。
+  2. `[data-syntax-theme="gaubee"] .read-body pre` 要求属性出现在**后代**链上，
+     但属性挂在 `.read-body` **自身**（`ArticleBody.svelte`），该规则从未命中。
+     改为 `.read-body[data-syntax-theme="gaubee"] pre`。
+     实测四组合（站点明/暗 × OS 明/暗）：token 背景全部 `rgba(0, 0, 0, 0)`；
+     pre 背景亮 `rgb(246,248,250)` / 暗 `rgb(18,22,28)`，只随站点 `.dark` 变，
+     OS 偏好完全不参与。
+- **P1-2 摘要 CJK 标点旁空格**：`**`、`#`、HTML 标签替换成空格后未清理，
+  出现「摘要： 本文」「(AiNeuron) 、」「前文 ，后文」（60/63 篇 dek 命中），
+  渲染后逗号还会被推到行首。新增 `normalizeCjkSpacing()`：收尾/闭合类
+  （`，。！？；：、）】》」』〕〉…`）前不留空白、开启类（`（【《「『〔〈`）后不留空白、
+  全角冒号两侧不留空白；只动全角标点，ASCII 与西文词间空格不受影响。
+  全站扫描 1618 个 HTML：dek/standfirst 中「空格+收尾标点」**0**、
+  「开启标点+空格」**0**；0060 已变成「摘要：本文……(AiNeuron)、」。
+- **P2 行尾/行首孤立「·」**：`·` 只有在「`·`+tags 组整组落到新行」时才会成为
+  行首字符，换行与否由内容总宽度决定（实测 361px 复发，320/360 的断点治不干净）。
+  取舍：`@media (max-width: 960px)` 隐藏 `.meta-sep` 字形（父容器 `gap:10px`
+  已提供分隔，tags 串自身也用 `/` 分隔），宽屏（>=961px，实测 1440 下
+  `.story-meta` 宽 1342px、tags 组仅 158px，必然同行）保留装饰。
+  丢失的是装饰字形不是信息，分类/日期/标签全部保留。
+- **P2 小图被正文放大**：`render.ts` 为降 CLS 输出 `width="1200" height="675"` 占位，
+  配合 `max-width:100%` 把 333px 图拉到 640px（正文糊、灯箱却 1:1）。
+  `.read-body img` 加 `width: auto` 覆盖 width 属性，由自然宽度决定。
+  实测 0026：正文 333→335px（+1px 边框），灯箱 333×309，比例一致。
+- **P2 `<br>` 拆断裸 URL**：新增 `.replace(/((?:https?|ftp):\/\/|mailto:)\s+/gi, "$1")`，
+  全站扫描 `https?:\s+` 在 dek 中 **0**、img src 中 **0**；
+  `/pages.html` 的 `https:// groups.google.com` 已拼回为可读 URL。
+
+### 验证（视觉终检后重建）
+
+- `svelte-check` **0 errors / 3 warnings**（均在未触动的 `json-viewer/*`）；
+- 单测：`excerpt.test.ts` **17/17**（新增 CJK 标点归一、西文空格保留、URL 协议头 3 条）、
+  `render.test.ts` **10/10**；server 全量 **631 passed / 2 failed**
+  （仍只有 `publish-helper.test.ts` 两条既有失败，stash 后复现，与本轮无关）；
+- `pnpm build` **EXIT 0**；`tests/ssg.e2e.ts` **24/24 passed**；
+- 截图更新：`code-highlight.png`（滚到真实代码块）、`front-320.png`、`article-1440/390-mobile`。
+
 ## 当前架构（第二阶段改造后）
 
 ```

@@ -165,4 +165,44 @@ describe("createExcerpt", () => {
       expect(excerpt).toContain("展开阅读");
     }
   });
+
+  /**
+   * 视觉终检 P1-2：CJK 标点旁不留空格。
+   *
+   * `**`、`#`、HTML 标签都被替换成空格，于是中文句子里出现
+   * 「摘要： 本文」「(AiNeuron) 、」这种形态（60/63 篇头版 dek 命中），
+   * 渲染后逗号还会被推到行首。
+   */
+  it("CJK 标点前后不留空格（，。！？；：、）】 与 （【《「）", () => {
+    const source =
+      "摘要： 本文提出 **重点** ，并给出方案 (AiNeuron) 、以及（ 括号说明 ）与【 方括号 】。";
+    const excerpt = createExcerpt(source);
+    // 收尾类标点前不留空格
+    expect(excerpt).not.toMatch(/[ \t]+[，。！？；：、）】》」』]/);
+    // 开启类标点后不留空格
+    expect(excerpt).not.toMatch(/[（【《「『][ \t]+/);
+    // 全角冒号后不留空格
+    expect(excerpt).not.toMatch(/：[ \t]+/);
+    // 人写的括号内容本身仍保留
+    expect(excerpt).toContain("(AiNeuron)");
+  });
+
+  it("CJK 标点归一后仍保留西文词间空格", () => {
+    const excerpt = createExcerpt("Hello world. 这是中文。 Another sentence here.");
+    // ASCII 句点/西文词间空格不动
+    expect(excerpt).toContain("Hello world. 这是中文。 Another");
+  });
+
+  /**
+   * 视觉终检 P2：`<br>` 被替换成空格后不得拆断裸 URL
+   * （「https:// groups.google.com」在 SERP 里点不开）。
+   */
+  it("裸 URL 的协议头不被空白拆断", () => {
+    const excerpt = createExcerpt(
+      "详见<br/>https:// groups.google.com/a/chromium.org<br/>以及 https:// example.com/x",
+    );
+    expect(excerpt).toContain("https://groups.google.com/a/chromium.org");
+    expect(excerpt).toContain("https://example.com/x");
+    expect(excerpt).not.toMatch(/https?:\/\/\s+/);
+  });
 });

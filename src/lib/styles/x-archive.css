@@ -379,9 +379,17 @@
   --syntax-deleted: #ff7b72;
 }
 
-/* 代码块底色/前景：X 归档卡片（.x-arch-code）与普通文章（.read-body pre）共用 */
+/* 代码块底色/前景：X 归档卡片（.x-arch-code）与普通文章（.read-body pre）共用。
+ *
+ * 注意选择器方向（复核 P1-1）：`data-syntax-theme="gaubee"` 挂在 `.read-body`
+ * **自身**（见 ArticleBody.svelte），不是它的祖先。原写法
+ * `[data-syntax-theme="gaubee"] .read-body pre` 要求属性出现在后代链上，
+ * 因此从未命中 —— 正文 pre 实际吃的是 reading.css 里更早的
+ * `background: var(--paper-code-bg)`，与下方 token 颜色不配套。
+ * 现在改用属性选择器合并到 `.read-body` 上；`.x-arch-code` 仍在 read-body 内部，
+ * 保持祖先形式不变。 */
 [data-syntax-theme="gaubee"] .x-arch-code:has(code),
-[data-syntax-theme="gaubee"] .read-body pre {
+.read-body[data-syntax-theme="gaubee"] pre {
   background: var(--syntax-background);
   color: var(--syntax-foreground);
 }

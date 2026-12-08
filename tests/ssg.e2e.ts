@@ -334,30 +334,57 @@ test.describe("阅读层性能契约（B+C 无 hydration）", () => {
       return page.evaluate(() => {
         const pre = document.querySelector(".read-body pre");
         if (!pre) throw new Error("正文缺少 pre");
+        const token = pre.querySelector(".shiki span") ?? pre.querySelector("span");
         return {
           siteDark: document.documentElement.classList.contains("dark"),
           bg: getComputedStyle(pre).backgroundColor,
           varBg: getComputedStyle(pre).getPropertyValue("--syntax-background").trim(),
+          tokenBg: token ? getComputedStyle(token).backgroundColor : "(no token)",
         };
       });
     };
 
     /** "rgb(r, g, b)" → 三个通道值；用平均亮度判断深浅，避免边界相等误判 */
     const luminance = (rgb: string) => {
-      const channels = rgb.match(/[0-9]+/g)!.map(Number).slice(0, 3);
+      const channels = rgb
+        .match(/[0-9]+/g)!
+        .map(Number)
+        .slice(0, 3);
       return channels.reduce((sum, value) => sum + value, 0) / channels.length;
+    };
+
+    /** 主题变量是 hex（#f6f8fa），getComputedStyle 返回 rgb() —— 归一后比对。 */
+    const hexToRgb = (hex: string) => {
+      const parts = hex.replace("#", "");
+      const nums =
+        parts.length === 3
+          ? [...parts].map((c) => parseInt(c + c, 16))
+          : [0, 2, 4].map((i) => parseInt(parts.slice(i, i + 2), 16));
+      return `rgb(${nums.join(", ")})`;
     };
 
     const light = await read(false);
     expect(light.siteDark).toBe(false);
     // 亮色：浅底（平均通道 >= 200）
     expect(luminance(light.bg)).toBeGreaterThanOrEqual(200);
+    // 视觉终检 P1-1：token 背景必须透明（否则米色纸上出现白底片）
+    expect(/rgba\(0, 0, 0, 0\)|transparent/.test(light.tokenBg), `token bg=${light.tokenBg}`).toBe(
+      true,
+    );
+    // pre 底色必须真的等于主题变量（证明 `[data-syntax-theme]` 选择器方向正确）
+    expect(light.varBg.length).toBeGreaterThan(0);
+    expect(light.bg).toBe(hexToRgb(light.varBg));
 
     const dark = await read(true);
     expect(dark.siteDark).toBe(true);
     // 暗色：深底（平均通道 < 60）
     expect(luminance(dark.bg)).toBeLessThan(60);
     expect(dark.bg).not.toBe(light.bg);
+    // token 仍然透明（否则整块落到 GitHub 的 #0D1117 冷蓝）
+    expect(/rgba\(0, 0, 0, 0\)|transparent/.test(dark.tokenBg), `token bg=${dark.tokenBg}`).toBe(
+      true,
+    );
+    expect(dark.bg).toBe(hexToRgb(dark.varBg));
   });
 
   test("PhotoSwipe 灯箱样式已引用且灯箱可打开", async ({ page }) => {

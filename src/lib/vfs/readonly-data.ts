@@ -320,7 +320,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "JS解决方案当然是最万能的。 所以这里主要讲的是CSS解决方案，整理自鬼懿IT高级群的讨论 10-11-2013 。 先上一段官方的说辞： The placeholder attribute represents a short hint (a word or short phrase) intended to…",
+    "excerpt": "JS解决方案当然是最万能的。 所以这里主要讲的是CSS解决方案，整理自鬼懿IT高级群的讨论 10-11-2013。 先上一段官方的说辞：The placeholder attribute represents a short hint (a word or short phrase) intended to aid…",
     "metadata": {
       "title": "textArea的placeholder不能换行的解决方案",
       "date": "2013-10-11T12:49:35.000Z",
@@ -345,7 +345,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "状态机是目前库中所存在的一个高级的概念，它一定程度上是现有功能的一个组合，使用字符串指令针对状态机的操作，以下是其运作流程： 这四个基础命令都是统一的格式：双目运算符的格式。 左边的参数是目标key，字符串类型，所以这是可动态的： 可以看到一个命令是一个字符串，而后两个参数都需要用 {{}} 进行包裹，…",
+    "excerpt": "状态机是目前库中所存在的一个高级的概念，它一定程度上是现有功能的一个组合，使用字符串指令针对状态机的操作，以下是其运作流程：这四个基础命令都是统一的格式：双目运算符的格式。 左边的参数是目标key，字符串类型，所以这是可动态的：可以看到一个命令是一个字符串，而后两个参数都需要用 {{}} 进行包裹，…",
     "metadata": {
       "title": "MVVM框架中关于状态机的概念与实现动机",
       "date": "2013-12-09T00:55:36.000Z",
@@ -370,7 +370,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "介绍： 你可能没听过Helvetica，但你一定见过它，而且每天都要见个好几次，如果你有iPhone，说不定一天会看见它几十次甚至上百次。 Helvetica 存在于我们的周遭，却让人浑然不觉。不过对某一群人来说，Helvetica 绝对是耳熟能详的字眼。对他们而言，Helvetica 是老师、是朋友，同时也是敌人，…",
+    "excerpt": "介绍：你可能没听过Helvetica，但你一定见过它，而且每天都要见个好几次，如果你有iPhone，说不定一天会看见它几十次甚至上百次。 Helvetica 存在于我们的周遭，却让人浑然不觉。不过对某一群人来说，Helvetica 绝对是耳熟能详的字眼。对他们而言，Helvetica 是老师、是朋友，同时也是敌人，…",
     "metadata": {
       "title": "【记录片】Helvetica",
       "date": "2014-01-15T16:58:00.000Z",
@@ -420,7 +420,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "注： 本文章的文字内容来自鬼懿群 19:08 2014/2/11 的内容，并非访谈形式。内容有所删减。 主要人物 @漂流瓶 首先，你要相信，有办法做到同一个页面，根据不同的 url 或者 ua 可以把它输出为 json 结构的数据或者传统页面 以 php 为例 稍等，我简单 coding 一下 这是一个传统…",
+    "excerpt": "注：本文章的文字内容来自鬼懿群 19:08 2014/2/11 的内容，并非访谈形式。内容有所删减。 主要人物 @漂流瓶 首先，你要相信，有办法做到同一个页面，根据不同的 url 或者 ua 可以把它输出为 json 结构的数据或者传统页面 以 php 为例 稍等，我简单 coding 一下 这是一个传统 html…",
     "metadata": {
       "title": "说说F.I.S背后的思想",
       "date": "2014-02-11T11:09:14.000Z",
@@ -470,7 +470,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "课程视频来自： edX 导师： PekingX 课程号： 02030330x 请直接右键复制链接在独立的窗口中打开，否则视频来源保护会导致 403 权限问题 民俗与文化 民与俗 民俗学的诞生 民俗的特点 民俗的产生与传播 民俗的功能 什么是神话 神话的特点 神话的分类 神话的起源 《民间文学母题索引》 神话研究…",
+    "excerpt": "课程视频来自：edX 导师：PekingX 课程号：02030330x 请直接右键复制链接在独立的窗口中打开，否则视频来源保护会导致 403 权限问题 民俗与文化 民与俗 民俗学的诞生 民俗的特点 民俗的产生与传播 民俗的功能 什么是神话 神话的特点 神话的分类 神话的起源 《民间文学母题索引》 神话研究…",
     "metadata": {
       "title": "The Study of Folklore 民俗学",
       "date": "2014-03-02T12:53:33.000Z",
@@ -495,7 +495,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "注： 本文章的文字内容来自鬼懿群 20:00 2014/3/10 的内容，并非访谈形式。内容有所删减。 @浩明 1999 现在网上大部分流传的方法是这样： index.html 的代码如下： 通过在 A 标签上 return false 来区别搜索引擎和用户。 那我有一个疑问，搜索引擎收录的页面链接是 Ajax…",
+    "excerpt": "注：本文章的文字内容来自鬼懿群 20:00 2014/3/10 的内容，并非访谈形式。内容有所删减。 @浩明 1999 现在网上大部分流传的方法是这样：index.html 的代码如下：通过在 A 标签上 return false 来区别搜索引擎和用户。 那我有一个疑问，搜索引擎收录的页面链接是 Ajax.html…",
     "metadata": {
       "title": "谈谈单页应用于SEO",
       "date": "2014-03-11T03:47:29.000Z",
@@ -605,7 +605,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "javascript",
       "cogitation"
     ],
-    "excerpt": "需求如下： 写了一个类： function A(){/ ... /} ，然后想给他暴露到全局中，作为一个可require的模块，无需再通过路径查找获取。 这里推荐三种方法： 1. 重写require函数，加一层请求拦截的包裹。 2. 根据process.mainModule.filename来获取对应的node…",
+    "excerpt": "需求如下：写了一个类：function A(){/ ... /}，然后想给他暴露到全局中，作为一个可require的模块，无需再通过路径查找获取。 这里推荐三种方法：1. 重写require函数，加一层请求拦截的包裹。 2. 根据process.mainModule.filename来获取对应的node…",
     "metadata": {
       "title": "nodejs的自定义全局模块",
       "date": "2015-02-23T16:31:49.000Z",
@@ -632,7 +632,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "问题来着一下这种需求出现的时候： 一个包，要面对不同的用户：Client 与 Server。 由于这个包中 Client 与 Server 共用部分代码，如果要拆分成 Client 包与 Server 包的话，那么就还要有一个公共 Common 包。 所以要实现以下效果： 默认为安装 Client 的包 增加…",
+    "excerpt": "问题来着一下这种需求出现的时候：一个包，要面对不同的用户：Client 与 Server。 由于这个包中 Client 与 Server 共用部分代码，如果要拆分成 Client 包与 Server 包的话，那么就还要有一个公共 Common 包。 所以要实现以下效果：默认为安装 Client 的包 增加…",
     "metadata": {
       "title": "npm install自定义argv解析",
       "date": "2016-02-28T08:50:18.000Z",
@@ -709,7 +709,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "好久没写博文，今天打卡。 主题关于 canvas 虚线的绘制，或者说是一定路径的无限循环贴图的绘制，比如龙、蛇的身体绘制等等，网上都没有相关的实现，外国论坛也没有，所以索性就总结一下难点重点。 这里是围绕 PIXI 的接口来实现。 首先是准备的有： 1. 一条线的一组点 2. 要进行无限循环的贴图…",
+    "excerpt": "好久没写博文，今天打卡。 主题关于 canvas 虚线的绘制，或者说是一定路径的无限循环贴图的绘制，比如龙、蛇的身体绘制等等，网上都没有相关的实现，外国论坛也没有，所以索性就总结一下难点重点。 这里是围绕 PIXI 的接口来实现。 首先是准备的有：1. 一条线的一组点 2. 要进行无限循环的贴图…",
     "metadata": {
       "title": "PIXI实现粗虚线绘制",
       "date": "2016-07-29T09:21:14.000Z",
@@ -736,7 +736,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "javascript",
       "tools"
     ],
-    "excerpt": "mind-pact.js 这个东西，以前做过，但是做得不够好，而且是整合在以前开发的MVVM框架里头，作为Model层。 这两天整理了一下，凝练了核心的思想。 这个库，是一个key-value管理器。简单的说就是： 最重要的特性：支持表达式 ： 但我们知道JS的表达式里头是可以支持函数的定义等等的，…",
+    "excerpt": "mind-pact.js 这个东西，以前做过，但是做得不够好，而且是整合在以前开发的MVVM框架里头，作为Model层。 这两天整理了一下，凝练了核心的思想。 这个库，是一个key-value管理器。简单的说就是：最重要的特性：支持表达式：但我们知道JS的表达式里头是可以支持函数的定义等等的，这里做了一定的限制，…",
     "metadata": {
       "title": "JS的心灵契约——Mide-Pact.js一个简洁又异常强大的Key-Value管理器",
       "date": "2016-08-20T21:56:03.000Z",
@@ -863,7 +863,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "这是一个语法糖，只是为了简化一些API的写法，比如： JS原生支持 = 操作符号的重载，即getter/setter： 而+=操作符号，是针对于string、number这两种类型来做拼接与累加操作的。 如果只是单纯实现+=，我建议使用string来做实现，因为js对于number类型的操作有一些精度问题，…",
+    "excerpt": "这是一个语法糖，只是为了简化一些API的写法，比如：JS原生支持 = 操作符号的重载，即getter/setter：而+=操作符号，是针对于string、number这两种类型来做拼接与累加操作的。 如果只是单纯实现+=，我建议使用string来做实现，因为js对于number类型的操作有一些精度问题，…",
     "metadata": {
       "title": "在JS中实现+=/-=操作符的重载",
       "date": "2017-10-29T02:36:22.000Z",
@@ -1188,7 +1188,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "linux",
       "dns"
     ],
-    "excerpt": "1. 安装 dnsmasq 1. 配置 dnsmasq 填入： 1. 修改本地 dns 配置： 最终我自己本地这个文件是这样的 1. 最后启动 dnsmasq 即可： 它会监听本地 53 断开（DNS 服务的端口），如果报端口占用。那么查看一下占用程序",
+    "excerpt": "1. 安装 dnsmasq 1. 配置 dnsmasq 填入：1. 修改本地 dns 配置：最终我自己本地这个文件是这样的 1. 最后启动 dnsmasq 即可：它会监听本地 53 断开（DNS 服务的端口），如果报端口占用。那么查看一下占用程序",
     "metadata": {
       "title": "在本机配置 CNAME",
       "date": "2022-10-10T08:19:46.754Z",
@@ -1242,7 +1242,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "在提供理论指导之前，我们先看具体的实践如何做到，完成后，我再说明这种项目管理方案的优势在哪里。 1. deno 2. pnpm 1. 创建你的项目： 1. 初始化 git 仓库 1. 初始化 package.json，以及一些 npm/pnpm 通常所需的文件 1. 准备 dnt 脚本 参考 Setup，…",
+    "excerpt": "在提供理论指导之前，我们先看具体的实践如何做到，完成后，我再说明这种项目管理方案的优势在哪里。 1. deno 2. pnpm 1. 创建你的项目：1. 初始化 git 仓库 1. 初始化 package.json，以及一些 npm/pnpm 通常所需的文件 1. 准备 dnt 脚本 参考 Setup，…",
     "metadata": {
       "title": "使用 dnt 将你的 deno 项目发布成 monorepo 风格",
       "date": "2024-04-27T04:40:46.724Z",
@@ -1427,7 +1427,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "1. 将导航的“语义”交还浏览器： 传统 SPA 路由（基于 history.pushState / replaceState ）本质上是在“欺骗”浏览器。我们只是改变了 URL 和一些历史记录状态，但浏览器本身并不知道一次真正的“导航”正在发生。Navigation API 的核心哲学是 让浏览器真正理解并参与到…",
+    "excerpt": "1. 将导航的“语义”交还浏览器：传统 SPA 路由（基于 history.pushState / replaceState）本质上是在“欺骗”浏览器。我们只是改变了 URL 和一些历史记录状态，但浏览器本身并不知道一次真正的“导航”正在发生。Navigation API 的核心哲学是 让浏览器真正理解并参与到…",
     "metadata": {
       "title": "深入理解 Navigation API",
       "date": "2025-04-01T07:10:07.860Z",
@@ -1502,7 +1502,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "上一篇文章咱们聊了 View Transitions API (Level-1 single-document) 如何优雅地解决了 SPA（单页应用）里那为了动画而扭曲 DOM、编写复杂 JS 的痛点。通过 document.startViewTransition 、快照机制和神奇的伪元素树，它成功地将 DOM…",
+    "excerpt": "上一篇文章咱们聊了 View Transitions API (Level-1 single-document) 如何优雅地解决了 SPA（单页应用）里那为了动画而扭曲 DOM、编写复杂 JS 的痛点。通过 document.startViewTransition、快照机制和神奇的伪元素树，它成功地将 DOM…",
     "metadata": {
       "title": "View Transitions API (Level-2 cross-document)",
       "date": "2025-04-07T10:14:23.721Z",
@@ -1527,7 +1527,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "今天，跟大家聊聊一个在 Web 平台“难产”多年，但江湖上早已流传其传说、众多框架和库默默拥抱的家伙—— Observable 。 是不是感觉 addEventListener 用得有点腻歪了？回调地狱、手动移除监听、组合复杂逻辑时的捉襟见肘……这些痛点，就像鞋里的小石子，时不时硌得慌。Observable 提案，…",
+    "excerpt": "今天，跟大家聊聊一个在 Web 平台“难产”多年，但江湖上早已流传其传说、众多框架和库默默拥抱的家伙—— Observable。 是不是感觉 addEventListener 用得有点腻歪了？回调地狱、手动移除监听、组合复杂逻辑时的捉襟见肘……这些痛点，就像鞋里的小石子，时不时硌得慌。Observable 提案，…",
     "metadata": {
       "title": "深入浅出 Observable：驯服 Web/JS 异步事件流的“瑞士军刀”？",
       "date": "2025-04-09T07:37:59.325Z",
@@ -1602,7 +1602,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "上次咱们聊了 View Transitions 的基础，那感觉就像发现新大陆，丝滑得不行。但真正在复杂的 SPA（单页应用）场景里用起来，尤其是想模拟原生 App 那种细腻的转场效果时，你可能会发现，这“丝滑”背后，可能藏着一些“蛋疼”的细节。 核心矛盾点 ： View Transitions Level 1…",
+    "excerpt": "上次咱们聊了 View Transitions 的基础，那感觉就像发现新大陆，丝滑得不行。但真正在复杂的 SPA（单页应用）场景里用起来，尤其是想模拟原生 App 那种细腻的转场效果时，你可能会发现，这“丝滑”背后，可能藏着一些“蛋疼”的细节。 核心矛盾点：View Transitions Level 1…",
     "metadata": {
       "title": "View Transitions API (Level-1 single-document) 进阶",
       "date": "2025-04-17T03:16:39.806Z",
@@ -1627,7 +1627,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "article"
     ],
-    "excerpt": "摘要： 本文提出了一种新颖的人工智能系统架构理论，该理论借鉴了生物神经系统的层次化组织结构。我们依次定义了三个核心概念：作为基本计算单元的 AI 神经元 (AiNeuron) 、作为功能模块的 AI 神经簇 (AiNerveFascicle) ，以及作为自主、持久化系统的 AI 生命体 (AiLifeform)…",
+    "excerpt": "摘要：本文提出了一种新颖的人工智能系统架构理论，该理论借鉴了生物神经系统的层次化组织结构。我们依次定义了三个核心概念：作为基本计算单元的 AI 神经元 (AiNeuron)、作为功能模块的 AI 神经簇 (AiNerveFascicle)，以及作为自主、持久化系统的 AI 生命体 (AiLifeform)…",
     "metadata": {
       "title": "AI 生命体的系统性设计初稿",
       "date": "2025-09-15T04:01:02.048Z",
@@ -1817,7 +1817,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "这是社区的讨论：Add onclose event to MessagePort 1766 当初我提到一个垫片方案，那时是 2020 年，所以当初只有 chrome69+的内核能支持： 现在已经普遍支持",
+    "excerpt": "这是社区的讨论：Add onclose event to MessagePort 1766 当初我提到一个垫片方案，那时是 2020 年，所以当初只有 chrome69+的内核能支持：现在已经普遍支持",
     "metadata": {
       "date": "2023-04-07T00:50:33.815Z",
       "tags": [
@@ -1971,7 +1971,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "scrollbar-gutter: stable both-edges 有渲染上的 bug，它的本意是让元素的左右边都出现滚动条的宽度，从而保持视觉平衡。但是它的渲染逻辑存在 bug，应该是使用了硬件加速，但是层叠的顺序不对，导致右边会出现一个视觉上的截断，但是 DOM 属性上并没有截断。如图： 要绕过这个 BUG，…",
+    "excerpt": "scrollbar-gutter: stable both-edges 有渲染上的 bug，它的本意是让元素的左右边都出现滚动条的宽度，从而保持视觉平衡。但是它的渲染逻辑存在 bug，应该是使用了硬件加速，但是层叠的顺序不对，导致右边会出现一个视觉上的截断，但是 DOM 属性上并没有截断。如图：要绕过这个 BUG，…",
     "metadata": {
       "date": "2025-03-25T06:39:39.150Z",
       "tags": [
@@ -1993,7 +1993,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "我找到一个比 css pointer-events: none 更好的方案： inert 。 它可以阻止 手势输入、聚焦、文本选择，最关键的是，它可以从可访问性树中完全隐藏。 兼容性：chrome 102+, safari 15.5+, firefox 112+ 这里给出一些兼容方案： 1. 最简单的方案 1…",
+    "excerpt": "我找到一个比 css pointer-events: none 更好的方案：inert。 它可以阻止 手势输入、聚焦、文本选择，最关键的是，它可以从可访问性树中完全隐藏。 兼容性：chrome 102+, safari 15.5+, firefox 112+ 这里给出一些兼容方案：1. 最简单的方案 1…",
     "metadata": {
       "date": "2025-04-01T05:44:38.945Z",
       "tags": [
@@ -2059,7 +2059,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "@gaubee/util 包中的 delay 函数，相比于市面上的 delay 函数，有着很特别的能力，就是它不仅仅是可以传递一个数字（毫秒），还可以传递一个 timmer 对象。 以下是详细的能力介绍： 1. delay(0) 0 毫秒，那么它不会使用 setTimeout 来计时，而是会使用…",
+    "excerpt": "@gaubee/util 包中的 delay 函数，相比于市面上的 delay 函数，有着很特别的能力，就是它不仅仅是可以传递一个数字（毫秒），还可以传递一个 timmer 对象。 以下是详细的能力介绍：1. delay(0) 0 毫秒，那么它不会使用 setTimeout 来计时，而是会使用…",
     "metadata": {
       "date": "2025-04-25T04:08:25.117Z",
       "tags": [
@@ -2081,7 +2081,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "这两天我搞了 @gaubee/shim 这个包，主要是基于现有的 tc39 提案做的一些垫片，但目标不是为了搞polyfill，我的目标仍然是跟util包一样追求“无副作用”的、追求对Tree-Shaking的最佳支持。 目前提供两部分的功能： 1. @gaubee/shim/decimal 基于big…",
+    "excerpt": "这两天我搞了 @gaubee/shim 这个包，主要是基于现有的 tc39 提案做的一些垫片，但目标不是为了搞polyfill，我的目标仍然是跟util包一样追求“无副作用”的、追求对Tree-Shaking的最佳支持。 目前提供两部分的功能：1. @gaubee/shim/decimal 基于big…",
     "metadata": {
       "date": "2025-05-06T07:35:55.949Z",
       "tags": [
@@ -2103,7 +2103,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "这两天正式接触了一下 MoonBit，尝试将一个大约 1000 行的 C 语言编写的 JS Parser 转译成 MoonBit 语言。 聊一下我的客观感受： 1. 前期最大的困境其实是文档的完备性。我不仅阅读了官方文档，还研究了官方 GitHub 上的 core 包源码，但仍然觉得其中有很多细节没有完整地整理出来…",
+    "excerpt": "这两天正式接触了一下 MoonBit，尝试将一个大约 1000 行的 C 语言编写的 JS Parser 转译成 MoonBit 语言。 聊一下我的客观感受：1. 前期最大的困境其实是文档的完备性。我不仅阅读了官方文档，还研究了官方 GitHub 上的 core 包源码，但仍然觉得其中有很多细节没有完整地整理出来…",
     "metadata": {
       "date": "2025-05-08T07:23:08.659Z",
       "tags": [
@@ -2147,7 +2147,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "试用了 Aider ，这东西的定位就类似 Trae 这样的编辑器。主打就是一个协同开发。 坑是一个没少： 1. 不支持MCP 不过这个难度不高，早晚是能支持的 2. 好像没有使用RAG，而是提供了一个目录结构给LLM，让LLM自己判断要读取哪些文件。 这种做法效率并不高。架构如果不好，或者遇到特殊开发需求，…",
+    "excerpt": "试用了 Aider，这东西的定位就类似 Trae 这样的编辑器。主打就是一个协同开发。 坑是一个没少：1. 不支持MCP 不过这个难度不高，早晚是能支持的 2. 好像没有使用RAG，而是提供了一个目录结构给LLM，让LLM自己判断要读取哪些文件。 这种做法效率并不高。架构如果不好，或者遇到特殊开发需求，…",
     "metadata": {
       "date": "2025-06-03T07:41:33.485Z",
       "tags": [
@@ -2192,7 +2192,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "event"
     ],
-    "excerpt": "我前几天做Chrome-EXT开发的时候，遇到一些坑。 Chrome扩展是有好几个沙盒环境一起协同工作的，如果你之前做过 IOS-WebView 的二次开发，应该有印象： JavaScript的注入，是有“World”概念的，默认是MAIN-World，这个就是网页的默认js执行环境。 然后还能自定义World，…",
+    "excerpt": "我前几天做Chrome-EXT开发的时候，遇到一些坑。 Chrome扩展是有好几个沙盒环境一起协同工作的，如果你之前做过 IOS-WebView 的二次开发，应该有印象：JavaScript的注入，是有“World”概念的，默认是MAIN-World，这个就是网页的默认js执行环境。 然后还能自定义World，…",
     "metadata": {
       "title": "入门 Chrome-EXT 的一些注意",
       "date": "2025-09-24T04:49:42.119Z",
@@ -2242,7 +2242,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "daily"
     ],
-    "excerpt": "gaubee-skills 管道在这一天从零建到全通：星标、提交与依赖三路信号，技能 Graph，自动发布链路，全部实跑验证。本报告就是发布链路发出的第一条。 星标，新入 3 颗 。oil-oil/oil-ui（repo 自述把 AI 的 UI 设计能力推到极限）、tester-army/e2e（下一代 e2e…",
+    "excerpt": "gaubee-skills 管道在这一天从零建到全通：星标、提交与依赖三路信号，技能 Graph，自动发布链路，全部实跑验证。本报告就是发布链路发出的第一条。 星标，新入 3 颗。oil-oil/oil-ui（repo 自述把 AI 的 UI 设计能力推到极限）、tester-army/e2e（下一代 e2e…",
     "metadata": {
       "title": "GitHub 日报：2026-10-03",
       "date": "2026-10-03T11:40:08.557Z",
@@ -2269,7 +2269,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "daily"
     ],
-    "excerpt": "说明：gaubee-skills 管道于 2026-10-03 上线，本报告由事件流回填生成。依赖快照与 X 动态的基线均始于 2026-10-03，故本日无这两类信号。 一天 72 个公开提交，全部落在 jixoai 生态与个人项目，按仓库归组。 opendweb，25 个提交 。「AI 订阅共享」…",
+    "excerpt": "说明：gaubee-skills 管道于 2026-10-03 上线，本报告由事件流回填生成。依赖快照与 X 动态的基线均始于 2026-10-03，故本日无这两类信号。 一天 72 个公开提交，全部落在 jixoai 生态与个人项目，按仓库归组。 opendweb，25 个提交。「AI 订阅共享」…",
     "metadata": {
       "title": "GitHub 日报：2026-10-02（回填）",
       "date": "2026-10-02T00:00:00.000Z",
@@ -2411,7 +2411,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "一个对 Windows 10 用户很有用的工具： https://github.com/da2x/EdgeDeflector",
+    "excerpt": "一个对 Windows 10 用户很有用的工具：https://github.com/da2x/EdgeDeflector",
     "metadata": {
       "title": "X 归档 2017-10-20",
       "date": "2017-10-20T00:00:00.000Z",
@@ -2482,7 +2482,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🎉 更多浏览器，更多能力！等它不挂 flag 就默认发布…… 🎯 WebGL 移出主线程！ https://hacks.mozilla.org/2016/01/webgl-off-the-main-thread/ 作者 Nick Desaulniers（ https://github…",
+    "excerpt": "🎉 更多浏览器，更多能力！等它不挂 flag 就默认发布…… 🎯 WebGL 移出主线程！ https://hacks.mozilla.org/2016/01/webgl-off-the-main-thread/ 作者 Nick Desaulniers（https://github…",
     "metadata": {
       "title": "X 归档 2018-03-20",
       "date": "2018-03-20T00:00:00.000Z",
@@ -2506,7 +2506,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "OffscreenCanvas 终于要来了，太激动：可以在 worker 里用的 &lt;canvas&gt; 🤘在 Chrome 60 和 FF 44 中可通过 flag 启用。 演示： https://ebidel.github.io/demos/offscreencanvas.html 状态： https:…",
+    "excerpt": "OffscreenCanvas 终于要来了，太激动：可以在 worker 里用的 &lt;canvas&gt; 🤘在 Chrome 60 和 FF 44 中可通过 flag 启用。 演示：https://ebidel.github.io/demos/offscreencanvas.html 状态：https:…",
     "metadata": {
       "title": "X 归档 2018-03-21",
       "date": "2018-03-21T00:00:00.000Z",
@@ -2556,7 +2556,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "game"
     ],
-    "excerpt": "新游戏！为什么一群人会表现得聪明、愚蠢、善良、残忍？一份关于网络与人类的互动指南： THE WISDOM and/or MADNESS of CROWDS（群体的智慧与/或疯狂） 😐 http://ncase.me/crowds/ 😐 【有氣質！坦桑尼亞羚羊頭頂“假髮”“自由飛翔”】近日，…",
+    "excerpt": "新游戏！为什么一群人会表现得聪明、愚蠢、善良、残忍？一份关于网络与人类的互动指南：THE WISDOM and/or MADNESS of CROWDS（群体的智慧与/或疯狂） 😐 http://ncase.me/crowds/ 😐 【有氣質！坦桑尼亞羚羊頭頂“假髮”“自由飛翔”】近日，…",
     "metadata": {
       "title": "X 归档 2018-04-29",
       "date": "2018-04-29T00:00:00.000Z",
@@ -2580,7 +2580,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🔥 BigInt 为 JavaScript 带来了任意精度整数！ 有了原生 BigInt 支持，你终于可以告别不精确的整数运算和 Number.MAX SAFE INTEGER 溢出了。@mathias 解释道： https://developers.google…",
+    "excerpt": "🔥 BigInt 为 JavaScript 带来了任意精度整数！ 有了原生 BigInt 支持，你终于可以告别不精确的整数运算和 Number.MAX SAFE INTEGER 溢出了。@mathias 解释道：https://developers.google…",
     "metadata": {
       "title": "X 归档 2018-05-01",
       "date": "2018-05-01T00:00:00.000Z",
@@ -2604,7 +2604,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "agent-tooling"
     ],
-    "excerpt": "🕶️ Relaxed Theme——用更放松的眼光看待事物。 我现已发布以下版本： - 终端： https://github.com/Relaxed-Theme/relaxed-terminal-themes - Atom： https://github…",
+    "excerpt": "🕶️ Relaxed Theme——用更放松的眼光看待事物。 我现已发布以下版本：- 终端：https://github.com/Relaxed-Theme/relaxed-terminal-themes - Atom：https://github…",
     "metadata": {
       "title": "X 归档 2018-05-04",
       "date": "2018-05-04T00:00:00.000Z",
@@ -2652,7 +2652,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "📣 新的 wasm 文章： embind 是 Emscripten 用来为你的 C++ 代码生成 JavaScript 绑定的工具。举例来说：它把你的 C++ 类暴露为 JavaScript 类 💫 详情见这里： https://developers.google…",
+    "excerpt": "📣 新的 wasm 文章：embind 是 Emscripten 用来为你的 C++ 代码生成 JavaScript 绑定的工具。举例来说：它把你的 C++ 类暴露为 JavaScript 类 💫 详情见这里：https://developers.google…",
     "metadata": {
       "title": "X 归档 2018-08-28",
       "date": "2018-08-28T00:00:00.000Z",
@@ -2723,7 +2723,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "https:// paulmillr.com/posts/using-da rk-mode-in-css/?utm source=CSS-Weekly&amp;utm campaign=Issue-337&amp;utm medium=RSS … JavaScript 的数组解构会隐式调用迭代协议，这是有代价的…",
+    "excerpt": "https://paulmillr.com/posts/using-da rk-mode-in-css/?utm source=CSS-Weekly&amp;utm campaign=Issue-337&amp;utm medium=RSS… JavaScript 的数组解构会隐式调用迭代协议，这是有代价的…",
     "metadata": {
       "title": "X 归档 2018-11-01",
       "date": "2018-11-01T00:00:00.000Z",
@@ -2747,7 +2747,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "https:// youtu.be/UtD41bn6kJ0",
+    "excerpt": "https://youtu.be/UtD41bn6kJ0",
     "metadata": {
       "title": "X 归档 2018-11-15",
       "date": "2018-11-15T00:00:00.000Z",
@@ -2770,7 +2770,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "npm install... 黑洞 🕳 codevember 14 webgl threejs 源码： https://github.com/spite/looper/blob/master/loops/253.js 在线演示： https://spite.github.io/looper/ 253",
+    "excerpt": "npm install... 黑洞 🕳 codevember 14 webgl threejs 源码：https://github.com/spite/looper/blob/master/loops/253.js 在线演示：https://spite.github.io/looper/ 253",
     "metadata": {
       "title": "X 归档 2018-11-21",
       "date": "2018-11-21T00:00:00.000Z",
@@ -2864,7 +2864,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "📣宣布：Comlink v4 alpha 发布！ 让你无需操心 worker 就能用上 worker。 完全重写！ ➡️体积小了很多（ 1.1kb）🗜 ➡️快了不少 🏎 ➡️（希望）更好用 ✨ ➡️代码更简单 🍝 ➡️有破坏性变更 🧨 欢迎试用，欢迎提 issue 和反馈。 Facebook…",
+    "excerpt": "📣宣布：Comlink v4 alpha 发布！ 让你无需操心 worker 就能用上 worker。 完全重写！ ➡️体积小了很多（1.1kb）🗜 ➡️快了不少 🏎 ➡️（希望）更好用 ✨ ➡️代码更简单 🍝 ➡️有破坏性变更 🧨 欢迎试用，欢迎提 issue 和反馈。 Facebook Reality…",
     "metadata": {
       "title": "X 归档 2019-03-14",
       "date": "2019-03-14T00:00:00.000Z",
@@ -2910,7 +2910,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "新教程：了解如何为你的网站启用 Brotli 压缩： Brotli 比 Gzip 能再多省下最多 25% 的字节，且已获各大浏览器广泛支持。 该帖子来自已被封停的账号。 {learnmore} 新教程：了解如何为你的网站启用 Brotli 压缩： https://bit.ly/learn-brotli Brotli…",
+    "excerpt": "新教程：了解如何为你的网站启用 Brotli 压缩：Brotli 比 Gzip 能再多省下最多 25% 的字节，且已获各大浏览器广泛支持。 该帖子来自已被封停的账号。 {learnmore} 新教程：了解如何为你的网站启用 Brotli 压缩：https://bit.ly/learn-brotli Brotli 比…",
     "metadata": {
       "title": "X 归档 2019-03-24",
       "date": "2019-03-24T00:00:00.000Z",
@@ -2983,7 +2983,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🔥 deno 自带一些惊艳的开发工具。就算你不写 deno 应用，它们也很好用！ 比如，打印一个 JavaScript 模块的依赖树： $ deno --info main.mjs 它甚至支持用 URL 代替本地文件路径！🤯 https://deno.land/ 在尝试给环境做可调光照，用的是手绘的…",
+    "excerpt": "🔥 deno 自带一些惊艳的开发工具。就算你不写 deno 应用，它们也很好用！ 比如，打印一个 JavaScript 模块的依赖树：$ deno --info main.mjs 它甚至支持用 URL 代替本地文件路径！🤯 https://deno.land/ 在尝试给环境做可调光照，用的是手绘的…",
     "metadata": {
       "title": "X 归档 2019-04-01",
       "date": "2019-04-01T00:00:00.000Z",
@@ -3428,7 +3428,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "类似效果： &gt; Number.parseInt(1e21, 10) 1 更好的写法： &gt; Math.trunc(1e21) 1e+21 https://exploringjs.com/impatient-js/ch numbers.html static-methods-of-number",
+    "excerpt": "类似效果：&gt; Number.parseInt(1e21, 10) 1 更好的写法：&gt; Math.trunc(1e21) 1e+21 https://exploringjs.com/impatient-js/ch numbers.html static-methods-of-number",
     "metadata": {
       "title": "X 归档 2019-10-29",
       "date": "2019-10-29T00:00:00.000Z",
@@ -3587,7 +3587,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Web Bundles … …一种全新的 web 基础设施，让你能以任何格式更快地分发内容，即使用户离线也没问题。现已可通过实验性 flag 启用。来试试吧！ → https://goo.gle/2q5JXYq ChromeDevSummit",
+    "excerpt": "Web Bundles……一种全新的 web 基础设施，让你能以任何格式更快地分发内容，即使用户离线也没问题。现已可通过实验性 flag 启用。来试试吧！ → https://goo.gle/2q5JXYq ChromeDevSummit",
     "metadata": {
       "title": "X 归档 2019-11-14",
       "date": "2019-11-14T00:00:00.000Z",
@@ -3731,7 +3731,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "小贴士：你可以用 PageSpeed Insights API 持续监控性能： https://bit.ly/psinsights-api 哇哦。 https://t.co/WWM2HGqhCA",
+    "excerpt": "小贴士：你可以用 PageSpeed Insights API 持续监控性能：https://bit.ly/psinsights-api 哇哦。 https://t.co/WWM2HGqhCA",
     "metadata": {
       "title": "X 归档 2020-01-10",
       "date": "2020-01-10T00:00:00.000Z",
@@ -3807,7 +3807,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "✨ 新模板 ✨ ✅ 搭配 @polymer lit-html 的纯 HTMLElement ✅ 来自 @jqwidgets 的 SmartElements lit-element 模板我们从第一天就有，但一直缺一个原生 lit-html 版本。现在补上了！👍 在这里试用： https:…",
+    "excerpt": "✨ 新模板 ✨ ✅ 搭配 @polymer lit-html 的纯 HTMLElement ✅ 来自 @jqwidgets 的 SmartElements lit-element 模板我们从第一天就有，但一直缺一个原生 lit-html 版本。现在补上了！👍 在这里试用：https://webcomponents…",
     "metadata": {
       "title": "X 归档 2020-02-02",
       "date": "2020-02-02T00:00:00.000Z",
@@ -3859,7 +3859,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "@215931352qq @bbcchinese 因为文章标题起得不好。改成“清华北大遭中国政府调查”才好～🤪 😍 不得不承认，我开始喜欢上 Neumorphism（新拟物）这一挂了，这个生成器让你在浏览器里就能轻松做出那些柔和的效果： 抢在评论区前面说一句：你不喜欢也没关系！只是尽量别吵成骂战。 https:…",
+    "excerpt": "@215931352qq @bbcchinese 因为文章标题起得不好。改成“清华北大遭中国政府调查”才好～🤪 😍 不得不承认，我开始喜欢上 Neumorphism（新拟物）这一挂了，这个生成器让你在浏览器里就能轻松做出那些柔和的效果：抢在评论区前面说一句：你不喜欢也没关系！只是尽量别吵成骂战。 https:…",
     "metadata": {
       "title": "X 归档 2020-02-14",
       "date": "2020-02-14T00:00:00.000Z",
@@ -3906,7 +3906,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@tatomyr2 这可不是类型安全的： type Spanish = 'no' 'sí'; type English = 'no' 'yes'; const spanishWord: Spanish = 'no'; const englishWord: English = spanishWord;…",
+    "excerpt": "@tatomyr2 这可不是类型安全的：type Spanish = 'no' 'sí'; type English = 'no' 'yes'; const spanishWord: Spanish = 'no'; const englishWord: English = spanishWord; 交通控制太厉害了…",
     "metadata": {
       "title": "X 归档 2020-02-20",
       "date": "2020-02-20T00:00:00.000Z",
@@ -3930,7 +3930,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "🏗️ 正在为 Tailwind UI 做一个响应式确认弹窗…… 如何检测浏览器对 Module Workers 的支持： https://gist.github.com/developit/5b09dc86c644d76f8fbd8abe294440f2 （感谢 @AndersCan 提出这个问题！）…",
+    "excerpt": "🏗️ 正在为 Tailwind UI 做一个响应式确认弹窗…… 如何检测浏览器对 Module Workers 的支持：https://gist.github.com/developit/5b09dc86c644d76f8fbd8abe294440f2 （感谢 @AndersCan 提出这个问题！）…",
     "metadata": {
       "title": "X 归档 2020-02-22",
       "date": "2020-02-22T00:00:00.000Z",
@@ -3954,7 +3954,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "有些随机数据来源比其他的更靠谱。比如： 🥉 Math.random() 🥈 crypto.getRandomValues(array) 🥇 任何 Android 设备上的指南针 Chrome 中 JavaScript 的加载优先级： http://bit.ly/loading-priorities &lt;…",
+    "excerpt": "有些随机数据来源比其他的更靠谱。比如：🥉 Math.random() 🥈 crypto.getRandomValues(array) 🥇 任何 Android 设备上的指南针 Chrome 中 JavaScript 的加载优先级：http://bit.ly/loading-priorities &lt;…",
     "metadata": {
       "title": "X 归档 2020-02-24",
       "date": "2020-02-24T00:00:00.000Z",
@@ -3977,7 +3977,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "MWC 的 Canary 构建现已上架 NPM，快来试试，看它能不能把你整坏！🐤🔥 https://www.npmjs.com/package/@material/mwc-textfield 迷宫从 S 开始，目标是到达 E ， 是障碍物。 这个迷宫求解器会显示最短路径，而它是用 @TypeScript…",
+    "excerpt": "MWC 的 Canary 构建现已上架 NPM，快来试试，看它能不能把你整坏！🐤🔥 https://www.npmjs.com/package/@material/mwc-textfield 迷宫从 S 开始，目标是到达 E， 是障碍物。 这个迷宫求解器会显示最短路径，而它是用 @TypeScript…",
     "metadata": {
       "title": "X 归档 2020-02-28",
       "date": "2020-02-28T00:00:00.000Z",
@@ -4024,7 +4024,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "security"
     ],
-    "excerpt": "小贴士：指向其他站点的链接使用 target=&quot; blank&quot; 可能让你的站点暴露在性能与安全问题之下。解决方法是给这些链接加上 rel=&quot;noopener&quot; 或 rel=&quot;noreferrer&quot;： http://bit.ly/relnoop ✅",
+    "excerpt": "小贴士：指向其他站点的链接使用 target=&quot; blank&quot; 可能让你的站点暴露在性能与安全问题之下。解决方法是给这些链接加上 rel=&quot;noopener&quot; 或 rel=&quot;noreferrer&quot;：http://bit.ly/relnoop ✅",
     "metadata": {
       "title": "X 归档 2020-03-04",
       "date": "2020-03-04T00:00:00.000Z",
@@ -4049,7 +4049,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "小贴士： 用来快速画 UI 草图绝了。免费、功能丰富，实时协作模式也特别出色。 @Vjeux 和团队干得漂亮！ 今天的 HTML 小贴士： &lt;ol&gt; 元素有 start 和 reversed 属性！ 几个有用的场景： start → 分页结果 reversed → “十大最佳……”类榜单 小贴士：…",
+    "excerpt": "小贴士：用来快速画 UI 草图绝了。免费、功能丰富，实时协作模式也特别出色。 @Vjeux 和团队干得漂亮！ 今天的 HTML 小贴士：&lt;ol&gt; 元素有 start 和 reversed 属性！ 几个有用的场景：start → 分页结果 reversed → “十大最佳……”类榜单 小贴士：http:…",
     "metadata": {
       "title": "X 归档 2020-03-23",
       "date": "2020-03-23T00:00:00.000Z",
@@ -4129,7 +4129,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "agent-tooling"
     ],
-    "excerpt": "Redaxios：给浏览器用的 axios，800 字节，基于 fetch Redaxios：给浏览器用的 axios，800 字节，基于 fetch http://github.com/developit/redaxios 小技巧： 可以为你的代码编辑器、终端、Slack 和桌面壁纸生成配套主题。",
+    "excerpt": "Redaxios：给浏览器用的 axios，800 字节，基于 fetch Redaxios：给浏览器用的 axios，800 字节，基于 fetch http://github.com/developit/redaxios 小技巧：可以为你的代码编辑器、终端、Slack 和桌面壁纸生成配套主题。",
     "metadata": {
       "title": "X 归档 2020-04-17",
       "date": "2020-04-17T00:00:00.000Z",
@@ -4155,7 +4155,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "agent-tooling"
     ],
-    "excerpt": "Looom 演示 2 - 快速行走循环 https://t.co/uc8rdnEIb7 https://t.co/h2jqAlEzuh 小技巧： https://themer.dev 可以为你的代码编辑器、终端、Slack 和桌面壁纸生成配套主题。",
+    "excerpt": "Looom 演示 2 - 快速行走循环 https://t.co/uc8rdnEIb7 https://t.co/h2jqAlEzuh 小技巧：https://themer.dev 可以为你的代码编辑器、终端、Slack 和桌面壁纸生成配套主题。",
     "metadata": {
       "title": "X 归档 2020-04-20",
       "date": "2020-04-20T00:00:00.000Z",
@@ -4203,7 +4203,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "🌐Web 支持：更新啦！ 让 Flutter 代码跑在浏览器里，打开了无限可能。那这次有什么新东西？ FlutterGoodNewsWednesday ✅PWA 支持 ✅支持表达式求值的调试 ✅用 CanvasKit 改进渲染 更多信息 ↓ https://goo.gle/3cSHFyA Web 存储：…",
+    "excerpt": "🌐Web 支持：更新啦！ 让 Flutter 代码跑在浏览器里，打开了无限可能。那这次有什么新东西？ FlutterGoodNewsWednesday ✅PWA 支持 ✅支持表达式求值的调试 ✅用 CanvasKit 改进渲染 更多信息 ↓ https://goo.gle/3cSHFyA Web 存储：一份新指南，…",
     "metadata": {
       "title": "X 归档 2020-05-02",
       "date": "2020-05-02T00:00:00.000Z",
@@ -4252,7 +4252,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "ai"
     ],
-    "excerpt": "&lt;model-viewer&gt; v1.0 来了！配合 Chrome Android 上的 webxr，你自定义的 HTML/CSS 能自然地从 3D 延伸到 AR。 在这里试试： https://modelviewer.dev/examples/webxr.html API…",
+    "excerpt": "&lt;model-viewer&gt; v1.0 来了！配合 Chrome Android 上的 webxr，你自定义的 HTML/CSS 能自然地从 3D 延伸到 AR。 在这里试试：https://modelviewer.dev/examples/webxr.html API…",
     "metadata": {
       "title": "X 归档 2020-06-11",
       "date": "2020-06-11T00:00:00.000Z",
@@ -4279,7 +4279,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "rust"
     ],
-    "excerpt": "相对路径我可以接受，因为 IDE 更新它们已经很拿手了。不过，这是我见过最酷的避免相对路径的方式。 我很喜欢本地包使用 file:url 依赖： https://2ality.com/2018/04/npm-install-directory.html Extreme WebAssembly 1：…",
+    "excerpt": "相对路径我可以接受，因为 IDE 更新它们已经很拿手了。不过，这是我见过最酷的避免相对路径的方式。 我很喜欢本地包使用 file:url 依赖：https://2ality.com/2018/04/npm-install-directory.html Extreme WebAssembly 1：把浏览器推向绝对极限…",
     "metadata": {
       "title": "X 归档 2020-06-25",
       "date": "2020-06-25T00:00:00.000Z",
@@ -4374,7 +4374,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "今日 CSS 小技巧： font-variant-numeric 和 font-feature-setting 这两个 CSS 属性可以为字体启用等宽数字。 用它们让你的计数器不再跳动，数值整齐对齐。 🚀1.20 发布：Flutter 迄今为止最大的一次更新！ 性能改进、移动端自动填充、一个新 widget，…",
+    "excerpt": "今日 CSS 小技巧：font-variant-numeric 和 font-feature-setting 这两个 CSS 属性可以为字体启用等宽数字。 用它们让你的计数器不再跳动，数值整齐对齐。 🚀1.20 发布：Flutter 迄今为止最大的一次更新！ 性能改进、移动端自动填充、一个新 widget，…",
     "metadata": {
       "title": "X 归档 2020-08-13",
       "date": "2020-08-13T00:00:00.000Z",
@@ -4446,7 +4446,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "原生格式化 JavaScript 数字 https:// elijahmanor.com/format-js-numb ers … 通过 @elijahmanor",
+    "excerpt": "原生格式化 JavaScript 数字 https://elijahmanor.com/format-js-numb ers… 通过 @elijahmanor",
     "metadata": {
       "title": "X 归档 2020-08-28",
       "date": "2020-08-28T00:00:00.000Z",
@@ -4517,7 +4517,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "frontend"
     ],
-    "excerpt": "很高兴 CSS 能帮助分发 AVIF 图像！下面是一段遵循当前规范草案的演示代码： - 如果处于省流量 / 轻量模式 - 匹配第一个受支持的格式 - 匹配第一个受支持的分辨率 - 把那张图设为背景 image-set() 规范 https://t.co/mAcol5JOOp 想在本地跑 https，…",
+    "excerpt": "很高兴 CSS 能帮助分发 AVIF 图像！下面是一段遵循当前规范草案的演示代码：- 如果处于省流量 / 轻量模式 - 匹配第一个受支持的格式 - 匹配第一个受支持的分辨率 - 把那张图设为背景 image-set() 规范 https://t.co/mAcol5JOOp 想在本地跑 https，又不想折腾一堆东西…",
     "metadata": {
       "title": "X 归档 2020-09-09",
       "date": "2020-09-09T00:00:00.000Z",
@@ -4544,7 +4544,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "devops"
     ],
-    "excerpt": "很高兴 CSS 能帮助分发 AVIF 图像！下面是一段遵循当前规范草案的演示代码： - 如果处于省流量 / 轻量模式 - 匹配第一个受支持的格式 - 匹配第一个受支持的分辨率 - 把那张图设为背景 image-set() 规范 https://drafts.csswg.org/css-images-4/…",
+    "excerpt": "很高兴 CSS 能帮助分发 AVIF 图像！下面是一段遵循当前规范草案的演示代码：- 如果处于省流量 / 轻量模式 - 匹配第一个受支持的格式 - 匹配第一个受支持的分辨率 - 把那张图设为背景 image-set() 规范 https://drafts.csswg.org/css-images-4/…",
     "metadata": {
       "title": "X 归档 2020-09-11",
       "date": "2020-09-11T00:00:00.000Z",
@@ -4619,7 +4619,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "kotlinx.serialization 的 1.0 发布近在眼前 🎉 来 Kotlin 1.4 线上活动听听 @sandwwraith 的演讲——以及其后的问答环节——了解我们为你准备了什么，以及这个库的特别之处： 🎉 Code With Me EAP 开放！🎉 Code With Me（EAP），…",
+    "excerpt": "kotlinx.serialization 的 1.0 发布近在眼前 🎉 来 Kotlin 1.4 线上活动听听 @sandwwraith 的演讲——以及其后的问答环节——了解我们为你准备了什么，以及这个库的特别之处：🎉 Code With Me EAP 开放！🎉 Code With Me（EAP），…",
     "metadata": {
       "title": "X 归档 2020-09-29",
       "date": "2020-09-29T00:00:00.000Z",
@@ -4645,7 +4645,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "devops",
       "design"
     ],
-    "excerpt": "🦄 Web Components 的 SSR！🦄 Declarative Shadow DOM 是一项提议中的 web 平台特性，它把 Shadow DOM 带入 HTML。 在 Chrome 中试试（实验性 flag）或通过 polyfill： 👀 用同样的方法和 API 搭了一个超级精简的 web…",
+    "excerpt": "🦄 Web Components 的 SSR！🦄 Declarative Shadow DOM 是一项提议中的 web 平台特性，它把 Shadow DOM 带入 HTML。 在 Chrome 中试试（实验性 flag）或通过 polyfill：👀 用同样的方法和 API 搭了一个超级精简的 web…",
     "metadata": {
       "title": "X 归档 2020-09-30",
       "date": "2020-09-30T00:00:00.000Z",
@@ -4748,7 +4748,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "你在 web 项目里用 SVG 图片吗？你是怎么引入它们的？我们更喜欢用 svgo 工具来清理。@jaffathecake 甚至为此做了一个好用的免费 webtool： https://jakearchibald.github.io/svgomg/ 你在 web 项目里用 SVG 图片吗？你是怎么引入它们的…",
+    "excerpt": "你在 web 项目里用 SVG 图片吗？你是怎么引入它们的？我们更喜欢用 svgo 工具来清理。@jaffathecake 甚至为此做了一个好用的免费 webtool：https://jakearchibald.github.io/svgomg/ 你在 web 项目里用 SVG 图片吗？你是怎么引入它们的…",
     "metadata": {
       "title": "X 归档 2020-10-06",
       "date": "2020-10-06T00:00:00.000Z",
@@ -4892,7 +4892,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "等等，看看 4g 和 4h 步骤。 照那个说法，BigInt 与 NaN 比较（比如 123n &lt; Number.NaN ）按规范会返回……undefined？？！ 我猜规范里其他地方会有到布尔的强制转换，因为 V8 返回 false，而 Boolean(undefined) 是 false。 https:…",
+    "excerpt": "等等，看看 4g 和 4h 步骤。 照那个说法，BigInt 与 NaN 比较（比如 123n &lt; Number.NaN）按规范会返回……undefined？？！ 我猜规范里其他地方会有到布尔的强制转换，因为 V8 返回 false，而 Boolean(undefined) 是 false。 https:…",
     "metadata": {
       "title": "X 归档 2020-11-25",
       "date": "2020-11-25T00:00:00.000Z",
@@ -5091,7 +5091,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "真心爱用 @excalidraw。开源、用本地文件保存白板、性能出色。我直播时一直在用它。 昨天的一块白板： 在你因为需要文件处理 API 而选择 Electron 或 Webview 之前，先看看这个。浏览器很可能已经通过 file system access API 提供了你想要的功能 https://t…",
+    "excerpt": "真心爱用 @excalidraw。开源、用本地文件保存白板、性能出色。我直播时一直在用它。 昨天的一块白板：在你因为需要文件处理 API 而选择 Electron 或 Webview 之前，先看看这个。浏览器很可能已经通过 file system access API 提供了你想要的功能 https://t…",
     "metadata": {
       "title": "X 归档 2021-04-29",
       "date": "2021-04-29T00:00:00.000Z",
@@ -5139,7 +5139,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "game"
     ],
-    "excerpt": "🌎 激动人心的消息 🌎 Wormhole 现在 ✨ 国际化 ✨ 了 今天已有 3 种翻译： 🇫🇷 法语 🇩🇪 德语 🇪🇸 西班牙语 我们还在做： 🇨🇳 中文 🇰🇷 韩语 🇭🇺 匈牙利语 如果你能帮忙翻译这些或其他语言，请告诉我！ ➡ 在这里试用： https://wormhole.app…",
+    "excerpt": "🌎 激动人心的消息 🌎 Wormhole 现在 ✨ 国际化 ✨ 了 今天已有 3 种翻译：🇫🇷 法语 🇩🇪 德语 🇪🇸 西班牙语 我们还在做：🇨🇳 中文 🇰🇷 韩语 🇭🇺 匈牙利语 如果你能帮忙翻译这些或其他语言，请告诉我！ ➡ 在这里试用：https://wormhole.app…",
     "metadata": {
       "title": "X 归档 2021-05-10",
       "date": "2021-05-10T00:00:00.000Z",
@@ -5190,7 +5190,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Angular + @TensorFlow 🤯 💡 懒加载模型 🧵 在主线程之外运行模型 🏎 用 schematics 快速搭建毒性分析 🚀 自适应的预测性预取 📺 GoogleIO ⚡ Angular DevTools 发布，调试应用的新方式 ⚡️ 现在安装即可： ‣ 可视化应用的结构 🗺 ‣ 探索、…",
+    "excerpt": "Angular + @TensorFlow 🤯 💡 懒加载模型 🧵 在主线程之外运行模型 🏎 用 schematics 快速搭建毒性分析 🚀 自适应的预测性预取 📺 GoogleIO ⚡ Angular DevTools 发布，调试应用的新方式 ⚡️ 现在安装即可：‣ 可视化应用的结构 🗺 ‣ 探索、…",
     "metadata": {
       "title": "X 归档 2021-05-20",
       "date": "2021-05-20T00:00:00.000Z",
@@ -5240,7 +5240,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "目前在 Chrome Canary 中，@ChromeDevTools 的 Property inspector 现在会把 Custom Element 上定义的属性与 HTMLElement 上定义的属性区分开了。 快来试试： WebComponents Chrome 的 WebGL/WebGPU 团队正在招人…",
+    "excerpt": "目前在 Chrome Canary 中，@ChromeDevTools 的 Property inspector 现在会把 Custom Element 上定义的属性与 HTMLElement 上定义的属性区分开了。 快来试试：WebComponents Chrome 的 WebGL/WebGPU 团队正在招人…",
     "metadata": {
       "title": "X 归档 2021-06-17",
       "date": "2021-06-17T00:00:00.000Z",
@@ -5286,7 +5286,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "WebComponentDevTools 离发布越来越近了。 当前的 TODO（按优先级排序）： - Custom Elements Manifest - 稳定性 - UI 打磨 - Web 组件库支持（目前仅支持 @buildWithLit ） - 更多功能！ 发布时还会 opensource…",
+    "excerpt": "WebComponentDevTools 离发布越来越近了。 当前的 TODO（按优先级排序）：- Custom Elements Manifest - 稳定性 - UI 打磨 - Web 组件库支持（目前仅支持 @buildWithLit） - 更多功能！ 发布时还会 opensource…",
     "metadata": {
       "title": "X 归档 2021-06-22",
       "date": "2021-06-22T00:00:00.000Z",
@@ -5410,7 +5410,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "devops",
       "agent-tooling"
     ],
-    "excerpt": "CSS 动画应该提供一个选项，让动画结束时元素落到 display:none。 @keyframes fadeOut { to { opacity: 0; } commit { display: none; } } 这个 CLI 帮助开发者： 👨🏿‍💻 创建新应用并添加依赖包 🎨 使用 schematics…",
+    "excerpt": "CSS 动画应该提供一个选项，让动画结束时元素落到 display:none。 @keyframes fadeOut { to { opacity: 0; } commit { display: none; } } 这个 CLI 帮助开发者：👨🏿‍💻 创建新应用并添加依赖包 🎨 使用 schematics…",
     "metadata": {
       "title": "X 归档 2021-07-07",
       "date": "2021-07-07T00:00:00.000Z",
@@ -5508,7 +5508,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "Firefox 90 和 91 落地了大量改进。详情见我们最新的简报： https://spidermonkey.dev/blog/2021/07/19/newsletter-firefox-90-91.html Louis Hoebregts（@Mamboleoo）展示如何用 CSS Clipping 和…",
+    "excerpt": "Firefox 90 和 91 落地了大量改进。详情见我们最新的简报：https://spidermonkey.dev/blog/2021/07/19/newsletter-firefox-90-91.html Louis Hoebregts（@Mamboleoo）展示如何用 CSS Clipping 和…",
     "metadata": {
       "title": "X 归档 2021-07-20",
       "date": "2021-07-20T00:00:00.000Z",
@@ -5684,7 +5684,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "design",
       "frontend"
     ],
-    "excerpt": "下载 Panen Creative 制作的 Glassmorphism Simple Chat Design App： 👉 http://www.uplabs.com/posts/glassmorphism-simple-chat-design-app 作用反作用 https://st-phys.blogspot…",
+    "excerpt": "下载 Panen Creative 制作的 Glassmorphism Simple Chat Design App：👉 http://www.uplabs.com/posts/glassmorphism-simple-chat-design-app 作用反作用 https://st-phys.blogspot…",
     "metadata": {
       "title": "X 归档 2021-09-18",
       "date": "2021-09-18T00:00:00.000Z",
@@ -5827,7 +5827,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "我的天，这成真了：app history（ https://github.com/WICG/app-history/）现在控制着加载转圈和停止按钮。你的单页应用导航也能获得浏览器加载转圈的支持了！ 快到最新的 Chrome Canary 里亲自试试！给实现者 Nate Chapin 点巨大的赞！！",
+    "excerpt": "我的天，这成真了：app history（https://github.com/WICG/app-history/）现在控制着加载转圈和停止按钮。你的单页应用导航也能获得浏览器加载转圈的支持了！ 快到最新的 Chrome Canary 里亲自试试！给实现者 Nate Chapin 点巨大的赞！！",
     "metadata": {
       "title": "X 归档 2021-12-18",
       "date": "2021-12-18T00:00:00.000Z",
@@ -5853,7 +5853,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "design",
       "frontend"
     ],
-    "excerpt": "CSS 的 :has() 选择器远不止是一个「父选择器」。 🔗 https://www.bram.us/2021/12/21/the-css-has-selector-is-way-more-than-a-parent-selector/ 🏷 css selectors 🥳 很高兴分享 ，这是我和…",
+    "excerpt": "CSS 的 :has() 选择器远不止是一个「父选择器」。 🔗 https://www.bram.us/2021/12/21/the-css-has-selector-is-way-more-than-a-parent-selector/ 🏷 css selectors 🥳 很高兴分享，这是我和…",
     "metadata": {
       "title": "X 归档 2021-12-22",
       "date": "2021-12-22T00:00:00.000Z",
@@ -5928,7 +5928,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "小技巧：用 Web Share API，几行 JS 就能得到接近原生应用的分享体验：。支持分享链接、文本和文件。 小技巧：用 Web Share API，几行 JS 就能得到接近原生应用的分享体验： http://web.dev/web-share。支持分享链接、文本和文件。",
+    "excerpt": "小技巧：用 Web Share API，几行 JS 就能得到接近原生应用的分享体验：。支持分享链接、文本和文件。 小技巧：用 Web Share API，几行 JS 就能得到接近原生应用的分享体验：http://web.dev/web-share。支持分享链接、文本和文件。",
     "metadata": {
       "title": "X 归档 2022-02-06",
       "date": "2022-02-06T00:00:00.000Z",
@@ -6057,7 +6057,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "性能小贴士：你知道吗，用约 30 行代码、0 依赖就能写出一个生成相对时间字符串的高速函数？ 代码在 🧵 里： 性能小贴士：你知道吗，用约 30 行代码、0 依赖就能写出一个生成相对时间字符串的高速函数？ 代码在 🧵 里：",
+    "excerpt": "性能小贴士：你知道吗，用约 30 行代码、0 依赖就能写出一个生成相对时间字符串的高速函数？ 代码在 🧵 里：性能小贴士：你知道吗，用约 30 行代码、0 依赖就能写出一个生成相对时间字符串的高速函数？ 代码在 🧵 里：",
     "metadata": {
       "title": "X 归档 2022-03-17",
       "date": "2022-03-17T00:00:00.000Z",
@@ -6082,7 +6082,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "design"
     ],
-    "excerpt": "注意，overflow: clip 并不是 overflow: hidden 的万能直接替代（先别急着全项目查找替换！），但对许多常见用例来说值得研究 浏览器支持： https://caniuse.com/?search=overflow%3A%20clip 了解更多： https://developer…",
+    "excerpt": "注意，overflow: clip 并不是 overflow: hidden 的万能直接替代（先别急着全项目查找替换！），但对许多常见用例来说值得研究 浏览器支持：https://caniuse.com/?search=overflow%3A%20clip 了解更多：https://developer.chrome…",
     "metadata": {
       "title": "X 归档 2022-03-18",
       "date": "2022-03-18T00:00:00.000Z",
@@ -6108,7 +6108,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "由于该账号所有者限制了谁可以查看其帖子，你无法查看这条帖子。{learnmore} JavaScript 还缺什么。一个串：🧵 CSS Anchored Positioning： https://github.com/MicrosoftEdge/MSEdgeExplainers/blob/main/CSSAncho…",
+    "excerpt": "由于该账号所有者限制了谁可以查看其帖子，你无法查看这条帖子。{learnmore} JavaScript 还缺什么。一个串：🧵 CSS Anchored Positioning：https://github.com/MicrosoftEdge/MSEdgeExplainers/blob/main/CSSAnchor…",
     "metadata": {
       "title": "X 归档 2022-03-19",
       "date": "2022-03-19T00:00:00.000Z",
@@ -6157,7 +6157,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Pixi.js Gauges v2.0 npm 包更新 - GitHub： https://github.com/jasonsturges/pixi-gauges - CodeSandbox： https://codesandbox.io/s/pixi-gauges-s2cw6 - Storybook： https:…",
+    "excerpt": "Pixi.js Gauges v2.0 npm 包更新 - GitHub：https://github.com/jasonsturges/pixi-gauges - CodeSandbox：https://codesandbox.io/s/pixi-gauges-s2cw6 - Storybook：https:…",
     "metadata": {
       "title": "X 归档 2022-03-27",
       "date": "2022-03-27T00:00:00.000Z",
@@ -6181,7 +6181,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "TIL：原来有 isolation: isolate ，不用借其他 CSS 属性打 hack 就能创建新的 z-index 上下文 👀",
+    "excerpt": "TIL：原来有 isolation: isolate，不用借其他 CSS 属性打 hack 就能创建新的 z-index 上下文 👀",
     "metadata": {
       "title": "X 归档 2022-03-28",
       "date": "2022-03-28T00:00:00.000Z",
@@ -6207,7 +6207,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "agent-tooling"
     ],
-    "excerpt": "终端也能自动补全？！必须来一套！Fig 带来的远不止这些。 现已登陆 macOS，Windows + Linux 可加入等候名单： 见证 @QwikDev 自我表述方式的演变非常有趣。 Resumable（相对 replayable 的）hydration -&gt; progressive hydration…",
+    "excerpt": "终端也能自动补全？！必须来一套！Fig 带来的远不止这些。 现已登陆 macOS，Windows + Linux 可加入等候名单：见证 @QwikDev 自我表述方式的演变非常有趣。 Resumable（相对 replayable 的）hydration -&gt; progressive hydration…",
     "metadata": {
       "title": "X 归档 2022-03-31",
       "date": "2022-03-31T00:00:00.000Z",
@@ -6255,7 +6255,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "👩‍💻️教程：自定义属性转换器！ 在本教程中，你将学到： ✓什么是属性转换器？ ✓Lit 如何处理属性转换。 ✓如何把复杂数据作为属性接收。 了解更多→ https://goo.gle/3MPvZhZ",
+    "excerpt": "👩‍💻️教程：自定义属性转换器！ 在本教程中，你将学到：✓什么是属性转换器？ ✓Lit 如何处理属性转换。 ✓如何把复杂数据作为属性接收。 了解更多→ https://goo.gle/3MPvZhZ",
     "metadata": {
       "title": "X 归档 2022-06-22",
       "date": "2022-06-22T00:00:00.000Z",
@@ -6308,7 +6308,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "我觉得新的 TypeScript 类型检查器会在六个月内出来，而且我觉得它会开源。我经常出于无聊随口说这说那，但我不想收回我的公开言论。 思考了好几年之后，我终于想出了一个自己非常满意的纯 CSS 展开 div 的方案 🥲 我见过的其他实现都用 max-height ，我觉得有点 hack。我用…",
+    "excerpt": "我觉得新的 TypeScript 类型检查器会在六个月内出来，而且我觉得它会开源。我经常出于无聊随口说这说那，但我不想收回我的公开言论。 思考了好几年之后，我终于想出了一个自己非常满意的纯 CSS 展开 div 的方案 🥲 我见过的其他实现都用 max-height，我觉得有点 hack。我用…",
     "metadata": {
       "title": "X 归档 2022-07-12",
       "date": "2022-07-12T00:00:00.000Z",
@@ -6406,7 +6406,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "🆕 Lit v2.2.8 对较新版本的 TypeScript 有更好的支持。 lit-labs/react、lit-labs/virtualizer 和 lit/localize-tools 也有更新！ 更新日志： 在 HTML 中，可点击元素该用 anchor 标签还是 button 标签？ 答案出人意料地微妙：",
+    "excerpt": "🆕 Lit v2.2.8 对较新版本的 TypeScript 有更好的支持。 lit-labs/react、lit-labs/virtualizer 和 lit/localize-tools 也有更新！ 更新日志：在 HTML 中，可点击元素该用 anchor 标签还是 button 标签？ 答案出人意料地微妙：",
     "metadata": {
       "title": "X 归档 2022-07-26",
       "date": "2022-07-26T00:00:00.000Z",
@@ -6431,7 +6431,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "apple"
     ],
-    "excerpt": "用 SliverAppBar 打造你梦想中的应用栏！ 在本周的 WidgetOfTheWeekRewind 中，了解这个 widget 如何在列表顶部创建一个支持以下能力的区域： 🌱 生长 🟢 收缩 ✅ 还有更多！ 深入了解 → 用 SliverAppBar 打造你梦想中的应用栏！ 在本周的…",
+    "excerpt": "用 SliverAppBar 打造你梦想中的应用栏！ 在本周的 WidgetOfTheWeekRewind 中，了解这个 widget 如何在列表顶部创建一个支持以下能力的区域：🌱 生长 🟢 收缩 ✅ 还有更多！ 深入了解 → 用 SliverAppBar 打造你梦想中的应用栏！ 在本周的…",
     "metadata": {
       "title": "X 归档 2022-07-30",
       "date": "2022-07-30T00:00:00.000Z",
@@ -6479,7 +6479,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "📢 新版本发布提醒 📢 Ionic v6.2 来了，带来超多新特性，包括： 🛞 日期时间滚轮选择器 🔵 紧凑型日期时间按钮 🗓️ 多日期选择 等等，还有更多！在 6.2 发布博客里查看全部新特性 👇 https://ionicframework…",
+    "excerpt": "📢 新版本发布提醒 📢 Ionic v6.2 来了，带来超多新特性，包括：🛞 日期时间滚轮选择器 🔵 紧凑型日期时间按钮 🗓️ 多日期选择 等等，还有更多！在 6.2 发布博客里查看全部新特性 👇 https://ionicframework…",
     "metadata": {
       "title": "X 归档 2022-08-04",
       "date": "2022-08-04T00:00:00.000Z",
@@ -6529,7 +6529,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "周末鼓捣又产出一个微型但强力的工具……隆重介绍 ultrahtml ！👑 把 MDX 的 components 模式带给任意 HTML。它可以在任何 JS 环境中运行，体积仅 1.75kB，零依赖。 这是我做的另一个交互式 UI。 渐变小泡泡也会动哦！ 这一条给库作者们：是否苦恼于不同 TS…",
+    "excerpt": "周末鼓捣又产出一个微型但强力的工具……隆重介绍 ultrahtml！👑 把 MDX 的 components 模式带给任意 HTML。它可以在任何 JS 环境中运行，体积仅 1.75kB，零依赖。 这是我做的另一个交互式 UI。 渐变小泡泡也会动哦！ 这一条给库作者们：是否苦恼于不同 TS…",
     "metadata": {
       "title": "X 归档 2022-08-07",
       "date": "2022-08-07T00:00:00.000Z",
@@ -6554,7 +6554,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "再来一个，这次非常含蓄： { 0% { mask: linear-gradient(90deg, 000 25%, 000000e6 50%, 00000000) 150% 0 / 400% no-repeat; opacity: .2; } 100% { mask: linear-gradient(90deg,…",
+    "excerpt": "再来一个，这次非常含蓄：{ 0% { mask: linear-gradient(90deg, 000 25%, 000000e6 50%, 00000000) 150% 0 / 400% no-repeat; opacity: .2; } 100% { mask: linear-gradient(90deg,…",
     "metadata": {
       "title": "X 归档 2022-08-08",
       "date": "2022-08-08T00:00:00.000Z",
@@ -6578,7 +6578,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "这是我最喜欢的 @hellomondaycom 的 WebGL 动效作品之一 翻页不仅令人满足，还支撑并引导你体会一个有力的主题！ 在这里看： https://howtotalktowhitekidsaboutracism.com/",
+    "excerpt": "这是我最喜欢的 @hellomondaycom 的 WebGL 动效作品之一 翻页不仅令人满足，还支撑并引导你体会一个有力的主题！ 在这里看：https://howtotalktowhitekidsaboutracism.com/",
     "metadata": {
       "title": "X 归档 2022-08-09",
       "date": "2022-08-09T00:00:00.000Z",
@@ -6651,7 +6651,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "TypeScript 4.9 对 @nextjs 来说将是 重大利好 。 随着 satisfies 的发布， getStaticProps / getStaticPaths / getServerSideProps 以及 Pages 内部的类型安全性都会得到提升。 🤯",
+    "excerpt": "TypeScript 4.9 对 @nextjs 来说将是 重大利好。 随着 satisfies 的发布， getStaticProps / getStaticPaths / getServerSideProps 以及 Pages 内部的类型安全性都会得到提升。 🤯",
     "metadata": {
       "title": "X 归档 2022-08-28",
       "date": "2022-08-28T00:00:00.000Z",
@@ -7076,7 +7076,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "用 @threejs 做了个小型 GPU 粒子系统。16'777'216 个粒子在力场中起舞。不知怎的，完全忘了玩粒子这件事有多快乐。:) 今日 AngularTip。写一个超级简单的指令，加上一点点 DI，就能在 Angular 中实现一个好用的 resize。在线演示： https://stackblitz…",
+    "excerpt": "用 @threejs 做了个小型 GPU 粒子系统。16'777'216 个粒子在力场中起舞。不知怎的，完全忘了玩粒子这件事有多快乐。:) 今日 AngularTip。写一个超级简单的指令，加上一点点 DI，就能在 Angular 中实现一个好用的 resize。在线演示：https://stackblitz…",
     "metadata": {
       "title": "X 归档 2022-12-19",
       "date": "2022-12-19T00:00:00.000Z",
@@ -7124,7 +7124,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "media"
     ],
-    "excerpt": "我们如何用 WebAssembly 全歼 8 万行遗留代码 https://ziglang.org/news/goodbye-cpp/ 今天学到了：原来还有会考虑书写模式的视口单位（ vi / vb ）。🤯 https://www.stefanjudis…",
+    "excerpt": "我们如何用 WebAssembly 全歼 8 万行遗留代码 https://ziglang.org/news/goodbye-cpp/ 今天学到了：原来还有会考虑书写模式的视口单位（vi / vb）。🤯 https://www.stefanjudis…",
     "metadata": {
       "title": "X 归档 2022-12-23",
       "date": "2022-12-23T00:00:00.000Z",
@@ -7296,7 +7296,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "这只是视角问题而已。 无比激动地宣布：CodeSandbox 现已支持最受喜爱的语言…… @rustlang！！🦀🦀 2 秒启动一个新的 Rust VM，支持： 📦 http://crates.io 支持 🦀 @rust analyzer 自动补全 💡 代码操作 💅 自动格式化 https:…",
+    "excerpt": "这只是视角问题而已。 无比激动地宣布：CodeSandbox 现已支持最受喜爱的语言…… @rustlang！！🦀🦀 2 秒启动一个新的 Rust VM，支持：📦 http://crates.io 支持 🦀 @rust analyzer 自动补全 💡 代码操作 💅 自动格式化 https:…",
     "metadata": {
       "title": "X 归档 2023-01-21",
       "date": "2023-01-21T00:00:00.000Z",
@@ -7349,7 +7349,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "rust"
     ],
-    "excerpt": "我相信 WebGPU 甚至可以成为 desktop 应用的默认图形 API，因为它是： 🔹跨平台 🔹标准化 🔹面向未来 🔹高性能 所以我已经开始制作一个关于如何在 C++ 中使用它的教程系列！ ➡️ 欢迎反馈！🙏 🛹 Slidev 终于在 v0.39.0 内置了幻灯片切换效果！——…",
+    "excerpt": "我相信 WebGPU 甚至可以成为 desktop 应用的默认图形 API，因为它是：🔹跨平台 🔹标准化 🔹面向未来 🔹高性能 所以我已经开始制作一个关于如何在 C++ 中使用它的教程系列！ ➡️ 欢迎反馈！🙏 🛹 Slidev 终于在 v0.39.0 内置了幻灯片切换效果！——…",
     "metadata": {
       "title": "X 归档 2023-01-29",
       "date": "2023-01-29T00:00:00.000Z",
@@ -7404,7 +7404,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "&lt;model-viewer&gt; v3.0 来了！包含两大新特性：动态热点（Dynamic Hotspots）和动画纹理（Animated Textures）。 所有 bug 修复、编辑器改进等内容详见发布说明： https://github…",
+    "excerpt": "&lt;model-viewer&gt; v3.0 来了！包含两大新特性：动态热点（Dynamic Hotspots）和动画纹理（Animated Textures）。 所有 bug 修复、编辑器改进等内容详见发布说明：https://github…",
     "metadata": {
       "title": "X 归档 2023-02-03",
       "date": "2023-02-03T00:00:00.000Z",
@@ -7508,7 +7508,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "不敢相信我刚知道 Chrome 竟然可以： - 模拟焦点，让你在 devtools 里自由点击 - 为 HTML 子树变化添加调试 过去 5 年这功能都藏在哪儿了？! 开启焦点模拟的方法在这里： 你敢信这是用 Unreal Engine 5 做的吗？ @t3dotgg 我们正在把它做成一个库，但它面向的是重型…",
+    "excerpt": "不敢相信我刚知道 Chrome 竟然可以：- 模拟焦点，让你在 devtools 里自由点击 - 为 HTML 子树变化添加调试 过去 5 年这功能都藏在哪儿了？! 开启焦点模拟的方法在这里：你敢信这是用 Unreal Engine 5 做的吗？ @t3dotgg 我们正在把它做成一个库，但它面向的是重型…",
     "metadata": {
       "title": "X 归档 2023-02-14",
       "date": "2023-02-14T00:00:00.000Z",
@@ -7563,7 +7563,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "ai"
     ],
-    "excerpt": "今天我们很高兴地开启细粒度响应式探索的第一个 PR！🚦 这是打基础的工作：让我们能进行原型验证，并为即将到来的 RFC 增色——该 RFC 涉及我们向 Angular 引入新响应式原语的计划。 阅读更多： https://goo.gle/ng-watch-this-space…",
+    "excerpt": "今天我们很高兴地开启细粒度响应式探索的第一个 PR！🚦 这是打基础的工作：让我们能进行原型验证，并为即将到来的 RFC 增色——该 RFC 涉及我们向 Angular 引入新响应式原语的计划。 阅读更多：https://goo.gle/ng-watch-this-space…",
     "metadata": {
       "title": "X 归档 2023-02-16",
       "date": "2023-02-16T00:00:00.000Z",
@@ -7590,7 +7590,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "rust"
     ],
-    "excerpt": "给 @rive app 的漏光按钮加了一个点击效果 社区链接： https://rive.app/community/4402-9064-light-leak-button 如果给 Bun 传入 —jsx-production，它就会做这样的优化（React 除外） 大家给 HotScript 提交的 PR…",
+    "excerpt": "给 @rive app 的漏光按钮加了一个点击效果 社区链接：https://rive.app/community/4402-9064-light-leak-button 如果给 Bun 传入 —jsx-production，它就会做这样的优化（React 除外） 大家给 HotScript 提交的 PR…",
     "metadata": {
       "title": "X 归档 2023-02-18",
       "date": "2023-02-18T00:00:00.000Z",
@@ -7641,7 +7641,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "media"
     ],
-    "excerpt": "如果我告诉你 Angular 即将迎来一场复兴呢？ 🎆 Angular 刚刚发布了新的 Signals 响应式原语，而这只是第一步！ 我做了一个小视频讲解它是什么： 把你的 schema 可视化。@zernonia 出品的工具 ⌛ 在 Lit 里，异步逻辑该放在哪？ 在这个视频中，@techytacos…",
+    "excerpt": "如果我告诉你 Angular 即将迎来一场复兴呢？ 🎆 Angular 刚刚发布了新的 Signals 响应式原语，而这只是第一步！ 我做了一个小视频讲解它是什么：把你的 schema 可视化。@zernonia 出品的工具 ⌛ 在 Lit 里，异步逻辑该放在哪？ 在这个视频中，@techytacos 深入讲解了…",
     "metadata": {
       "title": "X 归档 2023-02-22",
       "date": "2023-02-22T00:00:00.000Z",
@@ -7666,7 +7666,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "devops"
     ],
-    "excerpt": "为什么所有元框架圈的人最近都在聊 code extraction（代码提取）？ 这是一种让代码在客户端与服务端之间更无缝、更类型安全的新方式。 我在最新文章里写了这个以及其他令人兴奋的可能性： https://www.builder.io/blog/wtf-is-code-extraction 今天才知道 JS…",
+    "excerpt": "为什么所有元框架圈的人最近都在聊 code extraction（代码提取）？ 这是一种让代码在客户端与服务端之间更无缝、更类型安全的新方式。 我在最新文章里写了这个以及其他令人兴奋的可能性：https://www.builder.io/blog/wtf-is-code-extraction 今天才知道 JS…",
     "metadata": {
       "title": "X 归档 2023-03-04",
       "date": "2023-03-04T00:00:00.000Z",
@@ -7765,7 +7765,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "经过几个月的努力和社区反馈，我们很高兴地宣布 Qwik RC！ V1 已近在眼前，我们非常期待听到你的反馈。 更多信息请看我们的博客： https://www.builder.io/blog/qwik-rc-milestone",
+    "excerpt": "经过几个月的努力和社区反馈，我们很高兴地宣布 Qwik RC！ V1 已近在眼前，我们非常期待听到你的反馈。 更多信息请看我们的博客：https://www.builder.io/blog/qwik-rc-milestone",
     "metadata": {
       "title": "X 归档 2023-04-01",
       "date": "2023-04-01T00:00:00.000Z",
@@ -7788,7 +7788,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🚀 看看 @nuxt js、@angular、@vite js、@RollupJS 这些主流框架和构建工具，是如何通过 “x google ignoreList” source maps 扩展增强你的调试体验的。 深入阅读我们的文章： https://goo.gle/ignore-list",
+    "excerpt": "🚀 看看 @nuxt js、@angular、@vite js、@RollupJS 这些主流框架和构建工具，是如何通过 “x google ignoreList” source maps 扩展增强你的调试体验的。 深入阅读我们的文章：https://goo.gle/ignore-list",
     "metadata": {
       "title": "X 归档 2023-04-03",
       "date": "2023-04-03T00:00:00.000Z",
@@ -7934,7 +7934,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "😱 不是吧！？ 🅰️ @Angular 16.0 🐬 @NxDevTools 16.0 ⚡️ @QwikDev 1.0 ……全都在同一周发布！ ……感觉自己像个被圣诞礼物淹没的宠坏小孩 保存 保存 一个有趣的虚拟化策略：先渲染占位内容，等它真正可见时再替换成实际内容。 看看我用这种方式虚拟化的…",
+    "excerpt": "😱 不是吧！？ 🅰️ @Angular 16.0 🐬 @NxDevTools 16.0 ⚡️ @QwikDev 1.0……全都在同一周发布！……感觉自己像个被圣诞礼物淹没的宠坏小孩 保存 保存 一个有趣的虚拟化策略：先渲染占位内容，等它真正可见时再替换成实际内容。 看看我用这种方式虚拟化的…",
     "metadata": {
       "title": "X 归档 2023-05-03",
       "date": "2023-05-03T00:00:00.000Z",
@@ -7957,7 +7957,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "✨Reflect 正式发布✨——为多人协作 Web 打造的高性能同步： https://reflect.net/ 这是 @replicache 的下一步，也是我们一段时间以来一直在努力和梦想的事情。 细节和背后的故事见下方 ⬇️ 如果可以直接在 JSX 里用 web workers 呢？🤯 &lt;button…",
+    "excerpt": "✨Reflect 正式发布✨——为多人协作 Web 打造的高性能同步：https://reflect.net/ 这是 @replicache 的下一步，也是我们一段时间以来一直在努力和梦想的事情。 细节和背后的故事见下方 ⬇️ 如果可以直接在 JSX 里用 web workers 呢？🤯 &lt;button…",
     "metadata": {
       "title": "X 归档 2023-05-17",
       "date": "2023-05-17T00:00:00.000Z",
@@ -8027,7 +8027,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "TypeScript 5.1 现已发布！新特性： - 对返回 undefined 的函数有更智能的检查 - getter/setter 类型之间不再有强制的对应限制 - 对 JSX 标签的检查更完善 - JSX 的关联编辑 - @param 代码片段 - 新的速度提升 更多内容请看我们的博客！ https:…",
+    "excerpt": "TypeScript 5.1 现已发布！新特性：- 对返回 undefined 的函数有更智能的检查 - getter/setter 类型之间不再有强制的对应限制 - 对 JSX 标签的检查更完善 - JSX 的关联编辑 - @param 代码片段 - 新的速度提升 更多内容请看我们的博客！ https:…",
     "metadata": {
       "title": "X 归档 2023-06-02",
       "date": "2023-06-02T00:00:00.000Z",
@@ -8052,7 +8052,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "CSS scope 将登陆 Chrome 117。我写了一篇简明介绍： https://fullystacked.net/posts/scope-in-css/",
+    "excerpt": "CSS scope 将登陆 Chrome 117。我写了一篇简明介绍：https://fullystacked.net/posts/scope-in-css/",
     "metadata": {
       "title": "X 归档 2023-06-05",
       "date": "2023-06-05T00:00:00.000Z",
@@ -8179,7 +8179,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "devops"
     ],
-    "excerpt": "感谢 GitHub 上 JeanMeche 的社区贡献，Angular 16.1 的 HttpClient 现在支持 fetch 了！ 这： - 提升了 Angular HttpClient 与服务器环境的兼容性 - 无需 polyfill 即可在服务器环境（Node.js、Edge Workers）中发起…",
+    "excerpt": "感谢 GitHub 上 JeanMeche 的社区贡献，Angular 16.1 的 HttpClient 现在支持 fetch 了！ 这：- 提升了 Angular HttpClient 与服务器环境的兼容性 - 无需 polyfill 即可在服务器环境（Node.js、Edge Workers）中发起 HTTP…",
     "metadata": {
       "title": "X 归档 2023-06-21",
       "date": "2023-06-21T00:00:00.000Z",
@@ -8360,7 +8360,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "最近在看一些 HTMX 的演讲。我知道不简化很难讲清 Web 的历史，但我想还是要把这些简化指出来 :D HTMX 眼中的 Web 历史： - 只有 HTML 没有 JS 的 web 1.0 - 有 SPA 和 JSON 的 web 2.0",
+    "excerpt": "最近在看一些 HTMX 的演讲。我知道不简化很难讲清 Web 的历史，但我想还是要把这些简化指出来 :D HTMX 眼中的 Web 历史：- 只有 HTML 没有 JS 的 web 1.0 - 有 SPA 和 JSON 的 web 2.0",
     "metadata": {
       "title": "X 归档 2023-07-11",
       "date": "2023-07-11T00:00:00.000Z",
@@ -8565,7 +8565,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "我在整理一份热门 SaaS 的开源替代品清单： ◆ Calendly: @calcom ◆ Algolia: @typesense ◆ Shopify: @MedusaJS ◆ WorkOS: @BoxyHQ ◆ Firebase: @supabase ◆ Amplitude: @posthog ◆…",
+    "excerpt": "我在整理一份热门 SaaS 的开源替代品清单：◆ Calendly: @calcom ◆ Algolia: @typesense ◆ Shopify: @MedusaJS ◆ WorkOS: @BoxyHQ ◆ Firebase: @supabase ◆ Amplitude: @posthog ◆ DocuSign:…",
     "metadata": {
       "title": "X 归档 2023-08-22",
       "date": "2023-08-22T00:00:00.000Z",
@@ -8667,7 +8667,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "frontend"
     ],
-    "excerpt": "@chribjel @passle 这里的 “smaller” 指的是压缩后的体积（比如 gzip） 🔊 在 Swift 里调用 Kotlin？试试 @TouchlabHQ 的 SKIE，增强你的多平台 Swift API！它桥接了重要类型并增加了直接的 Coroutines 互操作： ✅ Sealed…",
+    "excerpt": "@chribjel @passle 这里的 “smaller” 指的是压缩后的体积（比如 gzip） 🔊 在 Swift 里调用 Kotlin？试试 @TouchlabHQ 的 SKIE，增强你的多平台 Swift API！它桥接了重要类型并增加了直接的 Coroutines 互操作：✅ Sealed…",
     "metadata": {
       "title": "X 归档 2023-09-30",
       "date": "2023-09-30T00:00:00.000Z",
@@ -8816,7 +8816,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "agent-tooling"
     ],
-    "excerpt": "🚀 隆重推出 gsplat.js——一个 JavaScript 高斯泼溅（Gaussian Splatting）库 🚄 速度：经过优化的 WebAssembly ☂️ 灵活：模块化，可替换渲染器 🤗 开源：MIT 许可证 代码： 仓库： 想在原生平台上试试 @angular 团队刚随 v17 宣布的新特性…",
+    "excerpt": "🚀 隆重推出 gsplat.js——一个 JavaScript 高斯泼溅（Gaussian Splatting）库 🚄 速度：经过优化的 WebAssembly ☂️ 灵活：模块化，可替换渲染器 🤗 开源：MIT 许可证 代码：仓库：想在原生平台上试试 @angular 团队刚随 v17 宣布的新特性？ 👉…",
     "metadata": {
       "title": "X 归档 2023-11-07",
       "date": "2023-11-07T00:00:00.000Z",
@@ -8942,7 +8942,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "rust"
     ],
-    "excerpt": "给玩 web components 的朋友们：Firefox 做到了。🎉 声明式 shadow DOM 将随 123 版本发布（2 月 20 日发布）。💪 发布说明在这里： https://www.mozilla.org/en-US/firefox/123.0a1/releasenotes/…",
+    "excerpt": "给玩 web components 的朋友们：Firefox 做到了。🎉 声明式 shadow DOM 将随 123 版本发布（2 月 20 日发布）。💪 发布说明在这里：https://www.mozilla.org/en-US/firefox/123.0a1/releasenotes/…",
     "metadata": {
       "title": "X 归档 2024-01-20",
       "date": "2024-01-20T00:00:00.000Z",
@@ -9022,7 +9022,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "apple"
     ],
-    "excerpt": "Angular v17.2 刚刚落地了对 Material 3 的实验性支持！ 在我们博客上了解今天如何试用： https://blog.angular.io/material-3-experimental-support-in-angular-17-2-8e681dde650e 𝗧𝗼𝗽 𝟮𝟬…",
+    "excerpt": "Angular v17.2 刚刚落地了对 Material 3 的实验性支持！ 在我们博客上了解今天如何试用：https://blog.angular.io/material-3-experimental-support-in-angular-17-2-8e681dde650e 𝗧𝗼𝗽 𝟮𝟬 𝗦𝗤𝗟…",
     "metadata": {
       "title": "X 归档 2024-02-18",
       "date": "2024-02-18T00:00:00.000Z",
@@ -9158,7 +9158,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "apple"
     ],
-    "excerpt": "基于 Wasm 的 Compose for Web 客户端现在使用 Confetti（ https://github.com/joreilly/Confetti）的后端作为图片代理（以避免我们之前遇到的 CORS 问题）。 🇧🇷 巴西外科医生采用 APPLE VISON PRO 一位外科医生在巴西首次成功使用…",
+    "excerpt": "基于 Wasm 的 Compose for Web 客户端现在使用 Confetti（https://github.com/joreilly/Confetti）的后端作为图片代理（以避免我们之前遇到的 CORS 问题）。 🇧🇷 巴西外科医生采用 APPLE VISON PRO 一位外科医生在巴西首次成功使用…",
     "metadata": {
       "title": "X 归档 2024-04-22",
       "date": "2024-04-22T00:00:00.000Z",
@@ -9279,7 +9279,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "media",
       "frontend"
     ],
-    "excerpt": "Yi 是当今最出色的开源 LLM 之一。@01AI Yi 团队刚刚发布了 Yi-1.5，有 6B、9B 和 34B 三种规格。在基准测试中，Yi 34B 似乎击败了更大的 Llama3 70B。现在只需一条命令，你就能在自己的电脑上运行 Yi 模型： https://www.secondstate…",
+    "excerpt": "Yi 是当今最出色的开源 LLM 之一。@01AI Yi 团队刚刚发布了 Yi-1.5，有 6B、9B 和 34B 三种规格。在基准测试中，Yi 34B 似乎击败了更大的 Llama3 70B。现在只需一条命令，你就能在自己的电脑上运行 Yi 模型：https://www.secondstate…",
     "metadata": {
       "title": "X 归档 2024-05-14",
       "date": "2024-05-14T00:00:00.000Z",
@@ -9405,7 +9405,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "好，我们来改进一下。我们真正想要的是在 getter 上使用 @HostBinding 来控制宿主指令。现在可以用 computed 做到了，示例已更新： https://stackblitz.com/edit/host-directive-binding Signals 正在为 Angular 解锁超多优秀的模式…",
+    "excerpt": "好，我们来改进一下。我们真正想要的是在 getter 上使用 @HostBinding 来控制宿主指令。现在可以用 computed 做到了，示例已更新：https://stackblitz.com/edit/host-directive-binding Signals 正在为 Angular 解锁超多优秀的模式…",
     "metadata": {
       "title": "X 归档 2024-06-06",
       "date": "2024-06-06T00:00:00.000Z",
@@ -9660,7 +9660,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "原型制作进行中 ◆ 为 @onpursuitapp 做的分类筛选与选择 Servo 周报 №2： 🛠️ DevTools 中的控制台日志已恢复 📖 《Servo Book》已取代我们源码树内的文档 📈 表格标题的布局得到改进 帮助支持 Servo 与 web 生态的健康： https://github…",
+    "excerpt": "原型制作进行中 ◆ 为 @onpursuitapp 做的分类筛选与选择 Servo 周报 №2：🛠️ DevTools 中的控制台日志已恢复 📖 《Servo Book》已取代我们源码树内的文档 📈 表格标题的布局得到改进 帮助支持 Servo 与 web 生态的健康：https://github…",
     "metadata": {
       "title": "X 归档 2024-07-16",
       "date": "2024-07-16T00:00:00.000Z",
@@ -9685,7 +9685,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "design"
     ],
-    "excerpt": "用多层 CSS mask 渲染深度图。 UI/UX 设计师们，我最近发现了一个新的角色构建器，能帮你在几分钟内创建插画和角色。 它组合了超过 3000 个可编辑插画，简直不可思议。你可以在下一个 UI 设计项目里试用它。 先收藏起来 @jh3yy 补上了缺失的部分： https://codepen…",
+    "excerpt": "用多层 CSS mask 渲染深度图。 UI/UX 设计师们，我最近发现了一个新的角色构建器，能帮你在几分钟内创建插画和角色。 它组合了超过 3000 个可编辑插画，简直不可思议。你可以在下一个 UI 设计项目里试用它。 先收藏起来 @jh3yy 补上了缺失的部分：https://codepen…",
     "metadata": {
       "title": "X 归档 2024-07-22",
       "date": "2024-07-22T00:00:00.000Z",
@@ -9712,7 +9712,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "ai"
     ],
-    "excerpt": "Material 轮播组件现已加入 Android、iOS、Web 和桌面端 仓库在这里： 学习如何有效地使用动画，提升你的用户体验。 https://uxdesign.cc/the-ultimate-guide-to-proper-use-of-animation-in-ux-10bd98614fa9…",
+    "excerpt": "Material 轮播组件现已加入 Android、iOS、Web 和桌面端 仓库在这里：学习如何有效地使用动画，提升你的用户体验。 https://uxdesign.cc/the-ultimate-guide-to-proper-use-of-animation-in-ux-10bd98614fa9…",
     "metadata": {
       "title": "X 归档 2024-07-23",
       "date": "2024-07-23T00:00:00.000Z",
@@ -9766,7 +9766,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Hierarchical-3D-Gaussians：实时渲染大规模3D场景 训练时把大的场景拆成块，训练完成后再把块合并到一个层次中。利用高斯泼溅，实现了大规模场景的实时渲染，最长的轨迹可以达到数公里，持续时间1小时。 项目地址： https://repo-sam.inria…",
+    "excerpt": "Hierarchical-3D-Gaussians：实时渲染大规模3D场景 训练时把大的场景拆成块，训练完成后再把块合并到一个层次中。利用高斯泼溅，实现了大规模场景的实时渲染，最长的轨迹可以达到数公里，持续时间1小时。 项目地址：https://repo-sam.inria…",
     "metadata": {
       "title": "X 归档 2024-07-29",
       "date": "2024-07-29T00:00:00.000Z",
@@ -9790,7 +9790,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "奇怪，大多数视频的体积都比实际需要的大 90%。我为此做了个工具： 隆重推出 Meta Segment Anything Model 2（SAM 2）——首个用于图像与视频的实时、可提示目标分割统一模型。 SAM 2 今天以 Apache 2.0 许可证发布，任何人都可以用它来构建自己的体验 详情 ➡️ 奇怪，…",
+    "excerpt": "奇怪，大多数视频的体积都比实际需要的大 90%。我为此做了个工具：隆重推出 Meta Segment Anything Model 2（SAM 2）——首个用于图像与视频的实时、可提示目标分割统一模型。 SAM 2 今天以 Apache 2.0 许可证发布，任何人都可以用它来构建自己的体验 详情 ➡️ 奇怪，…",
     "metadata": {
       "title": "X 归档 2024-07-30",
       "date": "2024-07-30T00:00:00.000Z",
@@ -9927,7 +9927,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "rust"
     ],
-    "excerpt": "介绍两个新的 JavaScript 事件： scrollSnapChange 和 scrollSnapChanging。 https://developer.chrome.com/blog/scroll-snap-events 我们的语音到语音（Speech-to-Speech）管线首个版本来了 🗣️…",
+    "excerpt": "介绍两个新的 JavaScript 事件：scrollSnapChange 和 scrollSnapChanging。 https://developer.chrome.com/blog/scroll-snap-events 我们的语音到语音（Speech-to-Speech）管线首个版本来了 🗣️…",
     "metadata": {
       "title": "X 归档 2024-08-15",
       "date": "2024-08-15T00:00:00.000Z",
@@ -9953,7 +9953,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "http://Modul.so 的演示 ⸺ 一个更高颜值的「简介链接」生成器： 编辑器 UI、现有功能以及它的工作方式。 《纪念碑谷》回归！🥳 在《纪念碑谷 3》中扬帆驶入全新的错觉世界，12 月 10 日登陆 Netflix Games。⛵️✨ 深入探索不可能之美——加入我们的社区，随时掌握纪念碑谷的一切动态 ➡️",
+    "excerpt": "http://Modul.so 的演示 ⸺ 一个更高颜值的「简介链接」生成器：编辑器 UI、现有功能以及它的工作方式。 《纪念碑谷》回归！🥳 在《纪念碑谷 3》中扬帆驶入全新的错觉世界，12 月 10 日登陆 Netflix Games。⛵️✨ 深入探索不可能之美——加入我们的社区，随时掌握纪念碑谷的一切动态 ➡️",
     "metadata": {
       "title": "X 归档 2024-08-21",
       "date": "2024-08-21T00:00:00.000Z",
@@ -10048,7 +10048,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "CSS 工作组刚刚发布了 CSS Values and Units Level 5 模块的首份公开草案。虽然还处于早期阶段，但这次发布带来了许多新特性和令人兴奋的改进。 以下是其中一些变化的摘要。 欢迎来到 Dweb Browser 的 Discord： https://discord.gg/nBPgPzPbgX",
+    "excerpt": "CSS 工作组刚刚发布了 CSS Values and Units Level 5 模块的首份公开草案。虽然还处于早期阶段，但这次发布带来了许多新特性和令人兴奋的改进。 以下是其中一些变化的摘要。 欢迎来到 Dweb Browser 的 Discord：https://discord.gg/nBPgPzPbgX",
     "metadata": {
       "title": "X 归档 2024-09-19",
       "date": "2024-09-19T00:00:00.000Z",
@@ -10152,7 +10152,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "agent-tooling"
     ],
-    "excerpt": "刚做完一次全新的 macOS 安装——记一下我都装了什么： • Superhuman：飞快的邮件客户端 • Ghostty：超快的终端 • Neovim：默认编辑器 • Raycast：更好的 Spotlight • CleanShot X：更好的截图工具 • Notion：工作笔记 + 日历 • Chrome：…",
+    "excerpt": "刚做完一次全新的 macOS 安装——记一下我都装了什么：• Superhuman：飞快的邮件客户端 • Ghostty：超快的终端 • Neovim：默认编辑器 • Raycast：更好的 Spotlight • CleanShot X：更好的截图工具 • Notion：工作笔记 + 日历 • Chrome：…",
     "metadata": {
       "title": "X 归档 2024-10-11",
       "date": "2024-10-11T00:00:00.000Z",
@@ -10207,7 +10207,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "用 Chrome 的 Storage Buckets 解锁 IndexedDB 的极致性能！了解这项架构层面的改进如何增强并发操作，打造更快、响应更灵敏的 Web 应用。 深入了解： 用 Chrome 的 Storage Buckets 解锁 IndexedDB 的极致性能！了解这项架构层面的改进如何增强并发操作，…",
+    "excerpt": "用 Chrome 的 Storage Buckets 解锁 IndexedDB 的极致性能！了解这项架构层面的改进如何增强并发操作，打造更快、响应更灵敏的 Web 应用。 深入了解：用 Chrome 的 Storage Buckets 解锁 IndexedDB 的极致性能！了解这项架构层面的改进如何增强并发操作，…",
     "metadata": {
       "title": "X 归档 2024-10-22",
       "date": "2024-10-22T00:00:00.000Z",
@@ -10253,7 +10253,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "工程师工具 这个 3D 架构图工具 iCraft Editor 居然是免费的，做得挺好用，很完善，2D 到 3D 让复杂的系统一目了然，相比传统工具做出来效果好看太多了。 🤖 很多推友在问这个代码截图工具是什么？我也是刚发现的这个宝藏免费网站： 原来我都是使用 carbon 的 ，但是 比carbon 好看多了…",
+    "excerpt": "工程师工具 这个 3D 架构图工具 iCraft Editor 居然是免费的，做得挺好用，很完善，2D 到 3D 让复杂的系统一目了然，相比传统工具做出来效果好看太多了。 🤖 很多推友在问这个代码截图工具是什么？我也是刚发现的这个宝藏免费网站：原来我都是使用 carbon 的，但是 比carbon 好看多了…",
     "metadata": {
       "title": "X 归档 2024-11-07",
       "date": "2024-11-07T00:00:00.000Z",
@@ -10278,7 +10278,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "frontend"
     ],
-    "excerpt": "突破！我用 JavaScript 做了一个 MP4 ⇔ WebM 转换器。 😲 首个用 WebCodecs 实现的！ 🏃‍♂️ 比其他任何网页工具都快得多！ 📦 为开发者提供 NPM 包 来试试： ⬇️ 把 .mp4 转成 .webm 再转回 .mp4，用时不到…… SAMURAI 对决 MetaAI 的…",
+    "excerpt": "突破！我用 JavaScript 做了一个 MP4 ⇔ WebM 转换器。 😲 首个用 WebCodecs 实现的！ 🏃‍♂️ 比其他任何网页工具都快得多！ 📦 为开发者提供 NPM 包 来试试：⬇️ 把 .mp4 转成 .webm 再转回 .mp4，用时不到…… SAMURAI 对决 MetaAI 的…",
     "metadata": {
       "title": "X 归档 2024-11-22",
       "date": "2024-11-22T00:00:00.000Z",
@@ -10373,7 +10373,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "用 CSS 搞点节日气氛的东西 🎄 http://x.com/i/article/1871380509286334464 实锤了：@rspack dev 的 Rsbuild 确实能构建 @angular 应用，还带 HMR 分享一个 HackerNews 上看到的非常有趣的项目： City Roads https:…",
+    "excerpt": "用 CSS 搞点节日气氛的东西 🎄 http://x.com/i/article/1871380509286334464 实锤了：@rspack dev 的 Rsbuild 确实能构建 @angular 应用，还带 HMR 分享一个 HackerNews 上看到的非常有趣的项目：City Roads https:…",
     "metadata": {
       "title": "X 归档 2024-12-25",
       "date": "2024-12-25T00:00:00.000Z",
@@ -10398,7 +10398,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "你知道 transition-behavior: allow-discrete 吗？利用它和一个巧妙的 grid template 技巧（让 height 可以从 0 过渡到 auto），我们就能在 Chrome 里做一个纯 CSS 的无障碍手风琴： https://codepen…",
+    "excerpt": "你知道 transition-behavior: allow-discrete 吗？利用它和一个巧妙的 grid template 技巧（让 height 可以从 0 过渡到 auto），我们就能在 Chrome 里做一个纯 CSS 的无障碍手风琴：https://codepen…",
     "metadata": {
       "title": "X 归档 2024-12-27",
       "date": "2024-12-27T00:00:00.000Z",
@@ -10477,7 +10477,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "media"
     ],
-    "excerpt": "这简直难以置信…… Hunyuan AI 的 video-to-video 模型现在可以替换任何电影场景中的演员，连细微的表情都能捕捉…… 今年我认为最佳的网页设计： 太漂亮了，完全不像别的一样千篇一律的模版，几个渐变字体加几个淡入淡出的动画。 各种精致的动画（动画居然都是用 DOM… 今年我认为最佳的网页设计：…",
+    "excerpt": "这简直难以置信…… Hunyuan AI 的 video-to-video 模型现在可以替换任何电影场景中的演员，连细微的表情都能捕捉…… 今年我认为最佳的网页设计：太漂亮了，完全不像别的一样千篇一律的模版，几个渐变字体加几个淡入淡出的动画。 各种精致的动画（动画居然都是用 DOM… 今年我认为最佳的网页设计：…",
     "metadata": {
       "title": "X 归档 2025-01-19",
       "date": "2025-01-19T00:00:00.000Z",
@@ -10559,7 +10559,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "frontend"
     ],
-    "excerpt": "决定该学学 app intents 了。 搭了一个简单的用例：两个 intent，并以快捷指令的形式暴露给系统。代码在回复里 ⬇️ Xcode 的构建引擎开源了——swift-build 登场： https://www.swift…",
+    "excerpt": "决定该学学 app intents 了。 搭了一个简单的用例：两个 intent，并以快捷指令的形式暴露给系统。代码在回复里 ⬇️ Xcode 的构建引擎开源了——swift-build 登场：https://www.swift…",
     "metadata": {
       "title": "X 归档 2025-02-03",
       "date": "2025-02-03T00:00:00.000Z",
@@ -10586,7 +10586,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "frontend"
     ],
-    "excerpt": "你听说过 VSCode 上写 Swift，现在准备好迎接 Steam Deck 上的 Xcode 吧！ app intents 第 2 天： 告诉 Siri 要加多少分。 这条是给你的，@mironcatalin 把 React Native 加进现有应用就应该这么简单。不需要 node modules，不需要…",
+    "excerpt": "你听说过 VSCode 上写 Swift，现在准备好迎接 Steam Deck 上的 Xcode 吧！ app intents 第 2 天：告诉 Siri 要加多少分。 这条是给你的，@mironcatalin 把 React Native 加进现有应用就应该这么简单。不需要 node modules，不需要…",
     "metadata": {
       "title": "X 归档 2025-02-04",
       "date": "2025-02-04T00:00:00.000Z",
@@ -10612,7 +10612,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "apple"
     ],
-    "excerpt": "iPhone 边角旋钮 🎚️ app intents 第 2 天： 告诉 Siri 要加多少分。 这条是给你的，@mironcatalin",
+    "excerpt": "iPhone 边角旋钮 🎚️ app intents 第 2 天：告诉 Siri 要加多少分。 这条是给你的，@mironcatalin",
     "metadata": {
       "title": "X 归档 2025-02-05",
       "date": "2025-02-05T00:00:00.000Z",
@@ -10660,7 +10660,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "apple"
     ],
-    "excerpt": "早上好！！ 我们都觉得 Apple 那份液态金属邀请函太酷了。如果人人都能看到自己的 logo 变成液态，那该多好玩？ 于是我们做了个应用，让你把自己的 logo 变成液态。把 logo 拖进去看看就知道了。链接在帖子里。 我们觉得你会爱上它！ 我很喜欢最近这股涌向 OSS/自托管的大浪潮 例子： -…",
+    "excerpt": "早上好！！ 我们都觉得 Apple 那份液态金属邀请函太酷了。如果人人都能看到自己的 logo 变成液态，那该多好玩？ 于是我们做了个应用，让你把自己的 logo 变成液态。把 logo 拖进去看看就知道了。链接在帖子里。 我们觉得你会爱上它！ 我很喜欢最近这股涌向 OSS/自托管的大浪潮 例子：- @better…",
     "metadata": {
       "title": "X 归档 2025-02-20",
       "date": "2025-02-20T00:00:00.000Z",
@@ -10684,7 +10684,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "transformer 的工作原理太神奇了！ 这是 encoder 那部分 💡 提醒：把这个 git 设置加进你的 bash rc 文件： git config --global branch.sort -committerdate git branch -l 默认按字母排序，很难找到最近的分支…",
+    "excerpt": "transformer 的工作原理太神奇了！ 这是 encoder 那部分 💡 提醒：把这个 git 设置加进你的 bash rc 文件：git config --global branch.sort -committerdate git branch -l 默认按字母排序，很难找到最近的分支…",
     "metadata": {
       "title": "X 归档 2025-02-22",
       "date": "2025-02-22T00:00:00.000Z",
@@ -10783,7 +10783,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "我们教会了一个机器人烹饪米其林水准的菜肴。 来认识 Zippy，机器人厨师： 🧑‍🍳 已经在为米其林星级厨师做饭 🧠 烹饪大脑由 500 万+ 多模态菜谱预训练 🍳 看一次示范就能学会新菜谱 🔥 商用厨房即插即用 1/ @csjh @sanxiaozhizi 抱歉，是 js 而不是 wasm😂…",
+    "excerpt": "我们教会了一个机器人烹饪米其林水准的菜肴。 来认识 Zippy，机器人厨师：🧑‍🍳 已经在为米其林星级厨师做饭 🧠 烹饪大脑由 500 万+ 多模态菜谱预训练 🍳 看一次示范就能学会新菜谱 🔥 商用厨房即插即用 1/ @csjh @sanxiaozhizi 抱歉，是 js 而不是 wasm😂…",
     "metadata": {
       "title": "X 归档 2025-03-13",
       "date": "2025-03-13T00:00:00.000Z",
@@ -10809,7 +10809,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "design"
     ],
-    "excerpt": "我是 Apple 死忠粉。 以下是 @Apple 设计封神的 30 个时刻： 1) 实体卡片动画 我实现了一个 SSD、一个 HDD 和一个磁带设备。 用 javascript。 就为了写篇博客。 我实现了一个 SSD、一个 HDD 和一个磁带设备。 用 javascript。 就为了写篇博客。",
+    "excerpt": "我是 Apple 死忠粉。 以下是 @Apple 设计封神的 30 个时刻：1) 实体卡片动画 我实现了一个 SSD、一个 HDD 和一个磁带设备。 用 javascript。 就为了写篇博客。 我实现了一个 SSD、一个 HDD 和一个磁带设备。 用 javascript。 就为了写篇博客。",
     "metadata": {
       "title": "X 归档 2025-03-14",
       "date": "2025-03-14T00:00:00.000Z",
@@ -10837,7 +10837,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "database"
     ],
-    "excerpt": "小贴士： history.replaceState 可以充当完美的 structuredClone polyfill！🔥 关键事实： - 像 IndexedDB/MessageChannel 一样深拷贝对象，而且是同步的 - 仅限主线程，但能覆盖 90% 的使用场景 - 秒杀 8KB 的 npm polyfill…",
+    "excerpt": "小贴士：history.replaceState 可以充当完美的 structuredClone polyfill！🔥 关键事实：- 像 IndexedDB/MessageChannel 一样深拷贝对象，而且是同步的 - 仅限主线程，但能覆盖 90% 的使用场景 - 秒杀 8KB 的 npm polyfill…",
     "metadata": {
       "title": "X 归档 2025-04-02",
       "date": "2025-04-02T00:00:00.000Z",
@@ -10992,7 +10992,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "ECMAScript 令人兴奋 😉 本周的 TC39 会议将审议以下提案的阶段推进： 2️⃣.7⃣ Immutable ArrayBuffer 2️⃣ Upsert 🗑️ Record &amp; Tuple 0️⃣ Compare strings by codepoint 0️⃣ Composite Keys…",
+    "excerpt": "ECMAScript 令人兴奋 😉 本周的 TC39 会议将审议以下提案的阶段推进：2️⃣.7⃣ Immutable ArrayBuffer 2️⃣ Upsert 🗑️ Record &amp; Tuple 0️⃣ Compare strings by codepoint 0️⃣ Composite Keys…",
     "metadata": {
       "title": "X 归档 2025-04-14",
       "date": "2025-04-14T00:00:00.000Z",
@@ -11042,7 +11042,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "变焦转场用得好的话真的很酷。 EDGS：消除致密化，让 3DGS 高效收敛 贡献： • 我们证明基于 2D 对应关系的初始三角剖分可以取代增量式细化过程，从根本上改变了 3DGS 模型分配资源的方式。 • 我们的方法减少了 怎么做到的？ 把你的根组件包进：PortalContainer { … }…",
+    "excerpt": "变焦转场用得好的话真的很酷。 EDGS：消除致密化，让 3DGS 高效收敛 贡献：• 我们证明基于 2D 对应关系的初始三角剖分可以取代增量式细化过程，从根本上改变了 3DGS 模型分配资源的方式。 • 我们的方法减少了 怎么做到的？ 把你的根组件包进：PortalContainer {… }…",
     "metadata": {
       "title": "X 归档 2025-04-23",
       "date": "2025-04-23T00:00:00.000Z",
@@ -11066,7 +11066,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "database"
     ],
-    "excerpt": "🚀 刚发布了一个新的 starter 模板：Better-Hono！ 极简配置，包含： @honojs （快速 web 框架） @better auth （认证系统） @DrizzleORM （数据库） @Cloudflare Workers（边缘就绪） @bunjavascript （极速运行时） 🧵…",
+    "excerpt": "🚀 刚发布了一个新的 starter 模板：Better-Hono！ 极简配置，包含：@honojs （快速 web 框架） @better auth （认证系统） @DrizzleORM （数据库） @Cloudflare Workers（边缘就绪） @bunjavascript （极速运行时） 🧵…",
     "metadata": {
       "title": "X 归档 2025-04-29",
       "date": "2025-04-29T00:00:00.000Z",
@@ -11090,7 +11090,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🎉 PixiJS Layout v3 来了！🎉 • 基于 Yoga 的完全从零重写！ • 任何 PixiJS 对象都可选择性启用布局 • objectFit、objectPosition、overflow 等 web 风格特性 完整细节请看我们的博客文章： https://pixijs…",
+    "excerpt": "🎉 PixiJS Layout v3 来了！🎉 • 基于 Yoga 的完全从零重写！ • 任何 PixiJS 对象都可选择性启用布局 • objectFit、objectPosition、overflow 等 web 风格特性 完整细节请看我们的博客文章：https://pixijs…",
     "metadata": {
       "title": "X 归档 2025-04-30",
       "date": "2025-04-30T00:00:00.000Z",
@@ -11143,7 +11143,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "agent-tooling"
     ],
-    "excerpt": "Dioxus 0.7 将带来自动 Tailwind 支持。 再也不用 NPM 了！ 只需 dx serve ，CLI 就会自动监视你的 Rust 文件并重新编译 tailwind 样式。 无需下载第三方二进制文件，也不用再折腾 NPM。 CSS 纯靠滚动驱动动画实现 @donotfold 的炫酷作品 试试",
+    "excerpt": "Dioxus 0.7 将带来自动 Tailwind 支持。 再也不用 NPM 了！ 只需 dx serve，CLI 就会自动监视你的 Rust 文件并重新编译 tailwind 样式。 无需下载第三方二进制文件，也不用再折腾 NPM。 CSS 纯靠滚动驱动动画实现 @donotfold 的炫酷作品 试试",
     "metadata": {
       "title": "X 归档 2025-05-09",
       "date": "2025-05-09T00:00:00.000Z",
@@ -11171,7 +11171,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "ai"
     ],
-    "excerpt": "在浏览器里 100% 依赖 WebGPU 做实时视觉理解！ 大家可以在这里玩我写的版本： https://huggingface.co/spaces/moeru-ai/smolvlm-realtime-webgpu-vue 先前提到的更好的版本，改进了 UI/UX，用了 xsAI Transformers.js…",
+    "excerpt": "在浏览器里 100% 依赖 WebGPU 做实时视觉理解！ 大家可以在这里玩我写的版本：https://huggingface.co/spaces/moeru-ai/smolvlm-realtime-webgpu-vue 先前提到的更好的版本，改进了 UI/UX，用了 xsAI Transformers.js…",
     "metadata": {
       "title": "X 归档 2025-05-14",
       "date": "2025-05-14T00:00:00.000Z",
@@ -11254,7 +11254,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "ai"
     ],
-    "excerpt": "🚀 DeepSeek-R1-0528 来了！ 🔹 Benchmark 成绩提升 🔹 前端能力增强 🔹 幻觉减少 🔹 支持 JSON 输出与 function calling ✅ 立即体验： https://chat.deepseek.com/ 🔌 API 用法不变——文档在此： https:…",
+    "excerpt": "🚀 DeepSeek-R1-0528 来了！ 🔹 Benchmark 成绩提升 🔹 前端能力增强 🔹 幻觉减少 🔹 支持 JSON 输出与 function calling ✅ 立即体验：https://chat.deepseek.com/ 🔌 API 用法不变——文档在此：https:…",
     "metadata": {
       "title": "X 归档 2025-05-31",
       "date": "2025-05-31T00:00:00.000Z",
@@ -11331,7 +11331,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "agent-tooling"
     ],
-    "excerpt": "终端……到处都是终端。 🌀 beamterm——面向 web 的高性能 WebGL2 终端渲染器。 ⚡ 借助 GPU instancing 实现亚毫秒级渲染 🦀 用 Rust 编写！ ➡️ 示例： https://junkdog.github.io/beamterm/ ⭐ GitHub： https:…",
+    "excerpt": "终端……到处都是终端。 🌀 beamterm——面向 web 的高性能 WebGL2 终端渲染器。 ⚡ 借助 GPU instancing 实现亚毫秒级渲染 🦀 用 Rust 编写！ ➡️ 示例：https://junkdog.github.io/beamterm/ ⭐ GitHub：https:…",
     "metadata": {
       "title": "X 归档 2025-06-16",
       "date": "2025-06-16T00:00:00.000Z",
@@ -11380,7 +11380,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "性能的量变就会产生生产模式的质变，来开这个丧心病狂的项目——WebVM 对，在浏览器里跑 linux 虚拟机。这个支持 Linux ABI ，默认就是个原生 debian。核心的 runtime 方法也很暴力，直接作了个 x86 到 WASM 的 JIT 编译器。然后把 x86 二进制程序扔进去运行…",
+    "excerpt": "性能的量变就会产生生产模式的质变，来开这个丧心病狂的项目——WebVM 对，在浏览器里跑 linux 虚拟机。这个支持 Linux ABI，默认就是个原生 debian。核心的 runtime 方法也很暴力，直接作了个 x86 到 WASM 的 JIT 编译器。然后把 x86 二进制程序扔进去运行…",
     "metadata": {
       "title": "X 归档 2025-06-24",
       "date": "2025-06-24T00:00:00.000Z",
@@ -11480,7 +11480,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "Tachyonfx 把 web 级动画带到了命令行…… 然后 Ratzilla 又把它放回了浏览器——它本该在的地方 🤷‍♂️ 来见证这场美丽的混乱： https://junkdog.github.io/exabind 🌀 🦀 由 Rust 和 @ratatui rs 生态驱动 ⭐ GitHub： https:…",
+    "excerpt": "Tachyonfx 把 web 级动画带到了命令行…… 然后 Ratzilla 又把它放回了浏览器——它本该在的地方 🤷‍♂️ 来见证这场美丽的混乱：https://junkdog.github.io/exabind 🌀 🦀 由 Rust 和 @ratatui rs 生态驱动 ⭐ GitHub：https:…",
     "metadata": {
       "title": "X 归档 2025-07-27",
       "date": "2025-07-27T00:00:00.000Z",
@@ -11581,7 +11581,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "▲ @Vercel Streamdown 1.1 发布！ 带来一些超棒的更新和社区贡献 👇 🪄 bun 原生支持宏 在构建时运行函数并内联其返回值。只有结果会被打包，函数本身不会！ ✦ 预计算常量 ✦ 内联环境变量、平台、版本号等值 ✦ 构建时请求数据（支持异步） ✦ ……许多其他构建期小任务！",
+    "excerpt": "▲ @Vercel Streamdown 1.1 发布！ 带来一些超棒的更新和社区贡献 👇 🪄 bun 原生支持宏 在构建时运行函数并内联其返回值。只有结果会被打包，函数本身不会！ ✦ 预计算常量 ✦ 内联环境变量、平台、版本号等值 ✦ 构建时请求数据（支持异步） ✦……许多其他构建期小任务！",
     "metadata": {
       "title": "X 归档 2025-08-30",
       "date": "2025-08-30T00:00:00.000Z",
@@ -11711,7 +11711,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "media"
     ],
-    "excerpt": "@ViteConf 上“Web 的未来”圆桌被问到了最令人期待的新一代 web 标准： 🔶 AsyncContext（@RyanCarniato） 🔶 import defer（@youyuxi） 🔶 Module Declarations（@RyanCarniato） 💡 CSS 小技巧！ 只需一行现代…",
+    "excerpt": "@ViteConf 上“Web 的未来”圆桌被问到了最令人期待的新一代 web 标准：🔶 AsyncContext（@RyanCarniato） 🔶 import defer（@youyuxi） 🔶 Module Declarations（@RyanCarniato） 💡 CSS 小技巧！ 只需一行现代…",
     "metadata": {
       "title": "X 归档 2025-10-11",
       "date": "2025-10-11T00:00:00.000Z",
@@ -12003,7 +12003,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "自从第一次看到这个效果，我就想在 TypeGPU 里实现一遍，这次测试全新的 0.8 版本时终于上手了。 你可以在这里体验 Jelly Slider： https://docs.swmansion.com/TypeGPU/examples/ example=rendering--jelly-slider 和…",
+    "excerpt": "自从第一次看到这个效果，我就想在 TypeGPU 里实现一遍，这次测试全新的 0.8 版本时终于上手了。 你可以在这里体验 Jelly Slider：https://docs.swmansion.com/TypeGPU/examples/ example=rendering--jelly-slider 和…",
     "metadata": {
       "title": "X 归档 2025-11-06",
       "date": "2025-11-06T00:00:00.000Z",
@@ -12076,7 +12076,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@luciascarlet 你可以用不同的预设来更换 squircle，也可以手动调整 https://www.npmjs.com/package/tailwindcss-corner-shape @wshuyi 哈哈 感谢王老师推荐，我是爱贝壳内容同步助手 开发者，有啥问题随时私我。直达下载： https:…",
+    "excerpt": "@luciascarlet 你可以用不同的预设来更换 squircle，也可以手动调整 https://www.npmjs.com/package/tailwindcss-corner-shape @wshuyi 哈哈 感谢王老师推荐，我是爱贝壳内容同步助手 开发者，有啥问题随时私我。直达下载：https:…",
     "metadata": {
       "title": "X 归档 2025-11-17",
       "date": "2025-11-17T00:00:00.000Z",
@@ -12102,7 +12102,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "design",
       "apple"
     ],
-    "excerpt": "Gemini 3 Case 3/x - CapCut 剪映 迄今最离谱的案例，用 Gemini 3 pro 花了 239 秒，做了一个剪映出来？ 更离谱的是提示词只有一句话：Design a CapCut. 视频左上角就是提示词了。。。 📢 Kotlin 2.3.0-RC 发布！以下是一些亮点： ✅语言：…",
+    "excerpt": "Gemini 3 Case 3/x - CapCut 剪映 迄今最离谱的案例，用 Gemini 3 pro 花了 239 秒，做了一个剪映出来？ 更离谱的是提示词只有一句话：Design a CapCut. 视频左上角就是提示词了。。。 📢 Kotlin 2.3.0-RC 发布！以下是一些亮点：✅语言：…",
     "metadata": {
       "title": "X 归档 2025-11-20",
       "date": "2025-11-20T00:00:00.000Z",
@@ -12176,7 +12176,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "原来我很喜欢的图标库 Phosphor 也是这个字体的作者的作品： https://phosphoricons.com/ 再推荐一次吧，假如你看到各种网站上都是千篇一律的 Lucide Icons，那么就来试试 Phosphor，圆润，俏皮又现代的风格，能让网站的审美提升一个档次。",
+    "excerpt": "原来我很喜欢的图标库 Phosphor 也是这个字体的作者的作品：https://phosphoricons.com/ 再推荐一次吧，假如你看到各种网站上都是千篇一律的 Lucide Icons，那么就来试试 Phosphor，圆润，俏皮又现代的风格，能让网站的审美提升一个档次。",
     "metadata": {
       "title": "X 归档 2025-11-26",
       "date": "2025-11-26T00:00:00.000Z",
@@ -12260,7 +12260,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "devops",
       "design"
     ],
-    "excerpt": "Renew 洞见 Insight Generator 有了这个，深邃洞见，如泉涌，Aha时刻天天有， 配合 Opus 4.5，天下我有 prompt如下： Insight Generator prompt 你是一位【绝对深度洞察】的发掘者，拥有突破认知极限的分析能力。无需任何主题或方向，…",
+    "excerpt": "Renew 洞见 Insight Generator 有了这个，深邃洞见，如泉涌，Aha时刻天天有， 配合 Opus 4.5，天下我有 prompt如下：Insight Generator prompt 你是一位【绝对深度洞察】的发掘者，拥有突破认知极限的分析能力。无需任何主题或方向，…",
     "metadata": {
       "title": "X 归档 2025-12-07",
       "date": "2025-12-07T00:00:00.000Z",
@@ -12286,7 +12286,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "中年职场必备技能： 504-Gateway Timeout 已读不回 400-你这个需求太模糊，无法评估 401-我需要请示下领导 404-这个不是我负责的 301-你找xx团队 302-找下值班xxx 202-在弄，莫催 还有 403 - 按理说你这个级别的PM，还无权给我派需求。",
+    "excerpt": "中年职场必备技能：504-Gateway Timeout 已读不回 400-你这个需求太模糊，无法评估 401-我需要请示下领导 404-这个不是我负责的 301-你找xx团队 302-找下值班xxx 202-在弄，莫催 还有 403 - 按理说你这个级别的PM，还无权给我派需求。",
     "metadata": {
       "title": "X 归档 2025-12-12",
       "date": "2025-12-12T00:00:00.000Z",
@@ -12312,7 +12312,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "python"
     ],
-    "excerpt": "兄弟们，这个有点牛P啊 阿里巴巴发布 Photoshop 级别的图像分层模型： Qwen-Image-Layered 它可以将将单张图像自动分解为多个独立的 RGBA 图层 让你像在 Photoshop 里一样编辑图片，但不需要自己动手抠图。 由于各图层在物理上相互独立，分解完成后，你可以对每一层都进行编辑。😅…",
+    "excerpt": "兄弟们，这个有点牛P啊 阿里巴巴发布 Photoshop 级别的图像分层模型：Qwen-Image-Layered 它可以将将单张图像自动分解为多个独立的 RGBA 图层 让你像在 Photoshop 里一样编辑图片，但不需要自己动手抠图。 由于各图层在物理上相互独立，分解完成后，你可以对每一层都进行编辑。😅…",
     "metadata": {
       "title": "X 归档 2025-12-24",
       "date": "2025-12-24T00:00:00.000Z",
@@ -12341,7 +12341,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "python"
     ],
-    "excerpt": "读到一篇思路很牛逼的文章！AI总结下。 一个老外叫Simon，用大模型两年做了150个工具。 这不奇怪，强的是他只用单页HTML做！ 把复杂的事情变简单，把简单的事情做到极致。 比如： - 想把 SVG 转成 PNG，但不想装软件 - 想看两个 Python 包版本之间改了什么 - 想更清楚地浏览 Bluesky…",
+    "excerpt": "读到一篇思路很牛逼的文章！AI总结下。 一个老外叫Simon，用大模型两年做了150个工具。 这不奇怪，强的是他只用单页HTML做！ 把复杂的事情变简单，把简单的事情做到极致。 比如：- 想把 SVG 转成 PNG，但不想装软件 - 想看两个 Python 包版本之间改了什么 - 想更清楚地浏览 Bluesky…",
     "metadata": {
       "title": "X 归档 2025-12-25",
       "date": "2025-12-25T00:00:00.000Z",
@@ -12467,7 +12467,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "agent-tooling"
     ],
-    "excerpt": "🚀 tsdown 下一版本即将推出：内置 Node.js SEA（单可执行应用）支持！ 现在你可以用一条命令把 JS 应用打包成独立可执行文件： ❯ tsdown --exe Hugging Face 团队开源的 Skills，这几天一直霸榜 GitHub Trending，暴涨了 6500+ Star…",
+    "excerpt": "🚀 tsdown 下一版本即将推出：内置 Node.js SEA（单可执行应用）支持！ 现在你可以用一条命令把 JS 应用打包成独立可执行文件：❯ tsdown --exe Hugging Face 团队开源的 Skills，这几天一直霸榜 GitHub Trending，暴涨了 6500+ Star…",
     "metadata": {
       "title": "X 归档 2026-02-26",
       "date": "2026-02-26T00:00:00.000Z",
@@ -12676,7 +12676,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "在下一个版本的 Bun 中 Bun 的 JavaScript 运行时内存占用降低了 5% GitHub 上这个自动剪视频的工具 AutoClip，我已经先把仓库 fork 下来了。 基本等于请了个 AI 剪辑助理。 把 YouTube / B站的视频链接扔进去，它就会自己把流程跑完： - 拉取视频 - 理解内容 -…",
+    "excerpt": "在下一个版本的 Bun 中 Bun 的 JavaScript 运行时内存占用降低了 5% GitHub 上这个自动剪视频的工具 AutoClip，我已经先把仓库 fork 下来了。 基本等于请了个 AI 剪辑助理。 把 YouTube / B站的视频链接扔进去，它就会自己把流程跑完：- 拉取视频 - 理解内容 -…",
     "metadata": {
       "title": "X 归档 2026-04-14",
       "date": "2026-04-14T00:00:00.000Z",
@@ -12778,7 +12778,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "agent-tooling"
     ],
-    "excerpt": "React Doctor v2 来了 你的 agent 写出糟糕的 React 代码，它能抓出来 支持 Next.js、Vite、React Native。几分钟修好你的应用 npx react-doctor@latest /handoff 确实是非常好的 skill，其实就是一句话： https://github…",
+    "excerpt": "React Doctor v2 来了 你的 agent 写出糟糕的 React 代码，它能抓出来 支持 Next.js、Vite、React Native。几分钟修好你的应用 npx react-doctor@latest /handoff 确实是非常好的 skill，其实就是一句话：https://github…",
     "metadata": {
       "title": "X 归档 2026-05-09",
       "date": "2026-05-09T00:00:00.000Z",
@@ -12805,7 +12805,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "✨ Tailwind CSS v4.3 发布！ 📜 全新的 scrollbar 工具类 🔍 全新的 zoom 工具类 ⇥ 全新的 tab-size 工具类 ……还有一堆其他小玩意 🎁 https://tailwindcss.com/blog/tailwindcss-v4-3 ✨ Tailwind CSS v4…",
+    "excerpt": "✨ Tailwind CSS v4.3 发布！ 📜 全新的 scrollbar 工具类 🔍 全新的 zoom 工具类 ⇥ 全新的 tab-size 工具类……还有一堆其他小玩意 🎁 https://tailwindcss.com/blog/tailwindcss-v4-3 ✨ Tailwind CSS v4…",
     "metadata": {
       "title": "X 归档 2026-05-13",
       "date": "2026-05-13T00:00:00.000Z",
@@ -13019,7 +13019,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "ai"
     ],
-    "excerpt": "@antoinecojp 我把它移到了 ./.agents/skills/develop-best-practices/，这比放单个文件里更好。 关于 React Compiler 的 Rust 移植： react compiler 有自己经典的 Babel AST -&gt; HIR -&gt; SSA -&gt;…",
+    "excerpt": "@antoinecojp 我把它移到了 ./.agents/skills/develop-best-practices/，这比放单个文件里更好。 关于 React Compiler 的 Rust 移植：react compiler 有自己经典的 Babel AST -&gt; HIR -&gt; SSA -&gt;…",
     "metadata": {
       "title": "X 归档 2026-06-07",
       "date": "2026-06-07T00:00:00.000Z",
@@ -13071,7 +13071,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "media"
     ],
-    "excerpt": "GLM 5.2 实测，对比 GPT 5.5、Opus 4.8 这期我用多个复杂前端任务实测它的表现：国风 3D 书画应用、纤夫拉船、桌面行星仪、耳机网站、动态海报、交通仿真和苏州博物馆 3D 场景 结论是： GLM 5.2 审美和传统文化理解很强，思考深度也不错，但速度太慢、API 稳定性是短板 完整视频：🧵…",
+    "excerpt": "GLM 5.2 实测，对比 GPT 5.5、Opus 4.8 这期我用多个复杂前端任务实测它的表现：国风 3D 书画应用、纤夫拉船、桌面行星仪、耳机网站、动态海报、交通仿真和苏州博物馆 3D 场景 结论是：GLM 5.2 审美和传统文化理解很强，思考深度也不错，但速度太慢、API 稳定性是短板 完整视频：🧵…",
     "metadata": {
       "title": "X 归档 2026-06-15",
       "date": "2026-06-15T00:00:00.000Z",
@@ -13100,7 +13100,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "agent-tooling"
     ],
-    "excerpt": "受够了远程无头 Mac Mini 上模糊的 1080p？ 🖥️ macvscr 可以以任意分辨率创建虚拟显示器，支持 HiDPI 和自定义预设（5K、超宽带鱼屏） 免费、开源。GitHub： http:// github.com/Gaubee/macvscr Macmini vibecoding GLM…",
+    "excerpt": "受够了远程无头 Mac Mini 上模糊的 1080p？ 🖥️ macvscr 可以以任意分辨率创建虚拟显示器，支持 HiDPI 和自定义预设（5K、超宽带鱼屏） 免费、开源。GitHub：http://github.com/Gaubee/macvscr Macmini vibecoding GLM 一条命令安装：…",
     "metadata": {
       "title": "X 归档 2026-06-16",
       "date": "2026-06-16T00:00:00.000Z",
@@ -13157,7 +13157,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "frontend"
     ],
-    "excerpt": "大家现在能叫出一串名字：DeepSeek，千问，Kimi，混元，星火，文心一言…… 感觉好像就是ChatGPT一出来，中国本土公司一夜之间全冒出来了。但其实根本不是那么回事。 如果画一张中国大模型的技术族谱，你会发现几条主线： 第一条主线和智源研究院有关。… https://t.co/GoPcsinAsC gpt5…",
+    "excerpt": "大家现在能叫出一串名字：DeepSeek，千问，Kimi，混元，星火，文心一言…… 感觉好像就是ChatGPT一出来，中国本土公司一夜之间全冒出来了。但其实根本不是那么回事。 如果画一张中国大模型的技术族谱，你会发现几条主线：第一条主线和智源研究院有关。… https://t.co/GoPcsinAsC gpt5…",
     "metadata": {
       "title": "X 归档 2026-06-18",
       "date": "2026-06-18T00:00:00.000Z",
@@ -13349,7 +13349,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "新 daisyUI 组件演示： Megamenu 响应式，用 HTML Popover API 和 CSS anchor positioning 构建 谢谢 @jdalton 真正去看了二进制体积问题。 如果这个改动进 napi-rs，二进制体积能小 70%，运行速度不变。对 @Brooooook lyn…",
+    "excerpt": "新 daisyUI 组件演示：Megamenu 响应式，用 HTML Popover API 和 CSS anchor positioning 构建 谢谢 @jdalton 真正去看了二进制体积问题。 如果这个改动进 napi-rs，二进制体积能小 70%，运行速度不变。对 @Brooooook lyn…",
     "metadata": {
       "title": "X 归档 2026-06-27",
       "date": "2026-06-27T00:00:00.000Z",
@@ -13403,7 +13403,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "agent-tooling",
       "apple"
     ],
-    "excerpt": "高码率 4K 视频它也能每秒几百帧轻松解码。这是我在一条 iPhone 直出的 4K ProRes HDR 录像里拖动进度条： Git 2.55 带来了新的增量重打包策略、更灵活的历史编辑方式，还有更多。 看看我们整理的最新版本亮点 ✨ https://github…",
+    "excerpt": "高码率 4K 视频它也能每秒几百帧轻松解码。这是我在一条 iPhone 直出的 4K ProRes HDR 录像里拖动进度条：Git 2.55 带来了新的增量重打包策略、更灵活的历史编辑方式，还有更多。 看看我们整理的最新版本亮点 ✨ https://github…",
     "metadata": {
       "title": "X 归档 2026-06-30",
       "date": "2026-06-30T00:00:00.000Z",
@@ -13432,7 +13432,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "agent-tooling",
       "rust"
     ],
-    "excerpt": "官宣托管版 X MCP。 智能体现在能访问世界上最好的实时信息源。 无需任何配置，把 Grok、Cursor 或任何兼容 MCP 的 AI 工具接上 X API！ 在这里看： https://docs.x.com/tools/mcp Anthropic 不让 opencode 使用 Claude…",
+    "excerpt": "官宣托管版 X MCP。 智能体现在能访问世界上最好的实时信息源。 无需任何配置，把 Grok、Cursor 或任何兼容 MCP 的 AI 工具接上 X API！ 在这里看：https://docs.x.com/tools/mcp Anthropic 不让 opencode 使用 Claude…",
     "metadata": {
       "title": "X 归档 2026-07-01",
       "date": "2026-07-01T00:00:00.000Z",
@@ -13461,7 +13461,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "agent-tooling",
       "apple"
     ],
-    "excerpt": "我的新 skill /wayfinder 让我能尝试以前从没想过要做的事 过去四天的每一分钟，我都在用它规划一整门课程 逼近 100 个独立的 grilling/原型/研究会话 全部回流到一张中央地图，它会： - 随我… 我做了一个纯 Swift 的 Metal 渲染器和 libghostty-vt 的绑定。这会让…",
+    "excerpt": "我的新 skill /wayfinder 让我能尝试以前从没想过要做的事 过去四天的每一分钟，我都在用它规划一整门课程 逼近 100 个独立的 grilling/原型/研究会话 全部回流到一张中央地图，它会：- 随我… 我做了一个纯 Swift 的 Metal 渲染器和 libghostty-vt 的绑定。这会让…",
     "metadata": {
       "title": "X 归档 2026-07-03",
       "date": "2026-07-03T00:00:00.000Z",
@@ -13565,7 +13565,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "PostgreSQL 19 引入了图式查询。 你不必再用 join 把表一张张手动连起来，而是可以直接描述数据里的路径： customer → bought → product ← bought ← similar customer → follows → brand 适用于推荐、访问控制、… @jiahan c…",
+    "excerpt": "PostgreSQL 19 引入了图式查询。 你不必再用 join 把表一张张手动连起来，而是可以直接描述数据里的路径：customer → bought → product ← bought ← similar customer → follows → brand 适用于推荐、访问控制、… @jiahan c…",
     "metadata": {
       "title": "X 归档 2026-07-11",
       "date": "2026-07-11T00:00:00.000Z",
@@ -13589,7 +13589,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "PostgreSQL 19 引入了图式查询。 你不必再用 join 把表一张张手动连起来，而是可以直接描述数据里的路径： customer → bought → product ← bought ← similar customer → follows → brand 适用于推荐、访问控制、 谁都会有糟糕的发言，…",
+    "excerpt": "PostgreSQL 19 引入了图式查询。 你不必再用 join 把表一张张手动连起来，而是可以直接描述数据里的路径：customer → bought → product ← bought ← similar customer → follows → brand 适用于推荐、访问控制、 谁都会有糟糕的发言，…",
     "metadata": {
       "title": "X 归档 2026-07-12",
       "date": "2026-07-12T00:00:00.000Z",
@@ -13700,7 +13700,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "media"
     ],
-    "excerpt": "如果你用 changesets 管版本，现在可以直接用 pnpm CLI 做版本管理了。 🚨 阿里巴巴刚发布 Qwen-Image-3.0，能力强得离谱 官方改进包括： • 提示词最长 4.5K tokens • 小到 10px 的文字也清晰可读 • 12 种语言原生渲染 • 支持超过 100 种视觉风格 •…",
+    "excerpt": "如果你用 changesets 管版本，现在可以直接用 pnpm CLI 做版本管理了。 🚨 阿里巴巴刚发布 Qwen-Image-3.0，能力强得离谱 官方改进包括：• 提示词最长 4.5K tokens • 小到 10px 的文字也清晰可读 • 12 种语言原生渲染 • 支持超过 100 种视觉风格 •…",
     "metadata": {
       "title": "X 归档 2026-07-22",
       "date": "2026-07-22T00:00:00.000Z",
@@ -13780,7 +13780,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "frontend"
     ],
-    "excerpt": "🚨 突发： Kimi K3 FAST⚡️ 下周上线！世界上最快的 serverless Kimi K3。 K3 是 DeepSWE 上排名第一的开源模型，仅次于 Opus 5、GPT-5.6 和 Fable 5。 解锁 2 倍积分玩 Kimi K3 Fast⚡️ 关注 @wafer ai 并在此注册：…",
+    "excerpt": "🚨 突发：Kimi K3 FAST⚡️ 下周上线！世界上最快的 serverless Kimi K3。 K3 是 DeepSWE 上排名第一的开源模型，仅次于 Opus 5、GPT-5.6 和 Fable 5。 解锁 2 倍积分玩 Kimi K3 Fast⚡️ 关注 @wafer ai 并在此注册：…",
     "metadata": {
       "title": "X 归档 2026-07-27",
       "date": "2026-07-27T00:00:00.000Z",
@@ -13911,7 +13911,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "design"
     ],
-    "excerpt": "大名鼎鼎的firecrawl 不用 API Key ，可以直接调用了！ 我知道的有点晚。。 还在自己开发爬虫。。。这事整的。。。 如果你早知道，就跳过，如果你也刚知道。。。那赶快给你的智能体配上吧。。真是爽爆了，神仙项目 。 我发现一个网站，几乎能解决所有 UI 组件疏漏问题。 它为构建卡片、导航和表单提供精确的、…",
+    "excerpt": "大名鼎鼎的firecrawl 不用 API Key，可以直接调用了！ 我知道的有点晚。。 还在自己开发爬虫。。。这事整的。。。 如果你早知道，就跳过，如果你也刚知道。。。那赶快给你的智能体配上吧。。真是爽爆了，神仙项目。 我发现一个网站，几乎能解决所有 UI 组件疏漏问题。 它为构建卡片、导航和表单提供精确的、…",
     "metadata": {
       "title": "X 归档 2026-08-09",
       "date": "2026-08-09T00:00:00.000Z",
@@ -13939,7 +13939,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "database",
       "ai"
     ],
-    "excerpt": "我们拼出了一些特别的东西…… Flutter 3.47 正式来了！🩵 本次发布包括： 🧩 Material 和 Cupertino 成为独立包 🧩 Impeller 成为桌面端默认渲染器 🧩 Widget 预览正式稳定 详情 → celld v0.2 发布 - 遥测支持——可以把 parquet…",
+    "excerpt": "我们拼出了一些特别的东西…… Flutter 3.47 正式来了！🩵 本次发布包括：🧩 Material 和 Cupertino 成为独立包 🧩 Impeller 成为桌面端默认渲染器 🧩 Widget 预览正式稳定 详情 → celld v0.2 发布 - 遥测支持——可以把 parquet…",
     "metadata": {
       "title": "X 归档 2026-08-13",
       "date": "2026-08-13T00:00:00.000Z",
@@ -13992,7 +13992,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "一套非常惊艳的 Three.js 图形实验刚刚开源，它们远不止是小的视觉演示。 它们基本上是可复用的程序化系统，覆盖海洋、植被、流体甚至整个行星。 🔹 Poseidon 一个实时 FFT 海洋，运行于 我们拼出了一些特别的东西…… Flutter 3.47 正式来了！🩵 本次发布包括： 🧩 Material…",
+    "excerpt": "一套非常惊艳的 Three.js 图形实验刚刚开源，它们远不止是小的视觉演示。 它们基本上是可复用的程序化系统，覆盖海洋、植被、流体甚至整个行星。 🔹 Poseidon 一个实时 FFT 海洋，运行于 我们拼出了一些特别的东西…… Flutter 3.47 正式来了！🩵 本次发布包括：🧩 Material 和…",
     "metadata": {
       "title": "X 归档 2026-08-15",
       "date": "2026-08-15T00:00:00.000Z",
@@ -14188,7 +14188,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "devops",
       "rust"
     ],
-    "excerpt": "Herdr Annotate，全速前进！ 它现在是一个 @herdrdev 插件，可选提供完整的 TUI 体验。为这些目标而做： - 标注 Agent 消息（比如 grill 会话） - 标注文件（比如计划、spec 等） - 和智能体建立原生反馈循环 -… 我就直说了。@solid js 2.0…",
+    "excerpt": "Herdr Annotate，全速前进！ 它现在是一个 @herdrdev 插件，可选提供完整的 TUI 体验。为这些目标而做：- 标注 Agent 消息（比如 grill 会话） - 标注文件（比如计划、spec 等） - 和智能体建立原生反馈循环 -… 我就直说了。@solid js 2.0…",
     "metadata": {
       "title": "X 归档 2026-08-29",
       "date": "2026-08-29T00:00:00.000Z",
@@ -14476,7 +14476,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "agent-tooling",
       "rust"
     ],
-    "excerpt": "没错，AI 生成 UI 确实越来越「好」了 全在前期制作环节 0.9.0 来了，带来呼声最高的 herdr 特性： 所有跑着 herdr 的机器，汇进同一个客户端 🎉 跨本地和远程机器控制你的智能体和项目，不用在终端标签页之间跳来跳去。 QuickGUI 已改为使用 Go / Moonbit 写 UI +…",
+    "excerpt": "没错，AI 生成 UI 确实越来越「好」了 全在前期制作环节 0.9.0 来了，带来呼声最高的 herdr 特性：所有跑着 herdr 的机器，汇进同一个客户端 🎉 跨本地和远程机器控制你的智能体和项目，不用在终端标签页之间跳来跳去。 QuickGUI 已改为使用 Go / Moonbit 写 UI + Rust…",
     "metadata": {
       "title": "X 归档 2026-09-08",
       "date": "2026-09-08T00:00:00.000Z",
@@ -14505,7 +14505,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "python"
     ],
-    "excerpt": "0.9.0 来了，带来呼声最高的 herdr 特性： 所有跑着 herdr 的机器，汇进同一个客户端 🎉 跨本地和远程机器控制你的智能体和项目，不用在终端标签页之间跳来跳去。 🚨 谷歌刚把 Android 自动化秀出了新高度。 Google 刚发布 ARTEMIS——一个把大白话变成可靠 Android…",
+    "excerpt": "0.9.0 来了，带来呼声最高的 herdr 特性：所有跑着 herdr 的机器，汇进同一个客户端 🎉 跨本地和远程机器控制你的智能体和项目，不用在终端标签页之间跳来跳去。 🚨 谷歌刚把 Android 自动化秀出了新高度。 Google 刚发布 ARTEMIS——一个把大白话变成可靠 Android 自动化的…",
     "metadata": {
       "title": "X 归档 2026-09-09",
       "date": "2026-09-09T00:00:00.000Z",
@@ -14592,7 +14592,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "rust"
     ],
-    "excerpt": "史上最佳页面加载动画 绝了！ iPhone Duo的设计灵感吗？ 是的，文档在这里（rive.app RML 高级主题）。 前端开发可能真的要变天了，但不是因为 Copilot，而是因为 Generative UI。 刚才看完 OpenUI 刚发的 OUI-1，认知被刷新了： 过去大家总觉得让 AI…",
+    "excerpt": "史上最佳页面加载动画 绝了！ iPhone Duo的设计灵感吗？ 是的，文档在这里（rive.app RML 高级主题）。 前端开发可能真的要变天了，但不是因为 Copilot，而是因为 Generative UI。 刚才看完 OpenUI 刚发的 OUI-1，认知被刷新了：过去大家总觉得让 AI…",
     "metadata": {
       "title": "X 归档 2026-09-14",
       "date": "2026-09-14T00:00:00.000Z",
@@ -14621,7 +14621,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "agent-tooling",
       "devops"
     ],
-    "excerpt": "🖼️ 一个小型文本分类器，把一小段文本匹配到 Phosphor icons 的 800 多个图标之一。 给我们的智能体立了这些约束： - 权重必须小于 5MB - 必须能跑在 Swift/JS - GPU 和算力最多花 50 美元 然后它完全靠自己训练出了这个模型： https://t.co/xyMvxIXWuT…",
+    "excerpt": "🖼️ 一个小型文本分类器，把一小段文本匹配到 Phosphor icons 的 800 多个图标之一。 给我们的智能体立了这些约束：- 权重必须小于 5MB - 必须能跑在 Swift/JS - GPU 和算力最多花 50 美元 然后它完全靠自己训练出了这个模型：https://t.co/xyMvxIXWuT…",
     "metadata": {
       "title": "X 归档 2026-09-15",
       "date": "2026-09-15T00:00:00.000Z",
@@ -14820,7 +14820,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "design",
       "agent-tooling"
     ],
-    "excerpt": "用 Opus 5.5 做的「草图到仿真」 我们正在开源 Ming-Image-0.1-Design 系列： • Ming-Image-0.1-Design，6B • Ming-Image-0.1-Design-Layer，6B • 两个开源 Agent Skills：Ling UI Design Skill 和…",
+    "excerpt": "用 Opus 5.5 做的「草图到仿真」 我们正在开源 Ming-Image-0.1-Design 系列：• Ming-Image-0.1-Design，6B • Ming-Image-0.1-Design-Layer，6B • 两个开源 Agent Skills：Ling UI Design Skill 和…",
     "metadata": {
       "title": "X 归档 2026-09-23",
       "date": "2026-09-23T00:00:00.000Z",
@@ -15047,7 +15047,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "ai"
     ],
-    "excerpt": "喜欢滚动驱动的动画吗？认识一下它的滚动触发兄弟。 与直接将动画进度绑定到滚动条不同，你可以在跨越滚动偏移量时触发完整的时间基于 CSS 动画。 了解如何用纯 CSS 构建它们 → https:// goo.gle/4dhcvmh 更新一下，Dot 的五个形象都做出来了 可以做一些简单的互动 每个角色身体是 SDF…",
+    "excerpt": "喜欢滚动驱动的动画吗？认识一下它的滚动触发兄弟。 与直接将动画进度绑定到滚动条不同，你可以在跨越滚动偏移量时触发完整的时间基于 CSS 动画。 了解如何用纯 CSS 构建它们 → https://goo.gle/4dhcvmh 更新一下，Dot 的五个形象都做出来了 可以做一些简单的互动 每个角色身体是 SDF…",
     "metadata": {
       "title": "X 归档 2026-10-01",
       "date": "2026-10-01T00:00:00.000Z",
@@ -15189,7 +15189,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "最佳实践： 在 Node.js 中使用 require/import 时指定文件扩展名 养成使用 .mjs 的习惯 https://x.com/nodemjs/status/861841938986795009",
+    "excerpt": "最佳实践：在 Node.js 中使用 require/import 时指定文件扩展名 养成使用 .mjs 的习惯 https://x.com/nodemjs/status/861841938986795009",
     "metadata": {
       "title": "X 归档 2017-05-09",
       "date": "2017-05-09T00:00:00.000Z",
@@ -15287,7 +15287,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "一个对 Windows 10 用户很有用的工具： https://github.com/da2x/EdgeDeflector",
+    "excerpt": "一个对 Windows 10 用户很有用的工具：https://github.com/da2x/EdgeDeflector",
     "metadata": {
       "title": "X 归档 2017-10-19",
       "date": "2017-10-19T00:00:00.000Z",
@@ -15475,7 +15475,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "⏰ 滴答滴答！距离 Loader 挑战投稿截止只剩最后 3 天了。快来通过下方链接抓住这个机会： → https://www.uplabs.com/challenges/loader-challenge 我弟弟可能永远无法听到我的音乐，但现在他绝对能感受到它。@SUBPAC AfterEffects 到…",
+    "excerpt": "⏰ 滴答滴答！距离 Loader 挑战投稿截止只剩最后 3 天了。快来通过下方链接抓住这个机会：→ https://www.uplabs.com/challenges/loader-challenge 我弟弟可能永远无法听到我的音乐，但现在他绝对能感受到它。@SUBPAC AfterEffects 到…",
     "metadata": {
       "title": "X 归档 2017-12-23",
       "date": "2017-12-23T00:00:00.000Z",
@@ -15732,7 +15732,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "终于，我的着色复杂度够高了，可以去掉那些丑陋的网格线，同时不损失纵深感。新版： 旧版： 👨‍🌾",
+    "excerpt": "终于，我的着色复杂度够高了，可以去掉那些丑陋的网格线，同时不损失纵深感。新版：旧版：👨‍🌾",
     "metadata": {
       "title": "X 归档 2018-01-12",
       "date": "2018-01-12T00:00:00.000Z",
@@ -15801,7 +15801,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "在我看来，JavaScript 代码通常不应该区分 +0 和 -0。但这里有个例外！ Intl.RelativeTimeFormat 计划区别对待 +0 和 -0： +0 → 未来 -0 → 过去 这样，正负号的含义就与传给这个 API 的其他数字保持一致了。 🛍 加入购物车交互，作者 Dannniel，经…",
+    "excerpt": "在我看来，JavaScript 代码通常不应该区分 +0 和 -0。但这里有个例外！ Intl.RelativeTimeFormat 计划区别对待 +0 和 -0：+0 → 未来 -0 → 过去 这样，正负号的含义就与传给这个 API 的其他数字保持一致了。 🛍 加入购物车交互，作者 Dannniel，经…",
     "metadata": {
       "title": "X 归档 2018-01-23",
       "date": "2018-01-23T00:00:00.000Z",
@@ -15848,7 +15848,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "apple"
     ],
-    "excerpt": "catch 绑定在 @v8js v6.6.x 和 Chrome 66 中现在是可选的了 🔥 感谢 @jspedant 提出这项变更（ https://github.com/tc39/proposal-optional-catch-binding），也感谢 @bakkoting 贡献了 @v8js 的实现…",
+    "excerpt": "catch 绑定在 @v8js v6.6.x 和 Chrome 66 中现在是可选的了 🔥 感谢 @jspedant 提出这项变更（https://github.com/tc39/proposal-optional-catch-binding），也感谢 @bakkoting 贡献了 @v8js 的实现…",
     "metadata": {
       "title": "X 归档 2018-01-25",
       "date": "2018-01-25T00:00:00.000Z",
@@ -15973,7 +15973,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "design"
     ],
-    "excerpt": "🎁 MNML Weather，作者 harsimran singh freebie 😴 周末到了，你最好去这里给最佳天气应用投上一票： https://www.uplabs.com/challenges/weather-app-challenge/vote 并选出谁该是赢家……说不定就是…",
+    "excerpt": "🎁 MNML Weather，作者 harsimran singh freebie 😴 周末到了，你最好去这里给最佳天气应用投上一票：https://www.uplabs.com/challenges/weather-app-challenge/vote 并选出谁该是赢家……说不定就是…",
     "metadata": {
       "title": "X 归档 2018-02-03",
       "date": "2018-02-03T00:00:00.000Z",
@@ -16090,7 +16090,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "⚓️ 海滨度假村动画，作者 @VladyslavTyzun，经 @TheMindStudios 投稿 https://www.uplabs.com/posts/by-the-sea-resort-animation Wick 0.13 上线！带来更新的绘图工具、全新的油漆桶，还有更多！ 论坛帖子： http:…",
+    "excerpt": "⚓️ 海滨度假村动画，作者 @VladyslavTyzun，经 @TheMindStudios 投稿 https://www.uplabs.com/posts/by-the-sea-resort-animation Wick 0.13 上线！带来更新的绘图工具、全新的油漆桶，还有更多！ 论坛帖子：http:…",
     "metadata": {
       "title": "X 归档 2018-02-09",
       "date": "2018-02-09T00:00:00.000Z",
@@ -16139,7 +16139,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "media"
     ],
-    "excerpt": "Morphs I（合成人脸）： http://alteredqualia.com/xg/examples/morphs composites.html webgl deepwarp 生成艺术。 ⏯ 播放器动画，作者 @webshocker net https://www.uplabs…",
+    "excerpt": "Morphs I（合成人脸）：http://alteredqualia.com/xg/examples/morphs composites.html webgl deepwarp 生成艺术。 ⏯ 播放器动画，作者 @webshocker net https://www.uplabs…",
     "metadata": {
       "title": "X 归档 2018-02-11",
       "date": "2018-02-11T00:00:00.000Z",
@@ -16210,7 +16210,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🎉🎉🎉🎉 祝 @nodejs v6.x LTS Semver-Minor 发布日快乐 回移（backport）的 API 包括： console.count 和 console.clear cypto.randomFill 和 crypto.randomFillSync dgram socket…",
+    "excerpt": "🎉🎉🎉🎉 祝 @nodejs v6.x LTS Semver-Minor 发布日快乐 回移（backport）的 API 包括：console.count 和 console.clear cypto.randomFill 和 crypto.randomFillSync dgram socket…",
     "metadata": {
       "title": "X 归档 2018-02-14",
       "date": "2018-02-14T00:00:00.000Z",
@@ -16423,7 +16423,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "✨ 我写了一份给 ECMAScript 添加切片（slice）语法的初步提案： https://github.com/gsathya/proposal-slice-notation 欢迎反馈！",
+    "excerpt": "✨ 我写了一份给 ECMAScript 添加切片（slice）语法的初步提案：https://github.com/gsathya/proposal-slice-notation 欢迎反馈！",
     "metadata": {
       "title": "X 归档 2018-03-03",
       "date": "2018-03-03T00:00:00.000Z",
@@ -16469,7 +16469,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@GoogleOSS 我参与编写了这份指南，应该是个不错的起点： https://github.com/freeCodeCamp/how-to-contribute-to-open-source",
+    "excerpt": "@GoogleOSS 我参与编写了这份指南，应该是个不错的起点：https://github.com/freeCodeCamp/how-to-contribute-to-open-source",
     "metadata": {
       "title": "X 归档 2018-03-09",
       "date": "2018-03-09T00:00:00.000Z",
@@ -16492,7 +16492,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🔥 新的 ECMAScript 提案：添加 Object.fromEntries，与 Object.entries 互补： Object.fromEntries(Object.entries(object)) ≈ object 它类似于 Lodash 里的 .fromPairs。",
+    "excerpt": "🔥 新的 ECMAScript 提案：添加 Object.fromEntries，与 Object.entries 互补：Object.fromEntries(Object.entries(object)) ≈ object 它类似于 Lodash 里的 .fromPairs。",
     "metadata": {
       "title": "X 归档 2018-03-12",
       "date": "2018-03-12T00:00:00.000Z",
@@ -16515,7 +16515,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "【 大美中國 蘇州柳葉隨風招展 春意滿園】江南三月，春色滿園。在蘇州拙政園內，吐綠的柳葉隨風招展，各類花草樹木正逐漸脫去“冬衣”，古典園林內一片生機勃勃，引得遊人醉意濃濃。",
+    "excerpt": "【大美中國 蘇州柳葉隨風招展 春意滿園】江南三月，春色滿園。在蘇州拙政園內，吐綠的柳葉隨風招展，各類花草樹木正逐漸脫去“冬衣”，古典園林內一片生機勃勃，引得遊人醉意濃濃。",
     "metadata": {
       "title": "X 归档 2018-03-14",
       "date": "2018-03-14T00:00:00.000Z",
@@ -16586,7 +16586,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "media"
     ],
-    "excerpt": "试验把 DeepWarp 应用到视频上（出镜：@JossFong）： http://alteredqualia.com/xg/examples/gaze flush.html（给点时间加载视频） deepwarp webgl",
+    "excerpt": "试验把 DeepWarp 应用到视频上（出镜：@JossFong）：http://alteredqualia.com/xg/examples/gaze flush.html（给点时间加载视频） deepwarp webgl",
     "metadata": {
       "title": "X 归档 2018-03-25",
       "date": "2018-03-25T00:00:00.000Z",
@@ -16611,7 +16611,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "希望大家喜欢 去 @UPLABS 点个赞： https://www.uplabs.com/posts/swiping-cards-interaction 用 InVisionStudio 制作 @InVisionApp",
+    "excerpt": "希望大家喜欢 去 @UPLABS 点个赞：https://www.uplabs.com/posts/swiping-cards-interaction 用 InVisionStudio 制作 @InVisionApp",
     "metadata": {
       "title": "X 归档 2018-03-28",
       "date": "2018-03-28T00:00:00.000Z",
@@ -16890,7 +16890,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "我常用的 Visual Studio @Code 快捷键： https://gist.github.com/rauschma/e091fbfb06807c4944a026a8a4237860 GitHub 终于 把 diff 里的 + 和 - 符号挪到了 CSS 伪元素里，现在可以直接从 diff 复制代码，…",
+    "excerpt": "我常用的 Visual Studio @Code 快捷键：https://gist.github.com/rauschma/e091fbfb06807c4944a026a8a4237860 GitHub 终于 把 diff 里的 + 和 - 符号挪到了 CSS 伪元素里，现在可以直接从 diff 复制代码，…",
     "metadata": {
       "title": "X 归档 2018-04-30",
       "date": "2018-04-30T00:00:00.000Z",
@@ -17029,7 +17029,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "有没有哪种语言支持 x += y ，但它并不是简单地脱糖成 x = x + y ？ PixiJS v4.8.0 今天发布，带来一大波好东西： Graphics 支持描边对齐 TextStyle 新增 whiteSpace BitmapText 新增 letterSpacing 支持多纹理的 BitmapText…",
+    "excerpt": "有没有哪种语言支持 x += y，但它并不是简单地脱糖成 x = x + y？ PixiJS v4.8.0 今天发布，带来一大波好东西：Graphics 支持描边对齐 TextStyle 新增 whiteSpace BitmapText 新增 letterSpacing 支持多纹理的 BitmapText 字体…",
     "metadata": {
       "title": "X 归档 2018-05-25",
       "date": "2018-05-25T00:00:00.000Z",
@@ -17121,7 +17121,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "【 面孔 長春聽障大學生小小蛋殼上雕出美妙世界】長春大學特殊教育學院視覺傳達設計系的學生都是聽障人士，但他們在無聲的世界裡，在厚度僅有幾毫米的蛋殼上雕出美妙多姿的世界，用精美的創作表達他們內心的聲音。",
+    "excerpt": "【面孔 長春聽障大學生小小蛋殼上雕出美妙世界】長春大學特殊教育學院視覺傳達設計系的學生都是聽障人士，但他們在無聲的世界裡，在厚度僅有幾毫米的蛋殼上雕出美妙多姿的世界，用精美的創作表達他們內心的聲音。",
     "metadata": {
       "title": "X 归档 2018-06-06",
       "date": "2018-06-06T00:00:00.000Z",
@@ -17193,7 +17193,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "agent-tooling"
     ],
-    "excerpt": "今晚看不了 NBAFinals？在终端里用这个跟着看比分吧 【 大美中國 安徽齊雲山“佛光”再現】近日，安徽齊雲山景區再現罕見的佛光奇觀，瞬息萬變與五峰爭輝，令人嘆爲觀止。",
+    "excerpt": "今晚看不了 NBAFinals？在终端里用这个跟着看比分吧 【大美中國 安徽齊雲山“佛光”再現】近日，安徽齊雲山景區再現罕見的佛光奇觀，瞬息萬變與五峰爭輝，令人嘆爲觀止。",
     "metadata": {
       "title": "X 归档 2018-06-09",
       "date": "2018-06-09T00:00:00.000Z",
@@ -17470,7 +17470,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Pts v0.5 发布！🎉 全新主页、在线编辑器、更完善的文档、快速上手模式，还有更多！ 来试试： javascript TypeScript visualization ptsjs",
+    "excerpt": "Pts v0.5 发布！🎉 全新主页、在线编辑器、更完善的文档、快速上手模式，还有更多！ 来试试：javascript TypeScript visualization ptsjs",
     "metadata": {
       "title": "X 归档 2018-08-08",
       "date": "2018-08-08T00:00:00.000Z",
@@ -17638,7 +17638,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "有人问怎么把页面的 document.title 改成当前标题。⌨️ 用 IntersectionObserver 迅速搓了个方案。还有改进空间，但作为起点还不错，约 14 行代码 🙃 演示： https://reddit-stuff.glitch.me/9b09jx.html 代码： https:…",
+    "excerpt": "有人问怎么把页面的 document.title 改成当前标题。⌨️ 用 IntersectionObserver 迅速搓了个方案。还有改进空间，但作为起点还不错，约 14 行代码 🙃 演示：https://reddit-stuff.glitch.me/9b09jx.html 代码：https://glitch…",
     "metadata": {
       "title": "X 归档 2018-08-29",
       "date": "2018-08-29T00:00:00.000Z",
@@ -17777,7 +17777,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🎥 全新一期 HTTP203！@DasSurma 和我一起看看 可能出现在未来 JavaScript 里的东西 ，包括： ➡️ Promise.try ➡️ wait.w?.tf?.() ➡️ do { 'some stuff' } ➡️ what.might ?? 'this be' ➡️ omg('what')…",
+    "excerpt": "🎥 全新一期 HTTP203！@DasSurma 和我一起看看 可能出现在未来 JavaScript 里的东西，包括：➡️ Promise.try ➡️ wait.w?.tf?.() ➡️ do { 'some stuff' } ➡️ what.might ?? 'this be' ➡️ omg('what')…",
     "metadata": {
       "title": "X 归档 2018-10-03",
       "date": "2018-10-03T00:00:00.000Z",
@@ -17801,7 +17801,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "design"
     ],
-    "excerpt": "在 Android 上做不出像样的模糊效果？现在可以了……刚把一个新库连同一些示例上传到了 GitHub： https://github.com/danielzeller/Blur-LIB-Android 我这做法可能违反了大多数 Material Design 规范，所以请别叫 Material Design…",
+    "excerpt": "在 Android 上做不出像样的模糊效果？现在可以了……刚把一个新库连同一些示例上传到了 GitHub：https://github.com/danielzeller/Blur-LIB-Android 我这做法可能违反了大多数 Material Design 规范，所以请别叫 Material Design 警察…",
     "metadata": {
       "title": "X 归档 2018-10-23",
       "date": "2018-10-23T00:00:00.000Z",
@@ -17897,7 +17897,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "JavaScript 的数组解构会隐式调用迭代协议，这是有代价的。 如今这种模式越来越常见（React Hooks，了解一下？），@v8js 正在优化它，把开销降到最低。 @bmeurer 解释道： https://bit.ly/array-destructuring-for-multi-value-returns",
+    "excerpt": "JavaScript 的数组解构会隐式调用迭代协议，这是有代价的。 如今这种模式越来越常见（React Hooks，了解一下？），@v8js 正在优化它，把开销降到最低。 @bmeurer 解释道：https://bit.ly/array-destructuring-for-multi-value-returns",
     "metadata": {
       "title": "X 归档 2018-10-31",
       "date": "2018-10-31T00:00:00.000Z",
@@ -17921,7 +17921,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "它终于来了！作为独立开发者苦干 2 年之后： 🚨 Omno 现已上线 kickstarter！🚨 各种支持（转推、点赞等）都超级感激！让我们把它做成！ https://t.co/cQqye9mCl9 kickstarter indiegame Omno gamedev indiedev Unreal https:…",
+    "excerpt": "它终于来了！作为独立开发者苦干 2 年之后：🚨 Omno 现已上线 kickstarter！🚨 各种支持（转推、点赞等）都超级感激！让我们把它做成！ https://t.co/cQqye9mCl9 kickstarter indiegame Omno gamedev indiedev Unreal https:…",
     "metadata": {
       "title": "X 归档 2018-11-02",
       "date": "2018-11-02T00:00:00.000Z",
@@ -17990,7 +17990,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "黑洞 🕳 codevember 14 webgl threejs 源码： https://github.com/spite/looper/blob/master/loops/253.js 在线演示： https://spite.github.io/looper/ 253",
+    "excerpt": "黑洞 🕳 codevember 14 webgl threejs 源码：https://github.com/spite/looper/blob/master/loops/253.js 在线演示：https://spite.github.io/looper/ 253",
     "metadata": {
       "title": "X 归档 2018-11-20",
       "date": "2018-11-20T00:00:00.000Z",
@@ -18036,7 +18036,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "蛋 🥚 codevember 19 webgl threejs 源码： https://github.com/spite/looper/blob/master/loops/259.js 在线演示： https://spite.github.io/looper/ 259",
+    "excerpt": "蛋 🥚 codevember 19 webgl threejs 源码：https://github.com/spite/looper/blob/master/loops/259.js 在线演示：https://spite.github.io/looper/ 259",
     "metadata": {
       "title": "X 归档 2018-11-26",
       "date": "2018-11-26T00:00:00.000Z",
@@ -18082,7 +18082,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "📝 介绍 Background Fetch。 ➡️ 在后台执行长时间运行的请求。 ➡️ 在 service worker 中获知结果。 ➡️ 用户可以查看进度并暂停/取消。 演示与文档： https://developers.google…",
+    "excerpt": "📝 介绍 Background Fetch。 ➡️ 在后台执行长时间运行的请求。 ➡️ 在 service worker 中获知结果。 ➡️ 用户可以查看进度并暂停/取消。 演示与文档：https://developers.google…",
     "metadata": {
       "title": "X 归档 2018-12-05",
       "date": "2018-12-05T00:00:00.000Z",
@@ -18128,7 +18128,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "V8 v7.2 中的新 JavaScript 语言特性： 🌈 公共类字段（public class fields） 📖 Intl.ListFormat ✅ 格式良好的 JSON.stringify 📦 模块命名空间导出 https://v8.dev/blog/v8-release-72",
+    "excerpt": "V8 v7.2 中的新 JavaScript 语言特性：🌈 公共类字段（public class fields） 📖 Intl.ListFormat ✅ 格式良好的 JSON.stringify 📦 模块命名空间导出 https://v8.dev/blog/v8-release-72",
     "metadata": {
       "title": "X 归档 2018-12-18",
       "date": "2018-12-18T00:00:00.000Z",
@@ -18452,7 +18452,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🔥 （字节）代码缓存通过缓存 JavaScript 解析 + 编译的结果，缩短常访问网站的启动时间。 JavaScript 开发者如何在 @ChromiumDev 中把 @v8js 的代码缓存用到极致？@leszekswirski 为你解读： https://t.co/v6wKzd6m65 https://t…",
+    "excerpt": "🔥 （字节）代码缓存通过缓存 JavaScript 解析 + 编译的结果，缩短常访问网站的启动时间。 JavaScript 开发者如何在 @ChromiumDev 中把 @v8js 的代码缓存用到极致？@leszekswirski 为你解读：https://t.co/v6wKzd6m65 https://t…",
     "metadata": {
       "title": "X 归档 2019-04-08",
       "date": "2019-04-08T00:00:00.000Z",
@@ -19043,7 +19043,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "我正在 Reddit 上回答关于 date-fns v2 的问题： https://www.reddit.com/r/javascript/comments/csydjn/datefns v200 has been released/",
+    "excerpt": "我正在 Reddit 上回答关于 date-fns v2 的问题：https://www.reddit.com/r/javascript/comments/csydjn/datefns v200 has been released/",
     "metadata": {
       "title": "X 归档 2019-08-20",
       "date": "2019-08-20T00:00:00.000Z",
@@ -19089,7 +19089,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Jongmin Kim（@cmiscm）今天用他的 Leon Sans 把互联网炸了： https://t.co/4w6n65s4nL 😍 https://t.co/GcGDzNji49",
+    "excerpt": "Jongmin Kim（@cmiscm）今天用他的 Leon Sans 把互联网炸了：https://t.co/4w6n65s4nL 😍 https://t.co/GcGDzNji49",
     "metadata": {
       "title": "X 归档 2019-08-30",
       "date": "2019-08-30T00:00:00.000Z",
@@ -19209,7 +19209,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "最近在写 JavaScript，我超喜欢展开语法在合并两个数组时的表现，真希望 @rustlang 也有这东西（p1） 然后配合一点宏魔法 🧙‍♂️✨，我做出了这个 😃（p2）： https://play.rust-lang.org/?version=stable&amp;mode=debug&amp;…",
+    "excerpt": "最近在写 JavaScript，我超喜欢展开语法在合并两个数组时的表现，真希望 @rustlang 也有这东西（p1） 然后配合一点宏魔法 🧙‍♂️✨，我做出了这个 😃（p2）：https://play.rust-lang.org/?version=stable&amp;mode=debug&amp;…",
     "metadata": {
       "title": "X 归档 2019-09-11",
       "date": "2019-09-11T00:00:00.000Z",
@@ -19514,7 +19514,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "类似效果： &gt; Number.parseInt(1e21, 10) 1 更好的写法： &gt; Math.trunc(1e21) 1e+21 https://exploringjs.com/impatient-js/ch numbers.html static-methods-of-number",
+    "excerpt": "类似效果：&gt; Number.parseInt(1e21, 10) 1 更好的写法：&gt; Math.trunc(1e21) 1e+21 https://exploringjs.com/impatient-js/ch numbers.html static-methods-of-number",
     "metadata": {
       "title": "X 归档 2019-10-28",
       "date": "2019-10-28T00:00:00.000Z",
@@ -19684,7 +19684,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Web Bundles … …一种全新的 web 基础设施，让你能以任何格式更快地分发内容，即使用户离线也没问题。现已可通过实验性 flag 启用。来试试吧！ → ChromeDevSummit",
+    "excerpt": "Web Bundles……一种全新的 web 基础设施，让你能以任何格式更快地分发内容，即使用户离线也没问题。现已可通过实验性 flag 启用。来试试吧！ → ChromeDevSummit",
     "metadata": {
       "title": "X 归档 2019-11-12",
       "date": "2019-11-12T00:00:00.000Z",
@@ -19803,7 +19803,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "rust"
     ],
-    "excerpt": "JavaScript 小技巧：如果你在 @code 里写 JavaScript，在文件顶部加上 // @ts-check ，就能获得 TypeScript 类型检查的部分好处 vscode javascript typescript programming 又到了这个时候 👏 WidgetoftheWeek…",
+    "excerpt": "JavaScript 小技巧：如果你在 @code 里写 JavaScript，在文件顶部加上 // @ts-check，就能获得 TypeScript 类型检查的部分好处 vscode javascript typescript programming 又到了这个时候 👏 WidgetoftheWeek！ 用…",
     "metadata": {
       "title": "X 归档 2019-12-05",
       "date": "2019-12-05T00:00:00.000Z",
@@ -19828,7 +19828,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "继今天 FLUTTERINTERACT 上 Google @FlutterDev 的发布之后，我们也很高兴宣布全新的 XD to Flutter 插件——一个基于 Adobe XD 设计稿生成 Dart 代码的开源插件。了解更多： https://adobe.ly/2YERvyv 来看看 @lariki…",
+    "excerpt": "继今天 FLUTTERINTERACT 上 Google @FlutterDev 的发布之后，我们也很高兴宣布全新的 XD to Flutter 插件——一个基于 Adobe XD 设计稿生成 Dart 代码的开源插件。了解更多：https://adobe.ly/2YERvyv 来看看 @lariki…",
     "metadata": {
       "title": "X 归档 2019-12-12",
       "date": "2019-12-12T00:00:00.000Z",
@@ -19875,7 +19875,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "小贴士：你可以用 PageSpeed Insights API 持续监控性能： 想在 Kotlin 代码里直接写类型安全的 HTML，就用 kotlinx.html 库。在用 Kotlin/JS 构建浏览器应用时尤其好用！ KotlinTips Markdown：你用过引用式链接（reference links）吗…",
+    "excerpt": "小贴士：你可以用 PageSpeed Insights API 持续监控性能：想在 Kotlin 代码里直接写类型安全的 HTML，就用 kotlinx.html 库。在用 Kotlin/JS 构建浏览器应用时尤其好用！ KotlinTips Markdown：你用过引用式链接（reference links）吗…",
     "metadata": {
       "title": "X 归档 2020-01-08",
       "date": "2020-01-08T00:00:00.000Z",
@@ -19993,7 +19993,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "PSA：想要 .finally() 不必引入整个 Promise polyfill 这里有一个 153 字节的 polyfill： 📦 npm i finally-polyfill 🥽",
+    "excerpt": "PSA：想要 .finally() 不必引入整个 Promise polyfill 这里有一个 153 字节的 polyfill：📦 npm i finally-polyfill 🥽",
     "metadata": {
       "title": "X 归档 2020-01-22",
       "date": "2020-01-22T00:00:00.000Z",
@@ -20018,7 +20018,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "rust"
     ],
-    "excerpt": "各位！很高兴分享我们一直在做的东西： 📣 Playwright 就像 Puppeteer，但支持跨浏览器。 @addyosmani 嘿，谢谢分享！这个实验特别好玩，让我更深入地学了 CSS 变量🐧 它在“真实世界”里的最终产物，就是这个会动的取色滑块 🔥 Wasm3 v0.4.5 发布了。 最快的…",
+    "excerpt": "各位！很高兴分享我们一直在做的东西：📣 Playwright 就像 Puppeteer，但支持跨浏览器。 @addyosmani 嘿，谢谢分享！这个实验特别好玩，让我更深入地学了 CSS 变量🐧 它在“真实世界”里的最终产物，就是这个会动的取色滑块 🔥 Wasm3 v0.4.5 发布了。 最快的…",
     "metadata": {
       "title": "X 归档 2020-01-23",
       "date": "2020-01-23T00:00:00.000Z",
@@ -20044,7 +20044,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "✨ 新模板 ✨ ✅ 搭配 @polymer lit-html 的纯 HTMLElement ✅ 来自 @jqwidgets 的 SmartElements lit-element 模板我们从第一天就有，但一直缺一个原生 lit-html 版本。现在补上了！👍 在这里试用： webcomponents…",
+    "excerpt": "✨ 新模板 ✨ ✅ 搭配 @polymer lit-html 的纯 HTMLElement ✅ 来自 @jqwidgets 的 SmartElements lit-element 模板我们从第一天就有，但一直缺一个原生 lit-html 版本。现在补上了！👍 在这里试用：webcomponents…",
     "metadata": {
       "title": "X 归档 2020-01-31",
       "date": "2020-01-31T00:00:00.000Z",
@@ -20069,7 +20069,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "media"
     ],
-    "excerpt": "Text fragments 很快就会登陆 Chromium。届时你可以用 : :text= 来高亮指定文本。😲 🔗 Chrome 状态： https://chromestatus.com/feature/4733392803332096 🔗 规范： https://wicg.github…",
+    "excerpt": "Text fragments 很快就会登陆 Chromium。届时你可以用 : :text= 来高亮指定文本。😲 🔗 Chrome 状态：https://chromestatus.com/feature/4733392803332096 🔗 规范：https://wicg.github…",
     "metadata": {
       "title": "X 归档 2020-02-06",
       "date": "2020-02-06T00:00:00.000Z",
@@ -20119,7 +20119,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "😍 不得不承认，我开始喜欢上 Neumorphism（新拟物）这一挂了，这个生成器让你在浏览器里就能轻松做出那些柔和的效果： 抢在评论区前面说一句：你不喜欢也没关系！只是尽量别吵成骂战。 https://neumorphism.io/ 55b9f3 paper fold avaruusxyz…",
+    "excerpt": "😍 不得不承认，我开始喜欢上 Neumorphism（新拟物）这一挂了，这个生成器让你在浏览器里就能轻松做出那些柔和的效果：抢在评论区前面说一句：你不喜欢也没关系！只是尽量别吵成骂战。 https://neumorphism.io/ 55b9f3 paper fold avaruusxyz…",
     "metadata": {
       "title": "X 归档 2020-02-13",
       "date": "2020-02-13T00:00:00.000Z",
@@ -20214,7 +20214,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "迷宫从 S 开始，目标是到达 E ， 是障碍物。 这个迷宫求解器会显示最短路径，而它是用 @TypeScript 的类型系统实现的 😄 我加了注释解释它的原理：。",
+    "excerpt": "迷宫从 S 开始，目标是到达 E， 是障碍物。 这个迷宫求解器会显示最短路径，而它是用 @TypeScript 的类型系统实现的 😄 我加了注释解释它的原理：。",
     "metadata": {
       "title": "X 归档 2020-02-25",
       "date": "2020-02-25T00:00:00.000Z",
@@ -20261,7 +20261,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "security"
     ],
-    "excerpt": "小贴士：指向其他站点的链接使用 target=&quot; blank&quot; 可能让你的站点暴露在性能与安全问题之下。解决方法是给这些链接加上 rel=&quot;noopener&quot; 或 rel=&quot;noreferrer&quot;： ✅",
+    "excerpt": "小贴士：指向其他站点的链接使用 target=&quot; blank&quot; 可能让你的站点暴露在性能与安全问题之下。解决方法是给这些链接加上 rel=&quot;noopener&quot; 或 rel=&quot;noreferrer&quot;：✅",
     "metadata": {
       "title": "X 归档 2020-03-01",
       "date": "2020-03-01T00:00:00.000Z",
@@ -20332,7 +20332,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "今天的 HTML 小贴士： &lt;ol&gt; 元素有 start 和 reversed 属性！ 几个有用的场景： start → 分页结果 reversed → “十大最佳……”类榜单",
+    "excerpt": "今天的 HTML 小贴士：&lt;ol&gt; 元素有 start 和 reversed 属性！ 几个有用的场景：start → 分页结果 reversed → “十大最佳……”类榜单",
     "metadata": {
       "title": "X 归档 2020-03-20",
       "date": "2020-03-20T00:00:00.000Z",
@@ -20570,7 +20570,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "刚刚 ✨ 发布 ✨ 了我的 @AssemblyScript @RollupJS 插件 v1.2.0： + 支持多文件项目 + 支持生成 source maps - 修复了错误报告相关的一些 bug 在 DevTools 里单步调试你的 WebAssembly，感觉既陌生又美妙！ https://github…",
+    "excerpt": "刚刚 ✨ 发布 ✨ 了我的 @AssemblyScript @RollupJS 插件 v1.2.0：+ 支持多文件项目 + 支持生成 source maps - 修复了错误报告相关的一些 bug 在 DevTools 里单步调试你的 WebAssembly，感觉既陌生又美妙！ https://github…",
     "metadata": {
       "title": "X 归档 2020-04-13",
       "date": "2020-04-13T00:00:00.000Z",
@@ -20851,7 +20851,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "rust"
     ],
-    "excerpt": "5/10 - 用 AR+ML 在 10 秒内把书本变成演示文稿 代码： https://github.com/cyrildiagne/ar-cutpaste/tree/clipboard 艺术：Molecule Shoes，作者 @francisbitonti，2014 书籍：Coder Le…",
+    "excerpt": "5/10 - 用 AR+ML 在 10 秒内把书本变成演示文稿 代码：https://github.com/cyrildiagne/ar-cutpaste/tree/clipboard 艺术：Molecule Shoes，作者 @francisbitonti，2014 书籍：Coder Le…",
     "metadata": {
       "title": "X 归档 2020-05-10",
       "date": "2020-05-10T00:00:00.000Z",
@@ -20949,7 +20949,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "T1 X Odyssey：携手同行，超越极限。 加入我们的旅程： T1WIN T1Fighting GoBeyond Odyssey Samsung",
+    "excerpt": "T1 X Odyssey：携手同行，超越极限。 加入我们的旅程：T1WIN T1Fighting GoBeyond Odyssey Samsung",
     "metadata": {
       "title": "X 归档 2020-06-12",
       "date": "2020-06-12T00:00:00.000Z",
@@ -20999,7 +20999,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "frontend"
     ],
-    "excerpt": "史诗大片……（源自： https://www.reddit.com/r/funny/comments/hcpvk1/chrome keeps abusing my ram/） Extreme WebAssembly 1：把浏览器推向绝对极限 https://medium…",
+    "excerpt": "史诗大片……（源自：https://www.reddit.com/r/funny/comments/hcpvk1/chrome keeps abusing my ram/） Extreme WebAssembly 1：把浏览器推向绝对极限 https://medium…",
     "metadata": {
       "title": "X 归档 2020-06-21",
       "date": "2020-06-21T00:00:00.000Z",
@@ -21123,7 +21123,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "CSS 小技巧： 你知道吗？不用一行 JavaScript 也能做出打字机效果。 看看这个： https://codepen.io/denic/pen/GRoOxbM 周五快乐！再送你一个截图小技巧。❤️ 用 Chrome DevTools 三步截取页面 / 整页截图。 打开设备工具栏 &gt; 三个点 &gt;…",
+    "excerpt": "CSS 小技巧：你知道吗？不用一行 JavaScript 也能做出打字机效果。 看看这个：https://codepen.io/denic/pen/GRoOxbM 周五快乐！再送你一个截图小技巧。❤️ 用 Chrome DevTools 三步截取页面 / 整页截图。 打开设备工具栏 &gt; 三个点 &gt; 截图…",
     "metadata": {
       "title": "X 归档 2020-07-03",
       "date": "2020-07-03T00:00:00.000Z",
@@ -21195,7 +21195,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "550+ 个免费、可定制、开源的 SVG 图标： - 由 @csaba kissi 和 @Ildiesign 带来的超赞合集",
+    "excerpt": "550+ 个免费、可定制、开源的 SVG 图标：- 由 @csaba kissi 和 @Ildiesign 带来的超赞合集",
     "metadata": {
       "title": "X 归档 2020-07-12",
       "date": "2020-07-12T00:00:00.000Z",
@@ -21429,7 +21429,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "AVIF 的特性： – 文件大小约为 JPEG 的 50% – 有损或无损编码 – 透明通道 – 多帧（类似动画 GIF） – HDR 色彩 支持情况： – Chrome – Firefox：需开启 flag – Safari：开发中 https://bugs.webkit.org/show bug.cgi…",
+    "excerpt": "AVIF 的特性：– 文件大小约为 JPEG 的 50% – 有损或无损编码 – 透明通道 – 多帧（类似动画 GIF） – HDR 色彩 支持情况：– Chrome – Firefox：需开启 flag – Safari：开发中 https://bugs.webkit.org/show bug.cgi…",
     "metadata": {
       "title": "X 归档 2020-09-01",
       "date": "2020-09-01T00:00:00.000Z",
@@ -21501,7 +21501,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "一个仅限 ES module 的特性： https://t.co/8asRjgoBTJ",
+    "excerpt": "一个仅限 ES module 的特性：https://t.co/8asRjgoBTJ",
     "metadata": {
       "title": "X 归档 2020-09-06",
       "date": "2020-09-06T00:00:00.000Z",
@@ -21551,7 +21551,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "devops"
     ],
-    "excerpt": "提议中的用于底层存储的 WebAssembly “NativeIO API” 看起来很有意思。可以用来实现各种存储系统，包括数据库。 https://github.com/fivedots/nativeio-explainer 大家用标签模板（tagged templates）（ ）做出来的东西太惊人了…",
+    "excerpt": "提议中的用于底层存储的 WebAssembly “NativeIO API” 看起来很有意思。可以用来实现各种存储系统，包括数据库。 https://github.com/fivedots/nativeio-explainer 大家用标签模板（tagged templates）（）做出来的东西太惊人了…",
     "metadata": {
       "title": "X 归档 2020-09-08",
       "date": "2020-09-08T00:00:00.000Z",
@@ -21577,7 +21577,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "设计一个既能开启/关闭某样东西、又能反映其当前状态的 UI，总是出奇地困难——参见“关注”按钮：点击之后应该变成“已关注”还是“取消关注”？ https://t.co/jroVfujESo 我之前没听说过 ，读完简直震撼三观。我以为清单里的大部分东西我都知道，结果我连三分之一都不知道。 https://t…",
+    "excerpt": "设计一个既能开启/关闭某样东西、又能反映其当前状态的 UI，总是出奇地困难——参见“关注”按钮：点击之后应该变成“已关注”还是“取消关注”？ https://t.co/jroVfujESo 我之前没听说过，读完简直震撼三观。我以为清单里的大部分东西我都知道，结果我连三分之一都不知道。 https://t…",
     "metadata": {
       "title": "X 归档 2020-09-14",
       "date": "2020-09-14T00:00:00.000Z",
@@ -21669,7 +21669,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@rauschma 目的是让它和 ESM import 配合得更好吗？ 我现在通常用两行的方案： import fs from ‘fs’; const { readFile } from fs.promises; 而新的 specifier 允许一行搞定： import { readFile } from…",
+    "excerpt": "@rauschma 目的是让它和 ESM import 配合得更好吗？ 我现在通常用两行的方案：import fs from ‘fs’; const { readFile } from fs.promises; 而新的 specifier 允许一行搞定：import { readFile } from…",
     "metadata": {
       "title": "X 归档 2020-09-28",
       "date": "2020-09-28T00:00:00.000Z",
@@ -21693,7 +21693,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "design"
     ],
-    "excerpt": "Ecma 标准列表： https://www.ecma-international.org/publications/standards/Standard.htm – ECMA-262：ECMAScript 语言规范 – ECMA-334：C 语言规范 – ECMA-367：Eiffel：分析、设计与编程语言 –…",
+    "excerpt": "Ecma 标准列表：https://www.ecma-international.org/publications/standards/Standard.htm – ECMA-262：ECMAScript 语言规范 – ECMA-334：C 语言规范 – ECMA-367：Eiffel：分析、设计与编程语言 –…",
     "metadata": {
       "title": "X 归档 2020-10-03",
       "date": "2020-10-03T00:00:00.000Z",
@@ -22243,7 +22243,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@simevidas 这种用例似乎很少见。你现在可以这么写： let variable; if (variable = expression) { // 用 variable 做点什么 } 也许可以作为新特性： if (const variable = expression) { // 用 variable…",
+    "excerpt": "@simevidas 这种用例似乎很少见。你现在可以这么写：let variable; if (variable = expression) { // 用 variable 做点什么 } 也许可以作为新特性：if (const variable = expression) { // 用 variable 做点什么 }",
     "metadata": {
       "title": "X 归档 2021-01-03",
       "date": "2021-01-03T00:00:00.000Z",
@@ -22510,7 +22510,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🤩 激动人心的消息！我准备好分享过去两个月一直在做的项目了。 ✨ Wormhole – 最快的文件发送方式 ✨ Wormhole 让你以端到端加密的方式共享文件，而且速度超快。 只需 2 秒就能发出一个文件： fetch() API？呕。你竟然用“对象”去驱动一个纯文本的协议。他们真把我们当傻子耍。 按 TBL…",
+    "excerpt": "🤩 激动人心的消息！我准备好分享过去两个月一直在做的项目了。 ✨ Wormhole – 最快的文件发送方式 ✨ Wormhole 让你以端到端加密的方式共享文件，而且速度超快。 只需 2 秒就能发出一个文件：fetch() API？呕。你竟然用“对象”去驱动一个纯文本的协议。他们真把我们当傻子耍。 按 TBL…",
     "metadata": {
       "title": "X 归档 2021-04-01",
       "date": "2021-04-01T00:00:00.000Z",
@@ -22557,7 +22557,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "今日 webcomponents 小技巧： 有一个自定义元素类，需要获取它的标签名？实例化这个类，然后读取 tagName 属性： html javascript customelements 感谢 @jpzwarte 提供的灵感！",
+    "excerpt": "今日 webcomponents 小技巧：有一个自定义元素类，需要获取它的标签名？实例化这个类，然后读取 tagName 属性：html javascript customelements 感谢 @jpzwarte 提供的灵感！",
     "metadata": {
       "title": "X 归档 2021-04-12",
       "date": "2021-04-12T00:00:00.000Z",
@@ -22702,7 +22702,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "浏览器太棒了！(4)： window.showOpenFilePicker() 让你既能读取也能写入本地文件！🤯 那么……我们何不用在线代码编辑器来做一款在线文本编辑器？😁 先从文件同步开始：",
+    "excerpt": "浏览器太棒了！(4)：window.showOpenFilePicker() 让你既能读取也能写入本地文件！🤯 那么……我们何不用在线代码编辑器来做一款在线文本编辑器？😁 先从文件同步开始：",
     "metadata": {
       "title": "X 归档 2021-04-28",
       "date": "2021-04-28T00:00:00.000Z",
@@ -22725,7 +22725,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🌎 激动人心的消息 🌎 Wormhole 现在 ✨ 国际化 ✨ 了 今天已有 3 种翻译： 🇫🇷 法语 🇩🇪 德语 🇪🇸 西班牙语 我们还在做： 🇨🇳 中文 🇰🇷 韩语 🇭🇺 匈牙利语 如果你能帮忙翻译这些或其他语言，请告诉我！ ➡ 在这里试用：",
+    "excerpt": "🌎 激动人心的消息 🌎 Wormhole 现在 ✨ 国际化 ✨ 了 今天已有 3 种翻译：🇫🇷 法语 🇩🇪 德语 🇪🇸 西班牙语 我们还在做：🇨🇳 中文 🇰🇷 韩语 🇭🇺 匈牙利语 如果你能帮忙翻译这些或其他语言，请告诉我！ ➡ 在这里试用：",
     "metadata": {
       "title": "X 归档 2021-05-07",
       "date": "2021-05-07T00:00:00.000Z",
@@ -22848,7 +22848,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "⚡ Angular DevTools 发布，调试应用的新方式 ⚡️ 现在安装即可： ‣ 可视化应用的结构 🗺 ‣ 探索、检查并编辑组件 🔍 ‣ 分析性能 📊 👩🏾‍💻 阅读更多 → 🚀 在此安装 → Capacitor 3.0 发布 🎉",
+    "excerpt": "⚡ Angular DevTools 发布，调试应用的新方式 ⚡️ 现在安装即可：‣ 可视化应用的结构 🗺 ‣ 探索、检查并编辑组件 🔍 ‣ 分析性能 📊 👩🏾‍💻 阅读更多 → 🚀 在此安装 → Capacitor 3.0 发布 🎉",
     "metadata": {
       "title": "X 归档 2021-05-19",
       "date": "2021-05-19T00:00:00.000Z",
@@ -22967,7 +22967,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@rauschma 这种场景用 Reduce 可能更高效。可能有错别字，抱歉，我是在手机上打的： const findIndexes = (arr, value) =&gt; arr.reduce((indexes, v, i) =&gt; ((v === value &amp;&amp; indexes…",
+    "excerpt": "@rauschma 这种场景用 Reduce 可能更高效。可能有错别字，抱歉，我是在手机上打的：const findIndexes = (arr, value) =&gt; arr.reduce((indexes, v, i) =&gt; ((v === value &amp;&amp; indexes…",
     "metadata": {
       "title": "X 归档 2021-05-30",
       "date": "2021-05-30T00:00:00.000Z",
@@ -23090,7 +23090,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "devops",
       "agent-tooling"
     ],
-    "excerpt": "草图 &gt;&gt;&gt; 成品 这个 CLI 帮助开发者： 👨🏿‍💻 创建新应用并添加依赖包 🎨 使用 schematics 重构和添加代码 🖌 创建组件、模块和指令 🚀 构建、托管并部署你的应用！ 📺 http://goo.gle/angular-cli…",
+    "excerpt": "草图 &gt;&gt;&gt; 成品 这个 CLI 帮助开发者：👨🏿‍💻 创建新应用并添加依赖包 🎨 使用 schematics 重构和添加代码 🖌 创建组件、模块和指令 🚀 构建、托管并部署你的应用！ 📺 http://goo.gle/angular-cli…",
     "metadata": {
       "title": "X 归档 2021-07-06",
       "date": "2021-07-06T00:00:00.000Z",
@@ -23266,7 +23266,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "devops"
     ],
-    "excerpt": "我最近在做的一个新副业项目：Ocean，一个 web component 服务端渲染模板函数： https://github.com/matthewp/ocean 它会把你自定义元素渲染成 declarative shadow root，并自动帮你加上 polyfill。",
+    "excerpt": "我最近在做的一个新副业项目：Ocean，一个 web component 服务端渲染模板函数：https://github.com/matthewp/ocean 它会把你自定义元素渲染成 declarative shadow root，并自动帮你加上 polyfill。",
     "metadata": {
       "title": "X 归档 2021-08-06",
       "date": "2021-08-06T00:00:00.000Z",
@@ -23881,7 +23881,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "frontend"
     ],
-    "excerpt": "📢 Parcel CSS 发布：一个用 Rust 编写的 CSS 解析器、编译器和压缩器！ ⚡️ 极快 🗜️ 产物小巧 🏢 厂商前缀 🪂 语法降级 🍱 CSS modules 📦 可与 Parcel 搭配使用，也可在 JS 或 Rust 中独立使用！ GitHub： https://github…",
+    "excerpt": "📢 Parcel CSS 发布：一个用 Rust 编写的 CSS 解析器、编译器和压缩器！ ⚡️ 极快 🗜️ 产物小巧 🏢 厂商前缀 🪂 语法降级 🍱 CSS modules 📦 可与 Parcel 搭配使用，也可在 JS 或 Rust 中独立使用！ GitHub：https://github…",
     "metadata": {
       "title": "X 归档 2022-01-13",
       "date": "2022-01-13T00:00:00.000Z",
@@ -24174,7 +24174,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "无处不在的 2D HTML Canvas 迎来增强： https://developer.chrome.com/blog/canvas2d/",
+    "excerpt": "无处不在的 2D HTML Canvas 迎来增强：https://developer.chrome.com/blog/canvas2d/",
     "metadata": {
       "title": "X 归档 2022-03-06",
       "date": "2022-03-06T00:00:00.000Z",
@@ -24198,7 +24198,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "我一直犹豫要不要分享我的 JPEG sandbox 编辑器链接，因为 UI 非常简陋，不过代码结构还算良好，希望对想教学或学习的人有用！ https://github.com/OmarShehata/jpeg-sandbox 我还在 @glitch 上放了一个在线演示： https://jpeg-sandbox…",
+    "excerpt": "我一直犹豫要不要分享我的 JPEG sandbox 编辑器链接，因为 UI 非常简陋，不过代码结构还算良好，希望对想教学或学习的人有用！ https://github.com/OmarShehata/jpeg-sandbox 我还在 @glitch 上放了一个在线演示：https://jpeg-sandbox…",
     "metadata": {
       "title": "X 归档 2022-03-07",
       "date": "2022-03-07T00:00:00.000Z",
@@ -24294,7 +24294,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "design",
       "frontend"
     ],
-    "excerpt": "终于上线了！@schultzschultz 做的这个触控字体工具太神奇了 注意，overflow: clip 并不是 overflow: hidden 的万能直接替代（先别急着全项目查找替换！），但对许多常见用例来说值得研究 浏览器支持： https://caniuse.com/…",
+    "excerpt": "终于上线了！@schultzschultz 做的这个触控字体工具太神奇了 注意，overflow: clip 并不是 overflow: hidden 的万能直接替代（先别急着全项目查找替换！），但对许多常见用例来说值得研究 浏览器支持：https://caniuse.com/…",
     "metadata": {
       "title": "X 归档 2022-03-16",
       "date": "2022-03-16T00:00:00.000Z",
@@ -24320,7 +24320,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "TIL：原来有 isolation: isolate ，不用借其他 CSS 属性打 hack 就能创建新的 z-index 上下文 👀",
+    "excerpt": "TIL：原来有 isolation: isolate，不用借其他 CSS 属性打 hack 就能创建新的 z-index 上下文 👀",
     "metadata": {
       "title": "X 归档 2022-03-24",
       "date": "2022-03-24T00:00:00.000Z",
@@ -24344,7 +24344,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Pixi.js Gauges v2.0 npm 包更新 - GitHub： https://github.com/jasonsturges/pixi-gauges - CodeSandbox： https://codesandbox.io/s/pixi-gauges-s2cw6 - Storybook： https:…",
+    "excerpt": "Pixi.js Gauges v2.0 npm 包更新 - GitHub：https://github.com/jasonsturges/pixi-gauges - CodeSandbox：https://codesandbox.io/s/pixi-gauges-s2cw6 - Storybook：https:…",
     "metadata": {
       "title": "X 归档 2022-03-26",
       "date": "2022-03-26T00:00:00.000Z",
@@ -24391,7 +24391,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "为新的 Node.js test runner 编写测试： import test from 'node:test'; import as assert from 'assert/strict'; test('synchronous test', (t) =&gt; { assert.equal(1, 1); });…",
+    "excerpt": "为新的 Node.js test runner 编写测试：import test from 'node:test'; import as assert from 'assert/strict'; test('synchronous test', (t) =&gt; { assert.equal(1, 1); });…",
     "metadata": {
       "title": "X 归档 2022-04-03",
       "date": "2022-04-03T00:00:00.000Z",
@@ -24415,7 +24415,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "完全同意…… border-image 能玩出很多花样！ 这是我最喜欢的用例之一： https://t.co/usrObLBqmV",
+    "excerpt": "完全同意…… border-image 能玩出很多花样！ 这是我最喜欢的用例之一：https://t.co/usrObLBqmV",
     "metadata": {
       "title": "X 归档 2022-04-08",
       "date": "2022-04-08T00:00:00.000Z",
@@ -24438,7 +24438,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "RFC 9239 更新了 JavaScript MIME 类型的注册信息，使其与现实一致。 ➡️ JavaScript 的 MIME 类型现在明确为 text/javascript 。 ➡️ .mjs 现在是正式注册的扩展名，专用于 JavaScript 模块。 https://www.rfc-editor…",
+    "excerpt": "RFC 9239 更新了 JavaScript MIME 类型的注册信息，使其与现实一致。 ➡️ JavaScript 的 MIME 类型现在明确为 text/javascript。 ➡️ .mjs 现在是正式注册的扩展名，专用于 JavaScript 模块。 https://www.rfc-editor…",
     "metadata": {
       "title": "X 归档 2022-05-07",
       "date": "2022-05-07T00:00:00.000Z",
@@ -24462,7 +24462,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "🤩 对 CSS 的 has 伪类超级兴奋！目前仅 Safari 支持，但它将解锁一整类全新的 API 思路。 比如，这个 html:bg-blue-500 可以从文档中的任意元素改变 html 标签的颜色： resvg-js 2.0：高性能 SVG 渲染器与工具包 - https://github…",
+    "excerpt": "🤩 对 CSS 的 has 伪类超级兴奋！目前仅 Safari 支持，但它将解锁一整类全新的 API 思路。 比如，这个 html:bg-blue-500 可以从文档中的任意元素改变 html 标签的颜色：resvg-js 2.0：高性能 SVG 渲染器与工具包 - https://github…",
     "metadata": {
       "title": "X 归档 2022-05-08",
       "date": "2022-05-08T00:00:00.000Z",
@@ -24534,7 +24534,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "👩‍💻️教程：自定义属性转换器！ 在本教程中，你将学到： ✓什么是属性转换器？ ✓Lit 如何处理属性转换。 ✓如何把复杂数据作为属性接收。 了解更多→",
+    "excerpt": "👩‍💻️教程：自定义属性转换器！ 在本教程中，你将学到：✓什么是属性转换器？ ✓Lit 如何处理属性转换。 ✓如何把复杂数据作为属性接收。 了解更多→",
     "metadata": {
       "title": "X 归档 2022-06-15",
       "date": "2022-06-15T00:00:00.000Z",
@@ -24607,7 +24607,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@PrettierCode 的 Angular 模板解析器在给 pipe 传参时会去掉 ':' 符号周围的空格。请到这个 issue 投票（👍 或 👎）来决定是否改为保留空格： https://github.com/prettier/prettier/issues/13058 我觉得新的 TypeScript…",
+    "excerpt": "@PrettierCode 的 Angular 模板解析器在给 pipe 传参时会去掉 ':' 符号周围的空格。请到这个 issue 投票（👍 或 👎）来决定是否改为保留空格：https://github.com/prettier/prettier/issues/13058 我觉得新的 TypeScript…",
     "metadata": {
       "title": "X 归档 2022-07-09",
       "date": "2022-07-09T00:00:00.000Z",
@@ -24683,7 +24683,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "node v18.6.0 通过 test runner 暴露了 describe 和 it ！ import { describe, it } from 'node:test'; javascript 我们正在努力打造一种创作生成艺术的新方式，很高兴分享我们的第一个原型！ 用简单的拼贴加一句提示词，…",
+    "excerpt": "node v18.6.0 通过 test runner 暴露了 describe 和 it！ import { describe, it } from 'node:test'; javascript 我们正在努力打造一种创作生成艺术的新方式，很高兴分享我们的第一个原型！ 用简单的拼贴加一句提示词，…",
     "metadata": {
       "title": "X 归档 2022-07-15",
       "date": "2022-07-15T00:00:00.000Z",
@@ -24780,7 +24780,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "一个不那么无聊的淡入动画： { 0% { opacity: 0; filter: brightness(1) blur(20px) } 10% { opacity: 1; filter: brightness(2) blur(10px) } 100% { opacity: 1; filter:…",
+    "excerpt": "一个不那么无聊的淡入动画：{ 0% { opacity: 0; filter: brightness(1) blur(20px) } 10% { opacity: 1; filter: brightness(2) blur(10px) } 100% { opacity: 1; filter:…",
     "metadata": {
       "title": "X 归档 2022-07-28",
       "date": "2022-07-28T00:00:00.000Z",
@@ -24805,7 +24805,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "devops"
     ],
-    "excerpt": "Qwik 应用在浏览器里即开即用，因为它们是「恢复」运行的。 @manucorporat 的提议让我大开眼界 🤯： 1. 构建步骤可以先启动应用再暂停它 2. 服务器随后恢复应用，只填入数据部分 这样 SSR 的开销将与数据大小成正比，而不是与应用大小成正比。 ✨ CSS 小技巧！（或者说小花招 🤔）✨ 用…",
+    "excerpt": "Qwik 应用在浏览器里即开即用，因为它们是「恢复」运行的。 @manucorporat 的提议让我大开眼界 🤯：1. 构建步骤可以先启动应用再暂停它 2. 服务器随后恢复应用，只填入数据部分 这样 SSR 的开销将与数据大小成正比，而不是与应用大小成正比。 ✨ CSS 小技巧！（或者说小花招 🤔）✨ 用…",
     "metadata": {
       "title": "X 归档 2022-07-29",
       "date": "2022-07-29T00:00:00.000Z",
@@ -24830,7 +24830,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "在线演示： https://t.co/UQtLFRDu2v",
+    "excerpt": "在线演示：https://t.co/UQtLFRDu2v",
     "metadata": {
       "title": "X 归档 2022-08-02",
       "date": "2022-08-02T00:00:00.000Z",
@@ -24853,7 +24853,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "真希望 TypeScript 有这样的类型生成 API。我觉得这会让它亲民得多——它像魔法一样，还能帮你走出一些窘境。 这种东西存在吗？ @mattpocockuk 不知道他们有没有暴露 API，但 在这方面做得非常出色。 在线： 💍这是 threejs 珠宝落地页的在线链接，使用 @pixotronics 打造，…",
+    "excerpt": "真希望 TypeScript 有这样的类型生成 API。我觉得这会让它亲民得多——它像魔法一样，还能帮你走出一些窘境。 这种东西存在吗？ @mattpocockuk 不知道他们有没有暴露 API，但 在这方面做得非常出色。 在线：💍这是 threejs 珠宝落地页的在线链接，使用 @pixotronics 打造，…",
     "metadata": {
       "title": "X 归档 2022-08-03",
       "date": "2022-08-03T00:00:00.000Z",
@@ -24996,7 +24996,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "design"
     ],
-    "excerpt": "用 @buildWithLit 为动画图标构建了一个 web component。默认情况下它带有 loading 状态，并且可以通过编程方式切换到其他状态。 也可以直接以某个特定状态使用。 TypeScript 4.9 对 @nextjs 来说将是 重大利好 。 随着 satisfies 的发布，…",
+    "excerpt": "用 @buildWithLit 为动画图标构建了一个 web component。默认情况下它带有 loading 状态，并且可以通过编程方式切换到其他状态。 也可以直接以某个特定状态使用。 TypeScript 4.9 对 @nextjs 来说将是 重大利好。 随着 satisfies 的发布，…",
     "metadata": {
       "title": "X 归档 2022-08-27",
       "date": "2022-08-27T00:00:00.000Z",
@@ -25021,7 +25021,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "game"
     ],
-    "excerpt": "想看点酷的东西吗？ 它很可能会改变游戏规则！！ 来看看这个 rxjs devtools 扩展： angular rxjs typescript @angular",
+    "excerpt": "想看点酷的东西吗？ 它很可能会改变游戏规则！！ 来看看这个 rxjs devtools 扩展：angular rxjs typescript @angular",
     "metadata": {
       "title": "X 归档 2022-08-29",
       "date": "2022-08-29T00:00:00.000Z",
@@ -25264,7 +25264,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "不到 14 分钟，你就能学会如何减小 Angular 应用的 bundle 体积，内容包括： 🌳 什么是 tree-shaking 👝 生产环境 bundle 的结构 👩‍💻 如何使用代码分割并找出欠佳的导入 https://www.youtube.com/watch?v=19T3O7XWJkA",
+    "excerpt": "不到 14 分钟，你就能学会如何减小 Angular 应用的 bundle 体积，内容包括：🌳 什么是 tree-shaking 👝 生产环境 bundle 的结构 👩‍💻 如何使用代码分割并找出欠佳的导入 https://www.youtube.com/watch?v=19T3O7XWJkA",
     "metadata": {
       "title": "X 归档 2022-10-11",
       "date": "2022-10-11T00:00:00.000Z",
@@ -25333,7 +25333,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@ crisbeto @angular 其实大部分生命周期钩子我们都能这样实现： https://stackblitz.com/edit/angular-ivy-cwhxcd?file=src%2Fapp%2Fhello.component.ts（目前 v14 就能做到）",
+    "excerpt": "@ crisbeto @angular 其实大部分生命周期钩子我们都能这样实现：https://stackblitz.com/edit/angular-ivy-cwhxcd?file=src%2Fapp%2Fhello.component.ts（目前 v14 就能做到）",
     "metadata": {
       "title": "X 归档 2022-10-19",
       "date": "2022-10-19T00:00:00.000Z",
@@ -25356,7 +25356,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "编辑器上线了！应该能在大多数中端 GPU 上跑！ 还带来了更好的降噪：墙感知滤波和双边模糊，让边缘保留得更好。 链接： threejs webgl raytracing rtx light 还是对 @clipdropapp 那令人震撼的技术赞不绝口 🤯",
+    "excerpt": "编辑器上线了！应该能在大多数中端 GPU 上跑！ 还带来了更好的降噪：墙感知滤波和双边模糊，让边缘保留得更好。 链接：threejs webgl raytracing rtx light 还是对 @clipdropapp 那令人震撼的技术赞不绝口 🤯",
     "metadata": {
       "title": "X 归档 2022-11-02",
       "date": "2022-11-02T00:00:00.000Z",
@@ -25454,7 +25454,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "想强调一下 @vercel + @shuding 打造的 Satori（ https://github.com/vercel/satori）是多么强大的一个抽象。 如果你手动创建过 SVG，通常最佳策略是“先在 sketch/figma 里画好再导出”然后修改。Satori 改变了这一点。",
+    "excerpt": "想强调一下 @vercel + @shuding 打造的 Satori（https://github.com/vercel/satori）是多么强大的一个抽象。 如果你手动创建过 SVG，通常最佳策略是“先在 sketch/figma 里画好再导出”然后修改。Satori 改变了这一点。",
     "metadata": {
       "title": "X 归档 2022-11-09",
       "date": "2022-11-09T00:00:00.000Z",
@@ -25552,7 +25552,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "今日 AngularTip。写一个超级简单的指令，加上一点点 DI，就能在 Angular 中实现一个好用的 resize。在线演示： 即将来到你身边的 Taiga UI 😎 类型参数的 const 修饰符要登陆 TS 5.0 了，我之前就预感这事快来了 爱了，太爱了 ❤️ declare function…",
+    "excerpt": "今日 AngularTip。写一个超级简单的指令，加上一点点 DI，就能在 Angular 中实现一个好用的 resize。在线演示：即将来到你身边的 Taiga UI 😎 类型参数的 const 修饰符要登陆 TS 5.0 了，我之前就预感这事快来了 爱了，太爱了 ❤️ declare function…",
     "metadata": {
       "title": "X 归档 2022-12-13",
       "date": "2022-12-13T00:00:00.000Z",
@@ -25694,7 +25694,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "3D 艺术家兼教程作者 Cheuqs 展示了一个看起来很美味的烤面包模拟，用 Blender 的形状键（Shape Keys）搭建。 了解更多： https://80.lv/articles/baked-bread-simulation-set-up-with-blender/ blender3d b3d…",
+    "excerpt": "3D 艺术家兼教程作者 Cheuqs 展示了一个看起来很美味的烤面包模拟，用 Blender 的形状键（Shape Keys）搭建。 了解更多：https://80.lv/articles/baked-bread-simulation-set-up-with-blender/ blender3d b3d…",
     "metadata": {
       "title": "X 归档 2022-12-20",
       "date": "2022-12-20T00:00:00.000Z",
@@ -25718,7 +25718,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "CSS 工作组正在讨论在 CSS 中定义嵌套的最佳方式，他们想听听你的意见！ 你最喜欢哪种？ 可以在官方投票里投票： https://webkit.org/blog/13607/help-choose-from-options-for-css-nesting-syntax/ 《Angular 支持泛型组件类型吗…",
+    "excerpt": "CSS 工作组正在讨论在 CSS 中定义嵌套的最佳方式，他们想听听你的意见！ 你最喜欢哪种？ 可以在官方投票里投票：https://webkit.org/blog/13607/help-choose-from-options-for-css-nesting-syntax/ 《Angular 支持泛型组件类型吗…",
     "metadata": {
       "title": "X 归档 2022-12-21",
       "date": "2022-12-21T00:00:00.000Z",
@@ -25940,7 +25940,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "frontend"
     ],
-    "excerpt": "无比激动地宣布：CodeSandbox 现已支持最受喜爱的语言…… @rustlang！！🦀🦀 2 秒启动一个新的 Rust VM，支持： 📦 http://crates.io 支持 🦀 @rust analyzer 自动补全 💡 代码操作 💅 自动格式化 https://codesandbox…",
+    "excerpt": "无比激动地宣布：CodeSandbox 现已支持最受喜爱的语言…… @rustlang！！🦀🦀 2 秒启动一个新的 Rust VM，支持：📦 http://crates.io 支持 🦀 @rust analyzer 自动补全 💡 代码操作 💅 自动格式化 https://codesandbox…",
     "metadata": {
       "title": "X 归档 2023-01-20",
       "date": "2023-01-20T00:00:00.000Z",
@@ -26037,7 +26037,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "@nextjs 即将支持静态类型链接： ◆ 自动补全 ◆ 无效路由直接报错 ◆ 构建时防止 404 链接 ◆ 支持动态、catch-all 和可选 catch-all 路由 ◆ pages 和 app 皆可使用 ◆ 无需任何额外配置！ 随机一问：有哪些只在单一浏览器里可用的浏览器功能，是你希望全面普及的…",
+    "excerpt": "@nextjs 即将支持静态类型链接：◆ 自动补全 ◆ 无效路由直接报错 ◆ 构建时防止 404 链接 ◆ 支持动态、catch-all 和可选 catch-all 路由 ◆ pages 和 app 皆可使用 ◆ 无需任何额外配置！ 随机一问：有哪些只在单一浏览器里可用的浏览器功能，是你希望全面普及的？ 对我来说是…",
     "metadata": {
       "title": "X 归档 2023-01-31",
       "date": "2023-01-31T00:00:00.000Z",
@@ -26138,7 +26138,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "rust"
     ],
-    "excerpt": "现在，display: none 也能创建 CSS 动画了，这就是新的魔法。🧙‍♂️🧙‍♂️🧙‍♂️ Chrome 111.0.5545.0 已支持，但需要开启一个 Flag 演示： 🛠 &quot;Javy&quot; 是一个把 JS 转换为 WebAssembly 的工具链 JS 以字节码形式部署…",
+    "excerpt": "现在，display: none 也能创建 CSS 动画了，这就是新的魔法。🧙‍♂️🧙‍♂️🧙‍♂️ Chrome 111.0.5545.0 已支持，但需要开启一个 Flag 演示：🛠 &quot;Javy&quot; 是一个把 JS 转换为 WebAssembly 的工具链 JS 以字节码形式部署…",
     "metadata": {
       "title": "X 归档 2023-02-10",
       "date": "2023-02-10T00:00:00.000Z",
@@ -26188,7 +26188,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "好家伙，我脑子要炸了。 SWC（）已经突破 26K 星！ 谢谢大家！ @t3dotgg 我们正在把它做成一个库，但它面向的是重型 TypeScript 库作者，让他们的 TypeScript 库更易维护（比如 zod、trpc、tanstack、zodios）。 这些库的用户会间接从中受益： https:…",
+    "excerpt": "好家伙，我脑子要炸了。 SWC（）已经突破 26K 星！ 谢谢大家！ @t3dotgg 我们正在把它做成一个库，但它面向的是重型 TypeScript 库作者，让他们的 TypeScript 库更易维护（比如 zod、trpc、tanstack、zodios）。 这些库的用户会间接从中受益：https:…",
     "metadata": {
       "title": "X 归档 2023-02-13",
       "date": "2023-02-13T00:00:00.000Z",
@@ -26214,7 +26214,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "rust"
     ],
-    "excerpt": "macOS 技巧： 你可以按住 ⌘ 并把任意应用、文档等拖到工具栏里，方便快速访问 录制工具： 隆重介绍 Sandpack 2.0 与 Nodebox——一个可在任何浏览器中运行的 Node.js 运行时。 📱 在任何浏览器、任何设备上运行 Node.js ✨ Vite、Next.js、Astro 等等 ⚡ 基于…",
+    "excerpt": "macOS 技巧：你可以按住 ⌘ 并把任意应用、文档等拖到工具栏里，方便快速访问 录制工具：隆重介绍 Sandpack 2.0 与 Nodebox——一个可在任何浏览器中运行的 Node.js 运行时。 📱 在任何浏览器、任何设备上运行 Node.js ✨ Vite、Next.js、Astro 等等 ⚡ 基于…",
     "metadata": {
       "title": "X 归档 2023-02-17",
       "date": "2023-02-17T00:00:00.000Z",
@@ -26241,7 +26241,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "😎👋如约而至，我在 @codepen 上复刻了它 ✨ 我很享受制作它的过程以及为渐变做动画 🌈 用到了： - CSS keyframes ✅ - CSS 自定义属性 ✅ - CSS 变量 ✅ - 无 JS ❌ 链接： 跨浏览器适配即将到来 ➡️ css FrontEndDev https://t…",
+    "excerpt": "😎👋如约而至，我在 @codepen 上复刻了它 ✨ 我很享受制作它的过程以及为渐变做动画 🌈 用到了：- CSS keyframes ✅ - CSS 自定义属性 ✅ - CSS 变量 ✅ - 无 JS ❌ 链接：跨浏览器适配即将到来 ➡️ css FrontEndDev https://t…",
     "metadata": {
       "title": "X 归档 2023-02-19",
       "date": "2023-02-19T00:00:00.000Z",
@@ -26340,7 +26340,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "今天用 Framer Motion 复刻了 @family 那个奇趣的数字输入框。来看看： 下面是简短教程。",
+    "excerpt": "今天用 Framer Motion 复刻了 @family 那个奇趣的数字输入框。来看看：下面是简短教程。",
     "metadata": {
       "title": "X 归档 2023-02-25",
       "date": "2023-02-25T00:00:00.000Z",
@@ -26386,7 +26386,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "看看 @supabase 刚刚上线了什么 graphql graphiql 朋友们，来帮我们测试新的输入遮罩（masking）库吧。试试我们的 demo： https://tinkoff.github.io/maskito “Kit” 和 “Recipes” 板块里有手机号、金额、日期等开箱即用的遮罩——试用一下，…",
+    "excerpt": "看看 @supabase 刚刚上线了什么 graphql graphiql 朋友们，来帮我们测试新的输入遮罩（masking）库吧。试试我们的 demo：https://tinkoff.github.io/maskito “Kit” 和 “Recipes” 板块里有手机号、金额、日期等开箱即用的遮罩——试用一下，…",
     "metadata": {
       "title": "X 归档 2023-03-02",
       "date": "2023-03-02T00:00:00.000Z",
@@ -26505,7 +26505,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🎉 SPA view transitions 已在 Chrome 稳定版上线！ 但这只是个开始！我们还规划了更多 view transition 特性。接下来我们关注的是这些： https://developer.chrome.com/blog/spa-view-transitions-land/",
+    "excerpt": "🎉 SPA view transitions 已在 Chrome 稳定版上线！ 但这只是个开始！我们还规划了更多 view transition 特性。接下来我们关注的是这些：https://developer.chrome.com/blog/spa-view-transitions-land/",
     "metadata": {
       "title": "X 归档 2023-03-09",
       "date": "2023-03-09T00:00:00.000Z",
@@ -26574,7 +26574,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "经过几个月的努力和社区反馈，我们很高兴地宣布 Qwik RC！ V1 已近在眼前，我们非常期待听到你的反馈。 更多信息请看我们的博客： https://www.builder.io/blog/qwik-rc-milestone",
+    "excerpt": "经过几个月的努力和社区反馈，我们很高兴地宣布 Qwik RC！ V1 已近在眼前，我们非常期待听到你的反馈。 更多信息请看我们的博客：https://www.builder.io/blog/qwik-rc-milestone",
     "metadata": {
       "title": "X 归档 2023-03-31",
       "date": "2023-03-31T00:00:00.000Z",
@@ -26769,7 +26769,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "design"
     ],
-    "excerpt": "Form Attributes For Better UX（ https://www.stefanjudis.com/blog/web-weekly-91/ form-attributes-for-a-better-ux），快速介绍了那些能指定虚拟键盘类型的 input 属性，帮助用户在表单里更舒服地录入数据。感谢…",
+    "excerpt": "Form Attributes For Better UX（https://www.stefanjudis.com/blog/web-weekly-91/ form-attributes-for-a-better-ux），快速介绍了那些能指定虚拟键盘类型的 input 属性，帮助用户在表单里更舒服地录入数据。感谢…",
     "metadata": {
       "title": "X 归档 2023-04-23",
       "date": "2023-04-23T00:00:00.000Z",
@@ -26794,7 +26794,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "一个有趣的虚拟化策略：先渲染占位内容，等它真正可见时再替换成实际内容。 看看我用这种方式虚拟化的 EmojiPicker 卡顿减少了多少。性能拿到大头，简洁性也不丢。 我们的输入遮罩库离 1.0 越来越近了。今天我们发布了一个新包，可以在 React 应用中使用： https://tinkoff.github…",
+    "excerpt": "一个有趣的虚拟化策略：先渲染占位内容，等它真正可见时再替换成实际内容。 看看我用这种方式虚拟化的 EmojiPicker 卡顿减少了多少。性能拿到大头，简洁性也不丢。 我们的输入遮罩库离 1.0 越来越近了。今天我们发布了一个新包，可以在 React 应用中使用：https://tinkoff.github…",
     "metadata": {
       "title": "X 归档 2023-05-02",
       "date": "2023-05-02T00:00:00.000Z",
@@ -26962,7 +26962,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "✨Reflect 正式发布✨——为多人协作 Web 打造的高性能同步： 这是 @replicache 的下一步，也是我们一段时间以来一直在努力和梦想的事情。 细节和背后的故事见下方 ⬇️",
+    "excerpt": "✨Reflect 正式发布✨——为多人协作 Web 打造的高性能同步：这是 @replicache 的下一步，也是我们一段时间以来一直在努力和梦想的事情。 细节和背后的故事见下方 ⬇️",
     "metadata": {
       "title": "X 归档 2023-05-16",
       "date": "2023-05-16T00:00:00.000Z",
@@ -27115,7 +27115,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "v17 或许会迎来 Signal 组件 👀 angular 🎩 新博客出炉！ 💡 在 AI 生成二维码上再进一步！让验证与优化流程更简单，从而更有创造力。以下是我的实现方式： https://antfu.me/posts/ai-qrcode-refine 我们刚刚发布了 TypeScript 5.2 Beta…",
+    "excerpt": "v17 或许会迎来 Signal 组件 👀 angular 🎩 新博客出炉！ 💡 在 AI 生成二维码上再进一步！让验证与优化流程更简单，从而更有创造力。以下是我的实现方式：https://antfu.me/posts/ai-qrcode-refine 我们刚刚发布了 TypeScript 5.2 Beta…",
     "metadata": {
       "title": "X 归档 2023-07-01",
       "date": "2023-07-01T00:00:00.000Z",
@@ -27186,7 +27186,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "最近在看一些 HTMX 的演讲。我知道不简化很难讲清 Web 的历史，但我想还是要把这些简化指出来 :D HTMX 眼中的 Web 历史： - 只有 HTML 没有 JS 的 web 1.0 - 有 SPA 和 JSON 的 web 2.0…… tinyCSStip 想让元素的阴影或其他视觉效果呈现…",
+    "excerpt": "最近在看一些 HTMX 的演讲。我知道不简化很难讲清 Web 的历史，但我想还是要把这些简化指出来 :D HTMX 眼中的 Web 历史：- 只有 HTML 没有 JS 的 web 1.0 - 有 SPA 和 JSON 的 web 2.0…… tinyCSStip 想让元素的阴影或其他视觉效果呈现…",
     "metadata": {
       "title": "X 归档 2023-07-10",
       "date": "2023-07-10T00:00:00.000Z",
@@ -27435,7 +27435,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "media"
     ],
-    "excerpt": "我在整理一份热门 SaaS 的开源替代品清单： ◆ Calendly: @calcom ◆ Algolia: @typesense ◆ Shopify: @MedusaJS ◆ WorkOS: @BoxyHQ ◆ Firebase: @supabase ◆ Amplitude: @posthog ◆…",
+    "excerpt": "我在整理一份热门 SaaS 的开源替代品清单：◆ Calendly: @calcom ◆ Algolia: @typesense ◆ Shopify: @MedusaJS ◆ WorkOS: @BoxyHQ ◆ Firebase: @supabase ◆ Amplitude: @posthog ◆ DocuSign:…",
     "metadata": {
       "title": "X 归档 2023-08-19",
       "date": "2023-08-19T00:00:00.000Z",
@@ -27701,7 +27701,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "apple"
     ],
-    "excerpt": "🔊 在 Swift 里调用 Kotlin？试试 @TouchlabHQ 的 SKIE，增强你的多平台 Swift API！它桥接了重要类型并增加了直接的 Coroutines 互操作： ✅ Sealed Classes ✅ 真正的 Swift Enums ✅ 默认参数 ✅ 无缝的 Flows 与 Suspend…",
+    "excerpt": "🔊 在 Swift 里调用 Kotlin？试试 @TouchlabHQ 的 SKIE，增强你的多平台 Swift API！它桥接了重要类型并增加了直接的 Coroutines 互操作：✅ Sealed Classes ✅ 真正的 Swift Enums ✅ 默认参数 ✅ 无缝的 Flows 与 Suspend…",
     "metadata": {
       "title": "X 归档 2023-09-28",
       "date": "2023-09-28T00:00:00.000Z",
@@ -27725,7 +27725,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🚀 激动人心的消息！ PixiJS v8 Beta 来了，为 2D 网页图形注入生命力！🌟 性能更快（超过 2 倍！！）、视觉效果惊艳，还有超酷的特性等你体验！🎉 详情见我们的博客文章： WebGL WebGPU javascript gamedev",
+    "excerpt": "🚀 激动人心的消息！ PixiJS v8 Beta 来了，为 2D 网页图形注入生命力！🌟 性能更快（超过 2 倍！！）、视觉效果惊艳，还有超酷的特性等你体验！🎉 详情见我们的博客文章：WebGL WebGPU javascript gamedev",
     "metadata": {
       "title": "X 归档 2023-10-05",
       "date": "2023-10-05T00:00:00.000Z",
@@ -27874,7 +27874,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "📢 Kotlin 1.9.20-RC2 来了！试用并分享你的反馈：。亮点包括： ⭐️ K2 下预览 kapt 编译器插件 ⭐️ Kotlin Multiplatform 完整支持 Gradle 配置缓存 ⭐️ 用于设置的新默认层级模板……",
+    "excerpt": "📢 Kotlin 1.9.20-RC2 来了！试用并分享你的反馈：。亮点包括：⭐️ K2 下预览 kapt 编译器插件 ⭐️ Kotlin Multiplatform 完整支持 Gradle 配置缓存 ⭐️ 用于设置的新默认层级模板……",
     "metadata": {
       "title": "X 归档 2023-10-25",
       "date": "2023-10-25T00:00:00.000Z",
@@ -27947,7 +27947,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "agent-tooling"
     ],
-    "excerpt": "好用到让我惊掉下巴 🤯 只需一条命令 sshx ，你就能得到一个网页版的、可多人协作的本地终端复制品——由 Svelte + Rust 构建。 这会让远程团队调试终端问题变得轻松太多 🤩",
+    "excerpt": "好用到让我惊掉下巴 🤯 只需一条命令 sshx，你就能得到一个网页版的、可多人协作的本地终端复制品——由 Svelte + Rust 构建。 这会让远程团队调试终端问题变得轻松太多 🤩",
     "metadata": {
       "title": "X 归档 2023-11-06",
       "date": "2023-11-06T00:00:00.000Z",
@@ -28148,7 +28148,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "正在研读一篇对比 𝙆𝙈𝙋 与 𝙉𝙖𝙩𝙞𝙫𝙚 𝙞𝙊𝙎 𝙥𝙚𝙧𝙛𝙤𝙧𝙢𝙖𝙣𝙘𝙚 的硕士论文。 论文： https://kth.diva-portal.org/smash/get/diva2:1793389/FULLTEXT01.pdf 结论如下：",
+    "excerpt": "正在研读一篇对比 𝙆𝙈𝙋 与 𝙉𝙖𝙩𝙞𝙫𝙚 𝙞𝙊𝙎 𝙥𝙚𝙧𝙛𝙤𝙧𝙢𝙖𝙣𝙘𝙚 的硕士论文。 论文：https://kth.diva-portal.org/smash/get/diva2:1793389/FULLTEXT01.pdf 结论如下：",
     "metadata": {
       "title": "X 归档 2023-12-25",
       "date": "2023-12-25T00:00:00.000Z",
@@ -28444,7 +28444,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "apple"
     ],
-    "excerpt": "Angular v17.2 刚刚落地了对 Material 3 的实验性支持！ 在我们博客上了解今天如何试用： https://blog.angular.io/material-3-experimental-support-in-angular-17-2-8e681dde650e Flutter 3.19…",
+    "excerpt": "Angular v17.2 刚刚落地了对 Material 3 的实验性支持！ 在我们博客上了解今天如何试用：https://blog.angular.io/material-3-experimental-support-in-angular-17-2-8e681dde650e Flutter 3.19…",
     "metadata": {
       "title": "X 归档 2024-02-16",
       "date": "2024-02-16T00:00:00.000Z",
@@ -28470,7 +28470,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "database"
     ],
-    "excerpt": "𝗧𝗼𝗽 𝟮𝟬 𝗦𝗤𝗟 𝗾𝘂𝗲𝗿𝘆 𝗼𝗽𝘁𝗶𝗺𝗶𝘇𝗮𝘁𝗶𝗼𝗻 𝘁𝗲𝗰𝗵𝗻𝗶𝗾𝘂𝗲𝘀 以下是我认为值得关注的 20 大 SQL 查询优化技巧： 1. 在巨型表（&gt;1.000.000 行）上创建索引 2. 用 EXIST() 代替 COUNT()…",
+    "excerpt": "𝗧𝗼𝗽 𝟮𝟬 𝗦𝗤𝗟 𝗾𝘂𝗲𝗿𝘆 𝗼𝗽𝘁𝗶𝗺𝗶𝘇𝗮𝘁𝗶𝗼𝗻 𝘁𝗲𝗰𝗵𝗻𝗶𝗾𝘂𝗲𝘀 以下是我认为值得关注的 20 大 SQL 查询优化技巧：1. 在巨型表（&gt;1.000.000 行）上创建索引 2. 用 EXIST() 代替 COUNT()…",
     "metadata": {
       "title": "X 归档 2024-02-17",
       "date": "2024-02-17T00:00:00.000Z",
@@ -28887,7 +28887,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "很高兴分享 Penzai——来自 @GoogleDeepMind 的 JAX 研究工具包，用于构建、编辑和可视化神经网络！Penzai 让查看模型内部变得轻松，并允许你在任何位置注入自定义逻辑。 在 GitHub 上看看： 如果你错过了 Ktor 2024 路线图，可以在 @GarthGilmour…",
+    "excerpt": "很高兴分享 Penzai——来自 @GoogleDeepMind 的 JAX 研究工具包，用于构建、编辑和可视化神经网络！Penzai 让查看模型内部变得轻松，并允许你在任何位置注入自定义逻辑。 在 GitHub 上看看：如果你错过了 Ktor 2024 路线图，可以在 @GarthGilmour…",
     "metadata": {
       "title": "X 归档 2024-04-19",
       "date": "2024-04-19T00:00:00.000Z",
@@ -29156,7 +29156,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "厌倦了 Google Fonts？ Fontsource——一个开源字体合集，每个字体都打包成独立的 NPM 包，方便在你的 web 应用中自托管。 — rust-libp2p 会议要点： - 即将发布一个与 QUIC 和 TLS 传输相关的破坏性变更版本 - 替代内存分配器显著降低了内存占用 -…",
+    "excerpt": "厌倦了 Google Fonts？ Fontsource——一个开源字体合集，每个字体都打包成独立的 NPM 包，方便在你的 web 应用中自托管。 — rust-libp2p 会议要点：- 即将发布一个与 QUIC 和 TLS 传输相关的破坏性变更版本 - 替代内存分配器显著降低了内存占用 - AutoNATv2…",
     "metadata": {
       "title": "X 归档 2024-05-21",
       "date": "2024-05-21T00:00:00.000Z",
@@ -29205,7 +29205,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "好，我们来改进一下。我们真正想要的是在 getter 上使用 @HostBinding 来控制宿主指令。现在可以用 computed 做到了，示例已更新： Signals 正在为 Angular 解锁超多优秀的模式！ https://t.co/TSXD0vO1u0",
+    "excerpt": "好，我们来改进一下。我们真正想要的是在 getter 上使用 @HostBinding 来控制宿主指令。现在可以用 computed 做到了，示例已更新：Signals 正在为 Angular 解锁超多优秀的模式！ https://t.co/TSXD0vO1u0",
     "metadata": {
       "title": "X 归档 2024-06-04",
       "date": "2024-06-04T00:00:00.000Z",
@@ -29550,7 +29550,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "Internet of Agents：智能体的互联网 受互联网概念启发，旨在创建一个类似互联网的平台，让不同智能体无缝协作。引入了智能体集成协议，采用类似即时通讯的架构设计，实现了智能体的动态组队并控制对话流程。 Github： 论文：",
+    "excerpt": "Internet of Agents：智能体的互联网 受互联网概念启发，旨在创建一个类似互联网的平台，让不同智能体无缝协作。引入了智能体集成协议，采用类似即时通讯的架构设计，实现了智能体的动态组队并控制对话流程。 Github：论文：",
     "metadata": {
       "title": "X 归档 2024-07-21",
       "date": "2024-07-21T00:00:00.000Z",
@@ -29622,7 +29622,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "Hierarchical-3D-Gaussians：实时渲染大规模3D场景 训练时把大的场景拆成块，训练完成后再把块合并到一个层次中。利用高斯泼溅，实现了大规模场景的实时渲染，最长的轨迹可以达到数公里，持续时间1小时。 项目地址： https://repo-sam.inria…",
+    "excerpt": "Hierarchical-3D-Gaussians：实时渲染大规模3D场景 训练时把大的场景拆成块，训练完成后再把块合并到一个层次中。利用高斯泼溅，实现了大规模场景的实时渲染，最长的轨迹可以达到数公里，持续时间1小时。 项目地址：https://repo-sam.inria…",
     "metadata": {
       "title": "X 归档 2024-07-28",
       "date": "2024-07-28T00:00:00.000Z",
@@ -29770,7 +29770,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "security",
       "frontend"
     ],
-    "excerpt": "🚀 JxBrowser 7.41.0 发布！ • JxBrowser 现已支持深色、浅色和系统主题 • 来自 Chromium 的安全修复 • 质量增强 🔗 了解更多： 🆓 获取 30 天免费试用： 终于有动效产品打算挑战Rive的位置了 Lottielab推出了交互式动画，…",
+    "excerpt": "🚀 JxBrowser 7.41.0 发布！ • JxBrowser 现已支持深色、浅色和系统主题 • 来自 Chromium 的安全修复 • 质量增强 🔗 了解更多：🆓 获取 30 天免费试用：终于有动效产品打算挑战Rive的位置了 Lottielab推出了交互式动画，…",
     "metadata": {
       "title": "X 归档 2024-08-13",
       "date": "2024-08-13T00:00:00.000Z",
@@ -29869,7 +29869,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "通知组件。 用 Tailwind 和 Framer Motion 制作。 的演示 ⸺ 一个更高颜值的「简介链接」生成器： 编辑器 UI、现有功能以及它的工作方式。",
+    "excerpt": "通知组件。 用 Tailwind 和 Framer Motion 制作。 的演示 ⸺ 一个更高颜值的「简介链接」生成器：编辑器 UI、现有功能以及它的工作方式。",
     "metadata": {
       "title": "X 归档 2024-08-19",
       "date": "2024-08-19T00:00:00.000Z",
@@ -29893,7 +29893,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "这周的重头戏是畅玩《黑神话：悟空》，所以 Rspack 1.0 的发布定在下周三。 https://t.co/IM4dH49xoY 如果影子是……💫 真实的 💫 会怎样 🎉 kotlinx.rpc 0.2.4 发布了！最新版本带来了多项增强和 bug 修复，包括： - 兼容 Kotlin 2.0 - KSP…",
+    "excerpt": "这周的重头戏是畅玩《黑神话：悟空》，所以 Rspack 1.0 的发布定在下周三。 https://t.co/IM4dH49xoY 如果影子是……💫 真实的 💫 会怎样 🎉 kotlinx.rpc 0.2.4 发布了！最新版本带来了多项增强和 bug 修复，包括：- 兼容 Kotlin 2.0 - KSP…",
     "metadata": {
       "title": "X 归档 2024-08-20",
       "date": "2024-08-20T00:00:00.000Z",
@@ -30179,7 +30179,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "解锁 scheduler.yield() 的威力，提升应用的性能！ 这个函数能帮你拆分长任务、把控制权交还主线程，带来更好的用户体验。 更多内容请看开发者布道师 @petele 的讲解： ECMAScript 令人兴奋 😉 本周 @TC39 推进了以下提案 🎉 4⃣ Import Attributes 4⃣…",
+    "excerpt": "解锁 scheduler.yield() 的威力，提升应用的性能！ 这个函数能帮你拆分长任务、把控制权交还主线程，带来更好的用户体验。 更多内容请看开发者布道师 @petele 的讲解：ECMAScript 令人兴奋 😉 本周 @TC39 推进了以下提案 🎉 4⃣ Import Attributes 4⃣…",
     "metadata": {
       "title": "X 归档 2024-10-10",
       "date": "2024-10-10T00:00:00.000Z",
@@ -30202,7 +30202,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "本周 JavaScript 头条新闻： – TC39 上提出的 JS 重大更新 – Deno 2 比 npm 快 90% – TypeScript 5.7 会检查从未初始化的变量 – Bun v1.1.30 编译到字节码的速度快 2 倍 ⚡️ 4 分钟以内读完 JavaScript 每周新闻！↓",
+    "excerpt": "本周 JavaScript 头条新闻：– TC39 上提出的 JS 重大更新 – Deno 2 比 npm 快 90% – TypeScript 5.7 会检查从未初始化的变量 – Bun v1.1.30 编译到字节码的速度快 2 倍 ⚡️ 4 分钟以内读完 JavaScript 每周新闻！↓",
     "metadata": {
       "title": "X 归档 2024-10-15",
       "date": "2024-10-15T00:00:00.000Z",
@@ -30373,7 +30373,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "🚀 JxBrowser 8.2.0 发布！ • 改进了对不良流量的拦截 • 支持将 record 注入到 JavaScript • ShowContextMenuCallback 新增了内容类型信息 🔗 更多详情： 🆓 免费 30 天试用：",
+    "excerpt": "🚀 JxBrowser 8.2.0 发布！ • 改进了对不良流量的拦截 • 支持将 record 注入到 JavaScript • ShowContextMenuCallback 新增了内容类型信息 🔗 更多详情：🆓 免费 30 天试用：",
     "metadata": {
       "title": "X 归档 2024-11-28",
       "date": "2024-11-28T00:00:00.000Z",
@@ -30620,7 +30620,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "你知道 transition-behavior: allow-discrete 吗？利用它和一个巧妙的 grid template 技巧（让 height 可以从 0 过渡到 auto），我们就能在 Chrome 里做一个纯 CSS 的无障碍手风琴： https://codepen…",
+    "excerpt": "你知道 transition-behavior: allow-discrete 吗？利用它和一个巧妙的 grid template 技巧（让 height 可以从 0 过渡到 auto），我们就能在 Chrome 里做一个纯 CSS 的无障碍手风琴：https://codepen…",
     "metadata": {
       "title": "X 归档 2024-12-26",
       "date": "2024-12-26T00:00:00.000Z",
@@ -30690,7 +30690,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@theo Theo——你要是能先联系我们一下就更好了。Rolldown 本身确实是 beta，但我们还没为 Rolldown-Vite 做过正式发布，所以你测错了对象。 你的 benchmark 有几个不合适的地方： 1. Rolldown-Vite 不需要……",
+    "excerpt": "@theo Theo——你要是能先联系我们一下就更好了。Rolldown 本身确实是 beta，但我们还没为 Rolldown-Vite 做过正式发布，所以你测错了对象。 你的 benchmark 有几个不合适的地方：1. Rolldown-Vite 不需要……",
     "metadata": {
       "title": "X 归档 2024-12-31",
       "date": "2024-12-31T00:00:00.000Z",
@@ -30847,7 +30847,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "apple"
     ],
-    "excerpt": "Xcode 的构建引擎开源了——swift-build 登场： https://www.swift.org/blog/the-next-chapter-in-swift-build-technologies/",
+    "excerpt": "Xcode 的构建引擎开源了——swift-build 登场：https://www.swift.org/blog/the-next-chapter-in-swift-build-technologies/",
     "metadata": {
       "title": "X 归档 2025-02-02",
       "date": "2025-02-02T00:00:00.000Z",
@@ -30896,7 +30896,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "我很喜欢最近这股涌向 OSS/自托管的大浪潮 例子： - @better auth 取代 Auth0 等 - @calcom 取代 Calendly - @coolifyio 取代 Vercel - @NizzyABI 的 Mail0 取代 Gmail - @PlausibleHQ 取代 GA -…",
+    "excerpt": "我很喜欢最近这股涌向 OSS/自托管的大浪潮 例子：- @better auth 取代 Auth0 等 - @calcom 取代 Calendly - @coolifyio 取代 Vercel - @NizzyABI 的 Mail0 取代 Gmail - @PlausibleHQ 取代 GA -…",
     "metadata": {
       "title": "X 归档 2025-02-18",
       "date": "2025-02-18T00:00:00.000Z",
@@ -30919,7 +30919,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "新 wallpaper 💡 提醒：把这个 git 设置加进你的 bash rc 文件： git config --global branch.sort -committerdate git branch -l 默认按字母排序，很难找到最近的分支。这个设置会改成按日期排序！",
+    "excerpt": "新 wallpaper 💡 提醒：把这个 git 设置加进你的 bash rc 文件：git config --global branch.sort -committerdate git branch -l 默认按字母排序，很难找到最近的分支。这个设置会改成按日期排序！",
     "metadata": {
       "title": "X 归档 2025-02-21",
       "date": "2025-02-21T00:00:00.000Z",
@@ -31194,7 +31194,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "我们正在为 @pnpmjs 添加原生 jsr 支持。能否请 @deno land 的人跟进我们 PR 里的改动： https://github.com/pnpm/pnpm/pull/9358",
+    "excerpt": "我们正在为 @pnpmjs 添加原生 jsr 支持。能否请 @deno land 的人跟进我们 PR 里的改动：https://github.com/pnpm/pnpm/pull/9358",
     "metadata": {
       "title": "X 归档 2025-04-06",
       "date": "2025-04-06T00:00:00.000Z",
@@ -31246,7 +31246,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "@eltuiterdeleo @rive app 可以在这里试 🙌🏻： https://rive.app/s/hWlrhrINskq7CDNdoN00Rw/?runtime=rive-renderer Zod 4 进入 beta 了！ 💎 对象解析快 7 倍 💎 tsc 实例化次数减少 20 倍 💎 核心…",
+    "excerpt": "@eltuiterdeleo @rive app 可以在这里试 🙌🏻：https://rive.app/s/hWlrhrINskq7CDNdoN00Rw/?runtime=rive-renderer Zod 4 进入 beta 了！ 💎 对象解析快 7 倍 💎 tsc 实例化次数减少 20 倍 💎 核心…",
     "metadata": {
       "title": "X 归档 2025-04-10",
       "date": "2025-04-10T00:00:00.000Z",
@@ -31316,7 +31316,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "EDGS: Eliminating Densification for Efficient Convergence of 3DGS 贡献： • 我们证明基于 2D 对应关系的初始三角剖分可以取代渐进式加密优化过程，从根本上改变了 3DGS 模型分配资源的方式。 • 我们的方法减少了…… Zoom…",
+    "excerpt": "EDGS: Eliminating Densification for Efficient Convergence of 3DGS 贡献：• 我们证明基于 2D 对应关系的初始三角剖分可以取代渐进式加密优化过程，从根本上改变了 3DGS 模型分配资源的方式。 • 我们的方法减少了…… Zoom…",
     "metadata": {
       "title": "X 归档 2025-04-21",
       "date": "2025-04-21T00:00:00.000Z",
@@ -31343,7 +31343,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "devops"
     ],
-    "excerpt": "怎么做？ 把你的根组件包进： PortalContainer { … } 它在底层会安装一个透明、非阻塞的 Window，其中包含一个 PortalLayerView。这个浮层位于你正常的视图层级之上，负责绘制悬浮的动画层。 你只需精确标记那两个…… https://t.co/yIghxXgUWv 哇哦……这是…",
+    "excerpt": "怎么做？ 把你的根组件包进：PortalContainer {… } 它在底层会安装一个透明、非阻塞的 Window，其中包含一个 PortalLayerView。这个浮层位于你正常的视图层级之上，负责绘制悬浮的动画层。 你只需精确标记那两个…… https://t.co/yIghxXgUWv 哇哦……这是…",
     "metadata": {
       "title": "X 归档 2025-04-22",
       "date": "2025-04-22T00:00:00.000Z",
@@ -31370,7 +31370,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "database"
     ],
-    "excerpt": "🚀 刚发布了一个新的 starter 模板：Better-Hono！ 极简配置，包含： @honojs （快速 web 框架） @better auth （认证系统） @DrizzleORM （数据库） @Cloudflare Workers（边缘就绪） @bunjavascript （极速运行时） 🧵…",
+    "excerpt": "🚀 刚发布了一个新的 starter 模板：Better-Hono！ 极简配置，包含：@honojs （快速 web 框架） @better auth （认证系统） @DrizzleORM （数据库） @Cloudflare Workers（边缘就绪） @bunjavascript （极速运行时） 🧵…",
     "metadata": {
       "title": "X 归档 2025-04-28",
       "date": "2025-04-28T00:00:00.000Z",
@@ -31394,7 +31394,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "📢 Kotlin 2.1.21-RC2 发布了！这个版本包含针对 Kotlin 2.1.20 的性能改进和 bug 修复。亮点包括： ✅ kapt 和 Lombok 插件的 K2 支持 ✅ 标准库中的通用原子类型与改进的 UUID ✅ 原生时间追踪 API ✅ 新的内联……",
+    "excerpt": "📢 Kotlin 2.1.21-RC2 发布了！这个版本包含针对 Kotlin 2.1.20 的性能改进和 bug 修复。亮点包括：✅ kapt 和 Lombok 插件的 K2 支持 ✅ 标准库中的通用原子类型与改进的 UUID ✅ 原生时间追踪 API ✅ 新的内联……",
     "metadata": {
       "title": "X 归档 2025-05-01",
       "date": "2025-05-01T00:00:00.000Z",
@@ -31470,7 +31470,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "agent-tooling"
     ],
-    "excerpt": "Dioxus 0.7 将带来自动 Tailwind 支持。 再也不用 NPM 了！ 只需 dx serve ，CLI 就会自动监视你的 Rust 文件并重新编译 tailwind 样式。 无需下载第三方二进制文件，也不用再折腾 NPM。",
+    "excerpt": "Dioxus 0.7 将带来自动 Tailwind 支持。 再也不用 NPM 了！ 只需 dx serve，CLI 就会自动监视你的 Rust 文件并重新编译 tailwind 样式。 无需下载第三方二进制文件，也不用再折腾 NPM。",
     "metadata": {
       "title": "X 归档 2025-05-08",
       "date": "2025-05-08T00:00:00.000Z",
@@ -31596,7 +31596,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "devops",
       "agent-tooling"
     ],
-    "excerpt": "一个用来制作 @3blue1brown 动画的 MCP 服务器（开源）： 又回到网格渐变（mesh gradients）了 🎨 发布了 omesh v0.5.0，包含近期的改动： - 支持新的宽色域颜色 - 为网格渐变新增二进制文件格式，简化编辑器里的设计分享。 编辑器： 软件包： Zod 4 现已稳定，…",
+    "excerpt": "一个用来制作 @3blue1brown 动画的 MCP 服务器（开源）：又回到网格渐变（mesh gradients）了 🎨 发布了 omesh v0.5.0，包含近期的改动：- 支持新的宽色域颜色 - 为网格渐变新增二进制文件格式，简化编辑器里的设计分享。 编辑器：软件包：Zod 4 现已稳定，可用于生产环境…",
     "metadata": {
       "title": "X 归档 2025-05-19",
       "date": "2025-05-19T00:00:00.000Z",
@@ -31671,7 +31671,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "ai"
     ],
-    "excerpt": "🚀 DeepSeek-R1-0528 来了！ 🔹 Benchmark 成绩提升 🔹 前端能力增强 🔹 幻觉减少 🔹 支持 JSON 输出与 function calling ✅ 立即体验： https://chat.deepseek.com/ 🔌 API 用法不变——文档在此： https:…",
+    "excerpt": "🚀 DeepSeek-R1-0528 来了！ 🔹 Benchmark 成绩提升 🔹 前端能力增强 🔹 幻觉减少 🔹 支持 JSON 输出与 function calling ✅ 立即体验：https://chat.deepseek.com/ 🔌 API 用法不变——文档在此：https:…",
     "metadata": {
       "title": "X 归档 2025-05-29",
       "date": "2025-05-29T00:00:00.000Z",
@@ -31748,7 +31748,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "agent-tooling"
     ],
-    "excerpt": "终端……到处都是终端。 🌀 beamterm——面向 web 的高性能 WebGL2 终端渲染器。 ⚡ 借助 GPU instancing 实现亚毫秒级渲染 🦀 用 Rust 编写！ ➡️ 示例： ⭐ GitHub： rustlang terminal webgl2……",
+    "excerpt": "终端……到处都是终端。 🌀 beamterm——面向 web 的高性能 WebGL2 终端渲染器。 ⚡ 借助 GPU instancing 实现亚毫秒级渲染 🦀 用 Rust 编写！ ➡️ 示例：⭐ GitHub：rustlang terminal webgl2……",
     "metadata": {
       "title": "X 归档 2025-06-15",
       "date": "2025-06-15T00:00:00.000Z",
@@ -31799,7 +31799,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "非常高兴地宣布，运营这个账号的人将…… 🎉 成为 RustConf 2025 的主题演讲嘉宾！🎉 我们会聊聊： - Rust 热补丁 - 跨平台打包 - 构建符合人体工学的 API - 我们正在对 Rust 本身做的改动 一定要来！更多信息见 🧵",
+    "excerpt": "非常高兴地宣布，运营这个账号的人将…… 🎉 成为 RustConf 2025 的主题演讲嘉宾！🎉 我们会聊聊：- Rust 热补丁 - 跨平台打包 - 构建符合人体工学的 API - 我们正在对 Rust 本身做的改动 一定要来！更多信息见 🧵",
     "metadata": {
       "title": "X 归档 2025-06-19",
       "date": "2025-06-19T00:00:00.000Z",
@@ -31847,7 +31847,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "性能的量变就会产生生产模式的质变，来开这个丧心病狂的项目——WebVM 对，在浏览器里跑 linux 虚拟机。这个支持 Linux ABI ，默认就是个原生 debian。核心的 runtime 方法也很暴力，直接作了个 x86 到 WASM 的 JIT 编译器。然后把 x86 二进制程序扔进去运行…",
+    "excerpt": "性能的量变就会产生生产模式的质变，来开这个丧心病狂的项目——WebVM 对，在浏览器里跑 linux 虚拟机。这个支持 Linux ABI，默认就是个原生 debian。核心的 runtime 方法也很暴力，直接作了个 x86 到 WASM 的 JIT 编译器。然后把 x86 二进制程序扔进去运行…",
     "metadata": {
       "title": "X 归档 2025-06-23",
       "date": "2025-06-23T00:00:00.000Z",
@@ -31943,7 +31943,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "Seed-X：专门用于翻译的小模型 字节开源Seed-X，专门用于翻译的小模型，仅7B大小，在人类评分中，翻译效果接近DeepSeek R1和Gemini Pro 2.5的水平。值得一提的是，训练过程特意去掉了STEM、代码、推理的相关数据，特别专注于翻译任务。 模型： https://huggingface…",
+    "excerpt": "Seed-X：专门用于翻译的小模型 字节开源Seed-X，专门用于翻译的小模型，仅7B大小，在人类评分中，翻译效果接近DeepSeek R1和Gemini Pro 2.5的水平。值得一提的是，训练过程特意去掉了STEM、代码、推理的相关数据，特别专注于翻译任务。 模型：https://huggingface…",
     "metadata": {
       "title": "X 归档 2025-07-19",
       "date": "2025-07-19T00:00:00.000Z",
@@ -31968,7 +31968,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "rust"
     ],
-    "excerpt": "Tachyonfx 把 web 级动画带到了命令行…… 然后 Ratzilla 又把它放回了浏览器——它本该在的地方 🤷‍♂️ 来见证这场美丽的混乱： 🌀 🦀 由 Rust 和 @ratatui rs 生态驱动 ⭐ GitHub： rustlang ratatui tui……",
+    "excerpt": "Tachyonfx 把 web 级动画带到了命令行…… 然后 Ratzilla 又把它放回了浏览器——它本该在的地方 🤷‍♂️ 来见证这场美丽的混乱：🌀 🦀 由 Rust 和 @ratatui rs 生态驱动 ⭐ GitHub：rustlang ratatui tui……",
     "metadata": {
       "title": "X 归档 2025-07-26",
       "date": "2025-07-26T00:00:00.000Z",
@@ -32285,7 +32285,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "赶在 React Conf 前上线 👀 React Compiler Marker VSCode 扩展迎来大更新： 🔍 即时查看被优化的组件 🖥️ 在 IDE 中预览编译器输出 ✨ 全新 logo 还没用过的快去看看👉 https://marketplace.visualstudio.com/items…",
+    "excerpt": "赶在 React Conf 前上线 👀 React Compiler Marker VSCode 扩展迎来大更新：🔍 即时查看被优化的组件 🖥️ 在 IDE 中预览编译器输出 ✨ 全新 logo 还没用过的快去看看👉 https://marketplace.visualstudio.com/items…",
     "metadata": {
       "title": "X 归档 2025-10-07",
       "date": "2025-10-07T00:00:00.000Z",
@@ -32311,7 +32311,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "ai"
     ],
-    "excerpt": "现在只需一个 URL，就能把你最喜欢的 AI agent 连接到 Supabase： sidebar details 🤌 CSS auto-height transition w/ grid 🎬 li &gt; div[inert] { grid-template-rows: 0fr; } li &gt;…",
+    "excerpt": "现在只需一个 URL，就能把你最喜欢的 AI agent 连接到 Supabase：sidebar details 🤌 CSS auto-height transition w/ grid 🎬 li &gt; div[inert] { grid-template-rows: 0fr; } li &gt; div…",
     "metadata": {
       "title": "X 归档 2025-10-08",
       "date": "2025-10-08T00:00:00.000Z",
@@ -32497,7 +32497,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "design"
     ],
-    "excerpt": "设计工程师画廊新增 → 滑块组件 特性： › 流畅与步进两种滑动模式 › 亮色 ↔︎ 暗色主题 › 过拖时的类弹性物理效果 在线体验 →",
+    "excerpt": "设计工程师画廊新增 → 滑块组件 特性：› 流畅与步进两种滑动模式 › 亮色 ↔︎ 暗色主题 › 过拖时的类弹性物理效果 在线体验 →",
     "metadata": {
       "title": "X 归档 2025-10-29",
       "date": "2025-10-29T00:00:00.000Z",
@@ -32572,7 +32572,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "frontend"
     ],
-    "excerpt": "在写技术文档或梳理业务逻辑时，为了让大家更好地直观了解项目，通常会画各种流程图、架构图，但颇为耗时。 这时候，找到了 Smart Excalidraw 这款开源工具，允许我们用自然语言就能快速生成专业级、结构清晰的图表。… 现代 React 项目用 Tanstack Start 记住这个命令就行： npm…",
+    "excerpt": "在写技术文档或梳理业务逻辑时，为了让大家更好地直观了解项目，通常会画各种流程图、架构图，但颇为耗时。 这时候，找到了 Smart Excalidraw 这款开源工具，允许我们用自然语言就能快速生成专业级、结构清晰的图表。… 现代 React 项目用 Tanstack Start 记住这个命令就行：npm…",
     "metadata": {
       "title": "X 归档 2025-11-04",
       "date": "2025-11-04T00:00:00.000Z",
@@ -32597,7 +32597,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "把 UI 组件想象成果冻有种莫名的解压感……这次是一个“果冻开关”（Jelly Switch），完全用 TypeGPU 构建，没有依赖任何额外的库。 在线演示与代码： https://docs.swmansion.com/TypeGPU/examples/…",
+    "excerpt": "把 UI 组件想象成果冻有种莫名的解压感……这次是一个“果冻开关”（Jelly Switch），完全用 TypeGPU 构建，没有依赖任何额外的库。 在线演示与代码：https://docs.swmansion.com/TypeGPU/examples/…",
     "metadata": {
       "title": "X 归档 2025-11-12",
       "date": "2025-11-12T00:00:00.000Z",
@@ -32672,7 +32672,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "python"
     ],
-    "excerpt": "这条推文来自已被封禁的账号。{learnmore} @wshuyi 哈哈 感谢王老师推荐，我是爱贝壳内容同步助手 开发者，有啥问题随时私我。直达下载： https://chromewebstore.google.com/detail/%E7%88%B1%E8%B4%9D%E5%A3%B3%E5%86%85%E5%AE…",
+    "excerpt": "这条推文来自已被封禁的账号。{learnmore} @wshuyi 哈哈 感谢王老师推荐，我是爱贝壳内容同步助手 开发者，有啥问题随时私我。直达下载：https://chromewebstore.google.com/detail/%E7%88%B1%E8%B4%9D%E5%A3%B3%E5%86%85%E5%AE%…",
     "metadata": {
       "title": "X 归档 2025-11-16",
       "date": "2025-11-16T00:00:00.000Z",
@@ -32726,7 +32726,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "design"
     ],
-    "excerpt": "📢 Kotlin 2.3.0-RC 发布！以下是一些亮点： ✅语言：更多稳定及默认启用的特性、全新的未使用返回值检查器，以及上下文敏感解析的变更。 ✅Kotlin/JVM：支持 Java 25。 ✅Kotlin/Native：通过 Swift export 改进互操作…… aahaha this is crazy…",
+    "excerpt": "📢 Kotlin 2.3.0-RC 发布！以下是一些亮点：✅语言：更多稳定及默认启用的特性、全新的未使用返回值检查器，以及上下文敏感解析的变更。 ✅Kotlin/JVM：支持 Java 25。 ✅Kotlin/Native：通过 Swift export 改进互操作…… aahaha this is crazy…",
     "metadata": {
       "title": "X 归档 2025-11-19",
       "date": "2025-11-19T00:00:00.000Z",
@@ -32828,7 +32828,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "🕵️‍♂️ 开发者黑宝书：那些你本不该知道的网站： 🧭 🧾 🧬 📡 🧪 🧯 🚦 🖼️ 🎨… 这个 好棒啊，开源的，可以查询目前目前市面上所有主流的大模型，每个模型 api 地址，docs 地址，还有非常详细的信息，是否支持 Tool Calling，Reasoning 等等。 提供了简单的…",
+    "excerpt": "🕵️‍♂️ 开发者黑宝书：那些你本不该知道的网站：🧭 🧾 🧬 📡 🧪 🧯 🚦 🖼️ 🎨… 这个 好棒啊，开源的，可以查询目前目前市面上所有主流的大模型，每个模型 api 地址，docs 地址，还有非常详细的信息，是否支持 Tool Calling，Reasoning 等等。 提供了简单的 api…",
     "metadata": {
       "title": "X 归档 2025-12-06",
       "date": "2025-12-06T00:00:00.000Z",
@@ -32876,7 +32876,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "apple"
     ],
-    "excerpt": "中年职场必备技能： 504-Gateway Timeout 已读不回 400-你这个需求太模糊，无法评估 401-我需要请示下领导 404-这个不是我负责的 301-你找xx团队 302-找下值班xxx 202-在弄，莫催 还有 403 - 按理说你这个级别的PM，还无权给我派需求。 大家npm ci/cd发包迁移…",
+    "excerpt": "中年职场必备技能：504-Gateway Timeout 已读不回 400-你这个需求太模糊，无法评估 401-我需要请示下领导 404-这个不是我负责的 301-你找xx团队 302-找下值班xxx 202-在弄，莫催 还有 403 - 按理说你这个级别的PM，还无权给我派需求。 大家npm ci/cd发包迁移…",
     "metadata": {
       "title": "X 归档 2025-12-11",
       "date": "2025-12-11T00:00:00.000Z",
@@ -33172,7 +33172,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "apple"
     ],
-    "excerpt": "这哥们儿直接黑进了苹果没公开的传感器接口 ？？？读取 Apple Silicon MacBook 上未公开的 MEMS 加速度计和陀螺仪 你的 MacBook（M1/M2/M3/M4/M5）里面藏着一个MEMS 加速度计 + 陀螺仪，由 SPU（Sensor Processing Unit）管理。苹果没告诉任何人，…",
+    "excerpt": "这哥们儿直接黑进了苹果没公开的传感器接口？？？读取 Apple Silicon MacBook 上未公开的 MEMS 加速度计和陀螺仪 你的 MacBook（M1/M2/M3/M4/M5）里面藏着一个MEMS 加速度计 + 陀螺仪，由 SPU（Sensor Processing Unit）管理。苹果没告诉任何人，…",
     "metadata": {
       "title": "X 归档 2026-02-22",
       "date": "2026-02-22T00:00:00.000Z",
@@ -33245,7 +33245,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "apple"
     ],
-    "excerpt": "做了一个 macOS 语音输入工具叫 Koe（声），完全没有 GUI，菜单栏只有一个小图标。 起因是我试遍了市面上几乎所有的语音输入 App，要么收费，要么界面丑，要么用起来繁琐——臃肿的 UI、笨重的词典管理、做个简单的事要点好几下。 所以我自己写了一个： - 按住 Fn…",
+    "excerpt": "做了一个 macOS 语音输入工具叫 Koe（声），完全没有 GUI，菜单栏只有一个小图标。 起因是我试遍了市面上几乎所有的语音输入 App，要么收费，要么界面丑，要么用起来繁琐——臃肿的 UI、笨重的词典管理、做个简单的事要点好几下。 所以我自己写了一个：- 按住 Fn…",
     "metadata": {
       "title": "X 归档 2026-03-22",
       "date": "2026-03-22T00:00:00.000Z",
@@ -33294,7 +33294,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "大家好，开源一下我的语音输入法： https://github.com/yetone/voice-input-src",
+    "excerpt": "大家好，开源一下我的语音输入法：https://github.com/yetone/voice-input-src",
     "metadata": {
       "title": "X 归档 2026-03-29",
       "date": "2026-03-29T00:00:00.000Z",
@@ -33366,7 +33366,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "GitHub 上这个自动剪视频的工具 AutoClip，我已经先把仓库 fork 下来了。 基本等于请了个 AI 剪辑助理。 把 YouTube / B站的视频链接扔进去，它就会自己把流程跑完： - 拉取视频 - 理解内容 - 识别高能片段 - 一键切成多条短视频 - 连标题都能顺便生成…",
+    "excerpt": "GitHub 上这个自动剪视频的工具 AutoClip，我已经先把仓库 fork 下来了。 基本等于请了个 AI 剪辑助理。 把 YouTube / B站的视频链接扔进去，它就会自己把流程跑完：- 拉取视频 - 理解内容 - 识别高能片段 - 一键切成多条短视频 - 连标题都能顺便生成…",
     "metadata": {
       "title": "X 归档 2026-04-13",
       "date": "2026-04-13T00:00:00.000Z",
@@ -33640,7 +33640,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "media"
     ],
-    "excerpt": "📣 Prop For That 一个即插即用的 JS 库，面向 CSS，会把有意义的实时 CSS 变量写到元素上： - 输入框的值 - 指针位置 - 滚动条的尺寸 - 图片/视频里的颜色 - 元素的可见性 - 还有超多… 现在什么都有对应的 prop 了 🙂… Deno 2.9 将支持 CSS import…",
+    "excerpt": "📣 Prop For That 一个即插即用的 JS 库，面向 CSS，会把有意义的实时 CSS 变量写到元素上：- 输入框的值 - 指针位置 - 滚动条的尺寸 - 图片/视频里的颜色 - 元素的可见性 - 还有超多… 现在什么都有对应的 prop 了 🙂… Deno 2.9 将支持 CSS import…",
     "metadata": {
       "title": "X 归档 2026-06-14",
       "date": "2026-06-14T00:00:00.000Z",
@@ -33693,7 +33693,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "design"
     ],
-    "excerpt": "在 OpenCode v2 里，所有 tui、桌面和 web 实例共享同一个后端 所以默认一切同步，不管你开多少个窗口，资源占用都降到最低 10个GitHub仓库帮你爬取整个互联网 全部收藏。每个都能从任何网站提取干净数据，这种访问权限通常需要销售电话和合同才能获得。 1. … 我写这篇文章，是为了描述我构建…",
+    "excerpt": "在 OpenCode v2 里，所有 tui、桌面和 web 实例共享同一个后端 所以默认一切同步，不管你开多少个窗口，资源占用都降到最低 10个GitHub仓库帮你爬取整个互联网 全部收藏。每个都能从任何网站提取干净数据，这种访问权限通常需要销售电话和合同才能获得。 1.… 我写这篇文章，是为了描述我构建…",
     "metadata": {
       "title": "X 归档 2026-06-28",
       "date": "2026-06-28T00:00:00.000Z",
@@ -33788,7 +33788,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "x-archive"
     ],
-    "excerpt": "我的 skills 仓库有 16 万 star、750 万下载…… ……却没有教程。 所以，它来了。看我过一遍核心 skills： - /grill-with-docs - /to-spec - /to-tickets - /implement - /code-review 这是端到端完整流程。祝愉快：",
+    "excerpt": "我的 skills 仓库有 16 万 star、750 万下载…………却没有教程。 所以，它来了。看我过一遍核心 skills：- /grill-with-docs - /to-spec - /to-tickets - /implement - /code-review 这是端到端完整流程。祝愉快：",
     "metadata": {
       "title": "X 归档 2026-07-09",
       "date": "2026-07-09T00:00:00.000Z",
@@ -33814,7 +33814,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "media"
     ],
-    "excerpt": "⚡ @typescript 7 来了！ 基于原生 Go 实现构建，构建速度最高快 10 倍，同时保持与现有 TypeScript 项目的兼容性。 了解更多： https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/ Ghostty…",
+    "excerpt": "⚡ @typescript 7 来了！ 基于原生 Go 实现构建，构建速度最高快 10 倍，同时保持与现有 TypeScript 项目的兼容性。 了解更多：https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/ Ghostty…",
     "metadata": {
       "title": "X 归档 2026-07-10",
       "date": "2026-07-10T00:00:00.000Z",
@@ -33842,7 +33842,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "game"
     ],
-    "excerpt": "大家都在吹百万token上下文，但Prime Intellect一位工程师说了句大实话： GPT-5.5在256k时检索准确率80%，拉到一百万直接掉到36%。模型不是装不下，是装进去了推理不动——所谓的context rot。 为什么更大上下文救不了Agent，方案是持续学习+训练自己的轨迹+真实环境。 在…",
+    "excerpt": "大家都在吹百万token上下文，但Prime Intellect一位工程师说了句大实话：GPT-5.5在256k时检索准确率80%，拉到一百万直接掉到36%。模型不是装不下，是装进去了推理不动——所谓的context rot。 为什么更大上下文救不了Agent，方案是持续学习+训练自己的轨迹+真实环境。 在 Bun…",
     "metadata": {
       "title": "X 归档 2026-07-14",
       "date": "2026-07-14T00:00:00.000Z",
@@ -33922,7 +33922,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "media"
     ],
-    "excerpt": "在测一些 UI。不是 Ghostty 本尊（是 libghostty）。还不方便多说，但分享些让我兴奋的东西，细节很快来。 如果你用 changesets 管版本，现在可以直接用 pnpm CLI 做版本管理了。 🚨 阿里巴巴刚发布 Qwen-Image-3.0，能力强得离谱 官方改进包括： • 提示词最长 4…",
+    "excerpt": "在测一些 UI。不是 Ghostty 本尊（是 libghostty）。还不方便多说，但分享些让我兴奋的东西，细节很快来。 如果你用 changesets 管版本，现在可以直接用 pnpm CLI 做版本管理了。 🚨 阿里巴巴刚发布 Qwen-Image-3.0，能力强得离谱 官方改进包括：• 提示词最长 4…",
     "metadata": {
       "title": "X 归档 2026-07-21",
       "date": "2026-07-21T00:00:00.000Z",
@@ -34053,7 +34053,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "ai"
     ],
-    "excerpt": "用 Seedance 2.0 制作 提示词： 以技术图纸为背景，创作一段电影感的 3D 建筑可视化，主体是一座传统韩屋。展示弯曲的深色 Giwa 瓦屋顶、外露木梁、抬高的石基、韩纸推拉门，以及木质…",
+    "excerpt": "用 Seedance 2.0 制作 提示词：以技术图纸为背景，创作一段电影感的 3D 建筑可视化，主体是一座传统韩屋。展示弯曲的深色 Giwa 瓦屋顶、外露木梁、抬高的石基、韩纸推拉门，以及木质…",
     "metadata": {
       "title": "X 归档 2026-08-02",
       "date": "2026-08-02T00:00:00.000Z",
@@ -34153,7 +34153,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "x-archive",
       "design"
     ],
-    "excerpt": "Native SDK 新功能：自定义 DMG 零配置默认： 𝚗𝚊𝚝𝚒𝚟𝚎 𝚙𝚊𝚌𝚔𝚊𝚐𝚎 --𝚊𝚛𝚌𝚑𝚒𝚟𝚎 可自定义： → 背景图 → 窗口尺寸 + 图标位置 → 额外文件和链接 我的天，新版 opencode 桌面端太好看了。",
+    "excerpt": "Native SDK 新功能：自定义 DMG 零配置默认：𝚗𝚊𝚝𝚒𝚟𝚎 𝚙𝚊𝚌𝚔𝚊𝚐𝚎 --𝚊𝚛𝚌𝚑𝚒𝚟𝚎 可自定义：→ 背景图 → 窗口尺寸 + 图标位置 → 额外文件和链接 我的天，新版 opencode 桌面端太好看了。",
     "metadata": {
       "title": "X 归档 2026-08-11",
       "date": "2026-08-11T00:00:00.000Z",
@@ -34252,7 +34252,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "rust",
       "frontend"
     ],
-    "excerpt": "React Compiler 现已进入 Oxc！Boshen 的精彩工作： 比最初的 Rust 移植快 2 倍 改进了诊断信息 二进制体积小 2 倍 https://oxc.rs/blog/2026-08-18-react-compiler-support",
+    "excerpt": "React Compiler 现已进入 Oxc！Boshen 的精彩工作：比最初的 Rust 移植快 2 倍 改进了诊断信息 二进制体积小 2 倍 https://oxc.rs/blog/2026-08-18-react-compiler-support",
     "metadata": {
       "title": "X 归档 2026-08-19",
       "date": "2026-08-19T00:00:00.000Z",
@@ -34512,7 +34512,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "重大消息：我们的编程 Agent 刚把免费每日用量提升了 50%（！）🎉 每天可免费用满 10 小时 DeepSeek V4.1 Flash（因国家/地区而异） 立即试用： https://freebuff.com 失陪一下，我要用 wgpu canvas 把我整个人生无限渲染一遍 Oxfmt 现在原生支持格式化…",
+    "excerpt": "重大消息：我们的编程 Agent 刚把免费每日用量提升了 50%（！）🎉 每天可免费用满 10 小时 DeepSeek V4.1 Flash（因国家/地区而异） 立即试用：https://freebuff.com 失陪一下，我要用 wgpu canvas 把我整个人生无限渲染一遍 Oxfmt 现在原生支持格式化…",
     "metadata": {
       "title": "X 日报：2026-10-06",
       "date": "2026-10-06T00:00:00.000Z",
@@ -34564,7 +34564,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "陷入周中冲刺了吗？☕️ 花 10 分钟了解 Angular 构建性能的未来。了解 ngp、Rust 🦀 和 Oxc 如何融入我们的 TypeScript 7 编译器策略。 阅读更新： https:// g.dev/cloud/angular- compiler-update … 💡 介绍…",
+    "excerpt": "陷入周中冲刺了吗？☕️ 花 10 分钟了解 Angular 构建性能的未来。了解 ngp、Rust 🦀 和 Oxc 如何融入我们的 TypeScript 7 编译器策略。 阅读更新：https://g.dev/cloud/angular- compiler-update… 💡 介绍 EmbeddingGemma…",
     "metadata": {
       "title": "X 日报：2026-10-07",
       "date": "2026-10-07T00:00:00.000Z",
@@ -34616,7 +34616,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "🚨 刚刚泄露了一个用 AI 打造的翻译器，它完胜所有对手，而且完全免费 这是腾讯做的，而且无需联网就能用：只有 440 MB，轻轻松松装进你的手机。 它是开源的，任何人都可以下载、使用，甚至集成到自己的应用中。 它叫 Hy-MT2。 它带来的功能： → 33 种语言，包括西班牙语 → 100% 在你的设备上翻译，…",
+    "excerpt": "🚨 刚刚泄露了一个用 AI 打造的翻译器，它完胜所有对手，而且完全免费 这是腾讯做的，而且无需联网就能用：只有 440 MB，轻轻松松装进你的手机。 它是开源的，任何人都可以下载、使用，甚至集成到自己的应用中。 它叫 Hy-MT2。 它带来的功能：→ 33 种语言，包括西班牙语 → 100% 在你的设备上翻译，…",
     "metadata": {
       "title": "X 日报：2026-10-08",
       "date": "2026-10-08T00:00:00.000Z",
@@ -34697,7 +34697,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "想看 Paper Mono 发布视频的完整制作过程吗？ 全都是代码，但我一行都没写 🔥 来了： 我非常非常好奇： 一家企业 能让中国第一通讯社——新华社 删搞下架负面新闻； 能让中国第一大的互联网公司——字节跳动旗下(懂车帝)清空负面视频。 这家企业是不是过于牛逼了？ 华为的文化有点问题了！ 这他妈谁惹得起…",
+    "excerpt": "想看 Paper Mono 发布视频的完整制作过程吗？ 全都是代码，但我一行都没写 🔥 来了：我非常非常好奇：一家企业 能让中国第一通讯社——新华社 删搞下架负面新闻； 能让中国第一大的互联网公司——字节跳动旗下(懂车帝)清空负面视频。 这家企业是不是过于牛逼了？ 华为的文化有点问题了！ 这他妈谁惹得起…",
     "metadata": {
       "title": "X 日报：2026-10-10",
       "date": "2026-10-10T00:00:00.000Z",
@@ -34804,7 +34804,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "event",
       "signals"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 108 项 移除：2 项 元数据变化：61 项 2026-10-05 github-commits Gaubee/gaubee.com（23 commits） — 📰 X 归档全量重建：snowflake…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：108 项 移除：2 项 元数据变化：61 项 2026-10-05 github-commits Gaubee/gaubee.com（23 commits） — 📰 X 归档全量重建：snowflake…",
     "metadata": {
       "title": "GitHub 周报：2026-10-05～2026-10-11",
       "date": "2026-10-11T00:00:00.000Z",
@@ -34831,7 +34831,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "apple",
       "database"
     ],
-    "excerpt": "我不允许认识我的任何一个人再被封号。Baga。 https:// github.com/liseami/CCBaga 搁以前想微调大模型，没卡没钱没环境，普通人根本玩不动。 现在门槛被踩平了——Unsloth Studio 直接塞进免费 Google Colab 就能跑。 五百多个开源模型随你折腾，Qwen、…",
+    "excerpt": "我不允许认识我的任何一个人再被封号。Baga。 https://github.com/liseami/CCBaga 搁以前想微调大模型，没卡没钱没环境，普通人根本玩不动。 现在门槛被踩平了——Unsloth Studio 直接塞进免费 Google Colab 就能跑。 五百多个开源模型随你折腾，Qwen、…",
     "metadata": {
       "title": "X 归档 2026-10-12",
       "date": "2026-10-12T00:00:00.000Z",
@@ -34940,7 +34940,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "ai",
       "design"
     ],
-    "excerpt": "发布 Indra，一个 1M 参数的 OCR 模型： - CPU 上每秒 49 页，比 PaddleOCR 快 11 倍、比 Tesseract 快 17 倍 - 在 OmniParseBench 文本上击败两者（41.3 vs 35.8 与 19.3） - 完整的版面与行级边界框 我们的 PixiJS 3D…",
+    "excerpt": "发布 Indra，一个 1M 参数的 OCR 模型：- CPU 上每秒 49 页，比 PaddleOCR 快 11 倍、比 Tesseract 快 17 倍 - 在 OmniParseBench 文本上击败两者（41.3 vs 35.8 与 19.3） - 完整的版面与行级边界框 我们的 PixiJS 3D 动画和…",
     "metadata": {
       "title": "X 归档 2026-10-14",
       "date": "2026-10-14T00:00:00.000Z",
@@ -35131,7 +35131,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "玩玩元素卡片。 介绍 React Bits 2.0 您熟悉的库，重新构建。组件现在外观更锐利，移动更流畅，并从预设开始，我们的设计工具完全从零重建。 216 个动画 React 组件，一如既往地免费和开源。 https:// reactbits.dev Rust 版本的 Sentry，终于，监控体系快要全了…",
+    "excerpt": "玩玩元素卡片。 介绍 React Bits 2.0 您熟悉的库，重新构建。组件现在外观更锐利，移动更流畅，并从预设开始，我们的设计工具完全从零重建。 216 个动画 React 组件，一如既往地免费和开源。 https://reactbits.dev Rust 版本的 Sentry，终于，监控体系快要全了…",
     "metadata": {
       "title": "X 日报：2026-10-16",
       "date": "2026-10-16T00:00:00.000Z",
@@ -35214,7 +35214,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "欢迎来到全新的 Gemma 文档！ 我们为开发者打造了一个全新的家园，用于探索、实验和构建。 有什么新功能？ 🌐 全球模型选择器，用于定制代码片段 🤖 更好的代理支持（将任意页面转为 Markdown！） 📊 数据驱动的后端，提供一致的体验 ⚡️ 设备上演示，直接在您的浏览器中运行！ 看看吧： 一个 3B…",
+    "excerpt": "欢迎来到全新的 Gemma 文档！ 我们为开发者打造了一个全新的家园，用于探索、实验和构建。 有什么新功能？ 🌐 全球模型选择器，用于定制代码片段 🤖 更好的代理支持（将任意页面转为 Markdown！） 📊 数据驱动的后端，提供一致的体验 ⚡️ 设备上演示，直接在您的浏览器中运行！ 看看吧：一个 3B…",
     "metadata": {
       "title": "X 日报：2026-10-17",
       "date": "2026-10-17T00:00:00.000Z",
@@ -35320,7 +35320,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "tags": [
       "signals"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 79 项 移除：2 项 元数据变化：42 项 2026-10-12 github-commits Gaubee/gaubee.com（4 commits） — 📰 01824…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：79 项 移除：2 项 元数据变化：42 项 2026-10-12 github-commits Gaubee/gaubee.com（4 commits） — 📰 01824…",
     "metadata": {
       "title": "GitHub 周报：2026-10-12～2026-10-18",
       "date": "2026-10-19T00:00:00.000Z",
@@ -35481,7 +35481,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "database",
       "frontend"
     ],
-    "excerpt": "SQLite 是世界上使用最广泛的数据库，它最大的弱点一直都是同一个：它运行在一台机器上，如果那台机器坏了，你的数据就没了。常见的解决办法是 Litestream，但那是一个需要你亲自照看的 Go 二进制文件。 所以我们（ @platformatic ）用 TypeScript 重写了它。 给 Claude…",
+    "excerpt": "SQLite 是世界上使用最广泛的数据库，它最大的弱点一直都是同一个：它运行在一台机器上，如果那台机器坏了，你的数据就没了。常见的解决办法是 Litestream，但那是一个需要你亲自照看的 Go 二进制文件。 所以我们（@platformatic）用 TypeScript 重写了它。 给 Claude 一套更好的…",
     "metadata": {
       "title": "X 归档 2026-10-22",
       "date": "2026-10-22T00:00:00.000Z",
@@ -35510,7 +35510,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "frontend",
       "design"
     ],
-    "excerpt": "优化了 https:// gpu-lexer.vercel.app，使其速度提升 3.8 倍：850ms → 221ms。它仍然远远落后于 @pierrecomputer 's https:// diffs.com/highlights（令人难以置信的工作！） 另外还写下了一些关于 https:// shud…",
+    "excerpt": "优化了 https://gpu-lexer.vercel.app，使其速度提升 3.8 倍：850ms → 221ms。它仍然远远落后于 @pierrecomputer 's https://diffs.com/highlights（令人难以置信的工作！） 另外还写下了一些关于 https://shud…",
     "metadata": {
       "title": "X 归档 2026-10-23",
       "date": "2026-10-23T00:00:00.000Z",
@@ -35646,7 +35646,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "白蹭党这下赚到了，GitHub上那个开源脚本，确实有东西。 爱奇艺、腾讯、优酷、芒果TV、B站五家的VIP视频，一个脚本统统解锁，电脑手机都能用，还长期免费更新维护。 上手就三步： 1️⃣ 装个Tampermonkey 2️⃣ 导入脚本 3️⃣ 点一下开关 会员墙说塌就塌，这波羊毛薅得实在。 🔗 https://…",
+    "excerpt": "白蹭党这下赚到了，GitHub上那个开源脚本，确实有东西。 爱奇艺、腾讯、优酷、芒果TV、B站五家的VIP视频，一个脚本统统解锁，电脑手机都能用，还长期免费更新维护。 上手就三步：1️⃣ 装个Tampermonkey 2️⃣ 导入脚本 3️⃣ 点一下开关 会员墙说塌就塌，这波羊毛薅得实在。 🔗 https:…",
     "metadata": {
       "title": "X 日报：2026-10-24",
       "date": "2026-10-24T00:00:00.000Z",
@@ -35753,7 +35753,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "event",
       "signals"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 98 项 移除：1 项 元数据变化：47 项 2026-10-19 github-commits Gaubee/gaubee.com（1 commits） — 📰 01844…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：98 项 移除：1 项 元数据变化：47 项 2026-10-19 github-commits Gaubee/gaubee.com（1 commits） — 📰 01844…",
     "metadata": {
       "title": "GitHub 周报：2026-10-19～2026-10-25",
       "date": "2026-10-25T00:00:00.000Z",
@@ -35779,7 +35779,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "我们刚刚开源了 1300 多个 3D 模型。 全部 39 GB 均可在 Hugging Face 免费下载。 https:// huggingface.co/datasets/scena rio-labs/3d-collection … &gt; 使用 Hitem3D、Meshy、Rodin、Tripo、…",
+    "excerpt": "我们刚刚开源了 1300 多个 3D 模型。 全部 39 GB 均可在 Hugging Face 免费下载。 https://huggingface.co/datasets/scena rio-labs/3d-collection… &gt; 使用 Hitem3D、Meshy、Rodin、Tripo、Claude…",
     "metadata": {
       "title": "X 日报：2026-10-26",
       "date": "2026-10-26T00:00:00.000Z",
@@ -35860,7 +35860,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "github"
     ],
-    "excerpt": "新增 1（总数 1717）。 indexable-inc/blaze — Rust 增量构建加速器：号称比 cargo/rustc 快 92 倍。 公开仓 3 条 + 私有仓 102 条（提名计数，细节仅本地）。按工作流归组。 mkvgo 视频工具落地（jixoai/fde2e-omni-v1，46 条） ：…",
+    "excerpt": "新增 1（总数 1717）。 indexable-inc/blaze — Rust 增量构建加速器：号称比 cargo/rustc 快 92 倍。 公开仓 3 条 + 私有仓 102 条（提名计数，细节仅本地）。按工作流归组。 mkvgo 视频工具落地（jixoai/fde2e-omni-v1，46 条）：…",
     "metadata": {
       "title": "GitHub 日报：2026-10-27",
       "date": "2026-10-27T00:00:00.000Z",
@@ -36049,7 +36049,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "github"
     ],
-    "excerpt": "新增 1（总数 1731）。 wangzan101/Mika — Android 端设备上的 AI agent，直接操作应用与网页把事办完。 公开仓 64 条 + 私有仓 85 条（提名计数，细节仅本地）。按工作流归组。 文档与演示稿导出打通（jixoai/fde2e-tools，59 条） ：docx…",
+    "excerpt": "新增 1（总数 1731）。 wangzan101/Mika — Android 端设备上的 AI agent，直接操作应用与网页把事办完。 公开仓 64 条 + 私有仓 85 条（提名计数，细节仅本地）。按工作流归组。 文档与演示稿导出打通（jixoai/fde2e-tools，59 条）：docx…",
     "metadata": {
       "title": "GitHub 日报：2026-10-31",
       "date": "2026-10-31T00:00:00.000Z",
@@ -36183,7 +36183,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "event",
       "signals"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 101 项 移除：9 项 元数据变化：41 项 2026-10-26 github-commits Gaubee/gaubee.com（2 commits） — 📰 01860…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：101 项 移除：9 项 元数据变化：41 项 2026-10-26 github-commits Gaubee/gaubee.com（2 commits） — 📰 01860…",
     "metadata": {
       "title": "GitHub 周报：2026-10-26～2026-11-01",
       "date": "2026-11-04T00:00:00.000Z",
@@ -36208,7 +36208,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "event",
       "signals"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 395 项 移除：14 项 元数据变化：194 项 2026-10-02 github-commits Gaubee/handicraft（3 commits） — fix: 终点根因链 P0…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：395 项 移除：14 项 元数据变化：194 项 2026-10-02 github-commits Gaubee/handicraft（3 commits） — fix: 终点根因链 P0…",
     "metadata": {
       "title": "GitHub 月报：2026-10",
       "date": "2026-11-04T00:00:00.000Z",
@@ -36261,7 +36261,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "github"
     ],
-    "excerpt": "新增 1（总数 1749）。 songloft-org/songloft — 插件化、无广告的免费音乐服务器（Go），自托管音乐库又添一个候选。 公开仓 6 条 + 私有仓 53 条（提名计数，细节仅本地）。按工作流归组。 暗态语义清理（jixoai/fde2e-omni-v1，38 条） ：…",
+    "excerpt": "新增 1（总数 1749）。 songloft-org/songloft — 插件化、无广告的免费音乐服务器（Go），自托管音乐库又添一个候选。 公开仓 6 条 + 私有仓 53 条（提名计数，细节仅本地）。按工作流归组。 暗态语义清理（jixoai/fde2e-omni-v1，38 条）：…",
     "metadata": {
       "title": "GitHub 日报：2026-11-04",
       "date": "2026-11-04T00:00:00.000Z",
@@ -36692,7 +36692,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "weekly"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 125 项 移除：0 项 元数据变化：55 项 2026-11-03 github-commits jixoai/fde2e-tools（2 commits） — fix(canvas):…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：125 项 移除：0 项 元数据变化：55 项 2026-11-03 github-commits jixoai/fde2e-tools（2 commits） — fix(canvas):…",
     "metadata": {
       "title": "GitHub 周报：2026-11-02～2026-11-08",
       "date": "2026-11-08T00:00:00.000Z",
@@ -36774,7 +36774,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "🔥强烈推荐以下两款 Deepseek 插件： 1. DSH iOS Simulator：直接操作 iOS 模拟器和iPhone 真机 👉🏻 https://github.com/ZSeven-W/dsh-ios 2. DSH Android：直接操作 Android 模拟器和真机 👉🏻 https:…",
+    "excerpt": "🔥强烈推荐以下两款 Deepseek 插件：1. DSH iOS Simulator：直接操作 iOS 模拟器和iPhone 真机 👉🏻 https://github.com/ZSeven-W/dsh-ios 2. DSH Android：直接操作 Android 模拟器和真机 👉🏻 https:…",
     "metadata": {
       "title": "X 日报：2026-11-10",
       "date": "2026-11-10T00:00:00.000Z",
@@ -37099,7 +37099,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "weekly"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 156 项 移除：9 项 元数据变化：50 项 2026-11-09 github-commits Gaubee/gaubee.com（2 commits） — 📰 01897…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：156 项 移除：9 项 元数据变化：50 项 2026-11-09 github-commits Gaubee/gaubee.com（2 commits） — 📰 01897…",
     "metadata": {
       "title": "GitHub 周报：2026-11-09～2026-11-15",
       "date": "2026-11-16T00:00:00.000Z",
@@ -37343,7 +37343,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "1995年“1.4万双左脚耐克鞋”海外套利奇案 为什么在旧上海，人们宁愿吃泡饭也不煮粥 GTA6 的画面离谱 OTP 输入框，但手感特别顺滑。 moego 更新到 alpha.4 🎉 moego是go的各种优化包，行为与标准库相同，这次又多了四个包： json：行为与encoding/json一致，快 4.5 倍…",
+    "excerpt": "1995年“1.4万双左脚耐克鞋”海外套利奇案 为什么在旧上海，人们宁愿吃泡饭也不煮粥 GTA6 的画面离谱 OTP 输入框，但手感特别顺滑。 moego 更新到 alpha.4 🎉 moego是go的各种优化包，行为与标准库相同，这次又多了四个包：json：行为与encoding/json一致，快 4.5 倍…",
     "metadata": {
       "title": "X 日报：2026-11-20",
       "date": "2026-11-20T00:00:00.000Z",
@@ -37370,7 +37370,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "github"
     ],
-    "excerpt": "新增 1 个（总数 1808）。 ZSeven-W/dsh-game-studio — 一句话描述一个小游戏，直接在 DeepSeek Harness 侧栏里玩，换掉 AI 美术后一键发到 GitHub Pages 或 Cloudflare。 另外补记两条： Veloresearch/kinetic 与…",
+    "excerpt": "新增 1 个（总数 1808）。 ZSeven-W/dsh-game-studio — 一句话描述一个小游戏，直接在 DeepSeek Harness 侧栏里玩，换掉 AI 美术后一键发到 GitHub Pages 或 Cloudflare。 另外补记两条：Veloresearch/kinetic 与…",
     "metadata": {
       "title": "GitHub 日报：2026-11-20",
       "date": "2026-11-20T00:00:00.000Z",
@@ -37506,7 +37506,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "weekly"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 157 项 移除：7 项 元数据变化：56 项 2026-11-16 github-commits Gaubee/gaubee.com（1 commits） — 📰 01913…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：157 项 移除：7 项 元数据变化：56 项 2026-11-16 github-commits Gaubee/gaubee.com（1 commits） — 📰 01913…",
     "metadata": {
       "title": "GitHub 周报：2026-11-16～2026-11-22",
       "date": "2026-11-22T00:00:00.000Z",
@@ -37831,7 +37831,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "继 DBX 之后，我的另一个开源项目 Motty 今天也达到了 2k Star ⭐ Motty 是一个原生渲染、高性能的跨平台桌面 SSH 客户端，把终端、SFTP 文件传输、端口转发、远程桌面和 AI 助手集中在同一个窗口里。 如果你想要丝滑的终端体验，不妨试看看 链接在此： 别再给 ElevenLabs…",
+    "excerpt": "继 DBX 之后，我的另一个开源项目 Motty 今天也达到了 2k Star ⭐ Motty 是一个原生渲染、高性能的跨平台桌面 SSH 客户端，把终端、SFTP 文件传输、端口转发、远程桌面和 AI 助手集中在同一个窗口里。 如果你想要丝滑的终端体验，不妨试看看 链接在此：别再给 ElevenLabs…",
     "metadata": {
       "title": "X 日报：2026-11-28",
       "date": "2026-11-28T00:00:00.000Z",
@@ -37885,7 +37885,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "weekly"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 135 项 移除：1 项 元数据变化：44 项 2026-11-23 github-commits Gaubee/gaubee.com（4 commits） — 🔧 2026-11-22 管道产物：…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：135 项 移除：1 项 元数据变化：44 项 2026-11-23 github-commits Gaubee/gaubee.com（4 commits） — 🔧 2026-11-22 管道产物：两份日报…",
     "metadata": {
       "title": "GitHub 周报：2026-11-23～2026-11-29",
       "date": "2026-11-29T00:00:00.000Z",
@@ -37966,7 +37966,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "monthly"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 582 项 移除：17 项 元数据变化：209 项 2026-11-01 github-commits jixoai/fde2e-releases（1 commits） — docs: 下载表补 FDE2E…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：582 项 移除：17 项 元数据变化：209 项 2026-11-01 github-commits jixoai/fde2e-releases（1 commits） — docs: 下载表补 FDE2E…",
     "metadata": {
       "title": "GitHub 月报：2026-11",
       "date": "2026-11-30T00:00:00.000Z",
@@ -38128,7 +38128,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "我是 magpie 的第 1230 号贡献者：全栈喜鹊。 https:// usemagpie.ai/c/gaubeebangeel Magpie 的贡献者卡片是有防伪标识的，望周知 @magpie router 我从 github 源作为插件安装后 好像没有一个可以手动更新插件的功能，你有定期检查更新吗…",
+    "excerpt": "我是 magpie 的第 1230 号贡献者：全栈喜鹊。 https://usemagpie.ai/c/gaubeebangeel Magpie 的贡献者卡片是有防伪标识的，望周知 @magpie router 我从 github 源作为插件安装后 好像没有一个可以手动更新插件的功能，你有定期检查更新吗…",
     "metadata": {
       "title": "X 日报：2026-12-02",
       "date": "2026-12-02T00:00:00.000Z",
@@ -38236,7 +38236,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "github"
     ],
-    "excerpt": "新增 11 个（总数 1857）。另有 1 个是改名，不计入新增： ever-co/ever-traduora 换成了 ever-co/traduora 。 tinybrowser-dev/tinybrowser — 能嵌到任何地方的小浏览器，Rust + WASM。 pithings/unkernel —…",
+    "excerpt": "新增 11 个（总数 1857）。另有 1 个是改名，不计入新增：ever-co/ever-traduora 换成了 ever-co/traduora。 tinybrowser-dev/tinybrowser — 能嵌到任何地方的小浏览器，Rust + WASM。 pithings/unkernel — 把真正的…",
     "metadata": {
       "title": "GitHub 日报：2026-12-05",
       "date": "2026-12-05T00:00:00.000Z",
@@ -38290,7 +38290,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "github"
     ],
-    "excerpt": "新增 1 个（总数 1858）。另有 1 个是改名，不计入新增： kuratlielia/arc-library 换成了 kuratlielia/uiarc 。 TarunTomar122/deltasr — 脉冲神经网络的实时视频超分：只在画面变化的地方计算，省掉大部分推理开销。 没有元数据变更。 63 条（公开…",
+    "excerpt": "新增 1 个（总数 1858）。另有 1 个是改名，不计入新增：kuratlielia/arc-library 换成了 kuratlielia/uiarc。 TarunTomar122/deltasr — 脉冲神经网络的实时视频超分：只在画面变化的地方计算，省掉大部分推理开销。 没有元数据变更。 63 条（公开…",
     "metadata": {
       "title": "GitHub 日报：2026-12-06",
       "date": "2026-12-06T00:00:00.000Z",
@@ -38344,7 +38344,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "weekly"
     ],
-    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增： 128 项 移除：2 项 元数据变化：61 项 2026-11-30 github-commits Gaubee/gaubee.com（1 commits） — 🔧 publish：GitHub…",
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：128 项 移除：2 项 元数据变化：61 项 2026-11-30 github-commits Gaubee/gaubee.com（1 commits） — 🔧 publish：GitHub 网络抖动时…",
     "metadata": {
       "title": "GitHub 周报：2026-11-30～2026-12-06",
       "date": "2026-12-06T00:00:00.000Z",
@@ -38371,7 +38371,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "github"
     ],
-    "excerpt": "新增 6 个（总数 1864）。另有 1 个是改名，不计入新增： wrong-nebula/forma 换成了 wrong-nebula/sculta 。 vercel-labs/vgpu — 跨运行时的模块化 WebGPU 库：着色器、3D 场景、GPU 张量、神经网络与数学可视化共用一套…",
+    "excerpt": "新增 6 个（总数 1864）。另有 1 个是改名，不计入新增：wrong-nebula/forma 换成了 wrong-nebula/sculta。 vercel-labs/vgpu — 跨运行时的模块化 WebGPU 库：着色器、3D 场景、GPU 张量、神经网络与数学可视化共用一套…",
     "metadata": {
       "title": "GitHub 日报：2026-12-07",
       "date": "2026-12-07T00:00:00.000Z",
@@ -38398,7 +38398,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "signals",
       "x"
     ],
-    "excerpt": "实现 polygon(round) 的过程很有挑战，但回报极大。我们得到了 Blink CSS、Paint、Opera 与 Skia 团队的大量支持。 它终于要在 Chrome 150 亮相了！ https:// groups.google.com/a/chromium.org…",
+    "excerpt": "实现 polygon(round) 的过程很有挑战，但回报极大。我们得到了 Blink CSS、Paint、Opera 与 Skia 团队的大量支持。 它终于要在 Chrome 150 亮相了！ https://groups.google.com/a/chromium.org…",
     "metadata": {
       "title": "X 日报：2026-12-07",
       "date": "2026-12-07T00:00:00.000Z",

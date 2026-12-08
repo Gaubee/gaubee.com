@@ -356,18 +356,42 @@ body {
 }
 
 /*
- * 视觉复核 P2-5：`·` 与后续内容绑定为不可拆组，避免分隔点独占行尾。
- * 组内用 inline-flex + nowrap，整组作为 flex 子项参与换行。
+ * 视觉复核 P2-5 + 视觉终检 P2：分隔点不能被孤立。
+ *
+ * 历史：
+ * 1. `·` 先是 `.story-meta` 的独立 flex 项 —— 320 下它单独留在行尾。
+ * 2. 改成「`·` + tags」不可拆组后，整组换行时 `·` 又落到新行行首。
+ *    实测 361px 复发 —— 换不换行取决于「分类 + 日期 + tags」总宽度，
+ *    与视口高度、字号、标签字数都相关，写死 320/360 的断点治不干净。
+ *
+ * 关键事实：`·` 只在**整组落到新行**时才会成为行首字符。
+ * `@media (max-width: 960px)` 隐藏字形即可彻底消除该形态：父容器
+ * `gap: 10px` 已提供视觉分隔，tags 串自身用「/」分隔，读起来仍然清楚。
+ * 宽屏（>= 961px，两栏版式的桌面区间）内容宽度稳定富余
+ * （实测 1440 下 `.story-meta` 宽 1342px、tags 组仅 158px），`·` 必然同行，
+ * 保留这一处纸面装饰。
+ *
+ * 取舍说明：窄屏丢掉的是**装饰字形**，不是信息 —— 分类、日期、标签全部保留。
  */
 .meta-with-sep {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   white-space: nowrap;
+  /* 组本身不收缩，否则极窄屏会把「· + tags」压成一列竖排 */
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
 .meta-with-sep .meta-sep {
   color: var(--paper-ink-faint);
+}
+
+/* 窄屏（< 961px）：不渲染分隔点字形，规避「行首孤立点」 */
+@media (max-width: 960px) {
+  .meta-with-sep .meta-sep {
+    display: none;
+  }
 }
 
 .story-kind {
@@ -876,9 +900,19 @@ body {
     no-repeat center / contain;
 }
 
-/* 图片：居中、单线边框、说明文字（GFM 的 title 变成 figcaption 由 render.ts 包 figure） */
+/*
+ * 图片：居中、单线边框、说明文字（GFM 的 title 变成 figcaption 由 render.ts 包 figure）。
+ *
+ * `width: auto` 是必需的（视觉终检 P2）：render.ts 给每张图输出
+ * `width="1200" height="675"` 占位以降低 CLS，但这是「表现提示」量级的尺寸，
+ * 配合 `max-width: 100%` 会把 333px 的小图拉到版心宽（实测 640px）——
+ * 正文糊了，点开灯箱却是 1:1 原尺寸，两边比例打架。显式 `width: auto`
+ * 覆盖 width 属性，改由图片自然宽度决定（大图仍被 `max-width: 100%` 收进来）；
+ * `height: auto` + 属性宽高比仍能在加载前预留正确比例。
+ */
 .read-body img {
   display: block;
+  width: auto;
   max-width: 100%;
   height: auto;
   margin: 18px auto;
@@ -977,21 +1011,39 @@ body {
   margin: 22px 0;
 }
 
-/* Shiki 高亮：亮色用 --shiki-light，暗色用 --shiki-dark（render.ts defaultColor:false） */
+/*
+ * Shiki 高亮（render.ts 用 defaultColor:false 输出双主题变量）。
+ *
+ * 正交意图：
+ * 1. 颜色只从 `--shiki-light` / `--shiki-dark` 取，随站点 `.dark` 切换
+ *    —— 不跟随 OS color-scheme（夜间版可由用户手动开）。
+ * 2. **token 背景必须透明**（复核 P1-1，2026-12-08）：原先 `.shiki span` 也吃
+ *    `background-color: var(--shiki-*-bg)`，于是每个 token 都盖了一层不透明底：
+ *    亮色下 GitHub 的 `#ffffff` 在米色纸上出现白底片，暗色下整块落到
+ *    `#0D1117` 冷蓝。
+ * 3. 底色只由**容器**提供。注意 `<pre class="shiki">` 自身就带 `.shiki` 类
+ *    （Shiki 把类打在 pre 上，span 在内部），所以这里必须分别处理：
+ *    `.shiki`（容器）保留主题底，`.shiki span`（token）一律透明。
+ *    容器底来自 x-archive.css 的 `--syntax-background`（优先级 0,2,1，
+ *    高于 reading.css 更早的 `--paper-code-bg`）。
+ */
 .shiki {
   border-radius: 2px;
+  color: var(--shiki-light);
 }
 
-.shiki,
 .shiki span {
   color: var(--shiki-light);
-  background-color: var(--shiki-light-bg);
+  background-color: transparent;
 }
 
-.dark .shiki,
+.dark .shiki {
+  color: var(--shiki-dark);
+}
+
 .dark .shiki span {
   color: var(--shiki-dark);
-  background-color: var(--shiki-dark-bg);
+  background-color: transparent;
 }
 
 /* ---------------------------------------------------------------------------
