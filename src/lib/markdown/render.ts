@@ -25,7 +25,7 @@
 import { marked } from "marked";
 import { gfmHeadingId } from "marked-gfm-heading-id";
 
-import { buildSrcset, imageVariantFor } from "./image-variants";
+import { buildSrcset, imageVariantFor, type ImageVariantEntry } from "./image-variants";
 import { renderLinkTag } from "./link";
 import { highlightCode, primeHighlighter } from "./shiki-highlighter";
 
@@ -55,17 +55,37 @@ const IMAGE_PLACEHOLDER_HEIGHT = 675;
  * 实测（2026-12-08，Playwright 量 .read-body 盒宽）：
  * - ≤960px 视口：正文栏 = 100vw - 50px（paper-frame 左右内边距合计 50px）
  * - >960px 视口：正文栏固定 40rem = 640px（`.article-cols` 第一列）
- *
- * 之前写 1280px，浏览器在 1x 屏上会挑 1280 档 —— 640px 的栏位下载两倍像素。
- * 现在 1x 桌面挑 720 档，2x 屏（需要 1280）才挑 1280 档。
  */
 const IMAGE_SIZES = "(max-width: 960px) calc(100vw - 50px), 640px";
+
+/** 版心宽度（`.article-cols` 正文列 = 40rem @17px）。 */
+const MEASURE_WIDTH = 640;
+
+/**
+ * 是否值得走 `<picture>`/srcset。
+ *
+ * P1-1（独立复核 2026-12-08）：`.read-body img { width: auto }`（A1 视觉终检）
+ * 让「小于版心的图保持自然宽度」。但 `<picture>` 里一旦出现 `sizes="640px"`，
+ * 浏览器按「栏位宽度」而不是图片 intrinsic 宽度选源，并把 `width` 属性当表现尺寸
+ * ——0026 的 417px 图被渲染成 640px（放大 53%，A1 的自然宽度契约被破坏）。
+ *
+ * 因此只有「源图本身 ≥ 版心」时才走变体管线（这类图本来就会被 max-width 收到
+ * 640px，srcset 选档才有意义）。更窄的图即使生成了 360 档也直出原图。
+ */
+function shouldUseVariants(entry: ImageVariantEntry | null): entry is ImageVariantEntry {
+  return !!entry && entry.width >= MEASURE_WIDTH;
+}
 
 /**
  * 单张正文图片的标签（`<img>` 或 `<picture>`）。
  *
- * 有变体清单（`pnpm images:variants` 已跑）时输出 AVIF/WebP 双格式 + srcset +
- * sizes + 真实 width/height（首屏不跳版）；否则退回原来的「原图 + 16:9 占位」。
+ * 有变体清单（`pnpm images:variants` 已跑）**且源图 ≥ 版心**时输出 AVIF/WebP
+ * 双格式 + srcset + sizes + 真实 width/height（首屏不跳版）；否则退回原图直出：
+ * - 远程图 / 未跑变体管线：拿不到真实像素，用 16:9 占位（A1 行为）。
+ * - 站内已登记但变体为空（小图被变体管线跳过）：用 manifest 的真实宽高
+ *   （P2，独立复核）——比 1200×675 占位更贴近自然宽度，加载前比例也正确。
+ * - 变体存在但源图本身 < 640px：直出原图（P1-1）——`<picture>` 会把图按栏位
+ *   宽度渲染，破坏 A1 `.read-body img { width: auto }` 的自然宽度。
  *
  * 为什么 AVIF 放前面：现代浏览器按 `<source type>` 顺序挑第一个支持的；
  * AVIF 同感知质量比 WebP 再省 ~35%（实测截图 1280px：AVIF 102KB / WebP 145KB）。
@@ -84,34 +104,32 @@ function renderImageTag({
   priority?: boolean;
 }): string {
   const entry = imageVariantFor(href);
-  const avifSrcset = entry ? buildSrcset(entry, "avif") : null;
-  const webpSrcset = entry ? buildSrcset(entry, "webp") : null;
+  // 只有 ≥ 版心的图才值得走变体管线（见 shouldUseVariants 的 P1-1 说明）。
+  // 用类型守卫缩小 entry，后续分支就不需要 non-null 断言。
+  const wideEntry = shouldUseVariants(entry) ? entry : null;
+  const avifSrcset = wideEntry ? buildSrcset(wideEntry, "avif") : null;
+  const webpSrcset = wideEntry ? buildSrcset(wideEntry, "webp") : null;
   const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
   const loadAttr = priority ? ` loading="eager" fetchpriority="high"` : ` loading="lazy"`;
 
-  if (!avifSrcset && !webpSrcset) {
-    // 远程图 / 小图 / 未跑变体管线：旧行为（占位比例；首图仍 eager）
+  if (!wideEntry || !avifSrcset || !webpSrcset) {
+    // 直出原图：已登记的小图用真实宽高，未登记/远程图用 16:9 占位。
+    const intrinsic = entry
+      ? ` width="${entry.width}" height="${entry.height}"`
+      : ` width="${IMAGE_PLACEHOLDER_WIDTH}" height="${IMAGE_PLACEHOLDER_HEIGHT}"`;
     return (
-      `<img src="${escapeHtml(href)}" alt="${alt}"` +
-      ` width="${IMAGE_PLACEHOLDER_WIDTH}" height="${IMAGE_PLACEHOLDER_HEIGHT}"` +
+      `<img src="${escapeHtml(href)}" alt="${alt}"${intrinsic}` +
       `${titleAttr}${loadAttr} decoding="async" />`
     );
   }
 
-  const dimensions = entry
-    ? ` width="${entry.width}" height="${entry.height}"`
-    : ` width="${IMAGE_PLACEHOLDER_WIDTH}" height="${IMAGE_PLACEHOLDER_HEIGHT}"`;
+  const dimensions = ` width="${wideEntry.width}" height="${wideEntry.height}"`;
   const sources: string[] = [];
-  if (avifSrcset) {
-    sources.push(
-      `<source type="image/avif" srcset="${escapeHtml(avifSrcset)}" sizes="${IMAGE_SIZES}" />`,
-    );
-  }
-  if (webpSrcset) {
-    sources.push(
-      `<source type="image/webp" srcset="${escapeHtml(webpSrcset)}" sizes="${IMAGE_SIZES}" />`,
-    );
-  }
+  // 上面已保证 avifSrcset / webpSrcset 均非空（构建脚本要么双格式、要么都不写）。
+  sources.push(
+    `<source type="image/avif" srcset="${escapeHtml(avifSrcset)}" sizes="${IMAGE_SIZES}" />`,
+    `<source type="image/webp" srcset="${escapeHtml(webpSrcset)}" sizes="${IMAGE_SIZES}" />`,
+  );
   return (
     `<picture>${sources.join("")}<img src="${escapeHtml(href)}" alt="${alt}"` +
     `${dimensions}${titleAttr}${loadAttr} decoding="async" /></picture>`

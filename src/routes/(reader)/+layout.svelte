@@ -45,11 +45,26 @@
   }
 
   const activeSection = $derived(sectionFor(page.url.pathname));
+
+  /**
+   * 机器人指令（P2，独立复核 2026-12-08）。
+   *
+   * 搜索页（`/pages/search`）是查询态派生视图、无限 `?q=` 变体，不该进 SERP；
+   * 它自己声明 `noindex,follow`。此前 layout 无条件输出 `index,follow`，
+   * 页面里就有两条互相矛盾的 robots meta（爬虫取最严格值虽仍 noindex，
+   * 但线索互相打架、也容易被不同爬虫解释成不同结果）。
+   * 现在 layout 按路径条件输出：搜索页完全不发，其余页面保持 index 全开。
+   */
+  const isSearchPage = $derived(
+    page.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "") === "/pages/search",
+  );
 </script>
 
 <svelte:head>
   <meta name="author" content={SITE.author.name} />
-  <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1" />
+  {#if !isSearchPage}
+    <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1" />
+  {/if}
   <meta property="og:site_name" content={SITE.name} />
   <meta property="og:locale" content="zh_CN" />
   <meta property="og:image" content={`${SITE.origin}${SITE.defaultOgImage}`} />

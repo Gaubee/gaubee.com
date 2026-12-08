@@ -652,6 +652,99 @@ test.describe("Milestone B 首开体积与按需搜索", () => {
     );
     await expect(page.locator("[data-search-message]")).toContainText("共 1 条结果");
   });
+
+  test("P1-2：服务端 2.6s 才降级返回 degraded 时，客户端不能提前 abort", async ({ page }) => {
+    // 回归点：客户端超时曾是 2.5s，早于服务端 embedding 3s 降级阈值，
+    // degraded 分支永远不可达、冷启动也更容易直接报错。现在客户端 5s。
+    await page.route("**/api/search", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2600));
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          results: [
+            {
+              id: "src/content/articles/0001.demo.md",
+              appId: "articles",
+              appName: "文章",
+              title: "降级结果",
+              excerpt: "向量超时后回退 FTS",
+              href: "/article/articles/0001.demo",
+              date: Date.UTC(2025, 0, 2),
+              score: 0.4,
+            },
+          ],
+          total: 1,
+          tookMs: 2600,
+          engine: "fts",
+          degraded: true,
+        }),
+      });
+    });
+
+    await page.goto("/pages/search?q=%E9%99%8D%E7%BA%A7", { waitUntil: "networkidle" });
+    await page.waitForFunction(
+      () => {
+        const status = document.querySelector("[data-search-status]");
+        return (status as HTMLElement | null)?.dataset.searchState === "results";
+      },
+      undefined,
+      { timeout: 9000 },
+    );
+
+    // 必须拿到 results（不是 error）：2.6s 的响应在 5s 超时内
+    await expect(page.locator(".search-result")).toHaveCount(1);
+    const message = (await page.locator("[data-search-message]").textContent()) ?? "";
+    expect(message, "degraded 标记必须透出给用户").toContain("降级");
+    expect(message).toContain("共 1 条结果");
+  });
+
+  test("P2：非 /article/ 的 href 不被当成站内文章链接（防 javascript://）", async ({ page }) => {
+    await page.route("**/api/search", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          results: [
+            {
+              id: "a",
+              appId: "articles",
+              appName: "文章",
+              title: "恶意 href",
+              excerpt: "href 被污染",
+              href: "javascript://alert(1)",
+              date: Date.UTC(2025, 0, 2),
+              score: 1,
+            },
+            {
+              id: "b",
+              appId: "articles",
+              appName: "文章",
+              title: "协议相对外链",
+              excerpt: "//evil.example",
+              href: "//evil.example/x",
+              date: Date.UTC(2025, 0, 1),
+              score: 0.9,
+            },
+          ],
+          total: 2,
+          tookMs: 3,
+          engine: "hybrid",
+          degraded: false,
+        }),
+      });
+    });
+
+    await page.goto("/pages/search?q=href", { waitUntil: "networkidle" });
+    await expect(page.locator(".search-result")).toHaveCount(2);
+
+    const hrefs = await page
+      .locator(".search-result h3 a")
+      .evaluateAll((nodes) => nodes.map((node) => (node as HTMLAnchorElement).getAttribute("href")));
+    for (const href of hrefs) {
+      expect(href, `不可信 href 必须回落到浏览入口：${href}`).toBe("/pages");
+    }
+  });
 });
 
 /**
@@ -702,17 +795,61 @@ test.describe("Milestone B 图片变体与预压缩产物", () => {
     expect(response.headers()["content-type"] ?? "").toContain("image/avif");
   });
 
-  test("小图不进变体管线（保持原图直出，不上采样）", async ({ page }) => {
-    // 0026 的图最大 451×318：全部低于最窄档 360? 不 —— 360 档存在，但 720/1280 不该生成
+  test("P1-1：小于版心的小图直出原图，渲染宽度不被拉成 640px", async ({ page }) => {
+    // 0026 有两张 417×241 / 607×454 的小图（后者曾被生成 360 档）。
+    // 修复前它们进 <picture> + sizes="640px"，渲染宽度被拉到 640（放大 53%）。
     await page.goto("/pages/article/articles/0026.PIXI-implements-thick-dotted-line-drawing", {
       waitUntil: "networkidle",
     });
-    // 这里只锁定「不产生大于原图宽度的档位」（srcset 里不能出现 1280w 对 451px 的图）
-    const srcsets = await page
-      .locator(".read-body picture source")
-      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("srcset") ?? ""));
-    for (const srcset of srcsets) {
-      expect(srcset, `srcset 不应为小图放大档位：${srcset}`).not.toContain("1280w");
+
+    // 小图不得进 <picture>
+    const smallPictureSrc = await page
+      .locator(".read-body picture img")
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src") ?? ""));
+    expect(smallPictureSrc.length, "0026 的图都窄于版心，不应有 picture").toBe(0);
+
+    // 渲染宽度 = 自然宽度（不放大、不收窄）
+    const rows = await page.evaluate(() => {
+      const imgs = [...document.querySelectorAll<HTMLImageElement>(".read-body figure img")];
+      return imgs.map((img) => ({
+        file: (img.getAttribute("src") ?? "").split("/").pop() ?? "",
+        natural: img.naturalWidth,
+        rendered: Math.round(img.getBoundingClientRect().width * 10) / 10,
+      }));
+    });
+    expect(rows.length).toBeGreaterThan(0);
+    const byFile = new Map(rows.map((row) => [row.file, row]));
+    const expected = [
+      // 修复前：point-to-segment 被渲染成 640，circle-to-line 也被渲染成 640
+      { file: "point-to-segment.png", natural: 417 },
+      { file: "circle-to-line.png", natural: 607 },
+    ];
+    for (const item of expected) {
+      const row = byFile.get(item.file);
+      expect(row, `缺少 ${item.file}`).toBeTruthy();
+      expect(row!.natural, `${item.file} 自然宽度`).toBe(item.natural);
+      expect(
+        row!.rendered,
+        `${item.file} 渲染宽度应≈${item.natural}px（不能被 sizes=640 拉大）：实测 ${row!.rendered}`,
+      ).toBeGreaterThan(item.natural - 4);
+      expect(
+        row!.rendered,
+        `${item.file} 渲染宽度不应超过自然宽度（不能上采样）：实测 ${row!.rendered}`,
+      ).toBeLessThanOrEqual(item.natural + 4);
+    }
+  });
+
+  test("P1-1：大于版心的大图仍走 <picture>，且渲染宽度被版心收住", async ({ page }) => {
+    await page.goto("/pages/article/articles/0017.The-Study-of-Folklore", {
+      waitUntil: "networkidle",
+    });
+    const pictureCount = await page.locator(".read-body picture").count();
+    expect(pictureCount, "0017 是 3951×3243 的大图，必须走变体管线").toBeGreaterThanOrEqual(1);
+    const rendered = await page
+      .locator(".read-body picture img")
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+    for (const width of rendered) {
+      expect(width, "大图渲染宽度应被版心 640px 收住").toBeLessThanOrEqual(641);
     }
   });
 

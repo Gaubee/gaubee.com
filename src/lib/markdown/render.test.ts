@@ -113,14 +113,83 @@ describe("renderMarkdown（报纸阅读层契约）", () => {
     resetImageVariantManifestCache(FIXTURE);
     for (const href of [
       "https://example.com/x.png",
-      // 站内但清单未登记（未跑变体 / 小图跳过）
+      // 站内但清单未登记（未跑变体 / 被变体管线跳过）
       "/assets/article-0015/img-1.png",
     ]) {
       const html = renderMarkdown(`![alt](${href})\n`);
       expect(html, href).not.toContain("<picture>");
       expect(html, href).toContain(`<img src="${href}"`);
+      // 未登记 → 拿不到真实像素，保留 16:9 占位
       expect(html, href).toContain('width="1200" height="675"');
     }
+  });
+
+  it("已登记但变体为空的小图：用 manifest 真实宽高，不用 1200×675 占位", () => {
+    resetImageVariantManifestCache({
+      version: 1,
+      widths: [360, 720, 1280],
+      entries: {
+        "/assets/article-0015/img-1.png": { width: 322, height: 178, variants: {} },
+      },
+    });
+    const html = renderMarkdown("![alt](/assets/article-0015/img-1.png)\n");
+    expect(html).not.toContain("<picture>");
+    expect(html).toContain('<img src="/assets/article-0015/img-1.png"');
+    expect(html).toContain('width="322" height="178"');
+    expect(html).not.toContain('width="1200" height="675"');
+  });
+
+  it("P1-1：源图窄于版心时即使有 360 变体也直出原图（不上采样到 640）", () => {
+    // 0026 的真实形态：417×241 的图被生成了 360 档
+    resetImageVariantManifestCache({
+      version: 1,
+      widths: [360, 720, 1280],
+      entries: {
+        "/assets/article-0026/point-to-segment.png": {
+          width: 417,
+          height: 241,
+          variants: {
+            "360": {
+              webp: "/assets/_variants/813213dd/assets/article-0026/point-to-segment.360.webp",
+              avif: "/assets/_variants/813213dd/assets/article-0026/point-to-segment.360.avif",
+            },
+          },
+        },
+      },
+    });
+    const html = renderMarkdown("![alt](/assets/article-0026/point-to-segment.png)\n");
+    expect(html, "小图不得进 picture（sizes 会把图拉到版心宽）").not.toContain("<picture>");
+    expect(html).not.toContain("srcset");
+    expect(html).toContain('<img src="/assets/article-0026/point-to-segment.png"');
+    // 真实宽高：width:auto 才能按 417px 自然宽度渲染
+    expect(html).toContain('width="417" height="241"');
+  });
+
+  it("P1-1：源图 ≥ 版心时仍走变体管线（这类图本来就被 max-width 收到 640）", () => {
+    resetImageVariantManifestCache({
+      version: 1,
+      widths: [360, 720, 1280],
+      entries: {
+        "/assets/article-0017/wide.png": {
+          width: 671,
+          height: 400,
+          variants: {
+            "360": {
+              webp: "/w.360.webp",
+              avif: "/w.360.avif",
+            },
+            "720": {
+              webp: "/w.720.webp",
+              avif: "/w.720.avif",
+            },
+          },
+        },
+      },
+    });
+    const html = renderMarkdown("![alt](/assets/article-0017/wide.png)\n");
+    expect(html).toContain("<picture>");
+    expect(html).toContain("360w");
+    expect(html).toContain("720w");
   });
 
   it("清单不存在时全部退回原图（构建脚本未跑也不失败）", () => {

@@ -1721,11 +1721,17 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - Masthead 搜索入口从 A1 占位改为真实入口；SW v8 预缓存收敛为 `/` + `/pages`，
   `?q=` 查询态不入缓存，静态资源交给 HTTP 缓存矩阵。
 
-### ✅ 验收与实测
+### ✅ 验收与实测（口径已按独立复核修正）
 
-- `pnpm check` 0 错误；`tests/ssg.e2e.ts` 24 → 32 条全过；Rust 106 项全过。
-- 首开（preview + Playwright）：头版 HTML 25.2KB raw / br 6.7KB；阅读 CSS 49.3KB raw /
-  br 9.2KB（gzip 13.7KB）；reading.js 5.0KB raw / br 1.9KB；首屏预载字体 81KB；搜索页索引 0 字节。
-- 已知余量：`/` 实际渲染用字会额外拉 Bold 与 han-extra 子集（合计约 515KB），
-  属 A1 字体分片策略；如需压到 120KB 预算内，后续把 han-extra 再按字频分片或 Bold 改合成。
+- `pnpm check` 0 错误；`tests/ssg.e2e.ts` 24 → 35 条全过；Rust 109 项全过。
+- 首开（preview + Playwright，PerformanceResourceTiming）：
+  头版 HTML 25.2KB raw / br 6.7KB；阅读 CSS 49.3KB raw / br 9.2KB（gzip 13.7KB）；
+  reading.js 5.1KB raw / br 1.9KB；搜索页索引 0 字节。
+- **字体：未达 120KB 预算**（独立复核 P1-3 口径修正，实测确认）。
+  预载只有 latin 23.7KB + han-common 59.2KB = **81.0KiB**，但页面实际渲染用字会
+  连带拉 Bold 与 han-extra 子集（preview + PerformanceResourceTiming，1440×1000）：
+  - `/`：6 片 **515.2KiB（527.6KB）**
+  - `/pages/search`：5 片 **478.8KiB（490.3KB）**
+  - 文章页 0017：6 片 **515.2KiB（527.6KB）**
+  如实记为「未收口」，列入后续决策（han-extra 按字频再分片 / Bold 改合成 / 收紧用字表）。
 

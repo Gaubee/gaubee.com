@@ -36,13 +36,13 @@ mod config;
 mod http_cache;
 mod manifest;
 mod media;
+/// 测试专用支撑：本地 raw mock 上游 + 测试 Config（仅测试构建编译）
+#[cfg(test)]
+mod test_support;
 /// USTAR 头解析（A1）：运行时不解卷（对象按 manifest offset 直取 HTTP Range），
 /// 仅测试用本地 staging 卷核对 offset 定位语义
 #[cfg(test)]
 mod ustar;
-/// 测试专用支撑：本地 raw mock 上游 + 测试 Config（仅测试构建编译）
-#[cfg(test)]
-mod test_support;
 
 use std::collections::HashSet;
 use std::convert::Infallible;
@@ -58,7 +58,7 @@ use axum::routing::{any, get, post};
 use axum::Router;
 use tower::ServiceExt;
 use tower_http::compression::predicate::{DefaultPredicate, NotForContentType, Predicate};
-use tower_http::compression::{CompressionLevel, CompressionLayer};
+use tower_http::compression::{CompressionLayer, CompressionLevel};
 use tower_http::services::{ServeDir, ServeFile};
 
 fn main() {
@@ -324,10 +324,10 @@ fn startup_cache_validation(
     std::fs::create_dir_all(&dir)
         .map_err(|e| format!("无法创建缓存目录 {dir:?}：{e}。修复：宿主预创建目录并 chown 65532:65532（A3 bind mount），或修正 cache.dir / env MEDIA_CACHE_DIR"))?;
     let probe = dir.join(".write-probe");
-    std::fs::write(&probe, b"probe")
-        .map_err(|e| format!("缓存目录 {dir:?} 不可写（UID 65532）：{e}。修复：chown 65532:65532 {dir:?}"))?;
-    std::fs::remove_file(&probe)
-        .map_err(|e| format!("缓存目录 {dir:?} 探针清理失败：{e}"))?;
+    std::fs::write(&probe, b"probe").map_err(|e| {
+        format!("缓存目录 {dir:?} 不可写（UID 65532）：{e}。修复：chown 65532:65532 {dir:?}")
+    })?;
+    std::fs::remove_file(&probe).map_err(|e| format!("缓存目录 {dir:?} 探针清理失败：{e}"))?;
 
     let required = cfg.cache.high_bytes.saturating_mul(12) / 10;
     let free = free_disk_bytes(&dir)?;
@@ -358,7 +358,10 @@ fn check_pinned_budget(cfg: &config::Config, idx: &manifest::ManifestIndex) -> R
         })?;
         // r6 P1-8：合计 checked——极端 manifest 数据溢出时启动即败，绝不回绕放行
         total = total.checked_add(o.size).ok_or_else(|| {
-            format!("pinned 合计字节溢出（key {k}，size {}）——manifest 数据异常", o.size)
+            format!(
+                "pinned 合计字节溢出（key {k}，size {}）——manifest 数据异常",
+                o.size
+            )
         })?;
     }
     if total > cfg.cache.high_bytes {
@@ -418,6 +421,16 @@ async fn fallback(req: Request<axum::body::Body>, root: PathBuf) -> Result<Respo
         return Ok(file.into_response());
     }
 
+    // 阶段三之前：静态资源缺失必须 404，绝不回退 app.html（P2，独立复核 2026-12-08）。
+    //
+    // 回退 HTML 会把「图片/清单/脚本不存在」变成「拿到一段 HTML」：浏览器解码图片
+    // 报错、`fetch` 成功但 `json()` 抛解析异常、脚本因 MIME 被拒。这类错误比 404
+    // 难定位得多。判定只看「是否静态资源」——SPA 客户端路由（/app、/foo/bar 这类
+    // 无扩展名路径）仍然走 app.html。
+    if is_static_asset_path(&path) {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    }
+
     // 阶段三：SPA fallback（缓存头由外层 cache_and_mime middleware 统一处理）
     // 用 app.html 而非 index.html：后者是预渲染的报纸头版（`/` 的真实产物）。
     //
@@ -439,6 +452,78 @@ async fn fallback(req: Request<axum::body::Body>, root: PathBuf) -> Result<Respo
     }
 }
 
+/// 请求路径是否属于「静态资源」（缺失时应 404，而不是 SPA fallback）。
+///
+/// 两类判定（与 `http_cache::cache_control_for` 的路径矩阵互补）：
+/// - 已知静态目录：`/assets`、`/fonts`、`/reader`、`/search-index`、`/_app`、
+///   `/pwa-*`、`/og-*`、`/tools`、`/demos`、`/skill-graph`、`/cdn-media`；
+/// - 已知静态扩展名：JS/CSS/图片/字体/JSON/Markdown/地图等。
+///
+/// 两个刻意排除：
+/// - `/app/**` 是 SPA 客户端路由命名空间（`/app/github/repo/owner/my.repo` 里
+///   的点是仓库名的一部分，不是扩展名）。先短路返回 false，避免把带点仓库名
+///   误判成静态资源而 404。
+/// - `.html`：预渲染页的 `.html` 直链若缺失，回退 app.html 与 SvelteKit 的
+///   SPA 行为一致（客户端会渲染 NotFound），不算资源类型错误。
+fn is_static_asset_path(path: &str) -> bool {
+    if path == "app" || path.starts_with("app/") {
+        return false;
+    }
+    const STATIC_PREFIXES: [&str; 9] = [
+        "assets/",
+        "fonts/",
+        "reader/",
+        "search-index/",
+        "_app/",
+        "tools/",
+        "demos/",
+        "skill-graph/",
+        "cdn-media/",
+    ];
+    if STATIC_PREFIXES
+        .iter()
+        .any(|prefix| path.starts_with(prefix))
+    {
+        return true;
+    }
+    if path.starts_with("pwa-") || path.starts_with("og-") {
+        return true;
+    }
+
+    const STATIC_EXTENSIONS: [&str; 24] = [
+        "js",
+        "mjs",
+        "css",
+        "json",
+        "map",
+        "md",
+        "txt",
+        "xml",
+        "webmanifest",
+        "png",
+        "jpg",
+        "jpeg",
+        "gif",
+        "svg",
+        "ico",
+        "webp",
+        "avif",
+        "woff",
+        "woff2",
+        "ttf",
+        "otf",
+        "mp4",
+        "webm",
+        "pdf",
+    ];
+    match path.rsplit_once('.') {
+        Some((_, extension)) => STATIC_EXTENSIONS
+            .iter()
+            .any(|known| extension.eq_ignore_ascii_case(known)),
+        None => false,
+    }
+}
+
 /// 预压缩协商（Accept-Encoding → .br / .gz 变体）。
 ///
 /// ServeDir 的 precompressed 走 `tower_http::content_encoding`（完整 q 值解析）；
@@ -456,7 +541,12 @@ mod precompressed {
 
     impl Accepted {
         pub fn from_headers(headers: &HeaderMap) -> Self {
-            let mut out = Self::default();
+            // 显式条目与通配分开记账：`br;q=0, *` 里通配不能把显式拒绝覆盖回去。
+            // RFC 9110 §12.5.3：按编码名匹配，最具体的条目优先；通配只作用于
+            // 「没有显式条目」的编码。最终求值与列表顺序无关。
+            let mut explicit_br: Option<bool> = None;
+            let mut explicit_gzip: Option<bool> = None;
+            let mut wildcard = false;
             for value in headers.get_all(axum::http::header::ACCEPT_ENCODING).iter() {
                 let Ok(value) = value.to_str() else { continue };
                 for item in value.split(',') {
@@ -467,27 +557,19 @@ mod precompressed {
                         .and_then(|param| param.trim().strip_prefix("q="))
                         .and_then(|q| q.trim().parse::<f32>().ok())
                         .unwrap_or(1.0);
-                    if q <= 0.0 {
-                        // q=0 = 明确拒绝（显式拒绝优先于通配）
-                        match coding.as_str() {
-                            "br" => out.br = false,
-                            "gzip" | "x-gzip" => out.gzip = false,
-                            _ => {}
-                        }
-                        continue;
-                    }
+                    let allowed = q > 0.0;
                     match coding.as_str() {
-                        "br" => out.br = true,
-                        "gzip" | "x-gzip" => out.gzip = true,
-                        "*" => {
-                            out.br = true;
-                            out.gzip = true;
-                        }
+                        "br" => explicit_br = Some(allowed),
+                        "gzip" | "x-gzip" => explicit_gzip = Some(allowed),
+                        "*" => wildcard = allowed,
                         _ => {}
                     }
                 }
             }
-            out
+            Self {
+                br: explicit_br.unwrap_or(wildcard),
+                gzip: explicit_gzip.unwrap_or(wildcard),
+            }
         }
 
         /// 服务端偏好顺序：br → gzip（br 在文本上普遍再省 15–20%）。
@@ -505,7 +587,10 @@ mod precompressed {
 
         fn accepted(value: &str) -> Vec<(&'static str, &'static str)> {
             let mut headers = HeaderMap::new();
-            headers.insert(header_name("accept-encoding"), HeaderValue::from_str(value).unwrap());
+            headers.insert(
+                header_name("accept-encoding"),
+                HeaderValue::from_str(value).unwrap(),
+            );
             Accepted::from_headers(&headers).variants().collect()
         }
 
@@ -532,18 +617,26 @@ mod precompressed {
         fn zero_quality_is_a_refusal() {
             assert_eq!(accepted("br;q=0, gzip"), vec![("gzip", ".gz")]);
             assert_eq!(accepted("br;q=0.000, gzip;q=0"), Vec::new());
+            // P2（独立复核 2026-12-08）：显式 q=0 必须压过通配，
+            // 且与书写顺序无关（`*` 在前/在后都不能把 br 放回来）。
+            assert_eq!(accepted("br;q=0, *"), vec![("gzip", ".gz")]);
+            assert_eq!(accepted("*;q=1, br;q=0"), vec![("gzip", ".gz")]);
+            assert_eq!(accepted("gzip;q=0, *"), vec![("br", ".br")]);
+            assert_eq!(accepted("br;q=0, gzip;q=0, *"), Vec::new());
         }
 
         #[test]
         fn wildcard_covers_both() {
             assert_eq!(accepted("*"), vec![("br", ".br"), ("gzip", ".gz")]);
-            // 通配 + 显式拒绝 br
-            assert_eq!(accepted("*;q=1, br;q=0"), vec![("gzip", ".gz")]);
+            assert_eq!(accepted("*;q=1"), vec![("br", ".br"), ("gzip", ".gz")]);
         }
 
         #[test]
         fn case_and_spacing_tolerated() {
-            assert_eq!(accepted("  BR ; q=0.8 , GZip "), vec![("br", ".br"), ("gzip", ".gz")]);
+            assert_eq!(
+                accepted("  BR ; q=0.8 , GZip "),
+                vec![("br", ".br"), ("gzip", ".gz")]
+            );
             // x-gzip 是 gzip 的历史别名
             assert_eq!(accepted("x-gzip"), vec![("gzip", ".gz")]);
         }
@@ -605,10 +698,9 @@ async fn read_static(
             }
         }
     }
-    if body_meta.is_file() == false {
+    if !body_meta.is_file() {
         return None;
     }
-
 
     let mime = mime_guess::from_path(&rel_path).first_or_octet_stream();
     let (body, body_len) = match bytes {
@@ -627,7 +719,10 @@ async fn read_static(
     let mut response = Response::new(body);
     {
         let headers = response.headers_mut();
-        headers.insert(header::CONTENT_TYPE, HeaderValue::from_str(mime.as_ref()).ok()?);
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_str(mime.as_ref()).ok()?,
+        );
         headers.insert(header::CONTENT_LENGTH, HeaderValue::from(body_len));
         if let Some(encoding) = encoding {
             headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static(encoding));
@@ -661,10 +756,11 @@ async fn cache_and_mime(req: Request<axum::body::Body>, next: Next) -> Response 
         .get(header::IF_MODIFIED_SINCE)
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
-    let cacheable_method = req.method() == axum::http::Method::GET
-        || req.method() == axum::http::Method::HEAD;
+    let cacheable_method =
+        req.method() == axum::http::Method::GET || req.method() == axum::http::Method::HEAD;
 
     let mut resp = next.run(req).await;
+    let status = resp.status();
     let headers = resp.headers_mut();
 
     // MIME 修正先于缓存判定（不影响 Cache-Control，但让 ETag/内容类型口径一致）
@@ -678,6 +774,17 @@ async fn cache_and_mime(req: Request<axum::body::Body>, next: Next) -> Response 
         if path.starts_with("/pages/raw/") {
             headers.insert("x-robots-tag", HeaderValue::from_static("noindex, follow"));
         }
+    }
+
+    // 非 2xx（404/405/503…）不套缓存矩阵（P2 收口，独立复核 2026-12-08）。
+    //
+    // 缓存矩阵是「路径 → 策略」，不区分响应结果：缺失的 `/_app/immutable/x.css`
+    // 会带着 `max-age=31536000, immutable` 的 404 返回，CDN/浏览器可能把
+    // 「这个路径不存在」钉住一年；等文件真的发布上来，用户仍看不到。
+    // 错误响应统一 no-store，语义是「这次没拿到，不要记」。
+    if status.is_client_error() || status.is_server_error() {
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        return resp;
     }
 
     headers.insert(
@@ -716,11 +823,17 @@ async fn cache_and_mime(req: Request<axum::body::Body>, next: Next) -> Response 
                 .map(|current| http_cache::if_none_match_hit(candidate, current))
                 .unwrap_or(false),
             (Some(_), None) => false,
-            (None, _) => match (&if_modified_since, resp.headers().get(header::LAST_MODIFIED)) {
+            (None, _) => match (
+                &if_modified_since,
+                resp.headers().get(header::LAST_MODIFIED),
+            ) {
                 (Some(since), Some(last_modified)) => {
                     match (
                         httpdate::parse_http_date(since),
-                        last_modified.to_str().ok().and_then(|v| httpdate::parse_http_date(v).ok()),
+                        last_modified
+                            .to_str()
+                            .ok()
+                            .and_then(|v| httpdate::parse_http_date(v).ok()),
                     ) {
                         (Ok(since), Some(modified)) => {
                             // 秒级截断：mtime 带亚秒，直接比较会让「同一秒内」永远判为已修改
@@ -945,7 +1058,10 @@ mod tests {
         /// 站点骨架：头版 / 文章 / 哈希资产 / 预压缩变体 / sw.js / 搜索索引。
         fn site() -> SiteRoot {
             let root = SiteRoot::new("milestone-b");
-            root.write("index.html", b"<!doctype html><title>front</title><p>paper</p>");
+            root.write(
+                "index.html",
+                b"<!doctype html><title>front</title><p>paper</p>",
+            );
             root.write("pages.html", b"<!doctype html><title>feed</title>");
             root.write("app.html", b"<!doctype html><title>spa</title>");
             root.write("sw.js", b"const CACHE_VERSION = 'v1';");
@@ -958,16 +1074,31 @@ mod tests {
             root.write("/search-index/manifest.json", br#"{"version":1}"#);
             root.write("/reader/reader-island.js", b"export const boot = () => {};");
             root.write("/reader/chunk-2g6o13Rq.js", b"export const x = 1;");
-            root.write("/pages/raw/articles/0001.x.md", "---\ntitle: 测试\n---\n正文\n".as_bytes());
+            root.write(
+                "/pages/raw/articles/0001.x.md",
+                "---\ntitle: 测试\n---\n正文\n".as_bytes(),
+            );
 
             // 头版同时提供 .br 与 .gz：br 优先。变体必须是原文的真实压缩流，
             // 否则「协商命中但解不开」会被测试掩盖。
-            root.write_variant("index.html", ".br", b"<!doctype html><title>front</title><p>paper</p>");
-            root.write_variant("index.html", ".gz", b"<!doctype html><title>front</title><p>paper</p>");
+            root.write_variant(
+                "index.html",
+                ".br",
+                b"<!doctype html><title>front</title><p>paper</p>",
+            );
+            root.write_variant(
+                "index.html",
+                ".gz",
+                b"<!doctype html><title>front</title><p>paper</p>",
+            );
             // 文章页只有 .gz：客户端接受 br+gzip 但必须回退到 gzip
             root.write_variant("pages.html", ".gz", b"<!doctype html><title>feed</title>");
             // 哈希资产只有 .br
-            root.write_variant("_app/immutable/entry/app.A1b2C3.js", ".br", b"console.log('app');");
+            root.write_variant(
+                "_app/immutable/entry/app.A1b2C3.js",
+                ".br",
+                b"console.log('app');",
+            );
             root
         }
 
@@ -1006,7 +1137,10 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(response.status(), StatusCode::OK);
-            assert_eq!(header_str(&response, "cache-control"), Some(IMMUTABLE_ONE_YEAR));
+            assert_eq!(
+                header_str(&response, "cache-control"),
+                Some(IMMUTABLE_ONE_YEAR)
+            );
             assert_eq!(header_str(&response, "content-encoding"), Some("br"));
             assert_eq!(
                 header_str(&response, "content-type"),
@@ -1144,11 +1278,18 @@ mod tests {
                     "{path} 应有明确 max-age（当前：{cache_control}）"
                 );
                 if let Some(expected) = content_type {
-                    assert_eq!(header_str(&response, "content-type"), Some(expected), "{path}");
+                    assert_eq!(
+                        header_str(&response, "content-type"),
+                        Some(expected),
+                        "{path}"
+                    );
                 }
             }
             // 图片不压缩 → 不需要 Vary
-            let response = app.oneshot(get("/assets/article-0017/tianjing1.jpg")).await.unwrap();
+            let response = app
+                .oneshot(get("/assets/article-0017/tianjing1.jpg"))
+                .await
+                .unwrap();
             assert!(header_str(&response, "vary").is_none());
         }
 
@@ -1161,7 +1302,11 @@ mod tests {
             let app = app_for(&root);
 
             // 带内容哈希的按需 chunk：可承诺不可变
-            let chunk = app.clone().oneshot(get("/reader/chunk-2g6o13Rq.js")).await.unwrap();
+            let chunk = app
+                .clone()
+                .oneshot(get("/reader/chunk-2g6o13Rq.js"))
+                .await
+                .unwrap();
             assert_eq!(
                 header_str(&chunk, "cache-control"),
                 Some(IMMUTABLE_ONE_YEAR),
@@ -1175,7 +1320,10 @@ mod tests {
                     Some(NO_CACHE),
                     "{path} 必须 no-cache"
                 );
-                assert!(header_str(&response, "etag").is_some(), "{path} 必须带 ETag");
+                assert!(
+                    header_str(&response, "etag").is_some(),
+                    "{path} 必须带 ETag"
+                );
             }
         }
 
@@ -1183,12 +1331,18 @@ mod tests {
         async fn raw_markdown_keeps_text_markdown_and_noindex() {
             let root = site();
             let app = app_for(&root);
-            let response = app.oneshot(get("/pages/raw/articles/0001.x.md")).await.unwrap();
+            let response = app
+                .oneshot(get("/pages/raw/articles/0001.x.md"))
+                .await
+                .unwrap();
             assert_eq!(
                 header_str(&response, "content-type"),
                 Some("text/markdown; charset=utf-8")
             );
-            assert_eq!(header_str(&response, "x-robots-tag"), Some("noindex, follow"));
+            assert_eq!(
+                header_str(&response, "x-robots-tag"),
+                Some("noindex, follow")
+            );
             assert_eq!(header_str(&response, "cache-control"), Some(NO_CACHE));
         }
 
@@ -1198,8 +1352,12 @@ mod tests {
             let app = app_for(&root);
 
             let first = app.clone().oneshot(get("/pages")).await.unwrap();
-            let etag = header_str(&first, "etag").expect("首响应必须有 ETag").to_owned();
-            let last_modified = header_str(&first, "last-modified").expect("Last-Modified").to_owned();
+            let etag = header_str(&first, "etag")
+                .expect("首响应必须有 ETag")
+                .to_owned();
+            let last_modified = header_str(&first, "last-modified")
+                .expect("Last-Modified")
+                .to_owned();
 
             // If-None-Match 命中 → 304，且保留验证器 + Cache-Control
             let response = app
@@ -1244,7 +1402,10 @@ mod tests {
             let response = app
                 .oneshot(get_with(
                     "/pages.html",
-                    &[("accept-encoding", "gzip"), ("if-none-match", &identity_etag)],
+                    &[
+                        ("accept-encoding", "gzip"),
+                        ("if-none-match", &identity_etag),
+                    ],
                 ))
                 .await
                 .unwrap();
@@ -1281,7 +1442,10 @@ mod tests {
         async fn unknown_path_falls_back_to_app_html() {
             let root = site();
             let app = app_for(&root);
-            let response = app.oneshot(get("/app/github-editor/repo/x/y")).await.unwrap();
+            let response = app
+                .oneshot(get("/app/github-editor/repo/x/y"))
+                .await
+                .unwrap();
             assert_eq!(response.status(), StatusCode::OK);
             // SPA 入口同一份 HTML，也必须 no-cache + ETag（不能因为「兜底」就长缓存）
             assert_eq!(header_str(&response, "cache-control"), Some(NO_CACHE));
@@ -1289,6 +1453,94 @@ mod tests {
             assert!(String::from_utf8(body_bytes(response).await)
                 .unwrap()
                 .contains("spa"));
+        }
+
+        /// P2（独立复核 2026-12-08）：缺失的静态资源必须 404，不能回退 SPA HTML。
+        #[tokio::test]
+        async fn missing_static_asset_returns_404_not_app_html() {
+            let root = site();
+            let app = app_for(&root);
+            for path in [
+                "/assets/_variants/deadbeef/article-x/photo.720.webp",
+                "/assets/_variants/manifest.json",
+                "/assets/missing.png",
+                "/fonts/missing.woff2",
+                "/reader/chunk-XXXX.js",
+                "/search-index/articles-9999.json",
+                "/_app/immutable/assets/2.ZZZ.css",
+                "/pwa-999.png",
+            ] {
+                let response = app.clone().oneshot(get(path)).await.unwrap();
+                assert_eq!(
+                    response.status(),
+                    StatusCode::NOT_FOUND,
+                    "{path} 必须是 404（不能拿到 app.html）"
+                );
+                // 更不能带 HTML 内容类型（客户端会按图片/JSON/MIME 解析失败）
+                assert!(
+                    header_str(&response, "content-type")
+                        .map(|value| !value.contains("text/html"))
+                        .unwrap_or(true),
+                    "{path} 不应返回 text/html"
+                );
+                // 错误响应不能套用「路径 → 缓存」矩阵：404 + immutable 会把
+                // 「文件不存在」钉住，文件补上来后用户仍看不到（P2 收口）。
+                assert_eq!(
+                    header_str(&response, "cache-control"),
+                    Some("no-store"),
+                    "{path} 的 404 必须 no-store"
+                );
+            }
+
+            // 对照：无扩展名的 SPA 客户端路由仍然回退 app.html
+            let response = app
+                .clone()
+                .oneshot(get("/app/anything/deep"))
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+
+            // 带点的 SPA 客户端路由（仓库名可能是 `my.js` / `x.json`）不能误判成静态资源
+            for path in [
+                "/app/github/repo/owner/my.repo",
+                "/app/github-editor/repo/owner/notes.json",
+            ] {
+                let response = app.clone().oneshot(get(path)).await.unwrap();
+                assert_eq!(response.status(), StatusCode::OK, "{path} 应回退 app.html");
+            }
+        }
+
+        /// 变体清单不是 immutable（稳定文件名，每次构建整体变化）。
+        #[tokio::test]
+        async fn variant_manifest_is_not_immutable() {
+            let root = SiteRoot::new("variant-manifest");
+            root.write("assets/_variants/manifest.json", br#"{"version":1}"#);
+            root.write("assets/_variants/abcd1234/a/photo.720.webp", b"webp-bytes");
+            root.write("app.html", b"<html>spa</html>");
+            let app = build_main_app(root.dir.clone());
+
+            let manifest = app
+                .clone()
+                .oneshot(get("/assets/_variants/manifest.json"))
+                .await
+                .unwrap();
+            assert_eq!(manifest.status(), StatusCode::OK);
+            assert_eq!(
+                header_str(&manifest, "cache-control"),
+                Some("no-cache"),
+                "清单必须每次协商"
+            );
+
+            // 变体本身仍是一年 immutable
+            let variant = app
+                .oneshot(get("/assets/_variants/abcd1234/a/photo.720.webp"))
+                .await
+                .unwrap();
+            assert_eq!(variant.status(), StatusCode::OK);
+            assert_eq!(
+                header_str(&variant, "cache-control"),
+                Some("public, max-age=31536000, immutable")
+            );
         }
 
         #[tokio::test]
@@ -1302,7 +1554,10 @@ mod tests {
                 .unwrap();
             let response = app.oneshot(request).await.unwrap();
             assert_eq!(response.status(), StatusCode::OK);
-            assert_eq!(header_str(&response, "cache-control"), Some(IMMUTABLE_ONE_YEAR));
+            assert_eq!(
+                header_str(&response, "cache-control"),
+                Some(IMMUTABLE_ONE_YEAR)
+            );
             assert!(body_bytes(response).await.is_empty());
         }
 

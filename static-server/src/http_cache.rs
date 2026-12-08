@@ -40,8 +40,14 @@ pub fn cache_control_for(path: &str) -> &'static str {
     if path.starts_with("/_app/immutable/") {
         return IMMUTABLE_ONE_YEAR;
     }
-    // 图片变体目录是「原图相对路径 + 档位 + 内容哈希」，可承诺不可变
+    // 图片变体目录是「原图相对路径 + 档位 + 内容哈希」，可承诺不可变。
+    // 例外：`_variants/manifest.json` 文件名稳定、随每次构建整体变化
+    // （P2，独立复核 2026-12-08）——它若被 immutable 钉住，新增/删除图片后
+    // 客户端会一直读旧清单，srcset 指向已不存在的变体或漏掉新图。
     if path.starts_with("/assets/_variants/") {
+        if path.ends_with("/manifest.json") || path == "/assets/_variants/manifest.json" {
+            return NO_CACHE;
+        }
         return IMMUTABLE_ONE_YEAR;
     }
     // reader island 的按需 chunk 带内容哈希；grammars 是稳定文件名（不算在内）
@@ -142,7 +148,10 @@ fn etag_string(
     let digest = hasher.finalize();
     // 取前 16 字节（32 个十六进制字符）：碰撞概率与完整 sha256 的实用差距可忽略，
     // 但头更短。W/ 前缀 = 弱校验（字节级可能不同，语义等价）。
-    let hex: String = digest[..16].iter().map(|byte| format!("{byte:02x}")).collect();
+    let hex: String = digest[..16]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
     format!("W/\"{hex}\"")
 }
 
@@ -164,7 +173,9 @@ pub fn if_none_match_hit(if_none_match: &str, current: &str) -> bool {
 }
 
 fn strip_weak_prefix(tag: &str) -> &str {
-    tag.strip_prefix("W/").or_else(|| tag.strip_prefix("w/")).unwrap_or(tag)
+    tag.strip_prefix("W/")
+        .or_else(|| tag.strip_prefix("w/"))
+        .unwrap_or(tag)
 }
 
 /// 304 响应必须去掉正文与正文长度/编码头，但保留验证器与缓存策略。
@@ -186,12 +197,33 @@ mod tests {
 
     #[test]
     fn hashed_assets_are_immutable() {
-        assert_eq!(cache_control_for("/_app/immutable/entry/app.A1b2C3.js"), IMMUTABLE_ONE_YEAR);
+        assert_eq!(
+            cache_control_for("/_app/immutable/entry/app.A1b2C3.js"),
+            IMMUTABLE_ONE_YEAR
+        );
         assert_eq!(
             cache_control_for("/assets/_variants/0123456789abcdef/720/article-0017/tianjing1.webp"),
             IMMUTABLE_ONE_YEAR
         );
-        assert_eq!(cache_control_for("/reader/chunk-2g6o13Rq.js"), IMMUTABLE_ONE_YEAR);
+        assert_eq!(
+            cache_control_for("/reader/chunk-2g6o13Rq.js"),
+            IMMUTABLE_ONE_YEAR
+        );
+    }
+
+    /// P2（独立复核 2026-12-08）：清单文件是稳定文件名，不能承诺不可变。
+    #[test]
+    fn variant_manifest_is_never_immutable() {
+        for path in [
+            "/assets/_variants/manifest.json",
+            "/assets/_variants/0123456789abcdef/manifest.json",
+        ] {
+            assert_eq!(
+                cache_control_for(path),
+                NO_CACHE,
+                "{path} 是稳定文件名，必须每次协商"
+            );
+        }
     }
 
     #[test]
@@ -244,13 +276,19 @@ mod tests {
             assert_eq!(cache_control_for(path), NO_CACHE, "path={path}");
         }
         // 但 grammars（按语言名、内容随 microlighter 版本走）可以长缓存 + SWR
-        assert_eq!(cache_control_for("/reader/grammars/javascript.js"), LONG_SWR);
+        assert_eq!(
+            cache_control_for("/reader/grammars/javascript.js"),
+            LONG_SWR
+        );
     }
 
     #[test]
     fn search_index_gets_medium_ttl() {
         assert_eq!(cache_control_for("/search-index/manifest.json"), INDEX_SWR);
-        assert_eq!(cache_control_for("/search-index/event-0003.json"), INDEX_SWR);
+        assert_eq!(
+            cache_control_for("/search-index/event-0003.json"),
+            INDEX_SWR
+        );
         // 前缀必须精确：不能因为 /search-index 就把别的长缓存带偏
         assert_eq!(cache_control_for("/search-index-other/x"), NO_CACHE);
     }
@@ -290,7 +328,10 @@ mod tests {
     fn if_none_match_semantics() {
         let current = "W/\"abc123\"";
         assert!(if_none_match_hit(current, current));
-        assert!(if_none_match_hit("\"abc123\"", current), "弱前缀差异不算不同表示");
+        assert!(
+            if_none_match_hit("\"abc123\"", current),
+            "弱前缀差异不算不同表示"
+        );
         assert!(if_none_match_hit("W/\"abc123\"", "W/\"abc123\""));
         assert!(if_none_match_hit("*", current));
         assert!(if_none_match_hit("\"other\", W/\"abc123\"", current));
@@ -316,7 +357,10 @@ mod tests {
 
         // SVG 是文本
         let mut headers = HeaderMap::new();
-        headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("image/svg+xml"));
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("image/svg+xml"),
+        );
         assert!(needs_vary(&headers));
 
         // 典型文本类型
@@ -330,7 +374,10 @@ mod tests {
             "font/woff2",
         ] {
             let mut headers = HeaderMap::new();
-            headers.insert(header::CONTENT_TYPE, HeaderValue::from_str(content_type).unwrap());
+            headers.insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_str(content_type).unwrap(),
+            );
             assert!(needs_vary(&headers), "content-type={content_type}");
         }
     }
@@ -341,7 +388,10 @@ mod tests {
         headers.insert(header::CONTENT_LENGTH, HeaderValue::from_static("1234"));
         headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static("br"));
         headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/html"));
-        headers.insert(header::LAST_MODIFIED, HeaderValue::from_static("Mon, 08 Dec 2026 10:00:00 GMT"));
+        headers.insert(
+            header::LAST_MODIFIED,
+            HeaderValue::from_static("Mon, 08 Dec 2026 10:00:00 GMT"),
+        );
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(NO_CACHE));
         strip_body_headers(&mut headers);
         assert!(!headers.contains_key(header::CONTENT_LENGTH));
