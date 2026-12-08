@@ -853,6 +853,51 @@ test.describe("Milestone B 图片变体与预压缩产物", () => {
     }
   });
 
+  test("P1（协调者）：源图 ≥640 但只有 360 档时直出原图，不把 360 位图拉大", async ({ page }) => {
+    // 三张真实清单形态：671/696/677 宽，变体管线「不放大」只给了 360 档。
+    // 修复前它们在 <picture> 里被拉到 640px（360 位图放大 1.78 倍，反而更糊）。
+    const cases = [
+      {
+        path: "/pages/article/articles/0018.Talk-about-single-page-applications-for-SEO",
+        file: "img-2.jpg",
+        natural: 671,
+      },
+      {
+        path: "/pages/article/articles/0023.npm-install-Custom-argv-parsing",
+        file: "package-json-vars.png",
+        natural: 696,
+      },
+      {
+        path: "/pages/article/articles/0028.Best-practices-between-single-page-application-routing-system-and-link-jumping-and-page-rendering",
+        file: "show-loading.png",
+        natural: 677,
+      },
+    ];
+    for (const item of cases) {
+      await page.goto(item.path, { waitUntil: "networkidle" });
+      const row = await page.evaluate((file) => {
+        const img = [...document.querySelectorAll<HTMLImageElement>(".read-body figure img")].find(
+          (node) => (node.getAttribute("src") ?? "").endsWith(file),
+        );
+        if (!img) return null;
+        return {
+          natural: img.naturalWidth,
+          rendered: Math.round(img.getBoundingClientRect().width * 10) / 10,
+          inPicture: !!img.closest("picture"),
+          // 加载的是原图还是 360 变体
+          loaded: (img.currentSrc || "").split("/").pop() ?? "",
+        };
+      }, item.file);
+      expect(row, `缺少 ${item.file}`).toBeTruthy();
+      expect(row!.inPicture, `${item.file} 不得进 picture`).toBe(false);
+      expect(row!.loaded, `${item.file} 应直出原图`).toBe(item.file);
+      expect(row!.natural, `${item.file} 自然宽度`).toBe(item.natural);
+      // 原图 671/696/677 > 版心 640 → 渲染被 max-width 收到 640（这才是正确收窄）
+      expect(row!.rendered, `${item.file} 渲染宽度`).toBeLessThanOrEqual(641);
+      expect(row!.rendered, `${item.file} 不能退化成更小`).toBeGreaterThan(600);
+    }
+  });
+
   test("服务端对 HTML 与索引分片给出协商/长缓存策略", async ({ page }) => {
     const html = await page.request.get("/");
     const htmlCache = html.headers()["cache-control"] ?? "";
@@ -862,6 +907,91 @@ test.describe("Milestone B 图片变体与预压缩产物", () => {
     const maxAge = htmlCache.match(/max-age=(\d+)/);
     if (maxAge) {
       expect(Number(maxAge[1]), `HTML max-age=${maxAge[1]} 不应超过 1 小时`).toBeLessThanOrEqual(3600);
+    }
+  });
+
+  test("视觉复核 P1-2：搜索页 390px 触控目标 ≥44px（返回/浏览/结果标题）", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("**/api/search", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          results: [
+            {
+              id: "a",
+              appId: "articles",
+              appName: "文章",
+              title: "浏览器渲染管线的三次排队",
+              excerpt: "样式、布局、绘制不是三件事。",
+              href: "/article/articles/x",
+              date: Date.UTC(2025, 0, 2),
+              score: 1,
+            },
+          ],
+          total: 1,
+          tookMs: 5,
+          engine: "hybrid",
+          degraded: false,
+        }),
+      });
+    });
+    await page.goto("/pages/search?q=x", { waitUntil: "networkidle" });
+    await page.waitForFunction(
+      () => document.querySelector("[data-search-status]")?.getAttribute("data-search-state") === "results",
+      undefined,
+      { timeout: 8000 },
+    );
+
+    const boxes = await page.evaluate(() => {
+      const size = (el: Element) => {
+        const rect = el.getBoundingClientRect();
+        return { w: Math.round(rect.width), h: Math.round(rect.height) };
+      };
+      const back = document.querySelector(".search-kicker > a");
+      const browse = [...document.querySelectorAll(".search-browse .side-list a")];
+      const titles = [...document.querySelectorAll(".search-result h3 a")];
+      return {
+        back: back ? size(back) : null,
+        browse: browse.map((a) => ({ label: a.textContent?.trim().slice(0, 4) ?? "", ...size(a) })),
+        titles: titles.map((a) => size(a)),
+      };
+    });
+
+    expect(boxes.back, "返回头版链接").toBeTruthy();
+    expect(boxes.back!.h, `返回头版高 ${boxes.back!.h}`).toBeGreaterThanOrEqual(44);
+    expect(boxes.browse.length, "三个浏览入口").toBe(3);
+    for (const item of boxes.browse) {
+      expect(item.h, `浏览入口「${item.label}」高 ${item.h}`).toBeGreaterThanOrEqual(44);
+      expect(item.w, `浏览入口「${item.label}」宽 ${item.w} 应整行可点`).toBeGreaterThan(200);
+    }
+    expect(boxes.titles.length, "结果标题").toBeGreaterThanOrEqual(1);
+    for (const item of boxes.titles) {
+      expect(item.h, `结果标题高 ${item.h}`).toBeGreaterThanOrEqual(44);
+      expect(item.w, `结果标题宽 ${item.w} 应整行可点`).toBeGreaterThan(200);
+    }
+  });
+
+  test("视觉复核 P2：搜索页列宽 ≤760px（不铺满 1220px 纸面）", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/pages/search", { waitUntil: "networkidle" });
+    const widths = await page.evaluate(() => {
+      const pick = (sel: string) => {
+        const el = document.querySelector(sel);
+        return el ? Math.round(el.getBoundingClientRect().width) : null;
+      };
+      return {
+        form: pick(".search-form"),
+        status: pick(".search-status"),
+        browse: pick(".search-browse"),
+        kicker: pick(".search-kicker"),
+      };
+    });
+    for (const [key, value] of Object.entries(widths)) {
+      expect(value, `${key} 宽度`).not.toBeNull();
+      expect(value!, `${key} 宽度 ${value} 应 ≤760px`).toBeLessThanOrEqual(760);
+      // 也要真的收到位（不是被别的规则覆盖成 0 或原生宽度）
+      expect(value!, `${key} 宽度 ${value} 应为 760px 上限`).toBeGreaterThanOrEqual(700);
     }
   });
 });

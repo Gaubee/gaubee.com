@@ -1723,7 +1723,7 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 
 ### ✅ 验收与实测（口径已按独立复核修正）
 
-- `pnpm check` 0 错误；`tests/ssg.e2e.ts` 24 → 35 条全过；Rust 109 项全过。
+- `pnpm check` 0 错误；`tests/ssg.e2e.ts` 24 → **38** 条全过；Rust 109 项全过。
 - 首开（preview + Playwright，PerformanceResourceTiming）：
   头版 HTML 25.2KB raw / br 6.7KB；阅读 CSS 49.3KB raw / br 9.2KB（gzip 13.7KB）；
   reading.js 5.1KB raw / br 1.9KB；搜索页索引 0 字节。
@@ -1734,4 +1734,29 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
   - `/pages/search`：5 片 **478.8KiB（490.3KB）**
   - 文章页 0017：6 片 **515.2KiB（527.6KB）**
   如实记为「未收口」，列入后续决策（han-extra 按字频再分片 / Bold 改合成 / 收紧用字表）。
+
+### ✅ 视觉复核收尾（2026-12-08）
+
+- **图片不再被放大到 640px**（两轮 P1）：
+  ① 源图 <640px 的（0026 的 417/607）直出原图；
+  ② 源图 ≥640 但**最大变体只有 360 档**的（0018/img-2 671、0023/package-json-vars 696、
+  0028/show-loading 677）同样直出原图——它们此前把 360 位图拉到 640 渲染，反而更糊。
+  判据改为「源图 ≥ 版心 **且** 最大变体 ≥ 版心」。渲染宽度实测：
+  0026 的 417→419、607→609；三张 360-only 图 671/696/677 → 640/640/640（max-width 正确收窄），
+  0017 的 5 张仍走 720 档、渲染 599px。
+- **搜索页移动端热区 ≥44px**（390 实测）：返回头版 69×44；浏览入口 340×44 ×3；
+  结果标题 340×44 ×2（修复前 65×14 / 54×18·27×18 / 169×24）。
+- **搜索列宽 760px 居中**（修复前 1261px，摘要 80+ 汉字/行）：表单/状态/列表/kicker 均
+  760px @x340（1440）；段内规则的 `margin` 简写会覆盖 `margin-inline: auto`，故该约束
+  必须放在 9.5 段末。
+- **文案**：搜索页说明改为「按相关度排序（同分时按发布时间倒序）」，与 `dedupe_and_page`
+  的 score→date tiebreak 一致；`/pages` 浏览入口的「按时间倒序」属实，保留。
+- **`li > figure`（0017「相关图片」）**：`:has(figure)` 去 marker + 去 2.4em 缩进，
+  figure 640px 与正文左缘对齐（左缘 260 == 260）；208 个普通文字列表仍保留 disc marker。
+- **尾斜杠归一**：`/pages/search/`（nginx 参考配置 `rewrite`）→ permanent 归一到无斜杠；
+  static-server 的 `trim_matches('/')` 天然已归一。
+- **单格式变体**：只有 WebP 时输出 `<source type="image/webp">`，不再整体退回原图。
+- 截图（`tests/jules-scratch/screenshots/`，gitignored）：`article-desktop.png` 现在 5/5 图全部
+  绘出（截图前逐屏滚动 + `await img.decode()`）；新增 `article-0018/0023/0028.png`、
+  `search-empty-desktop.png`、`search-error-desktop.png`、`search-results-mobile.png`。
 

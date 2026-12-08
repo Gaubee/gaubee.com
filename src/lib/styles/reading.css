@@ -1433,6 +1433,10 @@ body {
  *     只复用既有报纸排版类（.front-kicker / .section-head / .side-list），
  *     这里只补表单与结果行本身。作用域限定在 .paper-root 内（阅读层独占）。
  * ------------------------------------------------------------------------- */
+/*
+ * 搜索页的列宽约束放在 9.5 段末（见 `.search-shell-width` 注释）：各规则自带的
+ * `margin` 简写会覆盖 `margin-inline: auto`，必须后置声明才能全部居中。
+ */
 .search-form {
   margin: 0 0 18px;
 }
@@ -1580,6 +1584,92 @@ body {
 
 .search-browse {
   margin-top: 26px;
+}
+
+/* ---------------------------------------------------------------------------
+ * 9.6 搜索页触控目标（视觉复核 P1，2026-12-08）
+ *
+ * 三处链接原本只有「文字大小」的命中区（390px 实测）：
+ *   返回头版 65×14、浏览入口 54×18 / 27×18、结果标题 169×24。
+ * 全部改成整行可点的 ≥44px（iOS HIG / Material 共同的最小推荐值）。
+ * 只作用于搜索页专属选择器（.search-kicker / .search-browse / .search-result），
+ * 不触碰 A1 的头版与列表版式。
+ * ------------------------------------------------------------------------- */
+.search-kicker > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  /* 尾部留一点水平 padding，命中也覆盖箭头的右侧空白 */
+  padding-inline: 2px;
+}
+
+.search-browse .side-list li {
+  /* 行高由链接本身提供（44px）；li 只留一点下缘，元信息紧贴链接 */
+  padding: 0 0 6px;
+}
+
+.search-browse .side-list a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  /* 15px 接近正文，避免移动端读起来像「附注」 */
+  font-size: 15px;
+}
+
+.search-result h3 {
+  margin: 0;
+}
+
+.search-result h3 a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/*
+ * 搜索页列宽（视觉复核 P2，2026-12-08）：760px 上限 + 居中。
+ * 必须放在本段**最后**——上方 .search-form / .search-status / .search-results
+ * 都带 `margin` 简写，会把 `margin-inline: auto` 覆盖掉；先前放在段首时
+ * 只有表单居中、状态区贴左（1440 实测 x49 vs x340）。
+ */
+.search-kicker,
+.search-form,
+.search-status,
+.search-results,
+.search-browse {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+/* ---------------------------------------------------------------------------
+ * 9.7 正文列表里的整图（0017「相关图片」）
+ *
+ * markdown 里「有说明文字 + 缩进图」会渲染成：
+ *   <ul><li>…链接…</li><li>相关图片<ul><li><figure>…
+ * 内层列表的空心项目符 + 2.4em 缩进让图比栏宽窄一截；外层「相关图片」这行
+ * 还会在左侧留一个孤立的空心点（它本身只是引导语，不是列表项）。
+ * `:has()` 只在「真的有 figure 的列表」上生效；不支持 :has 的浏览器退回原样
+ * （不影响 A1 的普通文字列表）。
+ * ------------------------------------------------------------------------- */
+/*
+ * 用后代 `figure` 而不是 `> li > figure`：0017 的结构是
+ *   <ul><li>链接…</li><li>相关图片<ul><li><figure>…
+ * 外层 `<ul>` 的直接子节点里没有 figure（它在第二层 li 里），只匹配直接子级
+ * 会漏掉外层 2.4em 缩进（实测 figure 左缘比正文左缘多 41px）。
+ */
+.read-body ul:has(figure) {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+/* 父级 li（「相关图片」这类引导行）：子孙里真有 figure 时也去 marker */
+.read-body li:has(figure) {
+  list-style: none;
+}
+
+.read-body li > figure {
+  /* 图在 li 内：去掉列表项默认的纵向挤压，图直接占满栏宽 */
+  margin: 12px 0;
 }
 
 /* ---------------------------------------------------------------------------

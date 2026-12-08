@@ -61,6 +61,11 @@ const IMAGE_SIZES = "(max-width: 960px) calc(100vw - 50px), 640px";
 /** 版心宽度（`.article-cols` 正文列 = 40rem @17px）。 */
 const MEASURE_WIDTH = 640;
 
+/** 已登记变体中最大的一档宽度（没有变体 → 0）。 */
+function widestVariant(entry: ImageVariantEntry): number {
+  return Math.max(...Object.keys(entry.variants).map(Number), 0);
+}
+
 /**
  * 是否值得走 `<picture>`/srcset。
  *
@@ -69,23 +74,33 @@ const MEASURE_WIDTH = 640;
  * 浏览器按「栏位宽度」而不是图片 intrinsic 宽度选源，并把 `width` 属性当表现尺寸
  * ——0026 的 417px 图被渲染成 640px（放大 53%，A1 的自然宽度契约被破坏）。
  *
- * 因此只有「源图本身 ≥ 版心」时才走变体管线（这类图本来就会被 max-width 收到
- * 640px，srcset 选档才有意义）。更窄的图即使生成了 360 档也直出原图。
+ * P1（协调者复核 2026-12-08）：「源图 ≥ 版心」还不够——真实清单里有
+ * `article-0018/img-2.jpg`(671)、`article-0023/package-json-vars.png`(696)、
+ * `article-0028/show-loading.png`(677)：源图过了 640，但变体管线按「不放大」只
+ * 生成了 360 档。这类图进 `<picture>` 后，浏览器被迫把 **360 位图**拉到 640px
+ * 渲染（糊一倍），比原图直出更差。
+ *
+ * 所以判据是「**最大变体 ≥ 版心**」：
+ * - 最大变体 ≥640：至少有 640 档可选，srcset 选档有意义；
+ * - 只有 360 档（无论源图多大）：直出原图，按自然宽度渲染，交给 `max-width`
+ *   在窄屏收窄。
  */
 function shouldUseVariants(entry: ImageVariantEntry | null): entry is ImageVariantEntry {
-  return !!entry && entry.width >= MEASURE_WIDTH;
+  return !!entry && entry.width >= MEASURE_WIDTH && widestVariant(entry) >= MEASURE_WIDTH;
 }
 
 /**
  * 单张正文图片的标签（`<img>` 或 `<picture>`）。
  *
- * 有变体清单（`pnpm images:variants` 已跑）**且源图 ≥ 版心**时输出 AVIF/WebP
- * 双格式 + srcset + sizes + 真实 width/height（首屏不跳版）；否则退回原图直出：
+ * 有变体清单（`pnpm images:variants` 已跑）**且存在 ≥ 版心的变体档**时输出
+ * AVIF/WebP（至少一种）srcset + sizes + 真实 width/height（首屏不跳版）；
+ * 否则退回原图直出：
  * - 远程图 / 未跑变体管线：拿不到真实像素，用 16:9 占位（A1 行为）。
  * - 站内已登记但变体为空（小图被变体管线跳过）：用 manifest 的真实宽高
  *   （P2，独立复核）——比 1200×675 占位更贴近自然宽度，加载前比例也正确。
- * - 变体存在但源图本身 < 640px：直出原图（P1-1）——`<picture>` 会把图按栏位
- *   宽度渲染，破坏 A1 `.read-body img { width: auto }` 的自然宽度。
+ * - 变体存在但最大档 < 640px（源图小或「不放大」把它们卡在 360 档）：
+ *   直出原图（P1-1 / 协调者 P1）——`<picture>` 会把 360 位图拉到 640px 渲染，
+ *   既糊又破坏 A1 `.read-body img { width: auto }` 的自然宽度。
  *
  * 为什么 AVIF 放前面：现代浏览器按 `<source type>` 顺序挑第一个支持的；
  * AVIF 同感知质量比 WebP 再省 ~35%（实测截图 1280px：AVIF 102KB / WebP 145KB）。
@@ -104,7 +119,7 @@ function renderImageTag({
   priority?: boolean;
 }): string {
   const entry = imageVariantFor(href);
-  // 只有 ≥ 版心的图才值得走变体管线（见 shouldUseVariants 的 P1-1 说明）。
+  // 只有「源图 ≥ 版心且最大变体 ≥ 版心」才走变体管线（见 shouldUseVariants）。
   // 用类型守卫缩小 entry，后续分支就不需要 non-null 断言。
   const wideEntry = shouldUseVariants(entry) ? entry : null;
   const avifSrcset = wideEntry ? buildSrcset(wideEntry, "avif") : null;
@@ -112,7 +127,10 @@ function renderImageTag({
   const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
   const loadAttr = priority ? ` loading="eager" fetchpriority="high"` : ` loading="lazy"`;
 
-  if (!wideEntry || !avifSrcset || !webpSrcset) {
+  // P2（协调者复核 2026-12-08）：不要求「双格式都齐」。构建脚本目前总是双格式，
+  // 但万一只写了 WebP（例如 AVIF 编码器不可用），至少一个 `<source srcset>`
+  // 仍然优于整体退回原图——后者会让大图回到几 MB 的原图。
+  if (!wideEntry || (!avifSrcset && !webpSrcset)) {
     // 直出原图：已登记的小图用真实宽高，未登记/远程图用 16:9 占位。
     const intrinsic = entry
       ? ` width="${entry.width}" height="${entry.height}"`
@@ -125,11 +143,16 @@ function renderImageTag({
 
   const dimensions = ` width="${wideEntry.width}" height="${wideEntry.height}"`;
   const sources: string[] = [];
-  // 上面已保证 avifSrcset / webpSrcset 均非空（构建脚本要么双格式、要么都不写）。
-  sources.push(
-    `<source type="image/avif" srcset="${escapeHtml(avifSrcset)}" sizes="${IMAGE_SIZES}" />`,
-    `<source type="image/webp" srcset="${escapeHtml(webpSrcset)}" sizes="${IMAGE_SIZES}" />`,
-  );
+  if (avifSrcset) {
+    sources.push(
+      `<source type="image/avif" srcset="${escapeHtml(avifSrcset)}" sizes="${IMAGE_SIZES}" />`,
+    );
+  }
+  if (webpSrcset) {
+    sources.push(
+      `<source type="image/webp" srcset="${escapeHtml(webpSrcset)}" sizes="${IMAGE_SIZES}" />`,
+    );
+  }
   return (
     `<picture>${sources.join("")}<img src="${escapeHtml(href)}" alt="${alt}"` +
     `${dimensions}${titleAttr}${loadAttr} decoding="async" /></picture>`

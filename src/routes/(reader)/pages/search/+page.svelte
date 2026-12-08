@@ -38,7 +38,7 @@
 
 <h1 class="visually-hidden">搜索</h1>
 
-<section class="front-kicker">
+<section class="front-kicker search-kicker">
   <span>搜索 · 文章与短评</span>
   <a href="/">← 返回头版</a>
 </section>
@@ -59,7 +59,8 @@
     <button class="search-submit" type="submit" data-search-submit>检索</button>
   </div>
   <p class="search-hint">
-    支持中文与英文，空格分隔多个词。服务端匹配标题、标签与正文分词，结果按时间倒序。
+    支持中文与英文，空格分隔多个词。服务端匹配标题、标签与正文分词，结果按相关度排序
+    （同分时按发布时间倒序）。
   </p>
 </form>
 

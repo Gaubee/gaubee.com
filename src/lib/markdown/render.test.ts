@@ -165,7 +165,54 @@ describe("renderMarkdown（报纸阅读层契约）", () => {
     expect(html).toContain('width="417" height="241"');
   });
 
-  it("P1-1：源图 ≥ 版心时仍走变体管线（这类图本来就被 max-width 收到 640）", () => {
+  it("P1-1：源图 ≥ 版心但只有 360 档时不进 picture（360 位图被拉到 640 更糊）", () => {
+    // 真实清单形态（三篇各一张）：671×355 / 696×184 / 677×380，变体管线
+    // 「不放大」只给了 360 档。必须是直出原图。
+    const cases = [
+      {
+        href: "/assets/article-0018/img-2.jpg",
+        width: 671,
+        height: 355,
+        url: "/assets/article-0018/img",
+      },
+      {
+        href: "/assets/article-0023/package-json-vars.png",
+        width: 696,
+        height: 184,
+        url: "/assets/article-0023/package-json-vars",
+      },
+      {
+        href: "/assets/article-0028/show-loading.png",
+        width: 677,
+        height: 380,
+        url: "/assets/article-0028/show-loading",
+      },
+    ];
+    for (const item of cases) {
+      resetImageVariantManifestCache({
+        version: 1,
+        widths: [360, 720, 1280],
+        entries: {
+          [item.href]: {
+            width: item.width,
+            height: item.height,
+            variants: {
+              "360": { webp: `${item.url}.360.webp`, avif: `${item.url}.360.avif` },
+            },
+          },
+        },
+      });
+      const html = renderMarkdown(`![alt](${item.href})\n`);
+      expect(html, `${item.href} 不得进 picture`).not.toContain("<picture>");
+      expect(html, `${item.href} 不得有 srcset`).not.toContain("srcset");
+      expect(html).toContain(`<img src="${item.href}"`);
+      expect(html, "直出时用真实宽高").toContain(
+        `width="${item.width}" height="${item.height}"`,
+      );
+    }
+  });
+
+  it("P1-1：最大变体 ≥ 版心时仍走变体管线（720 档可用）", () => {
     resetImageVariantManifestCache({
       version: 1,
       widths: [360, 720, 1280],
@@ -174,14 +221,8 @@ describe("renderMarkdown（报纸阅读层契约）", () => {
           width: 671,
           height: 400,
           variants: {
-            "360": {
-              webp: "/w.360.webp",
-              avif: "/w.360.avif",
-            },
-            "720": {
-              webp: "/w.720.webp",
-              avif: "/w.720.avif",
-            },
+            "360": { webp: "/w.360.webp", avif: "/w.360.avif" },
+            "720": { webp: "/w.720.webp", avif: "/w.720.avif" },
           },
         },
       },
@@ -190,6 +231,29 @@ describe("renderMarkdown（报纸阅读层契约）", () => {
     expect(html).toContain("<picture>");
     expect(html).toContain("360w");
     expect(html).toContain("720w");
+  });
+
+  it("P2：只有 WebP 变体时至少输出一条 source（不整体退回原图）", () => {
+    resetImageVariantManifestCache({
+      version: 1,
+      widths: [360, 720, 1280],
+      entries: {
+        "/assets/article-0017/only-webp.png": {
+          width: 1200,
+          height: 800,
+          variants: {
+            "720": { webp: "/only-webp.720.webp" },
+            "1280": { webp: "/only-webp.1280.webp" },
+          },
+        },
+      },
+    });
+    const html = renderMarkdown("![alt](/assets/article-0017/only-webp.png)\n");
+    expect(html, "有 WebP 就应出 picture").toContain("<picture>");
+    expect(html).toContain('type="image/webp"');
+    expect(html).not.toContain('type="image/avif"');
+    expect(html).toContain("720w");
+    expect(html).toContain("1280w");
   });
 
   it("清单不存在时全部退回原图（构建脚本未跑也不失败）", () => {
