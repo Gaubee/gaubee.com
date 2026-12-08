@@ -18,7 +18,7 @@
  * 注册：见 src/lib/sw/register.ts，仅在 production + browser 注册（dev 下避免破坏 HMR）。
  */
 
-const CACHE_VERSION = "gaubee-sw-v7";
+const CACHE_VERSION = "gaubee-sw-v8";
 const CACHE_KEY = `gaubee-cache-${CACHE_VERSION}`;
 /**
  * 主题色相持久化的特殊 cache key。
@@ -27,19 +27,33 @@ const CACHE_KEY = `gaubee-cache-${CACHE_VERSION}`;
  */
 const THEME_CACHE_KEY = "/__sw__/theme-hue";
 
-// 预缓存的核心 SSG 入口（install 时主动拉取，保证首次离线可用）
-// 预缓存：头版（`/`，阅读站主页）+ 全部内容入口 + 归档（复核 P2：补 `/`）。
-// 故意不预缓存 `.html` 直链形态（/index.html、/pages.html）——它们是同一产物的
-// 另一条 URL，缓存两份没有收益，且会让缓存版本升级时的失效面变大。
-const PRECACHE_URLS = ["/", "/pages", "/pages/archive"];
+/**
+ * 预缓存的核心 SSG 入口（install 时主动拉取，保证首次离线可用）。
+ *
+ * 2026-12-08（Milestone B）：只留 `/` 与 `/pages`。
+ * - 去掉 `/pages/archive`：它是最大的 SSG 页之一（全站 1534 条按月分组），
+ *   install 时抢带宽会拖慢首屏真正需要的资源；离线访问归档走
+ *   stale-while-revalidate 的常规路径（访问过一次后就进缓存）。
+ * - 不预缓存 `.html` 直链形态（/index.html、/pages.html）：同一产物的另一条 URL，
+ *   缓存两份没有收益，且会让版本升级时的失效面变大。
+ */
+const PRECACHE_URLS = ["/", "/pages"];
 
-/** 是否应该 SSG 缓存该请求（阅读路由范围：`/` 头版 + `/pages/**`）。 */
+/**
+ * 是否应该 SSG 缓存该请求（阅读路由范围：`/` 头版 + `/pages/**`）。
+ *
+ * 2026-12-08（Milestone B）：范围不变，但排除 `?q=` 的搜索页结果——搜索结果是
+ * 查询态，缓存 `?q=` 的 URL 既浪费空间又会让「同 URL 不同结果」成为可能
+ * （脚本会在每次提交时自行请求，不需要 SW 介入）。
+ */
 function shouldSsgCache(request, url) {
   if (request.method !== "GET") return false;
   const p = url.pathname;
   const isReading = p === "/" || p === "/pages" || p.startsWith("/pages/");
   if (!isReading) return false;
   if (p.startsWith("/pages/raw/")) return false;
+  // 搜索页本身（不带参数）是静态外壳，可缓存；带 ?q= 的查询态不缓存。
+  if ((p === "/pages/search" || p === "/pages/search.html") && url.search) return false;
   return true;
 }
 
@@ -140,7 +154,14 @@ async function spaNavigationWithTheme(request) {
  * Stale-While-Revalidate（/pages SSG）：
  * 1. 缓存命中 → 立即返回缓存 + 后台拉新更新缓存
  * 2. 缓存未命中 → 拉取网络，成功则缓存
- * 3. 网络失败 → 回退到缓存（任意 /pages 缓存，作离线兜底）
+ * 3. 网络失败 → 回退到 `/pages`（任意 /pages 缓存，作离线兜底）
+ *
+ * 2026-12-08（Milestone B）范围说明：本策略只覆盖阅读路由（`/`、`/pages`、
+ * `/pages/**`，排除 raw）。`/_app/immutable`、`/assets`、`/fonts` 等静态资源
+ * **刻意不进 SW 缓存**：它们在服务器侧是 immutable 或长 TTL + SWR
+ * （见 static-server/src/http_cache.rs），由 HTTP 缓存负责，SW 再存一份只会
+ * 重复占空间、且让版本升级时的失效面变大。
+ * `/sw.js` 自身与 `/pages/raw/*` 也不在此列（必须每次穿透）。
  */
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(CACHE_KEY);
@@ -166,6 +187,7 @@ async function staleWhileRevalidate(request) {
   const networkResponse = await fetchAndUpdate();
   if (networkResponse) return networkResponse;
 
+  // 离线兜底顺序：同路径缓存（含 range/编码变体）→ /pages → 503
   const fallback = await cache.match("/pages");
   if (fallback) return fallback;
 
