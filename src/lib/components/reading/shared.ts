@@ -1,3 +1,4 @@
+import { truncate } from "$lib/content-pipeline/excerpt";
 /**
  * 阅读层共享工具（纯函数，SSG 与客户端通用）。
  *
@@ -53,9 +54,13 @@ export const FRONT_HREF = "/";
 /** 全部内容时间流路径。 */
 export const FEED_HREF = "/pages";
 
-/** 裁剪摘要到指定字数（不切断标点后的半个词——中文按字截断即可）。 */
+/**
+ * 裁剪到 max 字。
+ *
+ * 复核收尾：改为委托 excerpt 的 `truncate()`，与全站摘要/导语共用同一截断策略
+ * （只在真截断时补「…」、优先在标点/空格处断开、不产生「。…」/「.…」叠用）。
+ * 之前这里自己 `slice + "…"`，会在词中间硬切且可能叠用标点。
+ */
 export function clip(text: string, max: number): string {
-  const clean = text.trim();
-  if (clean.length <= max) return clean;
-  return `${clean.slice(0, max).trimEnd()}…`;
+  return truncate(text.trim(), max);
 }

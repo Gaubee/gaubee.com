@@ -26,6 +26,12 @@
  * 双重截断既丢省略号又按字切在词中间。
  */
 const EXCERPT_MAX = 160;
+/**
+ * 句末标点（截断时由「…」取代，避免出现「。…」/「.…」这类叠用）。
+ * 必须同时包含中文句末标点与 ASCII 句点：英文正文（含代码/URL 片段）在
+ * 「.」处截断时若漏掉它，就会输出 `history.…` 这种形态（实测 144/1534 篇）。
+ */
+const SENTENCE_END = /[。！？!?.]/;
 /** 省略号沿用中文单字符「…」，不占额外视觉宽。 */
 const ELLIPSIS = "…";
 
@@ -157,7 +163,7 @@ export function truncate(text: string, max: number): string {
       // 句末标点直接由省略号取代（避免「。…」叠用）；
       // 句中标点保留，省略号紧跟其后。
       const ch = head[index];
-      cut = /[。！？!?]/.test(ch)
+      cut = SENTENCE_END.test(ch)
         ? head.slice(0, index).trimEnd()
         : head.slice(0, index + 1).trimEnd();
       break;
@@ -177,7 +183,7 @@ function stripTrailingSentenceEnd(text: string): string {
   for (let round = 0; round < 4; round += 1) {
     const next = out
       .trimEnd()
-      .replace(/[。！？!?]+$/u, "")
+      .replace(/[。！？!?.]+$/u, "")
       .trimEnd()
       .replace(/\u2026+$/u, "")
       .trimEnd();
