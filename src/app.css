@@ -223,22 +223,31 @@
 /* ---------------------------------------------------------------------------
  * Shiki 双主题代码高亮（配合 defaultColor: false）
  * 亮色模式用 --shiki-light，暗色（.dark）用 --shiki-dark
+ *
+ * token 背景必须透明（与阅读层同口径，视觉终检 P1-1）：让每个 span 都吃
+ * `--shiki-*-bg` 会在代码块里铺满不透明底色 —— 亮色下出现与容器不一致的
+ * 白底片，暗色下整块落到 GitHub 的 `#0D1117` 冷蓝。底色只由 `.shiki`
+ * 容器（或其外层 pre）提供。
  * ------------------------------------------------------------------------- */
 .shiki,
 .shiki span {
   color: var(--shiki-light);
-  background-color: var(--shiki-light-bg);
+  background-color: transparent;
 }
 .dark .shiki,
 .dark .shiki span {
   color: var(--shiki-dark);
-  background-color: var(--shiki-dark-bg);
+  background-color: transparent;
 }
 .shiki {
   border-radius: 8px;
   padding: 1rem;
   overflow-x: auto;
   font-size: 0.875em;
+  background-color: var(--shiki-light-bg);
+}
+.dark .shiki {
+  background-color: var(--shiki-dark-bg);
 }
 
 /* -------------------------------------------------------------------------

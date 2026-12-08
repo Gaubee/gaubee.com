@@ -129,16 +129,55 @@ export function createExcerpt(markdown: string, max = EXCERPT_MAX): string {
     .replace(/\|/g, " ")
     // 折叠空白，去首尾标点与连接符
     .replace(/\s+/g, " ")
+    /*
+     * `<br>` 变成空格后会拆断裸 URL（视觉终检 P2：「https:// groups.google.com」
+     * 在 SERP/头版里带空格，点不开）。协议头后面的空白拼回去；只处理协议形态，
+     * 避免误伤「www. 站点」这类正常空格。
+     */
+    .replace(/((?:https?|ftp):\/\/|mailto:)\s+/gi, "$1")
     .replace(/^[\s·•,，、;；:：\-–—]+/, "")
     .trim();
+
+  // CJK 标点两侧空白归一（见 normalizeCjkSpacing 说明）
+  const normalized = normalizeCjkSpacing(cleaned);
 
   /*
    * 空摘要兜底（复核 P2）：正文全是图片/表格/代码时，清理后可能只剩空串。
    * 返回空串会让 SERP 描述与列表摘要整段消失，这里给一句可读的静态兜底。
    */
-  if (!cleaned) return "（这篇内容的正文以图表与代码为主，展开阅读查看全文。）";
+  if (!normalized) return "（这篇内容的正文以图表与代码为主，展开阅读查看全文。）";
 
-  return truncate(cleaned, max);
+  return truncate(normalized, max);
+}
+
+/**
+ * 去掉 CJK 标点两侧被「替换成空格」的残留空白（视觉终检 P1-2）。
+ *
+ * 背景：清理 `**`、`#`、HTML 标签时统一替换成空格，随后折叠空白，于是
+ * 中文句子里出现「摘要： 本文」「(AiNeuron) 、」「前文 ，后文」这种形态
+ * —— 60/63 篇头版 dek 命中。渲染后逗号还可能被推到行首（断行点落在
+ * 「空格 + ，」之间）。
+ *
+ * 规则（只动全角标点，不碰 ASCII 标点与西文词间空格）：
+ * - 收尾/闭合类（，。！？；：、）】》」』〕〉…）：**前面**不留空白
+ * - 开启类（（【《「『〔〈）：**后面**不留空白
+ * - 全角冒号：两侧都不留（「摘要： 本文」→「摘要：本文」）
+ *
+ * 归一后仍可能留下「前文  后文」这类双空格，交给 truncate 前的原文本
+ * 已折叠过，故这里不再重复收拢（避免把西文句子间的空格也吃掉）。
+ */
+function normalizeCjkSpacing(text: string): string {
+  if (!text) return text;
+  const closing = "，。！？；：、）】》」』〕〉…";
+  const opening = "（【《「『〔〈";
+  const escape = (chars: string) => chars.replace(/[\\^\]-]/g, "\\$&");
+  let out = text;
+  // 收尾类之前、开启类之后：去掉空白
+  out = out.replace(new RegExp(`[\\t\\n\\r ]+([${escape(closing)}])`, "gu"), "$1");
+  out = out.replace(new RegExp(`([${escape(opening)}])[\\t\\n\\r ]+`, "gu"), "$1");
+  // 全角冒号之后也去空白（「摘要： 本文」）
+  out = out.replace(/：[ \t\n\r]+/g, "：");
+  return out.trim();
 }
 
 /**
