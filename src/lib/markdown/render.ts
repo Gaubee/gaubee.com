@@ -56,16 +56,127 @@ export async function ensureShikiLoaded(): Promise<void> {
   await primeHighlighter();
 }
 
+/**
+ * 后处理：给首个可下沉的段落做「首字下沉」。
+ *
+ * 报纸版式的 drop cap 要求首字跨 3 行、且**不能是标点**（中文引言常以
+ * 「“」或「（」开头，把标点放大成 3 行高非常难看）。CSS `::first-letter`
+ * 无法排除标点，`initial-letter` 浏览器支持又不齐，所以在构建期把首字符
+ * 包成 `<span class="dropcap">`。
+ *
+ * 三条判定（都是从真实内容里踩出来的）：
+ * 1. **跳过容器内的段落**：blockquote / 列表 / 表格里的 `<p>` 不参与下沉
+ *    （引言里的首字放大是另一种版式）。用前缀里容器标签的开合计数判断。
+ * 2. **穿透行内包裹找首字**：大量文章以 `**摘要：**`、`[链接]` 开头，
+ *    首字符藏在 `<strong>`/`<a>` 里；不能因此整篇放弃下沉。
+ * 3. **跳过「标签式开头」**：首字后 4 个字符内出现冒号（「摘要：」「注：」）
+ *    或全大写缩写（「AI …」）时不下沉，否则会把「摘」单独放大、把「AI」
+ *    拆成「A / I」。只对汉字与「小写开头的拉丁词」生效。
+ */
+function applyDropCap(html: string): string {
+  const containerOpen = ["<blockquote", "<li", "<td", "<th", "<figure"];
+  let from = 0;
+
+  while (true) {
+    const start = html.indexOf("<p>", from);
+    if (start < 0) return html;
+
+    const prefix = html.slice(0, start);
+    const insideContainer = containerOpen.some((tag) => {
+      const opens = prefix.split(tag).length - 1;
+      const name = tag.slice(1);
+      const closes = prefix.split(`</${name}>`).length - 1;
+      return opens > closes;
+    });
+    if (insideContainer) {
+      from = start + 3;
+      continue;
+    }
+
+    const openEnd = html.indexOf(">", start);
+    const close = html.indexOf("</p>", openEnd);
+    if (close < 0) return html;
+    const inner = html.slice(openEnd + 1, close);
+
+    // 收集前 8 个「文本字符」及其在 inner 中的位置（跳过标签）
+    const chars: Array<{ ch: string; at: number }> = [];
+    for (let i = 0; i < inner.length && chars.length < 8; i += 1) {
+      if (inner[i] === "<") {
+        const tagEnd = inner.indexOf(">", i);
+        if (tagEnd < 0) break;
+        i = tagEnd;
+        continue;
+      }
+      chars.push({ ch: inner[i], at: i });
+    }
+
+    const first = chars[0]?.ch ?? "";
+    const isCjk = /[\u3400-\u9fff]/.test(first);
+    const isLatinWordStart = /[A-Z]/.test(first)
+      ? /[a-z]/.test(chars[1]?.ch ?? "")
+      : /[a-z]/.test(first);
+    if (!isCjk && !isLatinWordStart) return html;
+
+    // 「摘要：」这类标签式开头不下沉
+    const head = chars.map((entry) => entry.ch).join("");
+    if (/^[^：:]{0,4}[：:]/.test(head)) return html;
+
+    const at = chars[0].at;
+    const before = inner.slice(0, at);
+    const after = inner.slice(at + 1);
+    const wrapped = `${before}<span class="dropcap">${first}</span>${after}`;
+    const pTag = html.slice(start, openEnd + 1);
+    const markedTag = pTag.startsWith("<p ")
+      ? pTag.replace("<p ", '<p class="has-dropcap" ')
+      : '<p class="has-dropcap">';
+    return `${html.slice(0, start)}${markedTag}${wrapped}${html.slice(close)}`;
+  }
+}
+
+/**
+ * 后处理：给小节标题标注版式角色（`data-sec="lead"`）。
+ *
+ * 为什么放在构建期而不是 CSS `:has()`：真实内容有两种分节形态 ——
+ * 有 h2 的文章（h2 是主小节）与整篇只用 h3 的文章（0060 等 6 篇）。
+ * 后者若仍套 h2 的版式规则，正文只有细线小标题、而侧栏「本期目录」
+ * 却显示 01/02 主编号，两边对不上。这里按**整篇结构**决定哪一层是
+ * 「主小节」，把结果写进 `data-sec`，CSS 与目录（numberHeadings）都读
+ * 同一个判定，不会分叉。
+ *
+ * 顺带把关：h4+ 不收进目录（headings.ts 已过滤），这里也不标注。
+ */
+function markSectionHeadings(html: string): string {
+  const hasLevel2 = /<h2(\s|>)/.test(html);
+  if (!hasLevel2) {
+    // 没有 h2：h3 顶替主小节
+    return html.replace(
+      /<h3(\s[^>]*)?>/g,
+      (match, attrs: string | undefined) => `<h3${attrs ?? ""} data-sec="lead">`,
+    );
+  }
+  return html.replace(
+    /<h2(\s[^>]*)?>/g,
+    (match, attrs: string | undefined) => `<h2${attrs ?? ""} data-sec="lead">`,
+  );
+}
+
 /** 后处理：正文 h1 降为 h2（保留 plugin 生成的 id）。 */
 function demoteH1(html: string): string {
   return html.replace(/<h1(\s+[^>]*)?>/g, "<h2$1>").replace(/<\/h1>/g, "</h2>");
 }
 
-/** 后处理：表格包横向滚动容器（已包过的不重复包）。 */
+/**
+ * 后处理：表格包横向滚动容器 + 报纸式表题（已包过的不重复包）。
+ *
+ * 外层 `.table-block` 让「表 01」编号落在滚动容器**外面**（表宽超出时
+ * 编号不跟着横向滚走）；编号由 reading.css 的 CSS counter 生成，构建期
+ * 不需要维护计数状态。`read-scroll` 的包裹形态保持不变，E2E 仍按
+ * `<div class="read-scroll"><table>` 断言。
+ */
 function wrapTables(html: string): string {
   return html.replace(
     /(?<!<div class="read-scroll">)(<table>[\s\S]*?<\/table>)/g,
-    (match) => `<div class="read-scroll">${match}</div>`,
+    (match) => `<div class="table-block"><div class="read-scroll">${match}</div></div>`,
   );
 }
 
@@ -126,18 +237,39 @@ function unwrapFigureParagraphs(html: string): string {
  * 注意：renderer 必须通过 `marked.use({ renderer })` 注册才生效，
  * 仅 `new marked.Renderer()` + 赋值方法不会影响 marked.parse。
  */
-export function renderMarkdown(src: string): string {
+export interface RenderOptions {
+  /**
+   * 是否给首段加首字下沉。文章（长文）用 true；X 归档短评是卡片流，
+   * 首字下沉会落在推文卡片里，版式不对，调用方传 false 关闭。
+   */
+  dropCap?: boolean;
+}
+
+export function renderMarkdown(src: string, options: RenderOptions = {}): string {
   ensureConfigured();
 
   const renderer = new marked.Renderer();
 
-  // 代码块：Shiki 高亮后包横向滚动容器
+  /*
+   * 代码块：Shiki 高亮 + 横向滚动容器 + 语言标签。
+   *
+   * 语言标签（Owner 视觉终检：「代码块加语言小标签/细线分隔」）放在
+   * `.read-scroll` **外面**，否则横向滚动时标签会跟着滑走。外层
+   * `.code-block` 同时承担报眉式上边框与纸底（见 reading.css）。
+   */
   renderer.code = ({ text, lang }) => {
+    const language = (lang ?? "").trim().toLowerCase();
     const highlighted = highlightCode(text, lang ?? "");
     const inner = highlighted
       ? highlighted
       : `<pre><code class="language-${escapeHtml(lang ?? "text")}">${escapeHtml(text)}</code></pre>`;
-    return `<div class="read-scroll">${inner}</div>`;
+    const label = language || "text";
+    return (
+      `<div class="code-block" data-lang="${escapeHtml(label)}">` +
+      `<span class="code-lang" aria-hidden="true">${escapeHtml(label)}</span>` +
+      `<div class="read-scroll">${inner}</div>` +
+      `</div>`
+    );
   };
 
   // 图片：figure + figcaption（title 当说明），width/height 占位 + lazy
@@ -162,5 +294,6 @@ export function renderMarkdown(src: string): string {
   marked.use({ renderer });
 
   const html = marked.parse(src, { async: false }) as string;
-  return unwrapFigureParagraphs(wrapTables(demoteH1(html)));
+  const withStructure = markSectionHeadings(unwrapFigureParagraphs(wrapTables(demoteH1(html))));
+  return options.dropCap === false ? withStructure : applyDropCap(withStructure);
 }

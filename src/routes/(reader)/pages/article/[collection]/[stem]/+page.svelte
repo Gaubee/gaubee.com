@@ -4,6 +4,7 @@
   import ArticleHeader from "$lib/components/reading/ArticleHeader.svelte";
   import ArticleBody from "$lib/components/reading/ArticleBody.svelte";
   import ArticleFooter from "$lib/components/reading/ArticleFooter.svelte";
+  import ArticleAside from "$lib/components/reading/ArticleAside.svelte";
   import Toc from "$lib/components/reading/Toc.svelte";
   import { kindLabel } from "$lib/components/reading/shared";
 
@@ -53,7 +54,10 @@
   {@html structuredData}
 </svelte:head>
 
-<article>
+<!-- 阅读进度：细线压在纸框顶部（reading.js 更新 scaleX，无 JS 时保持 0） -->
+<div class="read-progress" data-read-progress aria-hidden="true"></div>
+
+<article class="article-page" data-article-page>
   <ArticleHeader
     collection={article.collection}
     stem={article.stem}
@@ -63,17 +67,32 @@
     tags={article.tags}
     preview={article.preview}
     description={article.description}
+    stats={article.stats}
   />
 
-  <!-- 正文 + 目录两栏：宽屏右栏 sticky TOC，窄屏 TOC 折叠到正文上方（见 reading.css） -->
+  <!-- 正文 + 侧栏两栏：宽屏右栏 sticky（目录/信息/标签/前后篇），窄屏目录折到正文上方 -->
   <div class="article-cols">
-    <div>
+    <div class="article-main">
       <!-- 窄屏折叠目录（>960px 由 CSS 隐藏） -->
       <Toc headings={article.headings} variant="inline" />
       <ArticleBody html={article.html} />
-      <ArticleFooter prev={article.prev} next={article.next} related={article.related} />
+      <ArticleFooter
+        collection={article.collection}
+        date={article.date}
+        prev={article.prev}
+        next={article.next}
+        related={article.related}
+      />
     </div>
-    <!-- 宽屏右栏 sticky 目录（≤960px 由 CSS 隐藏） -->
-    <Toc headings={article.headings} variant="side" />
+    <!-- 宽屏右栏（≤960px 整栏隐藏；信息在题头/页脚都有备份） -->
+    <ArticleAside
+      headings={article.headings}
+      stats={article.stats}
+      date={article.date}
+      updated={article.updated}
+      tags={article.tags}
+      prev={article.prev}
+      next={article.next}
+    />
   </div>
 </article>

@@ -342,41 +342,46 @@
  *    property/key/attribute-name · tag · selector · inserted · deleted
  * ------------------------------------------------------------------------- */
 [data-syntax-theme="gaubee"] {
-  /* 亮色（默认） */
-  --syntax-background: #f6f8fa;
-  --syntax-foreground: #1f2328;
-  --syntax-comment: #6e7781;
-  --syntax-keyword: #cf222e;
-  --syntax-operator: #24292f;
-  --syntax-string: #0a3069;
-  --syntax-constant: #0550ae;
-  --syntax-function: #8250df;
-  --syntax-type: #8250df;
-  --syntax-variable: #953800;
-  --syntax-property: #0550ae;
-  --syntax-tag: #116329;
-  --syntax-selector: #8250df;
-  --syntax-inserted: #116329;
-  --syntax-deleted: #cf222e;
+  /*
+   * 亮色（默认）——报纸色板，与 shiki-themes.ts 的 gaubee-paper 一一对应。
+   * Owner 视觉终检：高亮必须和报纸一致，不再用 GitHub 的冷灰/蓝紫。
+   * 纸底 #f3ead2、墨 #171512、朱红 #8c1f14、苔绿 #2f6f4f、赭黄 #7a5c14。
+   */
+  --syntax-background: #f3ead2;
+  --syntax-foreground: #171512;
+  --syntax-comment: #6d6353;
+  --syntax-keyword: #8c1f14;
+  --syntax-operator: #6d6353;
+  --syntax-string: #2f6f4f;
+  --syntax-constant: #7a5c14;
+  --syntax-function: #315c2b;
+  --syntax-type: #5c2a20;
+  --syntax-variable: #7a5c14;
+  --syntax-property: #5c2a20;
+  --syntax-tag: #8c1f14;
+  --syntax-selector: #315c2b;
+  --syntax-inserted: #2f6f4f;
+  --syntax-deleted: #8c1f14;
 }
 
 /* 暗色（站点 .dark）——显式覆盖，不依赖 OS color-scheme */
 .dark [data-syntax-theme="gaubee"] {
-  --syntax-background: #12161c;
-  --syntax-foreground: #e6edf3;
-  --syntax-comment: #8b949e;
-  --syntax-keyword: #ff7b72;
-  --syntax-operator: #e6edf3;
-  --syntax-string: #a5d6ff;
-  --syntax-constant: #79c0ff;
-  --syntax-function: #d2a8ff;
-  --syntax-type: #d2a8ff;
-  --syntax-variable: #ffa657;
-  --syntax-property: #79c0ff;
-  --syntax-tag: #7ee787;
-  --syntax-selector: #d2a8ff;
-  --syntax-inserted: #7ee787;
-  --syntax-deleted: #ff7b72;
+  /* 暗色：深墨纸 #1b1814 + 米色墨，与 gaubee-night 一一对应 */
+  --syntax-background: #1b1814;
+  --syntax-foreground: #ece2c8;
+  --syntax-comment: #a3967c;
+  --syntax-keyword: #d99070;
+  --syntax-operator: #a3967c;
+  --syntax-string: #9cc08a;
+  --syntax-constant: #d6b36a;
+  --syntax-function: #b7d3a8;
+  --syntax-type: #c9a27a;
+  --syntax-variable: #d6b36a;
+  --syntax-property: #c9a27a;
+  --syntax-tag: #d99070;
+  --syntax-selector: #b7d3a8;
+  --syntax-inserted: #9cc08a;
+  --syntax-deleted: #d99070;
 }
 
 /* 代码块底色/前景：X 归档卡片（.x-arch-code）与普通文章（.read-body pre）共用。
