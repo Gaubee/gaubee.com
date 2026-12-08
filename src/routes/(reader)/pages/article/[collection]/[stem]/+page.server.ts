@@ -2,7 +2,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { createExcerpt, truncate } from "$lib/content-pipeline/excerpt";
+import { analyzeReading, type ReadingStats } from "$lib/content-pipeline/reading-stats";
 import { parseMarkdown, parsePreview, type Collection } from "$lib/data/frontmatter";
+import { numberHeadings } from "$lib/markdown/heading-numbers";
 import { extractMarkdownHeadings } from "$lib/markdown/headings";
 import { ensureShikiLoaded, renderMarkdown } from "$lib/markdown/render";
 import { loadSeoPosts } from "$lib/seo/load-content";
@@ -32,8 +34,10 @@ interface ArticleData {
   preview: string | null;
   /** 预渲染的 HTML（含 Shiki 代码高亮、表格滚动容器、h1→h2）。 */
   html: string;
-  /** 目录（与正文 heading id 同一 GFM 规则）。 */
-  headings: Array<{ level: number; text: string; id: string }>;
+  /** 目录（与正文 heading id 同一 GFM 规则）。`num` 是报纸章节编号（01 / 01.1）。 */
+  headings: Array<{ level: number; text: string; id: string; num: string }>;
+  /** 阅读统计（汉字+拉丁词 / 分钟）。 */
+  stats: ReadingStats;
   /** 上一篇（同集合，时间更早）。 */
   prev: PostRef | null;
   /** 下一篇（同集合，时间更新）。 */
@@ -97,13 +101,15 @@ export async function load({ params }): Promise<ArticleData> {
   const { metadata, body } = parseMarkdown(raw);
   // 确保 Shiki highlighter 已加载（构建期一次性），再同步渲染（代码块才能高亮）
   await ensureShikiLoaded();
-  const html = renderMarkdown(body);
+  // 只有「文章」做首字下沉；X 归档短评是卡片流，首字下沉会落在推文里
+  const html = renderMarkdown(body, { dropCap: collection === "articles" });
   // 目录：与 renderMarkdown 共用 marked-gfm-heading-id 的 slug 规则，id 必然一致
-  const headings = extractMarkdownHeadings(body).map(({ level, text, id }) => ({
-    level,
-    text,
-    id,
-  }));
+  /*
+   * 目录 + 编号：与 renderMarkdown 共用 marked-gfm-heading-id 的 slug 规则，
+   * id 必然一致。编号交给纯函数 numberHeadings（无 h2 时 h3 顶替小节，
+   * 杜绝 `00.x`），正文侧由 reading.css 的 CSS counter 生成同一套编号。
+   */
+  const headings = numberHeadings(extractMarkdownHeadings(body));
 
   const preview = parsePreview(raw);
   // 旧实现误用 raw（含 frontmatter）生成描述，导致 SERP 摘要出现 "title: ... date: ..."。
@@ -125,6 +131,7 @@ export async function load({ params }): Promise<ArticleData> {
     preview,
     html,
     headings,
+    stats: analyzeReading(body),
     ...context,
   };
 }

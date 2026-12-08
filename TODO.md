@@ -371,6 +371,69 @@
 - `pnpm build` **EXIT 0**；`tests/ssg.e2e.ts` **24/24 passed**；
 - 截图更新：`code-highlight.png`（滚到真实代码块）、`front-320.png`、`article-1440/390-mobile`。
 
+### ✅ 详情页「报纸编辑部级」重做（Owner PR #12，2026-12-08）
+
+Owner 反馈：**详情页才是真正要阅读的内容，要按报纸风格重做，大胆点；高亮也要和报纸一致。**
+
+- **版面头**（`ArticleHeader`）：报头横条（`GAUBEE 日报 · 第 01 版` + 日期，3px 双线压顶）
+  - section 眉标（`头版 / SECTION 01 · 文章 · ESSAY`）+ 大标题（clamp 30–46px，可跨栏）
+  - 4px 朱红竖线导语 + byline 信息条（文/作者 · 日期 · 约 N 分钟 · N 字 · 更新 · 标签）。
+    正文仍收在 **640px 量度**（实测 `bodyWidth=640`，`headX=bodyX=258`）。
+- **首字下沉**：构建期把首字包进 `<span class="dropcap">`（`render.ts`），包含三条实测判定：
+  跳过 blockquote/列表/表格内段落、穿透 `**加粗**` 等行内包裹取字、
+  跳过「摘要：」「AI …」这类标签/缩写开头。桌面 **5.6em ≈ 3 行**（实测 95px / 行高 32px = 2.97 行），
+  移动端 5.2em。文章集合 63 篇中 49 篇生效；X 归档短评（卡片流）显式关闭。
+- **h2/h3 编号题**：构建期标注 `data-sec="lead"`（有 h2 标 h2，整篇只有 h3 时标 h3），
+  CSS counter 出 `SEC. 01 / 02…` + 3px 实黑开栏线；h3 用小型大写 + 左细线。
+- **编号一致性**（本次重点修复）：抽出纯函数 `numberHeadings()`，**没有 h2 时 h3 当小节**，
+  杜绝 `00.x`。0060（全 h3）目录实测 `01…07`，正文 `SEC. 01…07` 与之一一对应；
+  0038（h2+h3）为 `01 / 01.1 / 02`。单测覆盖「只有 h3」「h2+h3」「h4 不进编号」三种形态 + 边界。
+- **引用**：朱红 4px 竖线 + 大引号水印（`::before` 44px Georgia 引号，38% 不透明）。
+- **表格**：报纸账目表样 —— 顶线 2px、表头下线、细行线、底线 2px 收口，无网格；
+  外层 `.table-block` 用 counter 出「表 01」，且编号在滚动容器**外**（宽表横滚不带走编号）。
+- **图注**：`图 01 ·` 编号 + 1px 细分隔线 + 左对齐（在 `.read-scroll` 外同表格逻辑）。
+- **代码块**：语言标签（`JAVASCRIPT` 等，位于滚动容器外）+ 2px 实黑顶线/细底线 + 纸底；
+  行内代码用纸面深一档 `#efe4c4`。
+- **侧栏 `ArticleAside`**（宽屏 sticky，≤960px 整栏隐藏）：本期目录（`01` 编号 + 当前高亮）、
+  本文信息（字数/阅读/更新）、标签、前后篇。
+- **页脚**：`— 全文完 —` + 版权版次行（`Gaubee 日报 · 第 01 版 · 日期 · © 年 作者`）+ 上下篇 +
+  延伸阅读**双栏**（实测 `grid-template-columns` 2 轨）。
+- **阅读进度**：纸框顶部 2px 朱红线（`reading.js` 以 rAF 合并滚动），无 JS 时保持 0 宽。
+- **TOC 高亮修复**：原 IntersectionObserver 的 `rootMargin: -20%/-70%` 只有视口中 10% 可触发，
+  实测程序化滚动整段跳过、大纲恒空。改为「视口上方 34% 线之上的最后一个标题」，
+  实测滚动推进为 `01 → 03 → 05`。
+
+### 报纸 Shiki 主题（`src/lib/markdown/shiki-themes.ts`）
+
+- `gaubee-paper`（纸 `#f3ead2` / 墨 `#171512`）：keyword `#8c1f14`、string `#2f6f4f`、
+  number `#7a5c14`、function `#315c2b`、type `#5c2a20`、comment `#6d6353` 斜体。
+- `gaubee-night`（纸 `#1b1814` / 墨 `#ece2c8`）：keyword `#d99070`、string `#9cc08a`、
+  number `#d6b36a`、function `#b7d3a8`、type `#c9a27a`、comment `#a3967c`。
+- 替换 `github-light-default` / `github-dark-default`；`x-archive.css` 的
+  `--syntax-*` 同步到同一套值，`::highlight` 26 分类与 inline code 一并换色。
+- **踩坑**：Shiki 只读 `settings`，把规则写在 `tokenColors`（VSCode 别名）+ 空 `settings`
+  会导致「有高亮但不分色」（全退回默认前景色）。本次已改为 `settings` 并加单测锁定；
+  构建产物实测 7 种色相齐全（`#8C1F14 / #315C2B / #2F6F4F / #7A5C14 / #5C2A20 / #6D6353 / #171512`）。
+
+### 验证（详情页重做后）
+
+- `svelte-check` **0 errors / 3 warnings**（warning 全在未触动的 `json-viewer`/`HistorySettingsSection`）；
+- 单测：新增 `heading-numbers.test.ts` 5 条、`reading-stats.test.ts` 5 条、
+  `shiki-themes.test.ts` 5 条；`render.test.ts` 15 条（含首字下沉/语言标签/表块/section 角色）；
+  server 全量 **654 passed / 2 failed**（仍是 `publish-helper.test.ts` 两条既有失败）；
+- `pnpm build` **EXIT 0**；`tests/ssg.e2e.ts` **34/34 passed**（原 24 + 新增 10：
+  报头/眉标/byline、首字下沉跨 3 行、编号无 `00.x`、h2+h3 混排、侧栏 sticky、页脚全文完/双栏、
+  进度条推进、TOC 滚动高亮、移动端 16px/1.85 + 无横向溢出、移动端全部热区 ≥44px）；
+- 移动端实测：`scrollWidth == clientWidth`（320/390/768/1440 均无横向溢出）、
+  正文 16px/1.85、侧栏 `display:none`、折叠目录热区 64px（768 下 44px）、
+  互链/标签/上下篇/延伸阅读热区 44px；
+- 四组合（站点明/暗 × OS 明/暗）：代码块 pre 底 `rgb(243,234,210)` / `rgb(27,24,20)`，
+  token 背景全 `rgba(0,0,0,0)`，OS 偏好不参与；
+- 截图：`article-1440.png`、`article-390-mobile.png`、`article-nojs.png`、
+  `article-body-sec.png`（SEC 编号）、`article-quote.png`（引文）、`article-table.png`、
+  `article-toc.png`（目录高亮）、`article-footer.png`（全文完/双栏）、
+  `code-paper-light.png` / `code-paper-dark.png`。
+
 ## 当前架构（第二阶段改造后）
 
 ```

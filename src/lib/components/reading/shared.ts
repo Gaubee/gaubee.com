@@ -1,4 +1,3 @@
-import { truncate } from "$lib/content-pipeline/excerpt";
 /**
  * 阅读层共享工具（纯函数，SSG 与客户端通用）。
  *
@@ -6,12 +5,38 @@ import { truncate } from "$lib/content-pipeline/excerpt";
  * - 日期格式化：中文「2026 年 12 月 8 日」与短式「12-08」
  * - 分类标签：文章 / 短评
  * - 文章 URL：与 canonical 同一契约（/pages/article/<collection>/<stem>）
+ * - 报纸版次：文章 = 第 01 版 / 短评 = 第 02 版
  */
+import { truncate } from "$lib/content-pipeline/excerpt";
+import { formatCount } from "$lib/content-pipeline/reading-stats";
 import type { Collection } from "$lib/data/frontmatter";
+
+/** 千分位数字（文章页 byline / 侧栏 / 页脚共用）。 */
+export { formatCount };
 
 /** 文章/短评的中文分类名。 */
 export function kindLabel(collection: Collection | string): string {
   return collection === "articles" ? "文章" : "短评";
+}
+
+/**
+ * 报纸「版次」与英文栏目名（Owner 视觉终检：页边要有效/版次标记）：
+ * - 文章（长文）→ 第 01 版 · ESSAY
+ * - 短评（X 归档/日报）→ 第 02 版 · DISPATCH
+ *
+ * 版次是**版面身份**而非流水号：同一集合始终同一版，读者能记住
+ * 「第 01 版是长文、第 02 版是短评」。标题栏、页脚版权行共用这一份，
+ * 避免两处各写一套文案。
+ */
+export interface EditionInfo {
+  /** 两位版次，如 "01"。 */
+  no: string;
+  /** 英文栏目名，如 "ESSAY"。 */
+  en: string;
+}
+
+export function editionOf(collection: Collection | string): EditionInfo {
+  return collection === "articles" ? { no: "01", en: "ESSAY" } : { no: "02", en: "DISPATCH" };
 }
 
 /** 长日期：2026 年 12 月 8 日。 */

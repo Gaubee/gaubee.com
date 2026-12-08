@@ -91,27 +91,80 @@
       if (link) link.setAttribute("aria-current", "true");
     }
 
-    var observer = new IntersectionObserver(
-      function (entries) {
-        var visible = entries
-          .filter(function (entry) {
-            return entry.isIntersecting;
-          })
-          .sort(function (a, b) {
-            return a.boundingClientRect.top - b.boundingClientRect.top;
-          });
-        if (visible.length) {
-          var link = byId[visible[0].target.id];
-          if (link) setCurrent(link);
-        }
-      },
-      { rootMargin: "-20% 0px -70% 0px", threshold: [0, 1] },
-    );
-
-    Object.keys(byId).forEach(function (id) {
-      var heading = document.getElementById(id);
-      if (heading) observer.observe(heading);
+    /*
+     * 用「滚动位置」判定当前小节，不用 IntersectionObserver。
+     *
+     * 原来的 IO 方案 rootMargin 是 "-20% 0px -70% 0px"，可触发区只有视口
+     * 中间 10% 条带；实测连续滚动（跳页、拖滚动条、程序化 scrollTo）时
+     * 小标题会整段跨过这条窄带，观察者拿不到 entry，大纲就一直是空白。
+     * 这里改成：取「视口上方 1/3 处」之前最后一个标题作为当前项 ——
+     * 与读者「读到哪了」的直觉一致，且任何滚动方式都稳定。
+     */
+    var headingIds = Object.keys(byId);
+    var headings = [];
+    headingIds.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) headings.push({ id: id, el: el });
     });
+    if (!headings.length) return;
+
+    function update() {
+      var line = window.innerHeight * 0.34;
+      var active = headings[0];
+      for (var i = 0; i < headings.length; i += 1) {
+        var top = headings[i].el.getBoundingClientRect().top;
+        if (top <= line) active = headings[i];
+        else break;
+      }
+      setCurrent(byId[active.id]);
+    }
+
+    var ticking = false;
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(function () {
+        ticking = false;
+        update();
+      });
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    update();
+  }
+
+  // ---- 阅读进度条（Owner PR #12：文章页顶部 2px 朱红线） ---------------
+  // 只在有 [data-read-progress] 的文章页运行；用 rAF 合并滚动事件。
+  function initProgress() {
+    var bar = document.querySelector("[data-read-progress]");
+    var article = document.querySelector("[data-article-page] .read-body");
+    if (!bar || !article) return;
+
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var rect = article.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      // 可滚动长度：正文高度 - 视口高度的 40%（读完最后一段即满格）
+      var total = rect.height - vh * 0.4;
+      if (total <= 0) {
+        bar.style.transform = "scaleX(1)";
+        return;
+      }
+      var passed = Math.min(total, Math.max(0, -rect.top + vh * 0.2));
+      bar.style.transform = "scaleX(" + (passed / total).toFixed(4) + ")";
+    }
+
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    update();
   }
 
   function boot() {
@@ -121,6 +174,7 @@
     // 首屏脚本（app.html）已设置 .dark，这里只同步按钮文案
     syncThemeLabel();
     initToc();
+    initProgress();
 
     // 折叠目录里的锚点跳到正文后收起，避免遮挡阅读
     document.addEventListener("click", function (event) {
