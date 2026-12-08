@@ -5,6 +5,7 @@
 	显示错误路径 + 双按钮（回到应用首页 / 回到桌面）。
 -->
 <script lang="ts">
+  import { DESKTOP_PATH } from '$lib/nav/controller'
   import { navController } from '$lib/nav/nav-controller-instance'
   import { routeDomainRegistry } from '$lib/apps/route-domain'
   import { appManager } from '$lib/apps/AppManager.svelte'
@@ -31,7 +32,7 @@
         回到「{ownerApp.name}」
       </Button>
     {/if}
-    <Button variant={ownerApp ? 'outline' : 'default'} onclick={() => navController.navigateMain('/')}>
+    <Button variant={ownerApp ? 'outline' : 'default'} onclick={() => navController.navigateMain(DESKTOP_PATH)}>
       回到桌面
     </Button>
   </div>

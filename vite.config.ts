@@ -26,8 +26,13 @@ export default defineConfig({
         runes: ({ filename }) =>
           filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
       },
-      // SPA 模式：编辑器路由由 NavController 接管，SvelteKit 只输出一个 index.html fallback。
-      adapter: adapter({ fallback: "index.html", strict: false }),
+      // SPA 模式：工具路由（/app/*）由 NavController 接管，SvelteKit 输出一个
+      // SPA fallback。文件名必须是 app.html 而不是 index.html——
+      // 2026-12-08 起根 `/` 是预渲染的静态报纸头版（build/index.html），
+      // adapter-static 的 fallback 写入会覆盖同名预渲染产物。
+      // 全链路契约：static-server 阶段三兜底、deploy/nginx.conf try_files 末项
+      // 都必须指向 app.html。
+      adapter: adapter({ fallback: "app.html", strict: false }),
       preprocess: [mdsvex({ extensions: [".svx", ".md"] })],
       extensions: [".svelte", ".svx", ".md"],
       // 预渲染时遇到坏链接（文章正文里的相对 .md 链接等）不中断构建，只警告。

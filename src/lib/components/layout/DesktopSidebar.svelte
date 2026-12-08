@@ -8,6 +8,7 @@
 	4. pop 入口（搜索/通知）：后台服务快捷入口。
 -->
 <script lang="ts">
+  import { DESKTOP_PATH } from '$lib/nav/controller'
   import { navController } from '$lib/nav/nav-controller-instance'
   import { navStore } from '$lib/nav/nav.svelte'
   import AreaNav from './AreaNav.svelte'
@@ -36,14 +37,14 @@
     }
   }
 
-  // 回桌面：location 设为 /，桌面背景层显现
+  // 回桌面：location 设为 DESKTOP_PATH（SPA 桌面）。根 `/` 是阅读站头版。
   function goDesktop() {
-    navController.navigateMain('/')
+    navController.navigateMain(DESKTOP_PATH)
   }
 
   const navState = $derived(navStore.current)
   // 是否在桌面（决定桌面入口高亮）
-  const onDesktop = $derived(navState.mainLocation.pathname === '/')
+  const onDesktop = $derived(navState.mainLocation.pathname === DESKTOP_PATH)
 </script>
 
 <aside class="desktop-sidebar glass-surface p-2" data-collapsed={collapsed}>

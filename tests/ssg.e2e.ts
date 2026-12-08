@@ -1,48 +1,111 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * SSG 阅读站 E2E 测试。
- * 验证 /pages/* 路由的 SEO、内容渲染、互链。
- * 关键：禁用 JS 后内容仍可见（no-JS 友好）。
+ * SSG 阅读站（报纸式）E2E 测试。
+ *
+ * 正交意图：
+ * 1. 原始需求（2026-12-08，Milestone A）：根 `/` 是静态报纸头版，
+ *    长文不再被 1469 条短评埋没；/pages 保留全部内容时间流。
+ * 2. 锁定 SEO 契约：title / description / canonical / OG 完整，
+ *    文章 URL（/pages/article/<collection>/<stem>）不变。
+ * 3. 锁定 no-JS 友好：禁用 JS 后正文与头版列表仍完整（SSG 直出）。
+ * 4. 锁定阅读层性能契约：生产环境不加载 hydration JS / 不加载 SPA 的 app.css。
  */
 
-test.describe("SSG 阅读站", () => {
-  test("首页 feed 渲染文章列表", async ({ page }) => {
-    await page.goto("/pages", { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "阅读" })).toBeVisible();
-    // 应有多篇文章标题（h2）
-    const articles = page.locator("article h2 a");
-    expect(await articles.count()).toBeGreaterThan(10);
+test.describe("报纸头版（根路径 /）", () => {
+  test("头版渲染头条长文 + 短评简报 + 侧栏", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    // 版名（视觉隐藏的 h1）与刊名
+    await expect(page.getByRole("heading", { level: 1, name: /头版/ })).toHaveCount(1);
+    await expect(page.locator(".mast-name")).toContainText("Gaubee");
+
+    // 头条长文：来自 articles 集合
+    const lead = page.locator(".lead-story");
+    await expect(lead).toHaveCount(1);
+    const leadHref = await lead.locator("h2 a").getAttribute("href");
+    expect(leadHref).toContain("/pages/article/articles/");
+
+    // 二三条：article 卡片
+    expect(await page.locator(".story-card").count()).toBeGreaterThanOrEqual(1);
+
+    // 短评简报：至少 5 条
+    expect(await page.locator(".brief-item").count()).toBeGreaterThan(5);
+
+    // 侧栏三个分区（近期文章 / 标签 / 归档）
+    await expect(page.locator(".front-side .section-head")).toHaveCount(3);
   });
 
-  test("文章详情页含完整正文（SEO）", async ({ page }) => {
-    await page.goto("/pages/article/articles/0060.ai-lifeform", {
-      waitUntil: "networkidle",
-    });
-    // title 与 h1
+  test("头版不出现编辑器入口（工具已迁出公共阅读导航）", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".mast-sections")).not.toContainText("编辑器");
+    await expect(page.locator(".paper-footer")).not.toContainText("在编辑器打开");
+  });
+
+  test("头版正文使用 MiSans 自托管字体并署名", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    // 页脚字体署名（MiSans 许可要求）
+    await expect(page.locator(".paper-footer")).toContainText("MiSans");
+    // 字体文件真实可下载（首屏两片）
+    for (const url of [
+      "/fonts/misans-regular.latin.woff2",
+      "/fonts/misans-regular.han-common.woff2",
+    ]) {
+      const response = await page.request.get(url);
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"] ?? "").toContain("woff2");
+    }
+  });
+});
+
+test.describe("全部内容（/pages）", () => {
+  test("时间流保留全部内容与分页", async ({ page }) => {
+    await page.goto("/pages", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "全部内容" })).toHaveCount(1);
+    expect(await page.locator(".feed-item").count()).toBeGreaterThan(10);
+    await expect(page.locator(".pager")).toContainText("第 1 /");
+  });
+
+  test("文章详情页含完整正文与目录（SEO + 阅读）", async ({ page }) => {
+    await page.goto("/pages/article/articles/0060.ai-lifeform", { waitUntil: "networkidle" });
     await expect(page).toHaveTitle(/AI 生命体/);
+    // 页面唯一 h1 是文章标题
     await expect(page.getByRole("heading", { level: 1 })).toContainText("AI 生命体");
     // SEO meta
     const desc = await page.locator('meta[name="description"]').getAttribute("content");
     expect(desc?.length).toBeGreaterThan(50);
-    // 正文段落（prose 区域）
-    const prose = page.locator(".prose");
-    const proseText = await prose.textContent();
-    expect(proseText?.length).toBeGreaterThan(500);
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    expect(canonical).toBe("https://gaubee.com/pages/article/articles/0060.ai-lifeform");
+    // 正文（.read-body）
+    const bodyText = await page.locator(".read-body").textContent();
+    expect(bodyText?.length).toBeGreaterThan(500);
+    // 目录：宽屏 sticky 目录存在且链接指向真实 heading id
+    const toc = page.locator(".toc[data-article-toc]");
+    await expect(toc).toHaveCount(1);
+    const firstHref = await toc.locator("a").first().getAttribute("href");
+    expect(firstHref?.startsWith("#")).toBe(true);
+    const targetId = firstHref!.slice(1);
+    await expect(page.locator(`[id="${targetId}"]`)).toHaveCount(1);
   });
 
-  test("互链：SSG 文章页有'在编辑器打开'链接", async ({ page }) => {
-    await page.goto("/pages/article/articles/0060.ai-lifeform", {
+  test("文章正文 h1 已降级为 h2（页面唯一 h1）", async ({ page }) => {
+    // 0017 正文里有两处 `# ` 一级标题，是降级规则的真实样本
+    await page.goto("/pages/article/articles/0017.The-Study-of-Folklore", {
       waitUntil: "networkidle",
     });
-    // 文章 header 与页脚各有一个"在编辑器打开"链接，用 first 取 header 的
-    const links = page.locator('a:has-text("在编辑器打开")');
-    const count = await links.count();
-    expect(count).toBeGreaterThanOrEqual(1);
-    const href = await links.first().getAttribute("href");
-    // 编辑器入口已迁到 /app/github-editor（原 /editor 路径已退役）。
+    expect(await page.locator(".read-body h1").count()).toBe(0);
+    expect(await page.locator(".read-body h2").count()).toBeGreaterThanOrEqual(2);
+    expect(await page.locator("h1").count()).toBe(1);
+  });
+
+  test("互链：文章页有'在编辑器打开'与 raw markdown 链接", async ({ page }) => {
+    await page.goto("/pages/article/articles/0060.ai-lifeform", { waitUntil: "networkidle" });
+    const editorLink = page.locator('a:has-text("在编辑器打开")');
+    expect(await editorLink.count()).toBeGreaterThanOrEqual(1);
+    const href = await editorLink.first().getAttribute("href");
     expect(href).toContain("/app/github-editor/");
     expect(href).toContain("0060.ai-lifeform");
+    expect(await page.locator('a:has-text("查看原始 Markdown")').count()).toBeGreaterThanOrEqual(1);
   });
 
   test("raw markdown 端点返回 text/markdown", async ({ request }) => {
@@ -55,58 +118,342 @@ test.describe("SSG 阅读站", () => {
     expect(body).toContain("AI 生命体");
   });
 
-  test("标签页列出带该标签的文章", async ({ page }) => {
+  test("标签页列出带该标签的内容", async ({ page }) => {
     await page.goto("/pages/tags/article", { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: /标签：article/ })).toBeVisible();
-    // 应有文章链接
+    await expect(page.getByRole("heading", { level: 1, name: /标签：article/ })).toHaveCount(1);
     const links = page.locator('a[href*="/pages/article/"]');
     expect(await links.count()).toBeGreaterThan(0);
   });
 
   test("归档页按年月分组", async ({ page }) => {
     await page.goto("/pages/archive", { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "归档" })).toBeVisible();
-    // 应有月份分组标题（h2）
-    const months = page.locator("section h2");
-    expect(await months.count()).toBeGreaterThan(0);
+    await expect(page.getByRole("heading", { level: 1, name: "归档" })).toHaveCount(1);
+    expect(await page.locator(".archive-month h2").count()).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * 复核 P1-3：预渲染产物可被直接访问为 `index.html` / `pages.html` /
+ * `archive.html`。启动屏退场不能靠 pathname 前缀（这些形态不匹配 `/pages`），
+ * 必须按 DOM 里的 `.paper-root` 判断，否则永久卡在启动屏。
+ */
+test.describe("预渲染 .html 直链入口（启动屏退场）", () => {
+  for (const path of ["/index.html", "/pages.html", "/pages/archive.html"]) {
+    test(`${path} 启动屏退场且内容可见`, async ({ page }) => {
+      await page.goto(path, { waitUntil: "networkidle" });
+      // 启动屏由 app.html 脚本移除（最长 2500ms 兜底）
+      await expect(page.locator("#gaubee-boot")).toHaveCount(0, { timeout: 6000 });
+      // 阅读站根节点存在，且不是 SPA 外壳
+      await expect(page.locator(".paper-root")).toHaveCount(1);
+      await expect(page.locator(".app-layout")).toHaveCount(0);
+      // 正文/列表真的渲染出来（不是空壳）
+      const text = (await page.locator("body").innerText()).trim();
+      expect(text.length).toBeGreaterThan(200);
+    });
+  }
+
+  test("/pages.html 的主题切换按钮可用（reading.js 也按 DOM 判断）", async ({ page }) => {
+    await page.goto("/pages.html", { waitUntil: "networkidle" });
+
+    const toggle = page.locator("[data-theme-toggle]");
+    await expect(toggle).toHaveCount(1);
+
+    // 先把偏好固定到「日间版」并应用，避免依赖上一用例残留的 localStorage
+    await page.evaluate(() => {
+      localStorage.setItem("mode-watcher-mode", "light");
+      document.documentElement.classList.remove("dark");
+      document.documentElement.style.colorScheme = "light";
+    });
+    const before = await page.evaluate(() => document.documentElement.classList.contains("dark"));
+    expect(before).toBe(false);
+
+    // light → system（app.html 阵营判定）；再点一次 system → dark，必然变色
+    await toggle.click();
+    await page.waitForTimeout(250);
+    await toggle.click();
+    await page.waitForTimeout(400);
+
+    const after = await page.evaluate(() => document.documentElement.classList.contains("dark"));
+    expect(after, "点击两次后应切到另一态").not.toBe(before);
+
+    // 偏好确实落盘（与 SPA 共用 mode-watcher-mode）
+    const stored = await page.evaluate(() => localStorage.getItem("mode-watcher-mode"));
+    expect(["dark", "light", "system"]).toContain(stored);
+  });
+});
+
+test.describe("文章详情页（报纸版面）", () => {
+  const ARTICLE = "/pages/article/articles/0060.ai-lifeform";
+
+  test("报头 / section 眉标 / byline 信息条齐全", async ({ page }) => {
+    await page.goto(ARTICLE, { waitUntil: "networkidle" });
+    const flag = page.locator(".article-flag");
+    await expect(flag).toContainText("日报");
+    await expect(flag).toContainText("第 01 版");
+
+    const eyebrow = page.locator(".article-eyebrow");
+    await expect(eyebrow).toContainText("SECTION 01");
+    await expect(eyebrow).toContainText("ESSAY");
+
+    const byline = page.locator(".article-byline");
+    await expect(byline).toContainText("Gaubee");
+    await expect(byline).toContainText("分钟");
+    const text = await byline.innerText();
+    const chars = Number(text.match(/([\d,]+) 字/)?.[1]?.replace(/,/g, ""));
+    expect(chars, "byline 未显示字数").toBeGreaterThan(100);
+    expect(text).toMatch(/约 \d+ 分钟/);
+  });
+
+  test("目录编号无 00.x：仅 h3 的文章按 01 起编，且正文小节同源", async ({ page }) => {
+    // 0060 整篇只用 h3 分节，是「无 h2」形态的真实样本
+    await page.goto(ARTICLE, { waitUntil: "networkidle" });
+    const nums = await page.locator(".article-aside .toc-num").allTextContents();
+    expect(nums.length).toBeGreaterThan(0);
+    for (const num of nums) {
+      expect(num.trim(), `目录出现 ${num}（不应有 00.x）`).not.toMatch(/^00/);
+      expect(num.trim()).toMatch(/^0[1-9]|^[1-9]\d?(\.\d+)?$/);
+    }
+    // 首个编号必须是 01
+    expect(nums[0].trim()).toBe("01");
+
+    // 正文侧：h3 被标为小节，且 SEC. counter 生效（与目录同源）
+    const bodySecs = await page.evaluate(() => {
+      const leads = [...document.querySelectorAll('.read-body [data-sec="lead"]')];
+      return {
+        count: leads.length,
+        firstTag: leads[0]?.tagName.toLowerCase() ?? "",
+        before: leads[0] ? getComputedStyle(leads[0], "::before").content : "",
+      };
+    });
+    expect(bodySecs.count).toBeGreaterThan(0);
+    expect(bodySecs.firstTag).toBe("h3");
+    // CSS 的 counter() 在 getComputedStyle 里保留为源串（浏览器不求值到数字），
+    // 只断言规则存在；数字正确性由上面的 toc-num 断言承担。
+    expect(bodySecs.before).toContain("SEC.");
+    expect(bodySecs.before).toContain("counter(");
+  });
+
+  test("h2+h3 混排：目录编号 01 / 01.1 / 02", async ({ page }) => {
+    await page.goto(
+      "/pages/article/articles/0038.Encapsulate-the-idea-of-time-in-asynchronous-programming",
+      {
+        waitUntil: "networkidle",
+      },
+    );
+    const nums = (await page.locator(".article-aside .toc-num").allTextContents()).map((n) =>
+      n.trim(),
+    );
+    expect(nums.length).toBeGreaterThan(2);
+    expect(nums[0]).toBe("01");
+    // 存在子编号形态（h3 → 01.x）
+    expect(nums.some((n) => n.includes("."))).toBe(true);
+    expect(nums.every((n) => !n.startsWith("00"))).toBe(true);
+  });
+
+  test("首字下沉跨 3 行，h2 编号由 CSS counter 生成", async ({ page }) => {
+    // 0055 同时具备「普通首段（可下沉）」与「h2 分节」，是这条版式的真实样本
+    await page.goto("/pages/article/articles/0055.css-view-transitions-2", {
+      waitUntil: "networkidle",
+    });
+    await expect(page.locator(".read-body .dropcap")).toHaveCount(1);
+
+    const metrics = await page.evaluate(() => {
+      const drop = document.querySelector<HTMLElement>(".read-body .dropcap");
+      const paragraph = drop?.closest("p");
+      const h2 = document.querySelector<HTMLElement>(".read-body > h2");
+      return {
+        float: drop ? getComputedStyle(drop).float : "",
+        dropH: drop ? drop.getBoundingClientRect().height : 0,
+        lineHeight: paragraph ? parseFloat(getComputedStyle(paragraph).lineHeight) : 0,
+        counter: h2 ? getComputedStyle(h2, "::before").content : "",
+      };
+    });
+
+    expect(metrics.float).toBe("left");
+    // 3 行高，留 ±20% 容差（字体度量/行高取整）
+    expect(metrics.dropH).toBeGreaterThan(metrics.lineHeight * 2.4);
+    expect(metrics.dropH).toBeLessThan(metrics.lineHeight * 3.6);
+    // counter 规则存在；实际渲染数字由目录编号断言覆盖
+    // （getComputedStyle(::before).content 保留 counter(...) 源串，不求值）
+    expect(metrics.counter).toContain("SEC.");
+    expect(metrics.counter).toContain("counter(paper-sec");
+  });
+
+  test("侧栏：本期目录编号 + 版面信息 + 标签 + 前后篇（sticky）", async ({ page }) => {
+    await page.goto(ARTICLE, { waitUntil: "networkidle" });
+    const aside = page.locator(".article-aside");
+    await expect(aside).toHaveCount(1);
+    await expect(aside.locator(".toc-title")).toHaveText("本期目录");
+    expect(await aside.locator(".toc-num").count()).toBeGreaterThan(0);
+
+    await expect(aside).toContainText("本文信息");
+    await expect(aside).toContainText("阅读");
+    await expect(aside).toContainText("更新");
+    await expect(aside.locator(".aside-tag-list a").first()).toBeVisible();
+
+    const position = await aside.evaluate((el) => getComputedStyle(el).position);
+    expect(position).toBe("sticky");
+  });
+
+  test("页脚：全文完 + 版权/版次行 + 延伸阅读", async ({ page }) => {
+    await page.goto(ARTICLE, { waitUntil: "networkidle" });
+    const end = page.locator(".article-end");
+    await expect(end.locator(".end-mark")).toContainText("全文完");
+    await expect(end.locator(".end-colophon")).toContainText("第 01 版");
+    await expect(end.locator(".related h2")).toHaveText("延伸阅读");
+    // 延伸阅读双栏（桌面）
+    const columns = await end.locator(".related ul").evaluate((el) => {
+      return getComputedStyle(el).gridTemplateColumns.split(" ").length;
+    });
+    expect(columns).toBe(2);
+  });
+
+  test("本期目录随滚动高亮（aria-current）", async ({ page }) => {
+    await page.goto("/pages/article/articles/0055.css-view-transitions-2", {
+      waitUntil: "networkidle",
+    });
+    await page.waitForTimeout(400);
+
+    // 初始就有当前项（不等滚动也该指向第一节）
+    const before = page.locator(".article-aside .toc a[aria-current='true']");
+    await expect(before).toHaveCount(1);
+
+    // 滚到第 3 个 SEC 后，当前项应随之变化
+    const first = await before.first().getAttribute("href");
+    await page.evaluate(() => {
+      const leads = document.querySelectorAll('.read-body [data-sec="lead"]');
+      const target = leads[2];
+      if (target) window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - 60);
+    });
+    await page.waitForTimeout(500);
+    const after = page.locator(".article-aside .toc a[aria-current='true']");
+    await expect(after).toHaveCount(1);
+    expect(await after.first().getAttribute("href")).not.toBe(first);
+  });
+
+  test("阅读进度条存在且随滚动推进", async ({ page }) => {
+    await page.goto(ARTICLE, { waitUntil: "networkidle" });
+    const bar = page.locator("[data-read-progress]");
+    await expect(bar).toHaveCount(1);
+    await expect(bar).toHaveCSS("position", "fixed");
+    const initial = await bar.evaluate((el) => getComputedStyle(el).transform);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight * 0.6));
+    await page.waitForTimeout(300);
+    const scrolled = await bar.evaluate((el) => getComputedStyle(el).transform);
+    expect(scrolled, "滚动后进度条没有推进").not.toBe(initial);
+    expect(scrolled).not.toBe("none");
+  });
+});
+
+test.describe("文章详情页移动端（390px）", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("16px/1.85、目录折叠、无横向溢出、目录热区 44px", async ({ page }) => {
+    await page.goto("/pages/article/articles/0060.ai-lifeform", { waitUntil: "networkidle" });
+    const metrics = await page.evaluate(() => {
+      const body = document.querySelector<HTMLElement>(".read-body");
+      const bodyStyle = body ? getComputedStyle(body) : null;
+      const aside = document.querySelector<HTMLElement>(".article-aside");
+      const details = document.querySelector<HTMLElement>(".toc-collapsed");
+      return {
+        fontSize: bodyStyle?.fontSize ?? "",
+        lineHeight: bodyStyle?.lineHeight ?? "",
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        asideDisplay: aside ? getComputedStyle(aside).display : "",
+        detailsDisplay: details ? getComputedStyle(details).display : "",
+        tocLinkHeights: [...document.querySelectorAll(".toc-collapsed a")].map(
+          (a) => a.getBoundingClientRect().height,
+        ),
+      };
+    });
+
+    expect(metrics.fontSize).toBe("16px");
+    expect(parseFloat(metrics.lineHeight)).toBeCloseTo(16 * 1.85, 0);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+    expect(metrics.asideDisplay).toBe("none");
+    expect(metrics.detailsDisplay).not.toBe("none");
+    expect(metrics.tocLinkHeights.length).toBeGreaterThan(0);
+    for (const height of metrics.tocLinkHeights) {
+      expect(height).toBeGreaterThanOrEqual(43.5);
+    }
+  });
+
+  test("移动端所有可点链接热区 ≥44px（目录 / 互链 / 标签 / 延伸阅读）", async ({ page }) => {
+    await page.goto("/pages/article/articles/0060.ai-lifeform", { waitUntil: "networkidle" });
+    const heights = await page.evaluate(() => {
+      const groups: Record<string, string> = {
+        折叠目录: ".toc-collapsed a",
+        页边互链: ".article-links a",
+        题头标签: ".byline-tags a",
+        上下篇: ".post-nav a",
+        延伸阅读: ".related a",
+      };
+      const out: Array<{ group: string; min: number }> = [];
+      for (const [group, selector] of Object.entries(groups)) {
+        const boxes = [...document.querySelectorAll(selector)].map(
+          (el) => el.getBoundingClientRect().height,
+        );
+        if (boxes.length) out.push({ group, min: Math.min(...boxes) });
+      }
+      return out;
+    });
+    expect(heights.length).toBeGreaterThanOrEqual(4);
+    for (const { group, min } of heights) {
+      expect(min, `${group} 热区只有 ${min}px`).toBeGreaterThanOrEqual(43.5);
+    }
   });
 });
 
 test.describe("SSG no-JS 友好（禁用 JS）", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("禁用 JS 后文章页仍显示正文", async ({ page }) => {
-    await page.goto("/pages/article/articles/0060.ai-lifeform");
+  test("禁用 JS 后头版仍有头条与简报", async ({ page }) => {
+    await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
-    // SSG 预渲染的 HTML 应直接包含内容，无需 JS
-    const h1 = page.getByRole("heading", { level: 1 });
-    await expect(h1).toContainText("AI 生命体", { timeout: 5000 });
-    const proseText = await page.locator(".prose").textContent();
-    expect(proseText?.length).toBeGreaterThan(500);
+    await expect(page.locator(".lead-story h2")).toHaveCount(1);
+    expect(await page.locator(".brief-item").count()).toBeGreaterThan(5);
   });
 
-  test("禁用 JS 后首页仍有文章列表", async ({ page }) => {
+  test("禁用 JS 后文章页仍显示正文与目录", async ({ page }) => {
+    await page.goto("/pages/article/articles/0060.ai-lifeform");
+    await page.waitForLoadState("domcontentloaded");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("AI 生命体");
+    const bodyText = await page.locator(".read-body").textContent();
+    expect(bodyText?.length).toBeGreaterThan(500);
+    // 目录链接是静态 HTML，不需要 JS
+    expect(await page.locator(".toc a").count()).toBeGreaterThan(0);
+  });
+
+  test("禁用 JS 后 /pages 仍有时间流", async ({ page }) => {
     await page.goto("/pages");
     await page.waitForLoadState("domcontentloaded");
-    const articles = page.locator("article");
-    expect(await articles.count()).toBeGreaterThan(5);
+    expect(await page.locator(".feed-item").count()).toBeGreaterThan(5);
   });
 });
 
-test.describe("SSG B+C：无 hydration + reader island", () => {
-  test("文章页不加载客户端 hydration JS", async ({ page }) => {
-    const hydrationJs: string[] = [];
+test.describe("阅读层性能契约（B+C 无 hydration）", () => {
+  test("文章页不加载客户端 hydration JS，也不加载 SPA 样式", async ({ page }) => {
+    const jsRequests: string[] = [];
+    const cssRequests: string[] = [];
     page.on("request", (request) => {
       const url = request.url();
-      if (url.includes("/_app/immutable/") && url.endsWith(".js")) hydrationJs.push(url);
+      if (url.includes("/_app/immutable/") && url.endsWith(".js")) jsRequests.push(url);
+      if (url.includes("/_app/immutable/") && url.endsWith(".css")) cssRequests.push(url);
     });
 
     await page.goto("/pages/article/events/01947.x-daily-2026-12-01.html", {
       waitUntil: "networkidle",
     });
 
-    expect(hydrationJs).toEqual([]);
-    // 启动屏由 app.html 的阅读站兜底脚本退场。
+    expect(jsRequests).toEqual([]);
+    // 阅读页只加载自己的样式：reading 层（含 MiSans @font-face）+
+    // 有归档事件时额外一份 x-archive.css。SPA 的 app.css 绝不能出现。
+    expect(cssRequests.length).toBeLessThanOrEqual(2);
+    const spaAppCss = cssRequests.filter((url) => /\/assets\/app\./.test(url));
+    expect(spaAppCss).toEqual([]);
+
+    // 启动屏由 app.html 的阅读站兜底脚本退场
     await expect(page.locator("#gaubee-boot")).toHaveCount(0);
   });
 
@@ -120,13 +467,233 @@ test.describe("SSG B+C：无 hydration + reader island", () => {
     await expect(prose).toHaveClass(/pswp-clickable/);
     expect(await prose.locator("video").count()).toBeGreaterThan(0);
   });
+
+  /**
+   * 复核 P1-1：microlighter 的语法文件是运行时按语言名动态导入的
+   * （`/reader/grammars/<lang>.js`）。构建脚本若没把它们产出到 static/reader，
+   * 请求会落到 SPA fallback 的 HTML，模块脚本因 MIME 被拒 → 控制台报错、
+   * 代码高亮静默失效。
+   */
+  test("代码块语法文件可加载：无 404 / 无 MIME 错误，且高亮真的生效", async ({ page }) => {
+    const problems: string[] = [];
+    const readerRequests: Array<{ url: string; status: number; contentType: string }> = [];
+
+    page.on("response", (response) => {
+      const url = response.url();
+      if (!url.includes("/reader/")) return;
+      readerRequests.push({
+        url: url.split("/reader/")[1] ?? url,
+        status: response.status(),
+        contentType: response.headers()["content-type"] ?? "",
+      });
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") problems.push(message.text());
+    });
+
+    await page.goto("/pages/article/events/01947.x-daily-2026-12-01.html", {
+      waitUntil: "networkidle",
+    });
+    // 等 island 完成语法加载与高亮（动态 import + tokenizer 需要几个 tick）
+    await page.waitForTimeout(2500);
+
+    // 1. 语法文件被真实请求且是 JS（不是 SPA fallback 的 HTML）
+    const grammar = readerRequests.find((request) => request.url.includes("grammars/"));
+    expect(grammar, "未请求任何 grammar 文件").toBeTruthy();
+    expect(grammar!.status).toBe(200);
+    expect(grammar!.contentType).toContain("javascript");
+
+    // 2. 没有任何 /reader/* 请求是非 200 或被当成 HTML 返回
+    for (const request of readerRequests) {
+      expect(request.status, `${request.url} 状态异常`).toBe(200);
+      expect(request.contentType, `${request.url} MIME 异常（模块脚本被拒）`).not.toContain(
+        "text/html",
+      );
+    }
+
+    // 3. 控制台没有 MIME / 模块加载错误
+    expect(problems.filter((text) => /MIME|module script|Failed to load/i.test(text))).toEqual([]);
+
+    // 4. 着色规则存在（::highlight 生效的必要条件）且 token 范围已注册
+    const highlightState = await page.evaluate(() => {
+      const registry = CSS.highlights as unknown as {
+        keys: () => Iterable<string>;
+        get: (name: string) => { size: number } | undefined;
+      };
+      if (!registry) return null;
+      const names = [...registry.keys()];
+      const code = document.querySelector("pre > code");
+      const tokenCount = code
+        ? [...registry.keys()].reduce((sum, name) => sum + (registry.get(name)?.size ?? 0), 0)
+        : 0;
+      return { names, tokenCount };
+    });
+    expect(highlightState, "CSS Custom Highlights 不可用").not.toBeNull();
+    expect(highlightState!.tokenCount, "没有任何 token 高亮范围").toBeGreaterThan(0);
+  });
+
+  /**
+   * 复核 P2-4：island 构建出的 reader-island.css（PhotoSwipe 主体样式）
+   * 此前全仓无引用，灯箱能打开但完全没样式。
+   */
+  /**
+   * 复核 P2-1：代码块配色必须跟随**站点** `.dark`，而不是 OS color-scheme。
+   * 旧实现用 `color-scheme: light dark` + `light-dark()`，站点夜间 + OS 日间时
+   * 代码块仍是浅底（实测 rgb(246,248,250)），与纸面打架。
+   */
+  test("代码块配色跟随站点主题（不跟随 OS color-scheme）", async ({ page }) => {
+    // 站点显式日间、OS 显式夜间 —— 这是旧实现会出错的组合
+    const context = page.context();
+    await context.clearCookies();
+    await page.goto("/pages/article/articles/0054.css-view-transitions-1", {
+      waitUntil: "networkidle",
+    });
+
+    const read = async (siteDark: boolean) => {
+      await page.evaluate((dark) => {
+        localStorage.setItem("mode-watcher-mode", dark ? "dark" : "light");
+        document.documentElement.classList.toggle("dark", dark);
+      }, siteDark);
+      return page.evaluate(() => {
+        const pre = document.querySelector(".read-body pre");
+        if (!pre) throw new Error("正文缺少 pre");
+        const token = pre.querySelector(".shiki span") ?? pre.querySelector("span");
+        return {
+          siteDark: document.documentElement.classList.contains("dark"),
+          bg: getComputedStyle(pre).backgroundColor,
+          varBg: getComputedStyle(pre).getPropertyValue("--syntax-background").trim(),
+          tokenBg: token ? getComputedStyle(token).backgroundColor : "(no token)",
+        };
+      });
+    };
+
+    /** 收集代码块内所有 token 的「实际」前景色（去重）。 */
+    const tokenColors = () =>
+      page.evaluate(() => {
+        const spans = [...document.querySelectorAll(".read-body pre span")];
+        const colors = new Set<string>();
+        for (const span of spans) {
+          const text = (span.textContent ?? "").trim();
+          if (!text) continue;
+          colors.add(getComputedStyle(span).color);
+        }
+        return [...colors];
+      });
+
+    /** "rgb(r, g, b)" → 三个通道值；用平均亮度判断深浅，避免边界相等误判 */
+    const luminance = (rgb: string) => {
+      const channels = rgb
+        .match(/[0-9]+/g)!
+        .map(Number)
+        .slice(0, 3);
+      return channels.reduce((sum, value) => sum + value, 0) / channels.length;
+    };
+
+    /** 主题变量是 hex（#f6f8fa），getComputedStyle 返回 rgb() —— 归一后比对。 */
+    const hexToRgb = (hex: string) => {
+      const parts = hex.replace("#", "");
+      const nums =
+        parts.length === 3
+          ? [...parts].map((c) => parseInt(c + c, 16))
+          : [0, 2, 4].map((i) => parseInt(parts.slice(i, i + 2), 16));
+      return `rgb(${nums.join(", ")})`;
+    };
+
+    const tokens = { light: [] as string[], dark: [] as string[] };
+    const light = await read(false);
+    tokens.light = await tokenColors();
+    expect(light.siteDark).toBe(false);
+    // 亮色：报纸纸底 #f3ead2（不是 GitHub 的 #f6f8fa）
+    expect(light.bg).toBe("rgb(243, 234, 210)");
+    // token 前景必须真的分色（防「有高亮规则但全退回默认色」）
+    expect(tokens.light.length, "代码块 token 没有分色").toBeGreaterThanOrEqual(3);
+    expect(tokens.light).toContain("rgb(140, 31, 20)");
+    expect(tokens.light).not.toContain("rgb(13, 17, 23)");
+    expect(luminance(light.bg)).toBeGreaterThanOrEqual(200);
+    // 视觉终检 P1-1：token 背景必须透明（否则米色纸上出现白底片）
+    expect(/rgba\(0, 0, 0, 0\)|transparent/.test(light.tokenBg), `token bg=${light.tokenBg}`).toBe(
+      true,
+    );
+    // pre 底色必须真的等于主题变量（证明 `[data-syntax-theme]` 选择器方向正确）
+    expect(light.varBg.length).toBeGreaterThan(0);
+    expect(light.bg).toBe(hexToRgb(light.varBg));
+
+    const dark = await read(true);
+    tokens.dark = await tokenColors();
+    expect(dark.siteDark).toBe(true);
+    // 暗色：深墨纸 #1b1814（不是 GitHub 的 #0d1117）
+    expect(dark.bg).toBe("rgb(27, 24, 20)");
+    expect(tokens.dark.length, "暗色 token 没有分色").toBeGreaterThanOrEqual(3);
+    expect(tokens.dark).toContain("rgb(217, 144, 112)");
+    expect(luminance(dark.bg)).toBeLessThan(60);
+    expect(dark.bg).not.toBe(light.bg);
+    // token 仍然透明（否则整块落到 GitHub 的 #0D1117 冷蓝）
+    expect(/rgba\(0, 0, 0, 0\)|transparent/.test(dark.tokenBg), `token bg=${dark.tokenBg}`).toBe(
+      true,
+    );
+    expect(dark.bg).toBe(hexToRgb(dark.varBg));
+  });
+
+  test("PhotoSwipe 灯箱样式已引用且灯箱可打开", async ({ page }) => {
+    // 0026 有 8 张正文图片（0060 没有图，点不到灯箱）
+    await page.goto("/pages/article/articles/0026.PIXI-implements-thick-dotted-line-drawing", {
+      waitUntil: "networkidle",
+    });
+    await page.waitForTimeout(1200);
+
+    // 1. 样式表已声明且真实可下载
+    const cssLink = page.locator('link[rel="stylesheet"][href="/reader/reader-island.css"]');
+    await expect(cssLink).toHaveCount(1);
+    const response = await page.request.get("/reader/reader-island.css");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"] ?? "").toContain("text/css");
+
+    // 2. 样式真的进了 CSSOM（含 PhotoSwipe 根类）
+    const hasPswpRule = await page.evaluate(() => {
+      for (const sheet of document.styleSheets) {
+        if (!sheet.href?.includes("reader-island.css")) continue;
+        try {
+          return [...sheet.cssRules].some((rule) => rule.cssText.includes(".pswp"));
+        } catch {
+          return false;
+        }
+      }
+      return false;
+    });
+    expect(hasPswpRule, "reader-island.css 未生效或缺少 .pswp 规则").toBe(true);
+
+    // 3. 点击图片能打开灯箱且带样式（.pswp 容器出现且可见）
+    const img = page.locator("[data-reader-media] img").first();
+    await img.scrollIntoViewIfNeeded();
+    await img.click();
+    await page.waitForTimeout(1200);
+    const pswp = page.locator(".pswp");
+    await expect(pswp).toHaveCount(1);
+    await expect(pswp).toBeVisible();
+    const bg = await pswp.evaluate((el) => getComputedStyle(el).getPropertyValue("--pswp-bg"));
+    expect(bg.trim().length).toBeGreaterThan(0);
+  });
+
+  test("工具站（/app）仍加载 SPA 样式与脚本", async ({ page }) => {
+    const jsRequests: string[] = [];
+    page.on("request", (request) => {
+      const url = request.url();
+      if (url.includes("/_app/immutable/") && url.endsWith(".js")) jsRequests.push(url);
+    });
+    await page.goto("/app", { waitUntil: "networkidle" });
+    await page.waitForTimeout(1500);
+    // SPA 需要 hydration script；阅读站不需要
+    expect(jsRequests.length).toBeGreaterThan(0);
+    // SPA 桌面渲染
+    await expect(page.locator(".app-layout")).toHaveCount(1);
+  });
 });
 
 test.describe("Service Worker 离线加速", () => {
   test("离线后 /pages 仍可访问（SW 缓存）", async ({ page, context }) => {
     // 第一次在线访问：触发 SW 注册 + install 预缓存
     await page.goto("/pages", { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "阅读" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "全部内容" })).toHaveCount(1);
 
     // 等待 SW 注册并激活
     await page.waitForFunction(
@@ -151,7 +718,7 @@ test.describe("Service Worker 离线加速", () => {
       // SW 缓存应返回 200（非离线的 503 兜底）
       expect(response?.status()).toBe(200);
       const hasContent = await page
-        .locator("h1, article")
+        .locator("h1, .feed-item")
         .first()
         .isVisible()
         .catch(() => false);

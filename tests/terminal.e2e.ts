@@ -36,7 +36,7 @@ test.describe("桌面端终端", () => {
   });
 
   test("切到终端 tab 后挂载单个 xterm 实例", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForSpa(page);
 
     await activateTerminal(page);
@@ -51,7 +51,7 @@ test.describe("桌面端终端", () => {
   });
 
   test("help 命令列出所有命令", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForSpa(page);
     await activateTerminal(page);
 
@@ -70,7 +70,7 @@ test.describe("桌面端终端", () => {
   });
 
   test("pwd 命令输出当前目录", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForSpa(page);
     await activateTerminal(page);
 
@@ -85,7 +85,7 @@ test.describe("桌面端终端", () => {
   });
 
   test("未知命令返回错误提示", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForSpa(page);
     await activateTerminal(page);
 
@@ -100,7 +100,7 @@ test.describe("桌面端终端", () => {
   });
 
   test("收起 bottom 后 xterm 卸载，重新展开恢复", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForSpa(page);
     await activateTerminal(page);
 
@@ -129,7 +129,7 @@ test.describe("桌面端终端", () => {
   });
 
   test("切到其他 main tab 时 bottom 终端保持挂载", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForSpa(page);
     await activateTerminal(page);
     expect(await page.locator(".xterm").count()).toBe(1);
@@ -148,7 +148,7 @@ test.describe("桌面端终端", () => {
   });
 
   test("多命令历史持久化（命令可连续执行）", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForSpa(page);
     await activateTerminal(page);
 
@@ -166,7 +166,7 @@ test.describe("桌面端终端", () => {
   });
 
   test("终端激活后 xterm 不溢出视口（约束在 bottom 区内）", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await waitForSpa(page);
     await activateTerminal(page);
     expect(await page.locator(".xterm").count()).toBe(1);
