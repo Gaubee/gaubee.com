@@ -27,8 +27,15 @@
   var SEARCH_ENDPOINT = "/api/search";
   /** 与既有 server-service 的请求上限一致（服务端去重后返回）。 */
   var SEARCH_LIMIT = 20;
-  /** 冷启动首查超时：与 server-service 的 COLD_TIMEOUT_MS 对齐。 */
-  var SEARCH_TIMEOUT_MS = 2500;
+  /**
+   * 冷启动首查超时（P1-2，独立复核 2026-12-08）。
+   *
+   * 服务端 embedding 超时是 3s（search-server 的查询侧降级阈值，超时才转 FTS
+   * 并置 degraded=true）。客户端此前 2.5s，会在服务端降级**之前**就 abort，
+   * 于是 `degraded` 分支永远不可达、冷启动首查也更容易直接报错。
+   * 现在留 2s 余量：5s ≥ 3s 降级 + 网络/排队时间。
+   */
+  var SEARCH_TIMEOUT_MS = 5000;
   /** 搜索范围：阅读站只有文章与短评两类内容。 */
   var SEARCH_APPS = ["articles", "event"];
 
@@ -53,10 +60,19 @@
     if (submit) submit.disabled = state === "loading";
   }
 
-  /** 索引 href（/article/...）→ 阅读站文章页（/pages/article/...）。 */
+  /**
+   * 索引 href（`/article/...`）→ 阅读站文章页（`/pages/article/...`）。
+   *
+   * P2（独立复核 2026-12-08）：只接受**以 `/article/` 开头的同源路径**。
+   * 服务端返回的 href 是数据，不能当可信 URL 直接赋给 `a.href`：
+   * `javascript:…`、`//evil.com`、`https://…` 都会变成可点的外链/执行入口。
+   * 其余一律落到 `/pages`（浏览入口），结果仍可读但不会跳出站点。
+   */
   function readingHref(href) {
-    if (href.indexOf("/article/") === 0) return "/pages" + href;
-    return href;
+    if (typeof href === "string" && href.indexOf("/article/") === 0 && href.indexOf("//") !== 3) {
+      return "/pages" + href;
+    }
+    return "/pages";
   }
 
   /** 毫秒时间戳 → YYYY-MM-DD（无效值返回空串，行内就不显示日期）。 */
@@ -81,7 +97,7 @@
 
     var heading = document.createElement("h3");
     var link = document.createElement("a");
-    link.href = readingHref(typeof item.href === "string" ? item.href : "/pages");
+    link.href = readingHref(item.href);
     link.textContent = item.title || "(无标题)";
     heading.appendChild(link);
 

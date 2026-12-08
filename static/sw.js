@@ -48,7 +48,11 @@ const PRECACHE_URLS = ["/", "/pages"];
  */
 function shouldSsgCache(request, url) {
   if (request.method !== "GET") return false;
-  const p = url.pathname;
+  // 归一化路径（P2，独立复核 2026-12-08）：`/pages/search/` 与 `/pages/search`
+  // 是同一份静态产物，但原判断只认无尾斜杠形态；`/pages/search/?q=…` 会漏过
+  // 排除规则被当普通阅读页缓存。先去尾部 `/`（根 `/` 保留）再判。
+  let p = url.pathname;
+  if (p.length > 1 && p.charAt(p.length - 1) === "/") p = p.slice(0, -1);
   const isReading = p === "/" || p === "/pages" || p.startsWith("/pages/");
   if (!isReading) return false;
   if (p.startsWith("/pages/raw/")) return false;
