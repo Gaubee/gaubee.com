@@ -38408,5 +38408,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01962.github-daily-2026-12-08.md",
+    "collection": "events",
+    "filename": "01962.github-daily-2026-12-08.md",
+    "id": {
+      "seq": "01962",
+      "slug": "github-daily-2026-12-08",
+      "stem": "01962.github-daily-2026-12-08"
+    },
+    "title": "GitHub 日报：2026-12-08",
+    "date": "2026-12-08T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 9 个（总数 1873）。 - [browser-use/ui-harness] — 把你的浏览器和整台 Mac 交给 agent：Chrome 与原生应用都走 MCP，Go 实现，browser-harness 的继任者。 - [barry-ran/QuickDesk] — 第一个 AI 原生远程桌面：开源免费，内置 MCP Server，让任",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-08",
+      "date": "2026-12-08T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01963.x-daily-2026-12-08.md",
+    "collection": "events",
+    "filename": "01963.x-daily-2026-12-08.md",
+    "id": {
+      "seq": "01963",
+      "slug": "x-daily-2026-12-08",
+      "stem": "01963.x-daily-2026-12-08"
+    },
+    "title": "X 日报：2026-12-08",
+    "date": "2026-12-08T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "12 条动态 · 图 0 · 视频 5 @dummerspast39 19:14 译 原 原推文 Sonnet 5.6 built an open-world LEGO pirate game in 3 hours. You can sail ships and explore islands. It runs entirely in the browser",
+    "metadata": {
+      "title": "X 日报：2026-12-08",
+      "date": "2026-12-08T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

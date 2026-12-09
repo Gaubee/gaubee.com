@@ -3475,5 +3475,12 @@
   "2130290916409946366": "又一个 unkernel 版本：\n\n💾 zram + zswap——把更多东西挤进内存\n🧮 SDOT/UDOT、FJCVTZS、LDAPR\n🔐 Landlock、fs-verity 与 ufw 规则直接可用\n⚡ 内核直接从 HTTP 缓存启动\n🧠 多核（SMP）更稳了\n\n多谢那些通宵跑的 agent 与贡献者 ❤️",
   "2130177883780071697": "Soundscapes.icon",
   "2130085353239261390": "推出 NeDO Web Sim——一个 3D 形变模拟库，兼容任何 @threejs / WebGL / WebGPU 项目。这是基于 NeDO、用 Neon 构建的、可直接嵌入 web 应用与游戏的神经模拟内核。\n\n`npm install nedo-web-sim`\n\n模拟内核完全与渲染器无关、自包含，threejs 项目用一个简单的嵌入 API 就能开箱得到 NeDO 风格的形变\n\n一切跑在 WebGPU 上。",
-  "2130263632743174341": "😂 一位开发者成功在 AutoCAD 里跑起了《反恐精英 1.6》——那是建筑师和工程师用的工业绘图软件。\n\nMikhail 做了个只有 24 MB 的插件，能直接在绘图空间里玩，在著名的 Dust 2 地图上打 bot，还能像原版一样在回合间买枪。\n\n插件兼容 Win"
+  "2130263632743174341": "😂 一位开发者成功在 AutoCAD 里跑起了《反恐精英 1.6》——那是建筑师和工程师用的工业绘图软件。\n\nMikhail 做了个只有 24 MB 的插件，能直接在绘图空间里玩，在著名的 Dust 2 地图上打 bot，还能像原版一样在回合间买枪。\n\n插件兼容 Win",
+  "2130650346611687523": "iOS 27.2 跑在 Android 上的一个普通应用里——不需要 root，也不用解锁 bootloader。\n\n跑的是未经修改的 Apple 固件，几秒内启动，GPU 加速下最高 120 FPS。\n\n试玩与源码在这里 👇",
+  "2130674144140525775": "编译期执行进到 V 里了！\n\n用 `$comptime(...)` 跑普通 V 函数：循环、递归、泛型、闭包、数组、map、结构体，连字符串格式化都行。\n\n在编译时建查找表、校验数据。\n\n\nhttps://\ngithub.com/vlang/v/blob/m\naster/doc/meta.md\n…",
+  "2130484851136717205": "我观察到，连有实力的工程师也开始理解 Solid 2.0 的好了。\n\n看一眼 Solid 2.0 的文档就立刻明白好在哪。把异步编进 Reactive Graph 的架构（Async Graph）之美啊。\n\n・不用再为 Race Condition 头疼\n・Waterfall 在开发时就会被检测出来告诉你\n・loading 和错误也用同一套规则处理\n・内建 transition，乐观更新也简单\n\n我确信这是最简洁最干净的架构。代码量也会少得多。\n\n对 React 用户来说，最容易理解的类比大概是「Async React 的思想 + 把所有异步都托付给 Atom 系状态管理库」这种设计。比如 Jotai 的 Async Atom。\n\n自己搭这套需要相当的 React 功力，但 Solid 2.0 天生就是性能好的机制。\n\nSolidStart 这类元框架没了也挺好。不用再纠结 Next.js vs xxx（官方推荐 Solid Router，但想用的话也可以在 Solid 2.0 里用 TanStack Router）。\n\n「短期自己造 React 框架，中长期的 Solid 2",
+  "2130589984109494301": "nano banana 3 的 8K 放大对 VR 来说是件大事\n\n终于能生成锐利、看起来准确的细致 360 度图像了\n\n我让 antigravity 里的 gemini 4 neon 把它转成立体 3D 加点深度，说实话 8K 下看着太猛了",
+  "2130546112713179347": "Nano Banana 3 刚刚永久改变了 Live2D 的制作方式。🍌✨从一张角色设定图出发，我们用 Nano Banana 3 拆出了完整的 47 部件骨架——像素对齐的刘海、7 层果冻眼、5 层 AIUEO 嘴型、衣装与头发分层——然后在零 SDK 的 WebGL2 Live2D Studio 里让她活了过来，带 Physics3 与实时 ARKit 52 面部追踪（桌面与移动端）。非常感谢 @GoogleDeepMind @GeminiApp @antigravity @OfficialLoganK ——Nano Banana 3 的一致性与精度简直不真实。在线试试 👉 …\nhttps://langcore-live2\nd-studio.togetherconsider.workers.dev #NanoBanana3 #Live2D #WebGL #AI",
+  "2130303872996344058": "🗣️ 用 ruNNtime 做 TTS，用 TypeGPU 渲染，共用同一个 WebGPU device（零拷贝）",
+  "2130586521883615312": "在 @livliv_ai 上推出 LivLiv-R3-NB——我们最新的 2D 角色自动绑定模型 ✨\n\nR3-NB 把我们的绑定引擎与 Nano Banana 3 配在一起，把单张平面角色图变成活的 60fps 模型，约 60 秒：\n\n• 不用手动切层：头发与衣服下面被遮住的部分会自动补全\n• 立刻有生命感：耳朵会弹、配件会晃、自然呼吸，还有可爱的捏脸反应\n• 全新的 WorkSpace：自由调五官、用配件和可爱的 💧/💢 表情打扮，还能调每部分的动法"
 }
