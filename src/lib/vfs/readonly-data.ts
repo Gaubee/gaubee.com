@@ -38462,5 +38462,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01964.github-daily-2026-12-09.md",
+    "collection": "events",
+    "filename": "01964.github-daily-2026-12-09.md",
+    "id": {
+      "seq": "01964",
+      "slug": "github-daily-2026-12-09",
+      "stem": "01964.github-daily-2026-12-09"
+    },
+    "title": "GitHub 日报：2026-12-09",
+    "date": "2026-12-09T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 3 个（总数 1876）。 - [wangzan101/Porthole] — 安卓版的 iPhone 镜像：在 Mac 上直接用安卓手机，不用拿起来、不用配置、不用敲终端。 - [Shouzhuo03/Shouzhuo-SFX-skill] — 读动画代码，给自媒体与口播视频自动合成、配对动效音效的 Agent Skill。 - [Shouzh",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-09",
+      "date": "2026-12-09T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01965.x-daily-2026-12-09.md",
+    "collection": "events",
+    "filename": "01965.x-daily-2026-12-09.md",
+    "id": {
+      "seq": "01965",
+      "slug": "x-daily-2026-12-09",
+      "stem": "01965.x-daily-2026-12-09"
+    },
+    "title": "X 日报：2026-12-09",
+    "date": "2026-12-09T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "11 条动态 · 图 0 · 视频 5 @localhost 4173 16:59 原推文 发布我的新应用 Downbit: 下载任意网页上的视频 https:// downbit.app/zh @iwoplaza 22:09 译 原 原推文 🗣️ TTS with ruNNtime, rendering with TypeGPU, sharing the",
+    "metadata": {
+      "title": "X 日报：2026-12-09",
+      "date": "2026-12-09T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

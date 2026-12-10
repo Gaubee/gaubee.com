@@ -3482,5 +3482,14 @@
   "2130589984109494301": "nano banana 3 的 8K 放大对 VR 来说是件大事\n\n终于能生成锐利、看起来准确的细致 360 度图像了\n\n我让 antigravity 里的 gemini 4 neon 把它转成立体 3D 加点深度，说实话 8K 下看着太猛了",
   "2130546112713179347": "Nano Banana 3 刚刚永久改变了 Live2D 的制作方式。🍌✨从一张角色设定图出发，我们用 Nano Banana 3 拆出了完整的 47 部件骨架——像素对齐的刘海、7 层果冻眼、5 层 AIUEO 嘴型、衣装与头发分层——然后在零 SDK 的 WebGL2 Live2D Studio 里让她活了过来，带 Physics3 与实时 ARKit 52 面部追踪（桌面与移动端）。非常感谢 @GoogleDeepMind @GeminiApp @antigravity @OfficialLoganK ——Nano Banana 3 的一致性与精度简直不真实。在线试试 👉 …\nhttps://langcore-live2\nd-studio.togetherconsider.workers.dev #NanoBanana3 #Live2D #WebGL #AI",
   "2130303872996344058": "🗣️ 用 ruNNtime 做 TTS，用 TypeGPU 渲染，共用同一个 WebGPU device（零拷贝）",
-  "2130586521883615312": "在 @livliv_ai 上推出 LivLiv-R3-NB——我们最新的 2D 角色自动绑定模型 ✨\n\nR3-NB 把我们的绑定引擎与 Nano Banana 3 配在一起，把单张平面角色图变成活的 60fps 模型，约 60 秒：\n\n• 不用手动切层：头发与衣服下面被遮住的部分会自动补全\n• 立刻有生命感：耳朵会弹、配件会晃、自然呼吸，还有可爱的捏脸反应\n• 全新的 WorkSpace：自由调五官、用配件和可爱的 💧/💢 表情打扮，还能调每部分的动法"
+  "2130586521883615312": "在 @livliv_ai 上推出 LivLiv-R3-NB——我们最新的 2D 角色自动绑定模型 ✨\n\nR3-NB 把我们的绑定引擎与 Nano Banana 3 配在一起，把单张平面角色图变成活的 60fps 模型，约 60 秒：\n\n• 不用手动切层：头发与衣服下面被遮住的部分会自动补全\n• 立刻有生命感：耳朵会弹、配件会晃、自然呼吸，还有可爱的捏脸反应\n• 全新的 WorkSpace：自由调五官、用配件和可爱的 💧/💢 表情打扮，还能调每部分的动法",
+  "2130826720840401151": "生成式 TUI 来了\n\njson-render 现在能生成 TUI，agent 还能驱动它们\n\n→ 终端 UI：一份 spec 渲染成完整 TUI，60 fps\n→ 组件：表格、输入框、对话框、图表，也可以自己写\n→ 内建 MCP：agent 能读屏幕并与之交互",
+  "2130962691275792505": "我去这也太快了 🤯\n\nhttps://icones.js.org",
+  "2130770458962260048": "最新消息：GPUI 已经完成从 Zed 单体仓的迁出。\n\n现在它住在自己的仓库里，Apache 2.0 协议，带新的 crates.io 发布（v0.3.0）、改进过的文档，以及一个正经的站点 https://gpui.rs。\n\nhttps://github.com/zed-industries/gpui",
+  "2130841453668733275": "用 AR 把钢结构组装的出货前检查效率化「Easy Check」\n\n🔹在 iPad Pro 上把 CAD 模型叠到实物上，确认偏差\n🔹支持自动定位，精度是每 1 米 1 毫米\n🔹每个部件 2 分钟内检查完，并生成带图的报告书\n\n开发：Steel Projects\n信息来源见回复区。",
+  "2042078236356850019": "我和 @imCGQAQ 正在 Chrome 里实现 CSS 的 `polygon() round` 关键字。\n\n这是我最喜欢的 CSS 特性之一！感谢 @LeaVerou 把它带进 CSS。\n\nCodePen 链接随后就到。",
+  "2129196321680904551": "这什么情况？Gemini 4 Neon + Qwen4-35B 做了一段完整视频——一只鹈鹕骑自行车，在 10 个不同环境里。🤯 👇\n我用的是本地量化的 Q4 版 Qwen4-35B，配我的 Google 订阅里的 Gemini 4 Neon。\n\n这里 Neon 当编排者，Qwen4 当",
+  "2130086372052459996": "unkernel v0.3.0-261207 发布了 🐧\n\n- Linux 7.3.8\n- 4 核启动快了 2 倍多 / 多谢 @mizchi\n- 宿主侧支持 Wasm SIMD\n- JIT 翻译了更多指令（CRC32、SHA3、AdvSIMD）",
+  "2130493190998577562": "json-render 生成的每一套 UI 现在都能被 agent 驱动了\n\n→ MCP 与 WebMCP：agent 能从任何地方调用你 UI 里的工具，或者在当前标签页里直接调\n→ Elicitation：工具可以在调用中途向用户索取输入\n→ Tasks：长构建在后台跑\n→ Events：把 UI 变化推给 agent",
+  "2130833660001788167": "受 Apple 的 SF Symbols 和 @thekitze 的作品启发，\n\n我做了一个开源 JS 库，能匹配来自 Sketch 的任意 SVG，速度极快（1 万个图标约 2ms），还有多种模式来找出最佳匹配"
 }
