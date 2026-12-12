@@ -38516,5 +38516,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01966.github-daily-2026-12-10.md",
+    "collection": "events",
+    "filename": "01966.github-daily-2026-12-10.md",
+    "id": {
+      "seq": "01966",
+      "slug": "github-daily-2026-12-10",
+      "stem": "01966.github-daily-2026-12-10"
+    },
+    "title": "GitHub 日报：2026-12-10",
+    "date": "2026-12-10T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "星标 新增 5 个（总数 1881）。 - [a2ui-project/a2ui] — 开源的生成式 UI 框架：agent 流式输出布局数据，应用用原生组件渲染，覆盖 React、Angular、Lit、Flutter、SwiftUI 与 Jetpack Compose。 - [tiann/iDroid] — 打开一个应用，就进到了 iOS：在 Andro",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-10",
+      "date": "2026-12-10T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01967.x-daily-2026-12-10.md",
+    "collection": "events",
+    "filename": "01967.x-daily-2026-12-10.md",
+    "id": {
+      "seq": "01967",
+      "slug": "x-daily-2026-12-10",
+      "stem": "01967.x-daily-2026-12-10"
+    },
+    "title": "X 日报：2026-12-10",
+    "date": "2026-12-10T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "10 条动态 · 图 3 · 视频 4 @mingzi206 20:42 原推文 这是铁了心要逼着所有人全员转 Rust 了？！ 前有 rust-anything 横空出世，业务不停机就能把 Python、JS、TS、Go、Java、Ruby 六大语言的老代码一块块吃成 Rust； 中有 ohmyrust 专治 AI 写 Rust 拉屎山，给 Claude ",
+    "metadata": {
+      "title": "X 日报：2026-12-10",
+      "date": "2026-12-10T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];
