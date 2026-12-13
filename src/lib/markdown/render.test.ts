@@ -12,8 +12,8 @@ import { renderMarkdown } from "./render";
 describe("renderMarkdown（报纸阅读层契约）", () => {
   it("正文 h1 降为 h2 且保留 GFM heading id", () => {
     const html = renderMarkdown("# 一级标题\n\n正文。\n");
-    // 标题同时被标注 data-sec="lead"（报纸小节版式，见 markSectionHeadings）
-    expect(html).toContain('<h2 id="一级标题" data-sec="lead">');
+    // 标题同时被标注小节角色与编号（见 markSectionHeadings）
+    expect(html).toContain('<h2 id="一级标题" data-sec="lead" data-sec-num="01">');
     expect(html).not.toContain("<h1");
   });
 
@@ -206,13 +206,25 @@ describe("renderMarkdown（报纸阅读层契约）", () => {
   });
 
   it("小节角色：有 h2 时标 h2，整篇只有 h3 时标 h3", () => {
-    const withH2 = renderMarkdown("# 一\n\n正文。\n\n## 二\n\n更多。\n");
-    expect(withH2).toContain('data-sec="lead"');
-    expect(withH2.match(/data-sec="lead"/g)?.length).toBe(2);
+    // 源 h1 会被降级成 h2，也会进入小节标记（共 3 个：降级的首标题 + 甲 + 乙）
+    const withH2 = renderMarkdown("# 首\n\n正文。\n\n## 甲\n\n更多。\n\n## 乙\n\n末尾。\n");
+    expect(withH2.match(/data-sec="lead"/g)?.length).toBe(3);
+    expect(withH2.match(/data-sec-num="(\d\d)"/g)?.length).toBe(3);
 
-    const onlyH3 = renderMarkdown("### 一\n\n正文。\n\n### 二\n\n更多。\n");
+    const onlyH3 = renderMarkdown("### 甲\n\n正文。\n\n### 乙\n\n更多。\n");
     expect(onlyH3.match(/<h3[^>]*data-sec="lead"/g)?.length).toBe(2);
     expect(onlyH3).not.toContain("<h2");
+  });
+
+  it("作者自带序号的小节不套 SEC 编号（P1-2）", () => {
+    const numbered = renderMarkdown("## 一、初心\n\n正文。\n\n## 二、入门\n\n更多。\n");
+    expect(numbered).not.toContain("data-sec-num");
+    expect(numbered.match(/data-sec="plain"/g)?.length).toBe(2);
+
+    const meta = renderMarkdown("## 摘要\n\n正文。\n\n## 结论\n\n更多。\n");
+    // 「摘要」不编号，其后的「结论」从 01 起
+    expect(meta).toContain('data-sec="plain"');
+    expect(meta).toContain('data-sec-num="01"');
   });
 
   it("表格外包 .table-block（提供「表 01」编号位）", () => {
