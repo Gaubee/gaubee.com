@@ -690,6 +690,10 @@ body {
 /* ---------------------------------------------------------------------------
  * 6. 文章页（ArticleHeader / ArticleBody）
  * ------------------------------------------------------------------------- */
+.article-page {
+  position: relative;
+}
+
 .article-head {
   /*
    * 题头与 .article-cols 同宽同起点：正文量度 + 侧栏 + 栏间距，居中。
@@ -790,6 +794,13 @@ body {
   margin: 0 0 18px;
   text-wrap: balance;
   font-weight: 800;
+  /*
+   * 视觉复核 P2：中文标题默认可在任意两字间断行，实测会把「系统性」
+   * 拆成「系统 / 性」。keep-all 禁止 CJK 词内换行（只在空格/标点处断），
+   * 配合 balance 让长标题优先均衡分行。
+   */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* 4px 朱红竖线导语（报纸的「编者按」位置） */
@@ -858,16 +869,48 @@ body {
   order: 10;
 }
 
-.byline-tags a {
-  padding: 2px 8px;
-  border: 1px solid var(--paper-rule-faint);
-  border-radius: 2px;
-  font-size: 11px;
+/*
+ * byline 标签 chip（视觉复核 P1-3）。
+ *
+ * 旧做法用 `min-height:44px + padding-block:14px + margin-block:-14px` 模拟热区，
+ * 结果 chip 的边框被撑到 44px 高、负 margin 又把它拉回原位 —— 视觉上越过
+ * byline 底线 5px、与下一行重叠 15px，还挡住了下方的「查看原始 Markdown」
+ * 链接（实测误点会打开编辑器）。
+ *
+ * 现在三层分离，互不干扰布局：
+ *   a.tag-link   —— 定位容器（position: relative），自身高度 = chip 高度
+ *   .tag-hit     —— 透明热区，上下各外扩 12px 并强制 min-height:44px；绝对定位，
+ *                   不参与流式布局，所以不会撑破 byline 底线
+ *   .tag-chip    —— 可见 chip：2px padding + 细边，保持原始视觉高度
+ */
+.byline-tags .tag-link {
+  position: relative;
+  display: inline-block;
   color: var(--paper-ink-soft);
   text-decoration: none;
 }
 
-.byline-tags a:hover {
+.byline-tags .tag-hit {
+  position: absolute;
+  /* 44px 目标：chip 高约 20px，上下各外扩 12px，并强制不小于 44px */
+  inset-block: -12px;
+  inset-inline: -2px;
+  min-height: 44px;
+  display: block;
+  pointer-events: auto;
+}
+
+.byline-tags .tag-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--paper-rule-faint);
+  border-radius: 2px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--paper-ink-soft);
+}
+
+.byline-tags .tag-link:hover .tag-chip {
   color: var(--paper-accent);
   border-color: var(--paper-rule-soft);
 }
@@ -883,10 +926,38 @@ body {
   color: var(--paper-ink-faint);
 }
 
+/*
+ * 页边互链（视觉复核 P1-4）。
+ *
+ * 原先用 `border-bottom: 1px dotted` 画下划线，又为了 44px 热区加了
+ * `padding-block: 14px + margin-block: -14px` —— 边框跟着 padding 一起下移，
+ * 虚线落在文字下方 14px 处，看起来像贴在目录框顶部的一段悬空虚线
+ * （320/390 下尤其明显，两条虚线还会叠成双线）。
+ *
+ * 改法：下划线用 `text-decoration`（永远贴着文字基线），热区用独立的
+ * 透明层（.link-hit），两者不再互相影响。
+ */
 .article-links a {
+  position: relative;
+  display: inline-block;
   color: var(--paper-ink-soft);
-  text-decoration: none;
-  border-bottom: 1px dotted var(--paper-rule-soft);
+  text-decoration: underline dotted var(--paper-rule-soft);
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+.article-links a::after {
+  /* 44px 命中区：只扩点击范围，不产生任何可见盒子 */
+  content: "";
+  position: absolute;
+  inset-block: -14px;
+  inset-inline: -4px;
+  min-height: 44px;
+}
+
+.article-links a:hover {
+  color: var(--paper-accent);
+  text-decoration-color: currentColor;
 }
 
 .article-links a:hover {
@@ -918,8 +989,12 @@ body {
   text-justify: inter-ideograph;
   overflow-wrap: break-word;
   min-width: 0;
-  /* 报纸编号体系：章节 / 图 / 表，各自独立计数，由正文直接子元素驱动 */
-  counter-reset: paper-sec paper-fig paper-tbl;
+  /*
+   * 报纸编号：图 / 表用 CSS counter（纯视觉顺序，与内容语义无关）。
+   * 「小节编号」不用 counter —— 哪些小节该编号取决于作者是否自带序号、
+   * 是否为「摘要」元块，属内容层判断，由 render.ts 写进 data-sec-num。
+   */
+  counter-reset: paper-fig paper-tbl;
 }
 
 .read-body > p,
@@ -938,8 +1013,25 @@ body {
   margin: 0 0 14px;
 }
 
-.read-body li > p {
+/*
+ * 列表内段落（视觉复核 P1-5）。
+ *
+ * `.read-body` 全局 `text-align: justify` 是为「首行缩进 + 两端对齐」的中文
+ * 正文服务的；但列表行常常只有「短标签 + 行内 code」，行内 code 是不可断行
+ * 的原子，justify 会把它前后的空隙平均摊开 —— 视觉上变成「字 　 距 　 条」，
+ * 中英文混排时尤其难看。列表内容一律左对齐。
+ */
+.read-body li > p,
+.read-body li {
   text-indent: 0;
+  text-align: left;
+  text-justify: auto;
+}
+
+/* 段落内含行内代码时也不均摊空隙（等价于把该段退化为左对齐） */
+.read-body p:has(> :not(pre) > code) {
+  text-align: left;
+  text-justify: auto;
 }
 
 .read-body > p {
@@ -992,13 +1084,16 @@ body {
  * - 编号用朱红小字 + 大字距，像报纸的 section mark
  */
 /*
- * 「主小节」标题由 render.ts 在构建期标注 `data-sec="lead"`：
- * 有 h2 的文章标 h2，整篇只用 h3 的文章（0060 等）标 h3。
- * 这样正文编号与侧栏「本期目录」编号（numberHeadings）读同一个判定，
- * 不会出现「正文只有细线小标题、目录却有 01/02」的分叉。
+ * 小节标题版式由 render.ts 在构建期标注：
+ * - `data-sec="lead"` + `data-sec-num="01"`：需要小节线 + SEC 编号
+ * - `data-sec="plain"`：作者自带序号（「1.」「一、」）或「摘要」类元块，
+ *   不套小节线、不编号（视觉复核 P1-2：不与作者序号打架、不把摘要抬成 SEC.01）
+ *
+ * 编号来自 DOM 属性而不是 CSS counter —— 因为「哪些小节编号」是内容层判断
+ * （作者是否自编号、是不是摘要块），counter 无法表达；写进属性后，正文与
+ * 侧栏「本期目录」（numberHeadings）读的是同一份数字。
  */
 .read-body [data-sec="lead"] {
-  counter-increment: paper-sec;
   border-top: 3px solid var(--paper-rule);
   border-left: 0;
   padding-top: 10px;
@@ -1010,8 +1105,8 @@ body {
   text-align: left;
 }
 
-.read-body [data-sec="lead"]::before {
-  content: "SEC. " counter(paper-sec, decimal-leading-zero);
+.read-body [data-sec="lead"][data-sec-num]::before {
+  content: "SEC. " attr(data-sec-num);
   display: block;
   font-size: 10px;
   line-height: 1.4;
@@ -1019,6 +1114,11 @@ body {
   color: var(--paper-accent);
   margin-bottom: 6px;
   font-weight: 600;
+}
+
+/* 作者自编号/元块：保留标题层级，只轻一点，不与小节线并列 */
+.read-body [data-sec="plain"] {
+  text-align: left;
 }
 
 /* 正文内 h1 统一降级为 h2（页面唯一 h1 属于 ArticleHeader）：
@@ -1076,13 +1176,15 @@ body {
 .read-body blockquote::before {
   content: "“";
   position: absolute;
-  left: 8px;
-  top: -8px;
+  left: 6px;
+  /* 视觉复核 P2：44px 在 17px 正文里像个小逗号，放大到 2.8em ≈ 48px
+     并按基线对齐，成为真正的「引文标记」而不是噪点 */
+  top: -0.18em;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 44px;
+  font-size: 2.8em;
   line-height: 1;
   color: var(--paper-accent);
-  opacity: 0.38;
+  opacity: 0.34;
   pointer-events: none;
 }
 
@@ -1216,7 +1318,12 @@ body {
   border-collapse: collapse;
   font-size: 13.5px;
   line-height: 1.7;
-  min-width: 100%;
+  /*
+   * 视觉复核 P2：窄屏表格给一个 32rem 的下限，让列宽保持可读，
+   * 由外层 .read-scroll 横向滚动，而不是把每列压成两三字宽。
+   * 宽屏（版心 40rem）下仍是 100% 铺满。
+   */
+  min-width: min(100%, 32rem);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1631,14 +1738,29 @@ body {
  * 阅读进度条：贴在纸框顶端的 2px 朱红线（reading.js 更新 scaleX）。
  * 无 JS 时保持 scaleX(0)，不会留下一条常亮的线。
  */
+/*
+ * 阅读进度条（视觉复核 P2）：贴在**纸框**内侧顶部，而不是视口顶边。
+ *
+ * 原实现 `position: fixed; inset: 0 0 auto 0` 让朱红线横贯整个窗口，
+ * 纸框外（米色纸边之外）也有一条线，像浏览器自带的载入条。改为相对
+ * `.article-page` 定位，宽度与纸框对齐；`.article-page` 需要 `position: relative`。
+ * 用 sticky 而不是 fixed：随纸框一起滚动，始终压在正文区顶端。
+ */
 .read-progress {
-  position: fixed;
-  inset: 0 0 auto 0;
+  /*
+   * `position: sticky; top: 0` 在 `<article>` 内部随页面滚动吸附，
+   * 宽度天然与文章区（纸框内侧）一致 —— 不会像 fixed 那样横贯视口。
+   */
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: block;
   height: 2px;
+  width: 100%;
+  margin-bottom: -2px;
   background: var(--paper-accent);
   transform: scaleX(0);
   transform-origin: 0 50%;
-  z-index: 60;
   pointer-events: none;
 }
 
@@ -2072,15 +2194,6 @@ body {
 
   .toc-collapsed {
     display: block;
-  }
-
-  .article-links a,
-  .byline-tags a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding-block: 14px;
-    margin-block: -14px;
   }
 
   .second-row {

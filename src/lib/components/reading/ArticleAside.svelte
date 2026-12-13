@@ -10,7 +10,7 @@
 	4. 纯静态 HTML，无 JS 也能完整显示。
 -->
 <script lang="ts">
-  import { articleHref, formatCount, formatDate, tagHref } from "./shared";
+  import { articleHref, formatCount, formatDate, isSameDay, tagHref } from "./shared";
   import type { ReadingStats } from "$lib/content-pipeline/reading-stats";
   import type { TocHeading } from "./Toc.svelte";
 
@@ -38,7 +38,9 @@
     next?: AsidePostRef | null;
   } = $props();
 
-  const updatedAt = $derived(updated ?? date);
+  // 与题头 byline 同口径（视觉复核 P2）：同一天的不同时刻不算更新，
+  // 避免侧栏「更新」与题头「更新于」两处都冒出只差几小时的冗余日期。
+  const effectiveUpdated = $derived(updated && !isSameDay(updated, date) ? updated : date);
 </script>
 
 <aside class="article-aside" aria-label="文章信息">
@@ -71,7 +73,7 @@
       </div>
       <div>
         <dt>更新</dt>
-        <dd>{formatDate(updatedAt)}</dd>
+        <dd>{formatDate(effectiveUpdated)}</dd>
       </div>
     </dl>
   </section>

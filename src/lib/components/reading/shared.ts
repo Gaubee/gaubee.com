@@ -46,6 +46,24 @@ export function formatDate(iso: string): string {
   return `${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日`;
 }
 
+/**
+ * 两个时间戳是否落在同一个「日历日」（视觉复核 P2）。
+ *
+ * 不能直接比 ISO 字符串：实测 17 篇文章的 date 与 updated 相差几小时
+ * （如 2025-09-15T04:01 与 2025-09-15T08:17），字符串不等但读者看来
+ * 「就是同一天」—— 显示「更新于 2025 年 9 月 15 日」是冗余噪声。
+ */
+export function isSameDay(a: string, b: string): boolean {
+  const x = new Date(a);
+  const y = new Date(b);
+  if (Number.isNaN(x.getTime()) || Number.isNaN(y.getTime())) return false;
+  return (
+    x.getFullYear() === y.getFullYear() &&
+    x.getMonth() === y.getMonth() &&
+    x.getDate() === y.getDate()
+  );
+}
+
 /** 短日期：12-08（列表/侧栏用）。 */
 export function formatShortDate(iso: string): string {
   const date = new Date(iso);

@@ -54,10 +54,14 @@
   {@html structuredData}
 </svelte:head>
 
-<!-- 阅读进度：细线压在纸框顶部（reading.js 更新 scaleX，无 JS 时保持 0） -->
-<div class="read-progress" data-read-progress aria-hidden="true"></div>
-
 <article class="article-page" data-article-page>
+  <!--
+    阅读进度：细线压在纸框内侧顶部（reading.js 更新 scaleX，无 JS 时保持 0）。
+    放在 <article> 内部：sticky 需要滚动祖先链上有实际滚动容器，
+    放在 article 外面会退化为 static 并横贯整个窗口。
+  -->
+  <div class="read-progress" data-read-progress aria-hidden="true"></div>
+
   <ArticleHeader
     collection={article.collection}
     stem={article.stem}

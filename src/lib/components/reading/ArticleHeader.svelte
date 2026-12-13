@@ -15,7 +15,7 @@
 -->
 <script lang="ts">
   import { SITE } from "$lib/site/site";
-  import { editionOf, formatCount, formatDate, kindLabel, tagHref } from "./shared";
+  import { editionOf, formatCount, formatDate, isSameDay, kindLabel, tagHref } from "./shared";
   import { truncate } from "$lib/content-pipeline/excerpt";
   import type { ReadingStats } from "$lib/content-pipeline/reading-stats";
 
@@ -47,7 +47,8 @@
   const rawHref = $derived(`/pages/raw/${collection}/${stem}.md`);
   // 复核收尾：preview 也可能写超长，统一走 truncate（与 meta description 同口径）
   const dek = $derived(preview ? truncate(preview, 160) : "");
-  const hasUpdate = $derived(!!updated && updated !== date);
+  // 按日历日去重：同一天的不同时刻不算「更新」（视觉复核 P2）
+  const hasUpdate = $derived(!!updated && !isSameDay(updated, date));
 </script>
 
 <header class="article-head">
@@ -96,7 +97,15 @@
     {#if tags.length > 0}
       <span class="byline-tags">
         {#each tags as tag}
-          <a href={tagHref(tag)}>{tag}</a>
+          <!--
+            视觉复核 P1-3：视觉 chip（.tag-chip）与 44px 触控热区（.tag-hit）分层。
+            热区是真实元素而不是 ::after —— 可被 E2E 量到 44px，也不会像
+            「min-height + 负 margin」那样把 chip 的边框撑破版式。
+          -->
+          <a class="tag-link" href={tagHref(tag)}>
+            <span class="tag-hit" aria-hidden="true"></span>
+            <span class="tag-chip">{tag}</span>
+          </a>
         {/each}
       </span>
     {/if}

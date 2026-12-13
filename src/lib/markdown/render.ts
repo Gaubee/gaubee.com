@@ -25,6 +25,7 @@
 import { marked } from "marked";
 import { gfmHeadingId } from "marked-gfm-heading-id";
 
+import { planLeadNumbers } from "./heading-numbers";
 import { renderLinkTag } from "./link";
 import { highlightCode, primeHighlighter } from "./shiki-highlighter";
 
@@ -134,30 +135,47 @@ function applyDropCap(html: string): string {
 }
 
 /**
- * 后处理：给小节标题标注版式角色（`data-sec="lead"`）。
+ * 后处理：给小节标题标注版式角色（`data-sec="lead"`）与编号（`data-sec-num`）。
  *
  * 为什么放在构建期而不是 CSS `:has()`：真实内容有两种分节形态 ——
- * 有 h2 的文章（h2 是主小节）与整篇只用 h3 的文章（0060 等 6 篇）。
- * 后者若仍套 h2 的版式规则，正文只有细线小标题、而侧栏「本期目录」
- * 却显示 01/02 主编号，两边对不上。这里按**整篇结构**决定哪一层是
- * 「主小节」，把结果写进 `data-sec`，CSS 与目录（numberHeadings）都读
- * 同一个判定，不会分叉。
+ * 有 h2 的文章（h2 是主小节）与整篇只用 h3 的文章（0060 等）。
+ * 这里按**整篇结构**决定哪一层是「主小节」，再交给 `planLeadNumbers`
+ * 决定编号，结果同时写进 DOM：
+ * - `data-sec="lead"`：需要套「小节」版式（实黑开栏线）
+ * - `data-sec-num="01"`：需要显示 SEC 编号
  *
- * 顺带把关：h4+ 不收进目录（headings.ts 已过滤），这里也不标注。
+ * 视觉复核 P1-2：作者自带序号（「1.」「一、」）或「摘要」类元块不编号、
+ * 且不套小节版式 —— 否则会出现「SEC. 02 / 1. AI 神经元」双编号，
+ * 或把「摘要」抬成 SEC.01。
  */
 function markSectionHeadings(html: string): string {
   const hasLevel2 = /<h2(\s|>)/.test(html);
-  if (!hasLevel2) {
-    // 没有 h2：h3 顶替主小节
-    return html.replace(
-      /<h3(\s[^>]*)?>/g,
-      (match, attrs: string | undefined) => `<h3${attrs ?? ""} data-sec="lead">`,
-    );
+  const tag = hasLevel2 ? "h2" : "h3";
+
+  // 先按出现顺序抽出小节标题的纯文本，交给同一个编号规划函数
+  const pattern = new RegExp(`<${tag}(\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "g");
+  const texts: string[] = [];
+  for (const match of html.matchAll(pattern)) {
+    texts.push(stripTags(match[2]).trim());
   }
-  return html.replace(
-    /<h2(\s[^>]*)?>/g,
-    (match, attrs: string | undefined) => `<h2${attrs ?? ""} data-sec="lead">`,
-  );
+  const plan = planLeadNumbers(texts);
+
+  let index = -1;
+  return html.replace(pattern, (whole, attrs: string | undefined, inner: string) => {
+    index += 1;
+    const num = plan.numbers[index] ?? "";
+    const base = `${tag}${attrs ?? ""}`;
+    if (!num) {
+      // 自带序号或元块：只做排版兜底，不加小节线、不加编号
+      return `<${base} data-sec="plain">${inner}</${tag}>`;
+    }
+    return `<${base} data-sec="lead" data-sec-num="${num}">${inner}</${tag}>`;
+  });
+}
+
+/** 去掉 HTML 标签，用于读取标题的纯文本。 */
+function stripTags(html: string): string {
+  return html.replace(/<[^>]*>/g, "");
 }
 
 /** 后处理：正文 h1 降为 h2（保留 plugin 生成的 id）。 */
