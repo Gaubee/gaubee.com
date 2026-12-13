@@ -8,7 +8,15 @@
 # 若本机默认 nsh 已升到 0.8.1，可用 NSH081_HOME= NSH081_BIN= 覆盖为系统安装。
 #
 #   source scripts/android-env.sh
-#   nsh package --target android --abi arm64-v8a -o .nsh/out/android
+#   nsh package --target android --abi arm64-v8a -o .nsh/out/android \
+#     --keystore "$HOME/.android/debug.keystore" --key-alias androiddebugkey \
+#     --keystore-password android
+#
+# 签名链连续性（重要）：已发布版本用的是固定那把 debug key，
+# 证书 SHA-256 = a5916c5d54b053a6960ebe5cbef2c6f3ffa40f6d90db9e576fd0c7e5b2106e1d
+# （v0.1.24 实测同值）。换机器构建时**必须**把旧机的 ~/.android/debug.keystore
+# 拷过来，否则 nsh 会新建一把随机 debug key，已装用户升级会因签名不匹配被拒。
+# 查当前 APK 指纹：apksigner verify --print-certs <apk> | grep -i 'certificate SHA-256'
 #
 # 打包器硬编码找 platforms/android-35/android.jar，只装 37 会报 missing。
 set -euo pipefail
