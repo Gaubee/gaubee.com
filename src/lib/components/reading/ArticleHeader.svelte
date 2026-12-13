@@ -27,7 +27,6 @@
     updated = null,
     tags = [],
     preview = null,
-    description = "",
     stats,
   }: {
     collection: "articles" | "events" | string;
@@ -37,7 +36,6 @@
     updated?: string | null;
     tags?: string[];
     preview?: string | null;
-    description?: string;
     stats: ReadingStats;
   } = $props();
 
@@ -74,10 +72,14 @@
 
   <h1>{title}</h1>
 
+  <!--
+    导语（视觉复核 P1-1）：只有 frontmatter 写了 `preview` 才显示。
+    此前无 preview 时会回退到正文摘要（description），而摘要本身就是正文开头
+    —— 52/63 篇文章的导语与正文首段逐字重复，同一屏里读两遍。
+    宁可没有导语，也不复读正文。
+  -->
   {#if dek}
     <p class="article-dek">{dek}</p>
-  {:else if description}
-    <p class="article-dek">{description}</p>
   {/if}
 
   <div class="article-byline">

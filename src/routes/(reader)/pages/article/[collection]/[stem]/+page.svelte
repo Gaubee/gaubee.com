@@ -66,7 +66,6 @@
     updated={article.updated}
     tags={article.tags}
     preview={article.preview}
-    description={article.description}
     stats={article.stats}
   />
 
