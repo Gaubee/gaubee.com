@@ -38408,5 +38408,275 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01962.github-daily-2026-12-08.md",
+    "collection": "events",
+    "filename": "01962.github-daily-2026-12-08.md",
+    "id": {
+      "seq": "01962",
+      "slug": "github-daily-2026-12-08",
+      "stem": "01962.github-daily-2026-12-08"
+    },
+    "title": "GitHub 日报：2026-12-08",
+    "date": "2026-12-08T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 9 个（总数 1873）。 browser-use/ui-harness — 把你的浏览器和整台 Mac 交给 agent：Chrome 与原生应用都走 MCP，Go 实现，browser-harness 的继任者。 barry-ran/QuickDesk — 第一个 AI 原生远程桌面：开源免费，内置…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-08",
+      "date": "2026-12-08T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01963.x-daily-2026-12-08.md",
+    "collection": "events",
+    "filename": "01963.x-daily-2026-12-08.md",
+    "id": {
+      "seq": "01963",
+      "slug": "x-daily-2026-12-08",
+      "stem": "01963.x-daily-2026-12-08"
+    },
+    "title": "X 日报：2026-12-08",
+    "date": "2026-12-08T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "Sonnet 5.6 用 3 小时做了一个开放世界的 LEGO 海盗游戏。 可以开船、探索岛屿。全部跑在浏览器里，每个资源都由代码生成。 22 分钟未剪辑的实机画面：各位，怪物级模型要来了：Astra 6.3、Opus 5.6、Sonnet 5.6 和 Gemini Krypton 全都就在拐角处。 这个是路由过的…",
+    "metadata": {
+      "title": "X 日报：2026-12-08",
+      "date": "2026-12-08T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01964.github-daily-2026-12-09.md",
+    "collection": "events",
+    "filename": "01964.github-daily-2026-12-09.md",
+    "id": {
+      "seq": "01964",
+      "slug": "github-daily-2026-12-09",
+      "stem": "01964.github-daily-2026-12-09"
+    },
+    "title": "GitHub 日报：2026-12-09",
+    "date": "2026-12-09T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 3 个（总数 1876）。 wangzan101/Porthole — 安卓版的 iPhone 镜像：在 Mac 上直接用安卓手机，不用拿起来、不用配置、不用敲终端。 Shouzhuo03/Shouzhuo-SFX-skill — 读动画代码，给自媒体与口播视频自动合成、配对动效音效的 Agent Skill…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-09",
+      "date": "2026-12-09T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01965.x-daily-2026-12-09.md",
+    "collection": "events",
+    "filename": "01965.x-daily-2026-12-09.md",
+    "id": {
+      "seq": "01965",
+      "slug": "x-daily-2026-12-09",
+      "stem": "01965.x-daily-2026-12-09"
+    },
+    "title": "X 日报：2026-12-09",
+    "date": "2026-12-09T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "发布我的新应用 Downbit: 下载任意网页上的视频 https://downbit.app/zh 🗣️ 用 ruNNtime 做 TTS，用 TypeGPU 渲染，共用同一个 WebGPU device（零拷贝） 我观察到，连有实力的工程师也开始理解 Solid 2.0 的好了。 看一眼 Solid 2.0…",
+    "metadata": {
+      "title": "X 日报：2026-12-09",
+      "date": "2026-12-09T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01966.github-daily-2026-12-10.md",
+    "collection": "events",
+    "filename": "01966.github-daily-2026-12-10.md",
+    "id": {
+      "seq": "01966",
+      "slug": "github-daily-2026-12-10",
+      "stem": "01966.github-daily-2026-12-10"
+    },
+    "title": "GitHub 日报：2026-12-10",
+    "date": "2026-12-10T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 5 个（总数 1881）。 a2ui-project/a2ui — 开源的生成式 UI 框架：agent 流式输出布局数据，应用用原生组件渲染，覆盖 React、Angular、Lit、Flutter、SwiftUI 与 Jetpack Compose。 tiann/iDroid — 打开一个应用，就进到了…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-10",
+      "date": "2026-12-10T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01967.x-daily-2026-12-10.md",
+    "collection": "events",
+    "filename": "01967.x-daily-2026-12-10.md",
+    "id": {
+      "seq": "01967",
+      "slug": "x-daily-2026-12-10",
+      "stem": "01967.x-daily-2026-12-10"
+    },
+    "title": "X 日报：2026-12-10",
+    "date": "2026-12-10T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "这是铁了心要逼着所有人全员转 Rust 了？！ 前有 rust-anything 横空出世，业务不停机就能把 Python、JS、TS、Go、Java、Ruby 六大语言的老代码一块块吃成 Rust； 中有 ohmyrust 专治 AI 写 Rust 拉屎山，给 Claude Code、Antigravity、…",
+    "metadata": {
+      "title": "X 日报：2026-12-10",
+      "date": "2026-12-10T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01968.github-daily-2026-12-11.md",
+    "collection": "events",
+    "filename": "01968.github-daily-2026-12-11.md",
+    "id": {
+      "seq": "01968",
+      "slug": "github-daily-2026-12-11",
+      "stem": "01968.github-daily-2026-12-11"
+    },
+    "title": "GitHub 日报：2026-12-11",
+    "date": "2026-12-11T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 1 个（总数 1882）。 ShintoKosei/nsh-miuix — 给 Native Shell 用的 Miuix 风格 UI 组件库：把 MIUI/HyperOS 的设计语言带到跨平台原生应用。 另有 9 条元数据变更，没有改名也没有移除。 注：当天抓取到的 a2ui、 iDroid、 anneal、…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-11",
+      "date": "2026-12-11T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01969.x-daily-2026-12-11.md",
+    "collection": "events",
+    "filename": "01969.x-daily-2026-12-11.md",
+    "id": {
+      "seq": "01969",
+      "slug": "x-daily-2026-12-11",
+      "stem": "01969.x-daily-2026-12-11"
+    },
+    "title": "X 日报：2026-12-11",
+    "date": "2026-12-11T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "我的天，牛大了",
+    "metadata": {
+      "title": "X 日报：2026-12-11",
+      "date": "2026-12-11T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01970.github-daily-2026-12-12.md",
+    "collection": "events",
+    "filename": "01970.github-daily-2026-12-12.md",
+    "id": {
+      "seq": "01970",
+      "slug": "github-daily-2026-12-12",
+      "stem": "01970.github-daily-2026-12-12"
+    },
+    "title": "GitHub 日报：2026-12-12",
+    "date": "2026-12-12T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 2 个（总数 1884）。 shixiaozhong/VeloFiles — NSH + Rust 写的原生 Windows 文件管理器：标签页、双栏、文件架、Git 叠层、3D/PDF 快速预览、虚拟压缩包、DiskTree 与免 UAC 的 NTFS 搜索。 dqev/rustorizer — Rust…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-12",
+      "date": "2026-12-12T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01971.x-daily-2026-12-12.md",
+    "collection": "events",
+    "filename": "01971.x-daily-2026-12-12.md",
+    "id": {
+      "seq": "01971",
+      "slug": "x-daily-2026-12-12",
+      "stem": "01971.x-daily-2026-12-12"
+    },
+    "title": "X 日报：2026-12-12",
+    "date": "2026-12-12T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "开源 iDroid 完全出乎我意料。几个小时内，一波质量真的高的 PR 涌了进来——把我还没来得及碰的硬骨头外设都拿下了。 说实话，虽然我过去开源过不少项目，但在 AI 时代我一直对开源挺悲观的——主要是两个原因：1. 现在写代码几乎是免费的。我本来就并行跑几十个 AI agent——交付速度远超传统社区贡献…",
+    "metadata": {
+      "title": "X 日报：2026-12-12",
+      "date": "2026-12-12T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];
