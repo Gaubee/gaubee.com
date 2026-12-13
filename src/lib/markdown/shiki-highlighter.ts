@@ -1,8 +1,11 @@
 /**
  * Shiki 高亮器单例：懒加载 + 缓存。
- * 双主题（github-light-default / github-dark-default），代码块在 marked renderer 里调用。
+ * 双主题（gaubee-paper / gaubee-night，报纸色板，见 shiki-themes.ts），
+ * 代码块在 marked renderer 里调用。
  */
 import { createHighlighter, type Highlighter } from "shiki";
+
+import { gaubeeNight, gaubeePaper } from "./shiki-themes";
 
 let highlighterPromise: Promise<Highlighter> | null = null;
 
@@ -22,7 +25,7 @@ const CORE_LANGS = [
 
 async function create(): Promise<Highlighter> {
   return createHighlighter({
-    themes: ["github-light-default", "github-dark-default"],
+    themes: [gaubeePaper, gaubeeNight],
     langs: [...CORE_LANGS],
   });
 }
@@ -68,10 +71,10 @@ export function highlightCode(code: string, lang: string): string | null {
     return cached.codeToHtml(code, {
       lang: lang || "text",
       themes: {
-        light: "github-light-default",
-        dark: "github-dark-default",
+        light: "gaubee-paper",
+        dark: "gaubee-night",
       },
-      defaultColor: false, // 用 CSS 媒体查询/.dark 切换
+      defaultColor: false, // 由 CSS 按站点 .dark 切换（不跟随 OS）
     });
   } catch {
     return null;

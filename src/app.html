@@ -43,7 +43,13 @@
         }
       })();
     </script>
-    <noscript><style>#gaubee-boot{display:none!important}</style></noscript>
+    <noscript
+      ><style>
+        #gaubee-boot {
+          display: none !important;
+        }
+      </style></noscript
+    >
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">
@@ -143,11 +149,16 @@
     <div style="display: contents">%sveltekit.body%</div>
     <!--
       阅读站不 hydration 时，根 layout 的 dismissBoot 不会执行。
-      这里只对 /pages/* 做兜底退场；SPA 路由仍由 boot.ts 在 app ready 时接管。
+
+      （复核 P1-3，2026-12-08）不能只按 `/pages` 前缀判断：预渲染产物是
+      `index.html` / `pages.html` / `.../foo.html`，直接访问 `/index.html`、
+      `/pages.html` 或 `archive.html` 时 pathname 并不以 `/pages` 开头，
+      启动屏会永久盖在页面上。改为以「DOM 里真实存在阅读站根节点」为准：
+      阅读布局渲染 `.paper-root`，SPA 渲染 `.app-layout`。DOMContentLoaded 后
+      检测 `.paper-root` 就退场，SPA 仍由 boot.ts 在 app ready 时接管。
     -->
     <script>
       (function () {
-        if (!location.pathname.startsWith("/pages")) return;
         function dismiss() {
           var boot = document.getElementById("gaubee-boot");
           if (!boot) return;
@@ -163,10 +174,22 @@
             boot.remove();
           }, 260);
         }
-        if (document.readyState === "complete") setTimeout(dismiss, 200);
-        else window.addEventListener("load", function () { setTimeout(dismiss, 200); });
-        // load 被慢资源卡住时仍然要退场。
-        setTimeout(dismiss, 2500);
+        function boot() {
+          // 阅读站根节点存在 = 这是 SSG 阅读页（含 .html 直链入口）。
+          if (!document.querySelector(".paper-root")) return;
+          if (document.readyState === "complete") setTimeout(dismiss, 200);
+          else
+            window.addEventListener("load", function () {
+              setTimeout(dismiss, 200);
+            });
+          // load 被慢资源卡住时仍然要退场。
+          setTimeout(dismiss, 2500);
+        }
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", boot, { once: true });
+        } else {
+          boot();
+        }
       })();
     </script>
   </body>

@@ -7,8 +7,13 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { createExcerpt } from "$lib/content-pipeline/excerpt";
-import { parseArticleId, parseMarkdown, parsePreview, type Collection } from "$lib/data/frontmatter";
+import { createExcerpt, truncate } from "$lib/content-pipeline/excerpt";
+import {
+  parseArticleId,
+  parseMarkdown,
+  parsePreview,
+  type Collection,
+} from "$lib/data/frontmatter";
 
 export type SeoCollection = Collection;
 
@@ -28,6 +33,9 @@ export interface SeoPost {
 }
 
 const COLLECTIONS: SeoCollection[] = ["articles", "events"];
+
+/** 摘要上限（与 createExcerpt 默认一致，单一事实源）。 */
+const SEO_EXCERPT_MAX = 160;
 
 async function scan(): Promise<SeoPost[]> {
   const posts: SeoPost[] = [];
@@ -54,7 +62,11 @@ async function scan(): Promise<SeoPost[]> {
         date: (metadata?.date ?? new Date(0)).toISOString(),
         updated: metadata?.updated ? metadata.updated.toISOString() : null,
         tags: metadata?.tags ?? [],
-        excerpt: (preview ?? createExcerpt(body)).slice(0, 160),
+        // 截断口径统一在 createExcerpt/truncate 内部（补省略号）；
+        // 这里绝不能再 .slice(0,160)——二次截断会切掉省略号并切在词中间（视觉复核 P0）。
+        excerpt: preview
+          ? truncate(preview, SEO_EXCERPT_MAX)
+          : createExcerpt(body, SEO_EXCERPT_MAX),
         body,
         preview,
       });

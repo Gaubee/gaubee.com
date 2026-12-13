@@ -136,6 +136,304 @@
 - 类型检查 0 错误，单元测试 130/130，E2E 33/33
 - agent-browser 截图：桌面 row 布局 + 侧栏 + 移动端组件正确隐藏；移动 column 布局正常
 
+## 第四阶段：报纸式内容站 Milestone A（2026-12-08）
+
+目标：解决「长文被 1469 条短评埋没」与「阅读站样式被 SPA 工具税拖累」。
+
+### ✅ 阅读层（不引入 Tailwind）
+
+- `src/lib/styles/reading.css`（gzip 7.7KB）：米黄纸 `#f7f0dd` / 墨 `#171512` /
+  次级墨 `#6d6353` / 强调深红 `#8c1f14`；1220px 纸面、1.5px 外框、4px double 刊头线、
+  1px 实黑分隔线；圆角 ≤2px；正文 17px/1.9、首行缩进 2em、中文两端对齐；移动端 16px。
+- 暗色「夜间版」：深墨纸 `#14120f` + 米色墨 `#ece2c8`，强调红提亮到 `#d99070`，
+  不是简单 invert；跟随系统（app.html 首屏脚本）+ 手动切换（`[data-theme-toggle]`）。
+- `src/lib/components/reading/`：Masthead、MastheadFooter、ArticleHeader、ArticleBody、
+  ArticleFooter（上一篇/下一篇/相关阅读）、StoryCard、BriefList、Toc（side/inline 双形态）、
+  ThemeToggle、shared.ts。
+
+### ✅ CSS 拆分（阅读页不为工具付样式税）
+
+- 根 `src/routes/+layout.svelte` 不再 `import app.css`，只做元信息/启动屏/服务注册。
+- `app.css`（Tailwind + shadcn）下放到 `src/routes/[...path]/+layout.svelte`（SPA 工具）。
+- 新路由组 `src/routes/(reader)/`：`+layout.svelte` 只加载 `reading.css`，
+  `+layout.ts` 维持 `prerender=true / ssr=true / csr=dev`（生产不 hydration）。
+- `_test/terminal` 独立页自行引入 `app.css`（它用 Tailwind 类）。
+
+### ✅ 根路径静态头版
+
+- 新增 `src/routes/(reader)/+page.server.ts` + `+page.svelte`：`prerender/ssr=true, csr=false`。
+- 复用 `loadSeoPosts()`（与 /pages、RSS、sitemap 同源）：头条长文、二三条卡片、
+  最新短评简报（12 条）、侧栏（近期文章 10 / 标签 18 / 归档 12 个月）。
+- 头版自 canonical（`https://gaubee.com/`）；`/pages` 保留「全部内容」时间流，
+  文章 URL `/pages/article/<collection>/<stem>` canonical 不变。
+
+### ✅ 阅读页改造
+
+- `/pages`（FeedPage）→ 报纸列表版式（日期左栏 + 标题 + 摘要 + 标签），分页 URL 不变。
+- 文章页：ArticleHeader + `.article-cols` 两栏（正文 + 右侧 sticky TOC），
+  窄屏 TOC 折叠为 `<details>`；上一篇/下一篇/相关阅读（共享标签排序，构建期算好）。
+- 归档 / 标签索引 / 单标签 / 关于页改用报纸类名，每页一个视觉隐藏 h1。
+- 表格与宽代码块包 `.read-scroll` 横向滚动容器；正文内 h1 统一降为 h2（页面唯一 h1）。
+
+### ✅ 内容修复
+
+- `createExcerpt`：去表格行/分隔行、去 X 归档的 `x-arch-orig` 原文段与元信息头、
+  去「译 / 原」重复段、去残留链接片段与管道符、去首尾标点。
+- `renderMarkdown`：表格包 `.read-scroll`、代码块包 `.read-scroll`、
+  图片输出 `figure` + `figcaption`（title 作说明）+ `width/height` 占位（1200×675，`height:auto`）
+  - `loading=lazy` / `decoding=async`；`h1→h2` 后处理保留 GFM heading id（TOC 依赖）。
+
+### ✅ 字体（自托管 MiSans 子集）
+
+- `scripts/build-fonts.py`：从官方 `MiSans_Global_ALL.zip` 取 `MiSans VF.ttf`，
+  用 pyftsubset 生成静态 Regular(330)/Bold(630) 子集，按全站真实用字（2815 汉字）分三片：
+  latin 23.2KB + han-common 57.7KB（首屏 81KB）+ han-extra 313KB；
+  Bold 仅收标题层用字（额外片 36KB）。`unicode-range` 由各片真实 cmap 导出、互斥。
+- `src/lib/styles/fonts.generated.css` 由脚本生成；`reading.css` `@import` 它。
+- `font-display: swap` + 根 layout 预加载首两片；页脚署名「字体：MiSans」。
+- 生成器默认从 `/tmp` 取源字体：**不入库全量字体**，CI/新机器需按脚本提示重新下载。
+
+### ✅ 工具迁出第一步
+
+- 公共阅读导航移除「编辑器」；页脚不再有「在编辑器打开」（文章页保留直达链接）。
+- 根 `/` 不再渲染 DesktopView：SPA 桌面移到 `/app` 兼容入口；
+  `AreaOutlet` 的 `/` 特判改为 `/app`，`DesktopSidebar` / `SystemStatusBar` 的
+  桌面入口与最小化、`TagsView.back`、`NotFoundView` 的「回到桌面」全部指向 `/app`。
+- `app.html` 启动屏退场条件扩到 `/`；`sw.js` v7：`/` 归入阅读路由（SSG 缓存）。
+
+### ✅ SPA fallback 改名（关键，不可回退）
+
+- `adapter-static` 的 `fallback` 从 `index.html` 改为 **`app.html`**：
+  根 `/` 现在是预渲染的静态头版（产物 `build/index.html`）。旧 fallback 会在
+  构建末尾用 SPA 壳覆盖同名预渲染产物，线上根路径变成空壳（实测被覆盖成 7613B）。
+- 全链路同步：`vite.config.ts`、`static-server/src/main.rs` 阶段三兜底、
+  `deploy/nginx.conf` 的 `try_files` 末项、`agents.md` 的 fallback 说明。
+
+### ✅ 320px 折行修复
+
+- 期号条（`.mast-strip`）：item 内部 `white-space: nowrap`，整条可换行 +
+  收紧字距/内边距，避免「全部内/容」被压断。
+- 头版 kicker（`.front-kicker`）：窄屏改竖排两行、日期禁折行，
+  避免 `2026-12-06` 被 flex 压成三行。
+
+### ✅ 独立复核修复（P1 × 4 + P2）
+
+- **P1-1 reader island grammars**：microlighter 运行时 `import("./grammars/<lang>.js")`
+  是相对动态导入，产物路径 `/reader/grammars/<lang>.js`。构建脚本原先没产出该目录，
+  请求落到 SPA fallback 的 HTML（MIME text/html）→ 模块被拒、高亮静默失效。
+  `scripts/build-reader-island.ts` 现在在 Vite 构建后拷贝 microlighter 的
+  40 个 grammar（66.5 KiB）到 `static/reader/grammars/`，缺失即构建失败。
+- **P1-1b `::highlight()` 着色**：Range 算对了但仓库里**没有任何 `::highlight()` 规则**，
+  颜色不可见（等于高亮失效）。`x-archive.css` 补齐 token 着色规则；第二轮复核后
+  扩展到 **26 个 highlight 名 / 37 条选择器**（对齐 microlighter 官方 github 主题），
+  并改为显式亮/暗两套变量（站点 `.dark` 覆盖），不再依赖 OS `color-scheme`。
+- **P1-2 SPA 退出应用**：`QUIT_APP` / `CLOSE_TAB` / 初始态 / 深链接推断 / `MOVE_TAB`
+  曾把 `mainLocation` 回 `/`，而 `AreaOutlet` 只认 `/app` → 「退出应用后 URL 变 `/`
+  并 404」。新增 `DESKTOP_PATH = "/app"` 常量并在上述全部路径统一使用，
+  `AreaOutlet` / `DesktopSidebar` / `SystemStatusBar` / `TagsView` / `NotFoundView`
+  同步改为引用常量（不再有 `/app` 字面量散落）。
+- **P1-3 `.html` 直链入口卡启动屏**：`/index.html`、`/pages.html`、`archive.html`
+  的 pathname 不匹配 `/pages` 前缀，启动屏永久覆盖。`app.html` 与 `static/reading.js`
+  都改为「DOM 里存在 `.paper-root` 即阅读站」，对任意入口形态成立。
+- **P1-4 阅读页 UA reset**：`reading.css` 补 `html, body { margin:0; padding:0 }`
+  - `body { background: var(--paper-bg) }` + 全局 `box-sizing: border-box`
+    （只在阅读路由加载，不影响 SPA）。
+- **P2 字体 preload / theme-color 下沉**：从根 layout 移到 `(reader)/+layout.svelte`，
+  SPA 工具不再请求 MiSans。
+- **P2 Masthead active**：原先从未传入，`aria-current="page"` 永远落在「头版」。
+  改为布局按路由推导（含 `.html` 入口归一），归档/标签/关于/文章页各自正确高亮。
+- **P2 TOC h1 兜底**：正文 h1 已降级为 h2，目录却只收 level 2–3，
+  导致「整篇只有 `#` 标题」的文章（0002）目录为空。`extractMarkdownHeadings`
+  现在把源 h1 归一为 level 2 收进来，h4+ 仍排除。
+- **P2 代码块字体**：`MiSans Read` 曾排在 `ui-monospace` 之前，代码列对齐随回退字体
+  漂移。等宽族提到首位，MiSans 只做最后兜底。
+- **P2 figure 非法嵌套**：marked 把图片放进段落，产出 `<p><figure>…</figure></p>`
+  （HTML 规范不允许）。`renderMarkdown` 新增后处理：整段只有图 → 拆掉 p；
+  行内混排 → 拆成「文字段 + figure + 文字段」。
+- **P2 sitemap / llms / schema / SW**：sitemap 与 llms.txt 收录 `/`；
+  WebSite 节点 `@id` 由 `/pages#website` 改为 `/#website`、`url` 改为 `/`
+  （与头版 canonical 一致，about 页的 `isPartOf` 同步）；SW 预缓存补 `/`。
+- **P2 excerpt 括号与空摘要**：不再删除所有人写括号，只删 URL/mailto/path 形态；
+  清理后为空时返回可读兜底句（不返回空串）。
+
+### ✅ 视觉复核修复（1 P0 + 5 P1 + 3 P2）
+
+- **P0 摘要硬截断无省略号**：`createExcerpt` 的 `slice(0,max)` 不补省略号，且
+  `load-content.ts` 与文章页 `+page.server.ts` 又各做一次 `.slice(0,160)` —— 导语停在
+  「…更具适应性的人工」。现统一：`createExcerpt` 内新增 `truncate()`，只在**真的截断**时
+  补「…」，优先在标点/空格处断开；调用方一律传 `max=160` 不再二次切片；
+  frontmatter `preview` 走同一个 `truncate()`。全站审计 1534 篇：超上限 0、空摘要 0、
+  真实截断样本无「。…」/「……」（原文自带的「……」按语义保留）。
+- **P1-1 头条导语量度**：`.story-standfirst` 加 `max-width: 46rem`，1440 下实测
+  宽 736px / 2 行（原为单行 80 汉字 + 孤行），4px 竖线保留。
+- **P1-2 题头与正文左缘错位**：`.article-head` 加
+  `max-width: calc(var(--paper-measure) + 15rem + 40px); margin-inline: auto`。
+  实测 1440/1024/768/390 四档 `bodyX - h1X = 0`（原 1440 下差 212px）。
+- **P1-3 `--paper-ink-faint` 对比度**：亮 `#9c9081`(2.75:1) → `#75695c`（实测 4.70:1）；
+  暗 `#776b58`(3.59:1) → `#a3967c`（实测 6.42:1）。层级靠 11–11.5px 字号 + 0.1em 字距维持。
+- **P1-4 触控目标**：`.mast-sections a`、`.section-head > a`、`.story-more a` 全部
+  `inline-flex + min-height: 44px`（负 margin 抵掉额外高度，不影响版式）。
+  实测 390/1440 下五类热区均为 44px。
+- **P2-5 行尾孤立「·」**：kicker 分隔点改为每项自带的 `.sep`，`.kicker-item`
+  `white-space: nowrap`，实测 390 下 5 项全部 nowrap、无行首「·」。
+- **P2-6 刊名字距**：`Gaubee` 单独 `.mast-name-latin`（0.06em / 3.36px），
+  「日报」`.mast-name-cjk` 保留 0.3em（16.8px），不再拆成「G a u b e e」。
+- **P2-7 暗色卡片层级**：`--paper-bg-deep` `#1b1814`(1.06:1) → `#241f19`，
+  并给 `.story-card` 加 inset 高光/暗边（`#fffdf6` 55% + 墨 12%），靠边缘对比建层次。
+
+### 验证
+
+- `pnpm check`（svelte-check）0 错误；3 个 warning 来自未触动的既有文件；
+- 新增单元测试：`excerpt.test.ts` 6 条 + `render.test.ts` 6 条，全绿；
+- `pnpm build` 通过（EXIT 0）：`build/index.html` 为头版、`build/app.html` 为 SPA 壳；
+- `tests/ssg.e2e.ts` 17/17 通过（头版结构、SEO canonical、h1 降级、no-JS、
+  不加载 hydration JS / SPA app.css、SW 离线）；
+- 截图 `tests/screens/newspaper/`：320/390/768/1024/1440 明暗 + 文章宽屏/移动 + no-JS；
+- 体积基线（gzip）：头版 8.2KB、/pages 15.6KB、文章页 23.1KB、
+  阅读层 CSS 13.1KB、reading.js 1.9KB、首屏字体 81KB（六片合计 513KB）；
+- **遗留**：`tests/core.e2e.ts` / `layout.e2e.ts` / `terminal.e2e.ts` 的部分用例
+  在 origin/main 上已陈旧（「说说」早已改名「事件」、`/app/shout` 已改 `/app/event`、
+  `.mobile-header`/`.mobile-tabbar`/`.desktop-status` 类名已随组件删除），
+  失败与本次改动无关，未在本提交范围内修正。
+
+### ✅ 最终复核收尾（3 项低成本 P2，2026-12-08）
+
+- **P2-1 摘要「.…」叠用（影响 144/1534 篇）**：`truncate` 的句末剥离只认
+  `。！？!?`，漏 ASCII 句点，英文正文在 `.` 处截断会输出 `history.…`。
+  修复：抽出 `SENTENCE_END = /[。！？!?.]/`，同时用于截断循环与
+  `stripTrailingSentenceEnd` 的字符类；补 2 条单测（ASCII 句点、六种句末标点归一）。
+  重建后按码点（U+002E + U+2026）扫描 1618 个 HTML：`.…` 由 144 降到 **0**
+  （残留 17 处全在 X 归档原文块 `.x-arch-orig` 内，属源内容自带的原推省略号）。
+  摘要字段（meta / og / twitter / ld+json / dek）里 `.…` = **0**；仍有 2 处 `。…`
+  经逐串比对确认是源文原样（探针串在正文逐字命中），非本算法产生。
+- **P2-2 栏目头被 44px 热区抬高**：`.section-head > a` 加 `margin-block: -14px`
+  （44 − 16 = 28，上下各抵 14）。实测 `.section-head` 行高 35px（修复前 59px），
+  链接热区仍 44px；DOM 命中测试越界 2/7px 处仍命中 `a`，且 1440/768/390/320 四档
+  三页（`/`、`/pages`、文章页）可交互元素零重叠。
+- **P2-5 320 行尾孤立「·」**：头条 `.story-meta` 的「`·` + tags」包成
+  `.meta-with-sep`（`inline-flex + gap:10px + nowrap`），实测 320/390/768/1024/1440
+  五档分隔点均与 tags 同行、位于 tags 左侧、间距 10px。
+- **顺手**：`ArticleHeader` 的 frontmatter `preview` 导语改走 `truncate(preview,160)`，
+  与 `description` 同口径；`shared.ts` 的 `clip()` 委托 `truncate()`（原先自己
+  `slice + "…"` 会硬切且可能叠用标点），并合并该文件被拆散的两段文档注释。
+
+### 验证（P2 收尾后重建）
+
+- `svelte-check`：**0 errors, 3 warnings**（warning 全在未触动的 `json-viewer/*`）；
+- `excerpt.test.ts` **14/14**；server 全量单测 **631 passed / 2 failed**
+  —— 失败仅 `publish-helper.test.ts` 两条（`buildHrefById` 在单测环境路由表未注册
+  而回落 `/`），已用 `git stash` 移除本次全部改动后复现，与本次无关；
+- `pnpm build` **EXIT 0**；`tests/ssg.e2e.ts` **24/24 passed**；
+- 体积（gzip）：`build/index.html` 24.6KB raw、阅读层 CSS 46.0KB raw / **13.0KB gzip**、
+  `reading.js` **2.1KB**、首屏字体 preload 81.0KB（latin 23.2 + han-common 57.8）；
+- 截图更新：`front-320/390/1440(.dark)`、`front-768/1024-dark`、`article-1440/390-mobile`。
+
+### ✅ 视觉终检修复（2 P1 + 3 P2，2026-12-08）
+
+- **P1-1 代码块配色坏**（两条根因，都在 CSS 层）：
+  1. `.shiki, .shiki span { background-color: var(--shiki-*-bg) }` 给**每个 token**
+     上了不透明底 —— 亮色下 GitHub 的 `#ffffff` 在米色纸上变成白底片，暗色下整块
+     落到 `#0D1117` 冷蓝。改为 token 与 `.shiki` 自身 `background-color: transparent`，
+     底色只由 `pre` 容器提供。
+  2. `[data-syntax-theme="gaubee"] .read-body pre` 要求属性出现在**后代**链上，
+     但属性挂在 `.read-body` **自身**（`ArticleBody.svelte`），该规则从未命中。
+     改为 `.read-body[data-syntax-theme="gaubee"] pre`。
+     实测四组合（站点明/暗 × OS 明/暗）：token 背景全部 `rgba(0, 0, 0, 0)`；
+     pre 背景亮 `rgb(246,248,250)` / 暗 `rgb(18,22,28)`，只随站点 `.dark` 变，
+     OS 偏好完全不参与。
+- **P1-2 摘要 CJK 标点旁空格**：`**`、`#`、HTML 标签替换成空格后未清理，
+  出现「摘要： 本文」「(AiNeuron) 、」「前文 ，后文」（60/63 篇 dek 命中），
+  渲染后逗号还会被推到行首。新增 `normalizeCjkSpacing()`：收尾/闭合类
+  （`，。！？；：、）】》」』〕〉…`）前不留空白、开启类（`（【《「『〔〈`）后不留空白、
+  全角冒号两侧不留空白；只动全角标点，ASCII 与西文词间空格不受影响。
+  全站扫描 1618 个 HTML：dek/standfirst 中「空格+收尾标点」**0**、
+  「开启标点+空格」**0**；0060 已变成「摘要：本文……(AiNeuron)、」。
+- **P2 行尾/行首孤立「·」**：`·` 只有在「`·`+tags 组整组落到新行」时才会成为
+  行首字符，换行与否由内容总宽度决定（实测 361px 复发，320/360 的断点治不干净）。
+  取舍：`@media (max-width: 960px)` 隐藏 `.meta-sep` 字形（父容器 `gap:10px`
+  已提供分隔，tags 串自身也用 `/` 分隔），宽屏（>=961px，实测 1440 下
+  `.story-meta` 宽 1342px、tags 组仅 158px，必然同行）保留装饰。
+  丢失的是装饰字形不是信息，分类/日期/标签全部保留。
+- **P2 小图被正文放大**：`render.ts` 为降 CLS 输出 `width="1200" height="675"` 占位，
+  配合 `max-width:100%` 把 333px 图拉到 640px（正文糊、灯箱却 1:1）。
+  `.read-body img` 加 `width: auto` 覆盖 width 属性，由自然宽度决定。
+  实测 0026：正文 333→335px（+1px 边框），灯箱 333×309，比例一致。
+- **P2 `<br>` 拆断裸 URL**：新增 `.replace(/((?:https?|ftp):\/\/|mailto:)\s+/gi, "$1")`，
+  全站扫描 `https?:\s+` 在 dek 中 **0**、img src 中 **0**；
+  `/pages.html` 的 `https:// groups.google.com` 已拼回为可读 URL。
+
+### 验证（视觉终检后重建）
+
+- `svelte-check` **0 errors / 3 warnings**（均在未触动的 `json-viewer/*`）；
+- 单测：`excerpt.test.ts` **17/17**（新增 CJK 标点归一、西文空格保留、URL 协议头 3 条）、
+  `render.test.ts` **10/10**；server 全量 **631 passed / 2 failed**
+  （仍只有 `publish-helper.test.ts` 两条既有失败，stash 后复现，与本轮无关）；
+- `pnpm build` **EXIT 0**；`tests/ssg.e2e.ts` **24/24 passed**；
+- 截图更新：`code-highlight.png`（滚到真实代码块）、`front-320.png`、`article-1440/390-mobile`。
+
+### ✅ 详情页「报纸编辑部级」重做（Owner PR #12，2026-12-08）
+
+Owner 反馈：**详情页才是真正要阅读的内容，要按报纸风格重做，大胆点；高亮也要和报纸一致。**
+
+- **版面头**（`ArticleHeader`）：报头横条（`GAUBEE 日报 · 第 01 版` + 日期，3px 双线压顶）
+  - section 眉标（`头版 / SECTION 01 · 文章 · ESSAY`）+ 大标题（clamp 30–46px，可跨栏）
+  - 4px 朱红竖线导语 + byline 信息条（文/作者 · 日期 · 约 N 分钟 · N 字 · 更新 · 标签）。
+    正文仍收在 **640px 量度**（实测 `bodyWidth=640`，`headX=bodyX=258`）。
+- **首字下沉**：构建期把首字包进 `<span class="dropcap">`（`render.ts`），包含三条实测判定：
+  跳过 blockquote/列表/表格内段落、穿透 `**加粗**` 等行内包裹取字、
+  跳过「摘要：」「AI …」这类标签/缩写开头。桌面 **5.6em ≈ 3 行**（实测 95px / 行高 32px = 2.97 行），
+  移动端 5.2em。文章集合 63 篇中 49 篇生效；X 归档短评（卡片流）显式关闭。
+- **h2/h3 编号题**：构建期标注 `data-sec="lead"`（有 h2 标 h2，整篇只有 h3 时标 h3），
+  CSS counter 出 `SEC. 01 / 02…` + 3px 实黑开栏线；h3 用小型大写 + 左细线。
+- **编号一致性**（本次重点修复）：抽出纯函数 `numberHeadings()`，**没有 h2 时 h3 当小节**，
+  杜绝 `00.x`。0060（全 h3）目录实测 `01…07`，正文 `SEC. 01…07` 与之一一对应；
+  0038（h2+h3）为 `01 / 01.1 / 02`。单测覆盖「只有 h3」「h2+h3」「h4 不进编号」三种形态 + 边界。
+- **引用**：朱红 4px 竖线 + 大引号水印（`::before` 44px Georgia 引号，38% 不透明）。
+- **表格**：报纸账目表样 —— 顶线 2px、表头下线、细行线、底线 2px 收口，无网格；
+  外层 `.table-block` 用 counter 出「表 01」，且编号在滚动容器**外**（宽表横滚不带走编号）。
+- **图注**：`图 01 ·` 编号 + 1px 细分隔线 + 左对齐（在 `.read-scroll` 外同表格逻辑）。
+- **代码块**：语言标签（`JAVASCRIPT` 等，位于滚动容器外）+ 2px 实黑顶线/细底线 + 纸底；
+  行内代码用纸面深一档 `#efe4c4`。
+- **侧栏 `ArticleAside`**（宽屏 sticky，≤960px 整栏隐藏）：本期目录（`01` 编号 + 当前高亮）、
+  本文信息（字数/阅读/更新）、标签、前后篇。
+- **页脚**：`— 全文完 —` + 版权版次行（`Gaubee 日报 · 第 01 版 · 日期 · © 年 作者`）+ 上下篇 +
+  延伸阅读**双栏**（实测 `grid-template-columns` 2 轨）。
+- **阅读进度**：纸框顶部 2px 朱红线（`reading.js` 以 rAF 合并滚动），无 JS 时保持 0 宽。
+- **TOC 高亮修复**：原 IntersectionObserver 的 `rootMargin: -20%/-70%` 只有视口中 10% 可触发，
+  实测程序化滚动整段跳过、大纲恒空。改为「视口上方 34% 线之上的最后一个标题」，
+  实测滚动推进为 `01 → 03 → 05`。
+
+### 报纸 Shiki 主题（`src/lib/markdown/shiki-themes.ts`）
+
+- `gaubee-paper`（纸 `#f3ead2` / 墨 `#171512`）：keyword `#8c1f14`、string `#2f6f4f`、
+  number `#7a5c14`、function `#315c2b`、type `#5c2a20`、comment `#6d6353` 斜体。
+- `gaubee-night`（纸 `#1b1814` / 墨 `#ece2c8`）：keyword `#d99070`、string `#9cc08a`、
+  number `#d6b36a`、function `#b7d3a8`、type `#c9a27a`、comment `#a3967c`。
+- 替换 `github-light-default` / `github-dark-default`；`x-archive.css` 的
+  `--syntax-*` 同步到同一套值，`::highlight` 26 分类与 inline code 一并换色。
+- **踩坑**：Shiki 只读 `settings`，把规则写在 `tokenColors`（VSCode 别名）+ 空 `settings`
+  会导致「有高亮但不分色」（全退回默认前景色）。本次已改为 `settings` 并加单测锁定；
+  构建产物实测 7 种色相齐全（`#8C1F14 / #315C2B / #2F6F4F / #7A5C14 / #5C2A20 / #6D6353 / #171512`）。
+
+### 验证（详情页重做后）
+
+- `svelte-check` **0 errors / 3 warnings**（warning 全在未触动的 `json-viewer`/`HistorySettingsSection`）；
+- 单测：新增 `heading-numbers.test.ts` 5 条、`reading-stats.test.ts` 5 条、
+  `shiki-themes.test.ts` 5 条；`render.test.ts` 15 条（含首字下沉/语言标签/表块/section 角色）；
+  server 全量 **654 passed / 2 failed**（仍是 `publish-helper.test.ts` 两条既有失败）；
+- `pnpm build` **EXIT 0**；`tests/ssg.e2e.ts` **34/34 passed**（原 24 + 新增 10：
+  报头/眉标/byline、首字下沉跨 3 行、编号无 `00.x`、h2+h3 混排、侧栏 sticky、页脚全文完/双栏、
+  进度条推进、TOC 滚动高亮、移动端 16px/1.85 + 无横向溢出、移动端全部热区 ≥44px）；
+- 移动端实测：`scrollWidth == clientWidth`（320/390/768/1440 均无横向溢出）、
+  正文 16px/1.85、侧栏 `display:none`、折叠目录热区 64px（768 下 44px）、
+  互链/标签/上下篇/延伸阅读热区 44px；
+- 四组合（站点明/暗 × OS 明/暗）：代码块 pre 底 `rgb(243,234,210)` / `rgb(27,24,20)`，
+  token 背景全 `rgba(0,0,0,0)`，OS 偏好不参与；
+- 截图：`article-1440.png`、`article-390-mobile.png`、`article-nojs.png`、
+  `article-body-sec.png`（SEC 编号）、`article-quote.png`（引文）、`article-table.png`、
+  `article-toc.png`（目录高亮）、`article-footer.png`（全文完/双栏）、
+  `code-paper-light.png` / `code-paper-dark.png`。
+
 ## 当前架构（第二阶段改造后）
 
 ```

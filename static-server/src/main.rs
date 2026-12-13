@@ -7,7 +7,8 @@
 //!    Pingora 是代理/LB 框架、无静态文件模块，故选 axum + tower-http 标准生态。
 //! 2. 查找语义与退役的 deploy/nginx.conf 逐条对齐（四级 try_files）：
 //!    `$uri` / `$uri/index.html`（ServeDir 内置）→ `$uri.html`（扁平 SSG，fallback 阶段一）
-//!    → `/index.html`（SPA fallback，阶段二；未知路径由 SPA 渲染 NotFound）。
+//!    → `$uri/index.html`（目录 SSG，`/` 即预渲染的报纸头版，fallback 阶段二）
+//!    → `/app.html`（SPA fallback，阶段三；未知路径由 SPA 渲染 NotFound）。
 //! 3. 缓存矩阵（Router::layer 覆盖所有路由含 fallback）：默认 no-cache
 //!    （协商缓存，发布即时生效）；`/_app/immutable/*`（vite 内容哈希资产）一年 immutable。
 //! 4. MIME 修正：`.md` 显式 text/markdown（raw markdown 端点）。
@@ -333,7 +334,8 @@ fn free_disk_bytes(dir: &Path) -> Result<u64, String> {
 /// nginx try_files 的后三级（`$uri` 精确命中由 ServeDir 完成）：
 /// 1. `{path}.html` —— SvelteKit SSG 扁平格式（如 /pages → /pages.html）
 /// 2. `{path}/index.html` —— SSG 目录格式（如 /pages/archive/）
-/// 3. `{root}/index.html` —— SPA fallback（编辑器等客户端路由）
+/// 3. `{root}/app.html` —— SPA fallback（/app/* 工具路由）
+///    注：`{root}/index.html` 是预渲染的报纸头版（`/`），不可被 fallback 覆盖。
 ///
 /// 注：`/` 由 ServeDir 的 index 兜不住（append_index 已关），
 /// 在此统一按第 2 级（`/` → `//index.html` 归一为 `/index.html`）处理。
@@ -361,7 +363,8 @@ async fn fallback(req: Request<axum::body::Body>, root: PathBuf) -> Result<Respo
     }
 
     // 阶段三：SPA fallback（缓存头由外层 cache_and_mime middleware 统一处理）
-    match ServeFile::new(root.join("index.html")).oneshot(req).await {
+    // 用 app.html 而非 index.html：后者是预渲染的报纸头版（`/` 的真实产物）。
+    match ServeFile::new(root.join("app.html")).oneshot(req).await {
         Ok(resp) => Ok(resp.into_response()),
         Err(_) => Ok(StatusCode::NOT_FOUND.into_response()),
     }

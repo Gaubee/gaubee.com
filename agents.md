@@ -90,8 +90,9 @@ gaubee.com（zone 在阿里云 DNS，NS=dns9/dns10.hichina.com）
 ### 静态服务器（static-server/，2026-08-15：nginx → Rust）
 
 - **选型**：axum + tower-http（Pingora 是代理/LB 框架、无静态文件模块，不适用）。
-  `ServeDir`（path 安全 + MIME + 协商缓存）+ 两级 fallback（`{path}.html` 扁平 SSG →
-  SPA index.html）+ `CompressionLayer` gzip + middleware 缓存矩阵，~150 行。
+  `ServeDir`（path 安全 + MIME + 协商缓存）+ 三级 fallback（`{path}.html` 扁平 SSG →
+  `{path}/index.html` 目录 SSG（`/` 即预渲染的报纸头版）→ `app.html` SPA 兜底）
+  + `CompressionLayer` gzip + middleware 缓存矩阵，~150 行。
 - **镜像**：三阶段（node 站点构建 → rust:1-alpine musl 编译 → **scratch** 运行时），
   最终镜像 ≈ 15-25MB（nginx:alpine 的一半以下）；非 root（65532）+ 容器内 8080。
 - **scratch 无 shell**：不支持 exec 型 healthcheck，探活用 `/healthz` 路由（外层反代/1Panel）。

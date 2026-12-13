@@ -16,7 +16,7 @@ import { expect, test } from "@playwright/test";
 test.describe("响应式布局切换", () => {
   test("桌面视口（1280）：侧栏显示 + 移动组件隐藏 + 横排", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
+    await page.goto("/app");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1500);
 
@@ -43,7 +43,7 @@ test.describe("响应式布局切换", () => {
 
   test("移动视口（393）：侧栏隐藏 + 移动组件显示 + 竖排", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 });
-    await page.goto("/");
+    await page.goto("/app");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1500);
 
@@ -70,7 +70,7 @@ test.describe("响应式布局切换", () => {
 
   test("桌面视口下组件不重叠（sidebar 在左、主区在右）", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
+    await page.goto("/app");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1500);
 
@@ -106,7 +106,7 @@ test.describe("响应式布局切换", () => {
   test("桌面视口：bottom 区展开后暗色按钮可点击（历史 bug 回归保护）", async ({ page }) => {
     // 历史 bug：bottom 区展开后 xterm 溢出覆盖 StatusBar，暗色按钮无法点击
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
+    await page.goto("/app");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1500);
 
