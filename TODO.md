@@ -138,6 +138,8 @@
 
 ## 第四阶段：报纸式内容站 Milestone A（2026-12-08）
 
+> 2026-12-13：PR #12 squash 合并（`5ffa410a`）并部署生产。线上验收：`/` 25,120 B（头版）、`/pages` 50,714 B、文章页/`/app`/字体/`sw.js` 均 200；未知路径仍走 SPA 兜底（B 起缺失静态资产改 404）。
+
 目标：解决「长文被 1469 条短评埋没」与「阅读站样式被 SPA 工具税拖累」。
 
 ### ✅ 阅读层（不引入 Tailwind）
@@ -1748,6 +1750,8 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 发布：APK v0.1.24（build 25，arm64-v8a，debug 签名，sha256 `dd67915f012d53e8750037994e8c1561a055e9fa7f35d507afd54fcc4cee47e3`）已上 Release `gaubee-x-v0.1.24` 与 `https://x.gaubee.com/download/gaubee-x.apk`（镜像 sha256 已核对）；Web 已重新部署并通过线上走查（首页解锁、视频空链接校验、GitHub 605 个仓库加载、选中 `Gaubee/gaubee.com`、文件 tab 进入目录），issue #8 已回报。Pixel 4 真机已验首页、视频页与 GitHub 605 仓库列表（覆盖安装保留登录态）；选中仓库后的概览/文件走查以 Web 结果为准（设备与并行 Echo 音频测试共用，不抢占）。
 
 ## 第四阶段：报纸式内容站 Milestone B（2026-12-08，性能）
+
+> 2026-12-13：PR #13 squash 合并（`326ef0f7`）并部署生产。本地实测：头版 br 6,718 B / gzip 8,542 B / identity 25,132 B；SW no-store、字体 30 天 SWR、immutable 1 年、ETag 304、缺失静态资产 404；static-server `cargo test` 109 项、`tests/ssg.e2e.ts` 52/52。线上复核：`/` br **6,725 B**、`/pages` br 12,149 B、`/pages/search` 15,072 B 静态页、`/api/search` 200、变体图 `image/avif` + immutable、ETag 304、缺失资产 404。
 
 目标：首开体积与传输/缓存/图片管线；不改报纸版式、文案与 URL。
 
