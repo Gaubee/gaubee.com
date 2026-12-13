@@ -27,6 +27,7 @@
 
 ## 待办
 
+- [ ] 视频下载页空状态卡片下方留白偏多：`empty_state` 在输入卡片内被拉高后底部留大片空白（2026-12-13 视觉巡检 `tests/screens/v0125/02-video.png` 实证）；应让空状态与卡片收拢同高，或让占位区不撑满
 - [ ] SSG hydration 减重：Owner 选 B+C（`csr = dev` + events 媒体 island），待实施
 - [x] GitHub 私有仓库 scope：已改为 `repo user read:org` 并部署；旧 token 需重新登录
 - [x] gaubee-x 已并入 gaubee.com 仓库 `./gaubee-x`（本目录为 canonical）
