@@ -1746,3 +1746,80 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - [x] 无头测试：`cargo test` 全绿（含 GitHub 统一工作区、搜索/筛选/临时仓库折叠、视频空链接校验）；native/wasm `cargo check` 通过。
 - [x] macOS 原生截图验收：视频 idle/error、GitHub 仓库/概览/文件/Issues/编辑（fixture 数据）在 `gaubee-x/tests/screens/redesign/`。
 - [x] 发布：APK v0.1.24（build 25，arm64-v8a，debug 签名，sha256 `dd67915f012d53e8750037994e8c1561a055e9fa7f35d507afd54fcc4cee47e3`）已上 Release `gaubee-x-v0.1.24` 与 `https://x.gaubee.com/download/gaubee-x.apk`（镜像 sha256 已核对）；Web 已重新部署并通过线上走查（首页解锁、视频空链接校验、GitHub 605 个仓库加载、选中 `Gaubee/gaubee.com`、文件 tab 进入目录），issue #8 已回报。Pixel 4 真机已验首页、视频页与 GitHub 605 仓库列表（覆盖安装保留登录态）；选中仓库后的概览/文件走查以 Web 结果为准（设备与并行 Echo 音频测试共用，不抢占）。
+
+## 第四阶段：报纸式内容站 Milestone B（2026-12-08，性能）
+
+目标：首开体积与传输/缓存/图片管线；不改报纸版式、文案与 URL。
+
+### ✅ 传输与缓存（B1）
+
+- static-server 增开 Brotli；构建期 `.br`/`.gz` 优先，缺失才实时压缩（quality 5）。
+  `/_app/immutable`、`/assets/_variants`、`/reader/chunk-*` → 一年 immutable；
+  `/assets|/fonts|/reader/*|/pwa-*|/og-*` → 30 天 + SWR；`/search-index` → 10 分钟 + SWR；
+  `/sw.js` → no-store；HTML 与其余 → no-cache + 弱 ETag/304（编码参与派生）。
+- `scripts/ssg-compress.ts`：3836 个文件 92.3MiB → br 19.0MiB（20.6%）/ gzip 23.8MiB（25.8%）；
+  Dockerfile 产物闸校验 `index.html.br` 与变体清单。
+- `static-server/src/http_cache.rs` 作为策略单一事实源；Rust 测试 75 → 106 项
+  （HTML 不长缓存、hashed 资产 immutable、编码变体 ETag 独立等）。
+
+### ✅ 图片变体（B1）
+
+- `scripts/build-image-variants.ts`：46 张引用图 × 360/720/1280 双格式（WebP q78 / AVIF q55），
+  124 个变体，18.2MiB → 3.2MiB；目录段用源图 sha256 前缀，可一年 immutable。
+- `render.ts` 输出 `<picture>` + srcset + sizes + 真实宽高；sizes 按实测版心
+  （≤960px = 100vw-50px，其余 640px）——1x 桌面从 1280 档降到 720 档；
+  文档首图 `loading=eager fetchpriority=high`，其余 lazy。0017 五图下载 376KiB → 154KiB（-59%）。
+
+### ✅ 构建清理（B1）
+
+- postbuild 删除 1615 个 `__data.json`（17.4MiB）；static-server 对 `__data.json` 显式 404。
+
+### ✅ 按需搜索（B2）
+
+- 新增 `/pages/search`（SSG，`csr=false`）：表单 GET + 状态机（idle/loading/results/empty/error）
+  + 三个浏览入口 + `<noscript>` 说明；`noindex,follow` + canonical。
+- `static/search.js` 只由搜索页加载：提交后 POST `/api/search`（2.5s 超时），
+  首开不加载 18.7MB 静态索引、不引入 MiniSearch；href `/article/…` → `/pages/article/…`；
+  结果全部 textContent 构建；`?q=` 自动检索 + replaceState 保持可分享。
+- Masthead 搜索入口从 A1 占位改为真实入口；SW v8 预缓存收敛为 `/` + `/pages`，
+  `?q=` 查询态不入缓存，静态资源交给 HTTP 缓存矩阵。
+
+### ✅ 验收与实测（口径已按独立复核修正）
+
+- `pnpm check` 0 错误；`tests/ssg.e2e.ts` 24 → **38** 条全过；Rust 109 项全过。
+- 首开（preview + Playwright，PerformanceResourceTiming）：
+  头版 HTML 25.2KB raw / br 6.7KB；阅读 CSS 49.3KB raw / br 9.2KB（gzip 13.7KB）；
+  reading.js 5.1KB raw / br 1.9KB；搜索页索引 0 字节。
+- **字体：未达 120KB 预算**（独立复核 P1-3 口径修正，实测确认）。
+  预载只有 latin 23.7KB + han-common 59.2KB = **81.0KiB**，但页面实际渲染用字会
+  连带拉 Bold 与 han-extra 子集（preview + PerformanceResourceTiming，1440×1000）：
+  - `/`：6 片 **515.2KiB（527.6KB）**
+  - `/pages/search`：5 片 **478.8KiB（490.3KB）**
+  - 文章页 0017：6 片 **515.2KiB（527.6KB）**
+  如实记为「未收口」，列入后续决策（han-extra 按字频再分片 / Bold 改合成 / 收紧用字表）。
+
+### ✅ 视觉复核收尾（2026-12-08）
+
+- **图片不再被放大到 640px**（两轮 P1）：
+  ① 源图 <640px 的（0026 的 417/607）直出原图；
+  ② 源图 ≥640 但**最大变体只有 360 档**的（0018/img-2 671、0023/package-json-vars 696、
+  0028/show-loading 677）同样直出原图——它们此前把 360 位图拉到 640 渲染，反而更糊。
+  判据改为「源图 ≥ 版心 **且** 最大变体 ≥ 版心」。渲染宽度实测：
+  0026 的 417→419、607→609；三张 360-only 图 671/696/677 → 640/640/640（max-width 正确收窄），
+  0017 的 5 张仍走 720 档、渲染 599px。
+- **搜索页移动端热区 ≥44px**（390 实测）：返回头版 69×44；浏览入口 340×44 ×3；
+  结果标题 340×44 ×2（修复前 65×14 / 54×18·27×18 / 169×24）。
+- **搜索列宽 760px 居中**（修复前 1261px，摘要 80+ 汉字/行）：表单/状态/列表/kicker 均
+  760px @x340（1440）；段内规则的 `margin` 简写会覆盖 `margin-inline: auto`，故该约束
+  必须放在 9.5 段末。
+- **文案**：搜索页说明改为「按相关度排序（同分时按发布时间倒序）」，与 `dedupe_and_page`
+  的 score→date tiebreak 一致；`/pages` 浏览入口的「按时间倒序」属实，保留。
+- **`li > figure`（0017「相关图片」）**：`:has(figure)` 去 marker + 去 2.4em 缩进，
+  figure 640px 与正文左缘对齐（左缘 260 == 260）；208 个普通文字列表仍保留 disc marker。
+- **尾斜杠归一**：`/pages/search/`（nginx 参考配置 `rewrite`）→ permanent 归一到无斜杠；
+  static-server 的 `trim_matches('/')` 天然已归一。
+- **单格式变体**：只有 WebP 时输出 `<source type="image/webp">`，不再整体退回原图。
+- 截图（`tests/jules-scratch/screenshots/`，gitignored）：`article-desktop.png` 现在 5/5 图全部
+  绘出（截图前逐屏滚动 + `await img.decode()`）；新增 `article-0018/0023/0028.png`、
+  `search-empty-desktop.png`、`search-error-desktop.png`、`search-results-mobile.png`。
+

@@ -1246,6 +1246,17 @@ body {
   border: 1px solid var(--paper-rule-faint);
 }
 
+/*
+ * 响应式图片容器（Milestone B，2026-12-08）：
+ * render.ts 在变体清单命中时输出 `<picture><source srcset…><img></picture>`。
+ * `<picture>` 默认 inline——里面的 img 是 block，会落进匿名块盒，
+ * max-width 仍生效但容器宽度不再跟随正文栏。显式 block 让版式与改造前一致。
+ */
+.read-body picture {
+  display: block;
+  max-width: 100%;
+}
+
 .read-body figure {
   margin: 22px 0;
   text-align: center;
@@ -2089,6 +2100,250 @@ body {
   font-size: 11px;
   color: var(--paper-ink-faint);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------------
+ * 9.5 搜索页（/pages/search，Milestone B）
+ *     只复用既有报纸排版类（.front-kicker / .section-head / .side-list），
+ *     这里只补表单与结果行本身。作用域限定在 .paper-root 内（阅读层独占）。
+ * ------------------------------------------------------------------------- */
+/*
+ * 搜索页的列宽约束放在 9.5 段末（见 `.search-shell-width` 注释）：各规则自带的
+ * `margin` 简写会覆盖 `margin-inline: auto`，必须后置声明才能全部居中。
+ */
+.search-form {
+  margin: 0 0 18px;
+}
+
+.search-label {
+  display: block;
+  font-size: 11.5px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--paper-ink-soft);
+  margin-bottom: 6px;
+}
+
+/* 输入行：输入框吃掉剩余宽度，按钮固定宽度（窄屏也不挤成两行） */
+.search-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* 触控目标 ≥44px；17px 与正文同字号，避免 iOS 聚焦缩放 */
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--paper-ink);
+  background: var(--paper-bg-card);
+  border: 1px solid var(--paper-rule-soft);
+  border-radius: 2px;
+}
+
+.search-input:focus-visible {
+  outline: 2px solid var(--paper-accent);
+  outline-offset: 1px;
+}
+
+.search-submit {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: var(--paper-bg-card);
+  background: var(--paper-accent);
+  border: 1px solid var(--paper-accent);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.search-submit:hover:not(:disabled) {
+  background: var(--paper-accent-soft);
+  border-color: var(--paper-accent-soft);
+}
+
+.search-submit:disabled {
+  /* 检索进行中：保持可读但不暗示可再点（与 loading 态文案配合） */
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.search-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--paper-ink-faint);
+}
+
+/*
+ * 状态区：idle/loading/empty/error 共用一块，脚本只换文案 + data-search-state。
+ * results 态时这块仍然显示（「共 N 条」是结果的一部分，不是错误）。
+ */
+.search-status {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--paper-ink-soft);
+  border-left: 3px solid var(--paper-rule-faint);
+  padding-left: 10px;
+}
+
+.search-status[data-search-state="error"] {
+  color: var(--paper-accent);
+  border-left-color: var(--paper-accent);
+}
+
+.search-status[data-search-state="loading"] {
+  color: var(--paper-ink);
+  border-left-color: var(--paper-marker);
+}
+
+.search-status[data-search-state="empty"] {
+  border-left-color: var(--paper-marker);
+}
+
+/* 结果列表：与 .feed-item 同一节奏（日期/分类 + 标题 + 摘要），但单列 */
+.search-results {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+}
+
+.search-result {
+  padding: 12px 0;
+  border-bottom: 1px dotted var(--paper-marker);
+}
+
+.search-result:first-child {
+  padding-top: 0;
+}
+
+.search-result h3 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.search-result h3 a {
+  color: var(--paper-ink);
+  text-decoration: none;
+}
+
+.search-result h3 a:hover {
+  color: var(--paper-accent);
+}
+
+/* 元信息行（日期 · 应用名）：与 .feed-date 同口径，但跟在标题上方 */
+.search-result-meta {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  letter-spacing: 0.06em;
+  color: var(--paper-ink-faint);
+}
+
+.search-result-excerpt {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--paper-ink-soft);
+}
+
+.search-browse {
+  margin-top: 26px;
+}
+
+/* ---------------------------------------------------------------------------
+ * 9.6 搜索页触控目标（视觉复核 P1，2026-12-08）
+ *
+ * 三处链接原本只有「文字大小」的命中区（390px 实测）：
+ *   返回头版 65×14、浏览入口 54×18 / 27×18、结果标题 169×24。
+ * 全部改成整行可点的 ≥44px（iOS HIG / Material 共同的最小推荐值）。
+ * 只作用于搜索页专属选择器（.search-kicker / .search-browse / .search-result），
+ * 不触碰 A1 的头版与列表版式。
+ * ------------------------------------------------------------------------- */
+.search-kicker > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  /* 尾部留一点水平 padding，命中也覆盖箭头的右侧空白 */
+  padding-inline: 2px;
+}
+
+.search-browse .side-list li {
+  /* 行高由链接本身提供（44px）；li 只留一点下缘，元信息紧贴链接 */
+  padding: 0 0 6px;
+}
+
+.search-browse .side-list a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  /* 15px 接近正文，避免移动端读起来像「附注」 */
+  font-size: 15px;
+}
+
+.search-result h3 {
+  margin: 0;
+}
+
+.search-result h3 a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/*
+ * 搜索页列宽（视觉复核 P2，2026-12-08）：760px 上限 + 居中。
+ * 必须放在本段**最后**——上方 .search-form / .search-status / .search-results
+ * 都带 `margin` 简写，会把 `margin-inline: auto` 覆盖掉；先前放在段首时
+ * 只有表单居中、状态区贴左（1440 实测 x49 vs x340）。
+ */
+.search-kicker,
+.search-form,
+.search-status,
+.search-results,
+.search-browse {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+/* ---------------------------------------------------------------------------
+ * 9.7 正文列表里的整图（0017「相关图片」）
+ *
+ * markdown 里「有说明文字 + 缩进图」会渲染成：
+ *   <ul><li>…链接…</li><li>相关图片<ul><li><figure>…
+ * 内层列表的空心项目符 + 2.4em 缩进让图比栏宽窄一截；外层「相关图片」这行
+ * 还会在左侧留一个孤立的空心点（它本身只是引导语，不是列表项）。
+ * `:has()` 只在「真的有 figure 的列表」上生效；不支持 :has 的浏览器退回原样
+ * （不影响 A1 的普通文字列表）。
+ * ------------------------------------------------------------------------- */
+/*
+ * 用后代 `figure` 而不是 `> li > figure`：0017 的结构是
+ *   <ul><li>链接…</li><li>相关图片<ul><li><figure>…
+ * 外层 `<ul>` 的直接子节点里没有 figure（它在第二层 li 里），只匹配直接子级
+ * 会漏掉外层 2.4em 缩进（实测 figure 左缘比正文左缘多 41px）。
+ */
+.read-body ul:has(figure) {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+/* 父级 li（「相关图片」这类引导行）：子孙里真有 figure 时也去 marker */
+.read-body li:has(figure) {
+  list-style: none;
+}
+
+.read-body li > figure {
+  /* 图在 li 内：去掉列表项默认的纵向挤压，图直接占满栏宽 */
+  margin: 12px 0;
 }
 
 /* ---------------------------------------------------------------------------
