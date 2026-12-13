@@ -494,9 +494,10 @@ test.describe("文章详情页移动端（390px）", () => {
       };
     });
 
-    // 必须是 max() 下限（min() 会被 100% 吃掉，表格仍被压窄）
+    // 必须是 max() 下限（min() 会被 100% 吃掉，表格仍被压窄）。
+    // 注意：构建期 CSS 会把 32rem 编译成 512px，故按 px 值断言（等价表示）。
     expect(table.minWidth).toContain("max(");
-    expect(table.minWidth).toContain("32rem");
+    expect(table.minWidth).toContain("512px");
     // 表格宽度大于容器可视宽 ⇒ 需要横滚；而不是被压到容器宽
     expect(table.tableWidth).toBeGreaterThan(table.scrollViewport);
     expect(table.scrollable, "表格没有产生横向滚动").toBe(true);
