@@ -127,6 +127,8 @@ export const CATEGORIES: Category[] = [
         "pretraining",
         "decoder-only transformer",
         "parameter decoder",
+        // MoE 推理类（2026-12-14：Betelgeuse-AI/Betelgeuse）
+        "mixture-of-experts",
       ),
   },
   {
@@ -202,7 +204,9 @@ export const CATEGORIES: Category[] = [
         "shadcn",
         "web component",
         "layout",
-      ),
+      ) ||
+      // 无 topics 的 Native UI 框架（2026-12-14：anomalyco/rune）
+      inText(r, "rune: native ui framework"),
   },
   {
     name: "样式、动效与可视化",
@@ -506,7 +510,9 @@ export const CATEGORIES: Category[] = [
         "效率工具",
       ) ||
       // 无 topics 的 Windows 系统稳定性守护（2026-12-08：LoreanXavier/WinCompositorGuard）
-      inText(r, "compositor & input stability", "wddm gpu priority"),
+      inText(r, "compositor & input stability", "wddm gpu priority") ||
+      // 无 topics 的学习/效率 Web 应用（2026-12-14：zyronon/TypeWords）
+      inText(r, "practice english"),
   },
   {
     name: "知识管理、Markdown 与编辑器",
