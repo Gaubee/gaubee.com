@@ -111,10 +111,20 @@
     {/if}
   </div>
 
-  <!-- 互链：原始 Markdown（机器可读）+ 编辑器直达（工具已迁出公共导航） -->
+  <!--
+    互链：原始 Markdown（机器可读）+ 编辑器直达（工具已迁出公共导航）。
+    视觉复核 P1-4：下划线用 text-decoration 贴文字；44px 热区是独立的
+    透明层 .link-hit（真实元素，可被 E2E 量到），不再是随 padding 漂移的边框。
+  -->
   <div class="article-links">
-    <a href={rawHref}>查看原始 Markdown</a>
+    <a class="link-item" href={rawHref}>
+      <span class="link-hit" aria-hidden="true"></span>
+      <span class="link-text">查看原始 Markdown</span>
+    </a>
     <span aria-hidden="true" class="sep">·</span>
-    <a href={editorHref}>在编辑器打开</a>
+    <a class="link-item" href={editorHref}>
+      <span class="link-hit" aria-hidden="true"></span>
+      <span class="link-text">在编辑器打开</span>
+    </a>
   </div>
 </header>

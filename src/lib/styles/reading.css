@@ -931,37 +931,37 @@ body {
  *
  * 原先用 `border-bottom: 1px dotted` 画下划线，又为了 44px 热区加了
  * `padding-block: 14px + margin-block: -14px` —— 边框跟着 padding 一起下移，
- * 虚线落在文字下方 14px 处，看起来像贴在目录框顶部的一段悬空虚线
- * （320/390 下尤其明显，两条虚线还会叠成双线）。
+ * 虚线落在文字下方 14px 处，在目录框顶部形成一段悬空虚线（320/390 尤其明显）。
  *
- * 改法：下划线用 `text-decoration`（永远贴着文字基线），热区用独立的
- * 透明层（.link-hit），两者不再互相影响。
+ * 现在三层分离：
+ *   a.link-item  —— 定位容器，高度 = 文字行高（不参与撑高）
+ *   .link-hit    —— 透明热区（真实元素，min-height 44px），绝对定位不占流
+ *   .link-text   —— 可见文字，下划线用 text-decoration（永远贴基线）
  */
-.article-links a {
+.article-links .link-item {
   position: relative;
   display: inline-block;
   color: var(--paper-ink-soft);
+  text-decoration: none;
+}
+
+.article-links .link-hit {
+  position: absolute;
+  inset-block: -14px;
+  inset-inline: -4px;
+  min-height: 44px;
+  display: block;
+}
+
+.article-links .link-text {
   text-decoration: underline dotted var(--paper-rule-soft);
   text-underline-offset: 2px;
   text-decoration-thickness: 1px;
 }
 
-.article-links a::after {
-  /* 44px 命中区：只扩点击范围，不产生任何可见盒子 */
-  content: "";
-  position: absolute;
-  inset-block: -14px;
-  inset-inline: -4px;
-  min-height: 44px;
-}
-
-.article-links a:hover {
+.article-links .link-item:hover .link-text {
   color: var(--paper-accent);
   text-decoration-color: currentColor;
-}
-
-.article-links a:hover {
-  color: var(--paper-accent);
 }
 
 .article-links .sep {
