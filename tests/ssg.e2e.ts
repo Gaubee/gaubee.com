@@ -475,6 +475,65 @@ test.describe("文章详情页移动端（390px）", () => {
     expect(chip!.hitH).toBeGreaterThanOrEqual(43.5);
     expect(chip!.overflows).toBe(false);
   });
+
+  test("窄屏表格不压窄：32rem 下限 + 容器横滚 + 页面不溢出", async ({ page }) => {
+    await page.goto("/pages/article/articles/0063.css-only-lqip-paper-dual-a9", {
+      waitUntil: "networkidle",
+    });
+    const table = await page.evaluate(() => {
+      const el = document.querySelector(".read-body table");
+      if (!el) throw new Error("正文缺少 table");
+      const scroll = el.closest(".read-scroll");
+      if (!scroll) throw new Error("表格未包 .read-scroll");
+      return {
+        minWidth: getComputedStyle(el).minWidth,
+        tableWidth: Math.round(el.getBoundingClientRect().width),
+        scrollViewport: Math.round(scroll.clientWidth),
+        scrollable: scroll.scrollWidth > scroll.clientWidth,
+        pageOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+
+    // 必须是 max() 下限（min() 会被 100% 吃掉，表格仍被压窄）
+    expect(table.minWidth).toContain("max(");
+    expect(table.minWidth).toContain("32rem");
+    // 表格宽度大于容器可视宽 ⇒ 需要横滚；而不是被压到容器宽
+    expect(table.tableWidth).toBeGreaterThan(table.scrollViewport);
+    expect(table.scrollable, "表格没有产生横向滚动").toBe(true);
+    // 横滚发生在容器内，页面本身不得横向溢出
+    expect(table.pageOverflow, "页面出现横向溢出").toBe(false);
+  });
+
+  test("窄屏 h1 不被压成孤字（keep-all 不在窄屏启用）", async ({ page }) => {
+    await page.goto("/pages/article/articles/0060.ai-lifeform", { waitUntil: "networkidle" });
+    const metrics = await page.evaluate(() => {
+      const h1 = document.querySelector<HTMLElement>(".article-head h1")!;
+      const style = getComputedStyle(h1);
+      // 逐字取行号，统计每行字数（判断是否有孤字行）
+      const range = document.createRange();
+      const node = h1.firstChild!;
+      const rows = new Map<number, number>();
+      for (let i = 0; i < (h1.textContent ?? "").length; i += 1) {
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const key = Math.round(range.getBoundingClientRect().top);
+        rows.set(key, (rows.get(key) ?? 0) + 1);
+      }
+      return {
+        wordBreak: style.wordBreak,
+        lines: rows.size,
+        charsPerLine: [...rows.values()],
+      };
+    });
+
+    // 窄屏放开 CJK 断行（keep-all 会把末行压成一两个字）
+    expect(metrics.wordBreak).toBe("normal");
+    expect(metrics.lines).toBeGreaterThanOrEqual(2);
+    // 每行至少 3 个字：杜绝「…设计初 / 稿」这类孤字行
+    for (const chars of metrics.charsPerLine) {
+      expect(chars, `某行只有 ${chars} 个字（孤字）`).toBeGreaterThanOrEqual(3);
+    }
+  });
 });
 
 test.describe("SSG no-JS 友好（禁用 JS）", () => {
