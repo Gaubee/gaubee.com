@@ -796,8 +796,12 @@ body {
   font-weight: 800;
   /*
    * 视觉复核 P2：中文标题默认可在任意两字间断行，实测会把「系统性」
-   * 拆成「系统 / 性」。keep-all 禁止 CJK 词内换行（只在空格/标点处断），
-   * 配合 balance 让长标题优先均衡分行。
+   * 拆成「系统 / 性」。用 `word-break: keep-all` 禁止 CJK 词内换行
+   * （只在空格/标点处断）；但它在窄屏会导致**孤字**（实测 390 下
+   * 「AI 生命体的系统性设计初 / 稿」——末行只剩一个字）。
+   *
+   * 折中：keep-all 只在有足够宽度时启用；`text-wrap: balance` 会优先
+   * 均衡分行。窄屏（<=640px）放开 CJK 断行，避免孤字比断词更难看。
    */
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -1319,11 +1323,14 @@ body {
   font-size: 13.5px;
   line-height: 1.7;
   /*
-   * 视觉复核 P2：窄屏表格给一个 32rem 的下限，让列宽保持可读，
+   * 视觉复核 P2：窄屏表格给 32rem 的**下限**，让列宽保持可读，
    * 由外层 .read-scroll 横向滚动，而不是把每列压成两三字宽。
-   * 宽屏（版心 40rem）下仍是 100% 铺满。
+   * 必须用 max() 而不是 min()：`min(100%, 32rem)` 在 390px 下会取
+   * 100% = 340px，表格照样被压窄、也不出横滚（实测列宽只有 47px）。
+   * 用 max() 后 390px 下取 512px → 触发横向滚动；宽屏（版心 640px）
+   * 取 100% → 自然铺满。
    */
-  min-width: min(100%, 32rem);
+  min-width: max(100%, 32rem);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2257,6 +2264,12 @@ body {
   .article-head h1 {
     font-size: clamp(26px, 8.2vw, 34px);
     line-height: 1.2;
+    /*
+     * 窄屏放开 CJK 断行：keep-all 在 390 实测会把标题压成
+     * 「…设计初 / 稿」的孤字形态，比断词更难读。balance 仍优先均衡分行。
+     */
+    word-break: normal;
+    overflow-wrap: break-word;
   }
 
   .article-head {
