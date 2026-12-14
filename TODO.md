@@ -2,6 +2,22 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 事件优先沉浸阅读（2026-12-14）
+
+- [x] 首页改为最近事件日期流，事件与文章分别进入 `/events`、`/articles` 静态索引；来源过滤和分页无 JS 可用，旧 canonical 与 `/pages` 路径兼容。
+- [x] 轻页头、暖白／暖黑阅读色板、统一排版与留白；以宋体标题、栏宽、细规则线和日期眉标恢复报纸的编辑层级，移除厚框/假版次/首字下沉，保留目录、阅读进度、图片和代码增强。
+- [x] 原生跨文档 VT、组件反馈、滚动条与移动 44px 热区；尊重减少动态效果，已复现冻结问题的 Chromium 149 及更旧版本保守降级导航 VT。
+- [x] 事件同源前后期、稳定排序和 UTC 日历日；摘要剔除引用原文及结构文字、受控解码实体；X 原／译切换支持键盘。
+- [x] 独立审查后修复返回锚点误退、对比度、首页侧栏嵌套滚动、摘要重复和日期时区问题。
+- [x] `pnpm -w run check`：0 error、3 个既有 warning；完整 `pnpm build` 与最终增量构建成功。
+- [x] 全量单测执行：779 条中 775 通过、4 失败；4 个断言失败与 `vfs.test.ts` 的 `window is not defined` 已在干净 `78793b41` 工作树原样重现，非本次引入；另一次 browser session timeout 单独记录为运行异常，不计作测试通过。
+- [x] 追加返工：宋体标题与报纸编辑层级、统一链接状态、规范 SVG、首绘无 LOGO、年/月归档目录、双向共享标题 VT、有界意图预取与 ProgressiveBlur。Chrome 159 已实测双向共享伪元素、稳定页头和真实预取请求去重。
+- [x] 新增聚焦验证：138 条单测通过；阅读页 CSS 预算回归后已恢复首页 1 条、全部详情最多 2 条 `_app` 样式。上一冻结产物 94/94 E2E 通过。
+- [x] 最终默认动效 E2E：95/95 通过，归档最后短月与所属年份位置高亮正确；Chrome 159 实测双向共享标题 ready/finished、header 零动画与结束后命名清理，预取真实请求与去重通过。
+- [x] 桌面明暗首页、事件详情、归档年/月目录、真实月锚点击与返回路径已走查；手机长文首屏、长段、行内代码、宽表和无页面级横溢已走查。
+- [x] 移动滚动合成差异已对照：Playwright Chromium 149 与 Chrome 159 在同一篇长文、同 viewport/scrollY 的 4 张图中均显示正文；纯黑像素 0%、最大连续背景横带 56px，正文无媒体遮挡或页面横溢。内置浏览器曾有一张空白合成帧，跨引擎未复现，归为 IAB 截图/滚动工具异常，不是可复现页面问题。移动页面本身仍按截图明确标注视觉满意度，而非只靠 DOM 通过。
+- [ ] 发布／合并（本轮未执行）。
+
 ## 历史阶段：Astro 静态博客时期（已完成，代码保留在 git 历史）
 
 旧版本基于 Astro 5 + React，在 `388208c` 处归档。
@@ -1781,7 +1797,7 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 ### ✅ 按需搜索（B2）
 
 - 新增 `/pages/search`（SSG，`csr=false`）：表单 GET + 状态机（idle/loading/results/empty/error）
-  + 三个浏览入口 + `<noscript>` 说明；`noindex,follow` + canonical。
+  - 三个浏览入口 + `<noscript>` 说明；`noindex,follow` + canonical。
 - `static/search.js` 只由搜索页加载：提交后 POST `/api/search`（2.5s 超时），
   首开不加载 18.7MB 静态索引、不引入 MiniSearch；href `/article/…` → `/pages/article/…`；
   结果全部 textContent 构建；`?q=` 自动检索 + replaceState 保持可分享。
@@ -1800,7 +1816,7 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
   - `/`：6 片 **515.2KiB（527.6KB）**
   - `/pages/search`：5 片 **478.8KiB（490.3KB）**
   - 文章页 0017：6 片 **515.2KiB（527.6KB）**
-  如实记为「未收口」，列入后续决策（han-extra 按字频再分片 / Bold 改合成 / 收紧用字表）。
+    如实记为「未收口」，列入后续决策（han-extra 按字频再分片 / Bold 改合成 / 收紧用字表）。
 
 ### ✅ 视觉复核收尾（2026-12-08）
 
@@ -1826,4 +1842,3 @@ kzf 指令：开发 osapp jsonviewer，ZCode 做基础版，Codex 补充高级�
 - 截图（`tests/jules-scratch/screenshots/`，gitignored）：`article-desktop.png` 现在 5/5 图全部
   绘出（截图前逐屏滚动 + `await img.decode()`）；新增 `article-0018/0023/0028.png`、
   `search-empty-desktop.png`、`search-error-desktop.png`、`search-results-mobile.png`。
-

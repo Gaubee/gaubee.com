@@ -2,14 +2,18 @@
  * Gaubee Service Worker —— SSG 阅读站加速 + SPA 首屏主题态注入。
  *
  * 范围：
- * 1. 阅读路由 GET：`/`（头版）与 `/pages/**`（HTML/JS/CSS/字体/图片）
- *    → stale-while-revalidate（先返回缓存，后台更新）。
- *    跳过 `/pages/raw/*`（原始 markdown 总取最新）。
+ * 1. 阅读路由 GET：`/`（头版）、`/events`、`/articles` 主索引与 `/pages/**`
+ *    （HTML/JS/CSS/字体/图片）→ stale-while-revalidate（先返回缓存，后台更新）。
+ *    跳过 `/pages/raw/*` 与所有带 query 的阅读 URL（搜索等查询态）。
  * 2. SPA navigation 请求（Accept: text/html，非阅读路由）：网络优先 + 主题态注入。
  *    在返回的 HTML <head> 末尾注入 <style>--primary-h</style>，杜绝刷新主题闪烁（增强）。
  *
  * 2026-12-08 Milestone A：根路径 `/` 从 SPA 桌面改为静态报纸头版，
  * 因此 `/` 归入阅读路由（走 SSG 缓存），不再被当成 SPA navigation 注入主题样式。
+ *
+ * 2026-12-14：主索引改为 `/events`、`/articles`（含分页 / 来源），它们与阅读详情
+ * 一样必须走 SSG 缓存，绝不能被 isSpaNavigation 当成 SPA 注入主题。读者脚本的
+ * `<link rel=prefetch as=document>` 也是同源 GET，按路径自然命中本缓存。
  *
  * 主题持久化：client postMessage({type:"THEME_HUE",hue}) 通知 SW，
  * SW 存入 Cache Storage 特殊 key，fetch 时读取注入。
@@ -18,7 +22,7 @@
  * 注册：见 src/lib/sw/register.ts，仅在 production + browser 注册（dev 下避免破坏 HMR）。
  */
 
-const CACHE_VERSION = "gaubee-sw-v8";
+const CACHE_VERSION = "gaubee-sw-v9";
 const CACHE_KEY = `gaubee-cache-${CACHE_VERSION}`;
 /**
  * 主题色相持久化的特殊 cache key。
@@ -30,42 +34,60 @@ const THEME_CACHE_KEY = "/__sw__/theme-hue";
 /**
  * 预缓存的核心 SSG 入口（install 时主动拉取，保证首次离线可用）。
  *
- * 2026-12-08（Milestone B）：只留 `/` 与 `/pages`。
- * - 去掉 `/pages/archive`：它是最大的 SSG 页之一（全站 1534 条按月分组），
- *   install 时抢带宽会拖慢首屏真正需要的资源；离线访问归档走
- *   stale-while-revalidate 的常规路径（访问过一次后就进缓存）。
- * - 不预缓存 `.html` 直链形态（/index.html、/pages.html）：同一产物的另一条 URL，
- *   缓存两份没有收益，且会让版本升级时的失效面变大。
+ * 2026-12-14：主入口收敛为 `/`、`/events`、`/articles`；额外保留 `/pages`
+ * （旧「全部内容」入口与离线 E2E 兼容）。最多 4 条，不预缓存归档 / 分页 /
+ * 详情，避免 install 抢首屏带宽；也不预缓存 `.html` 直链形态（同一产物缓存
+ * 两份没有收益，且放大版本升级的失效面）。
  */
-const PRECACHE_URLS = ["/", "/pages"];
+const PRECACHE_URLS = ["/", "/events", "/articles", "/pages"];
 
 /**
- * 是否应该 SSG 缓存该请求（阅读路由范围：`/` 头版 + `/pages/**`）。
+ * 路由归一：`.html` 直链、`/index`、尾斜线都映射到同一规范路径。
+ * shouldSsgCache 与 isSpaNavigation 共享，避免两条判断随新路由漂移。
+ */
+function normalizeRoute(pathname) {
+  let p = pathname.replace(/\/index(?:\.html)?$/, "/").replace(/\.html$/, "");
+  if (p.length > 1 && p.charAt(p.length - 1) === "/") p = p.slice(0, -1);
+  return p || "/";
+}
+
+/** 阅读站路径（非 SPA）：`/`、`/pages/**`、`/events/**`、`/articles/**`。 */
+function isReaderRoute(p) {
+  return (
+    p === "/" ||
+    p === "/pages" ||
+    p.startsWith("/pages/") ||
+    p === "/events" ||
+    p.startsWith("/events/") ||
+    p === "/articles" ||
+    p.startsWith("/articles/")
+  );
+}
+
+/**
+ * 是否应该 SSG 缓存该请求（阅读路由，含主索引与详情）。
  *
- * 2026-12-08（Milestone B）：范围不变，但排除 `?q=` 的搜索页结果——搜索结果是
- * 查询态，缓存 `?q=` 的 URL 既浪费空间又会让「同 URL 不同结果」成为可能
- * （脚本会在每次提交时自行请求，不需要 SW 介入）。
+ * 2026-12-14：新增 `/events`、`/articles` 主索引（分页 / 来源都是真实静态路径）。
+ * 读者 `<link rel=prefetch>` 的文档请求也是 GET，按路径命中；raw 与所有 query
+ * 查询态（搜索 ?q= 等）一律不缓存，避免同 URL 不同结果污染离线视图。
  */
 function shouldSsgCache(request, url) {
   if (request.method !== "GET") return false;
-  // 归一化路径（P2，独立复核 2026-12-08）：`/pages/search/` 与 `/pages/search`
-  // 是同一份静态产物，但原判断只认无尾斜杠形态；`/pages/search/?q=…` 会漏过
-  // 排除规则被当普通阅读页缓存。先去尾部 `/`（根 `/` 保留）再判。
-  let p = url.pathname;
-  if (p.length > 1 && p.charAt(p.length - 1) === "/") p = p.slice(0, -1);
-  const isReading = p === "/" || p === "/pages" || p.startsWith("/pages/");
-  if (!isReading) return false;
-  if (p.startsWith("/pages/raw/")) return false;
-  // 搜索页本身（不带参数）是静态外壳，可缓存；带 ?q= 的查询态不缓存。
-  if ((p === "/pages/search" || p === "/pages/search.html") && url.search) return false;
+  const p = normalizeRoute(url.pathname);
+  if (!isReaderRoute(p)) return false;
+  if (p === "/pages/raw" || p.startsWith("/pages/raw/")) return false;
+  if (url.search) return false;
   return true;
 }
 
-/** 是否是 SPA navigation 请求（HTML 文档，非 /pages）。 */
+/** 是否是 SPA navigation 请求（HTML 文档，排除阅读站与 API / Auth）。 */
 function isSpaNavigation(request, url) {
   if (request.method !== "GET") return false;
-  const p = url.pathname;
-  if (p === "/" || p === "/pages" || p.startsWith("/pages/")) return false;
+  const p = normalizeRoute(url.pathname);
+  if (isReaderRoute(p)) return false;
+  if (p === "/api" || p.startsWith("/api/") || p === "/auth" || p.startsWith("/auth/")) {
+    return false;
+  }
   // navigation 请求的 Accept 头含 text/html
   const accept = request.headers.get("accept") || "";
   return accept.includes("text/html");

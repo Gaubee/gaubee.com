@@ -7,6 +7,7 @@ import { parseMarkdown, parsePreview, type Collection } from "$lib/data/frontmat
 import { numberHeadings } from "$lib/markdown/heading-numbers";
 import { extractMarkdownHeadings } from "$lib/markdown/headings";
 import { ensureShikiLoaded, renderMarkdown } from "$lib/markdown/render";
+import { compareReadingOrder, findAdjacentInSeries } from "$lib/reading";
 import { loadSeoPosts } from "$lib/seo/load-content";
 import { error } from "@sveltejs/kit";
 
@@ -38,9 +39,9 @@ interface ArticleData {
   headings: Array<{ level: number; text: string; id: string; num: string }>;
   /** 阅读统计（汉字+拉丁词 / 分钟）。 */
   stats: ReadingStats;
-  /** 上一篇（同集合，时间更早）。 */
+  /** 上一篇（同源系列内时间更早）。 */
   prev: PostRef | null;
-  /** 下一篇（同集合，时间更新）。 */
+  /** 下一篇（同源系列内时间更新）。 */
   next: PostRef | null;
   /** 相关阅读（共享标签最多，同集合优先）。 */
   related: PostRef[];
@@ -51,39 +52,42 @@ function toRef(post: { collection: Collection; stem: string; title: string }): P
 }
 
 /**
- * 相邻文章 + 相关阅读（构建期一次算完，进静态 HTML）。
+ * 相邻内容 + 相关阅读（构建期一次算完，进静态 HTML）。
  *
- * - 上一篇 / 下一篇：同集合内按日期倒序，index+1 是更早（上一篇），index-1 是更新（下一篇）。
- * - 相关阅读：共享标签数降序；同标签数时同集合优先，再按日期倒序，最多 5 条。
+ * - 上一篇 / 下一篇：同一来源系列内按稳定全序排列。
+ *   文章 = 全部文章；事件 = 同一分类（X 日报、GitHub 日报、周报、月报、
+ *   X 归档、短评各自独立），不再从 X 日报跳到 GitHub 日报。
+ * - 相关阅读：共享标签数降序；同标签数时同集合优先，再按稳定全序，最多 5 条。
  */
-async function buildContext(
-  collection: Collection,
-  stem: string,
-  tags: string[],
-): Promise<{ prev: PostRef | null; next: PostRef | null; related: PostRef[] }> {
+async function buildContext(current: {
+  collection: Collection;
+  stem: string;
+  title: string;
+  date: string;
+  tags: string[];
+}): Promise<{ prev: PostRef | null; next: PostRef | null; related: PostRef[] }> {
   const posts = await loadSeoPosts();
-  const siblings = posts
-    .filter((post) => post.collection === collection)
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const index = siblings.findIndex((post) => post.stem === stem);
-  const prev = index >= 0 && index + 1 < siblings.length ? toRef(siblings[index + 1]) : null;
-  const next = index > 0 ? toRef(siblings[index - 1]) : null;
+  const adjacent = findAdjacentInSeries(posts, current);
 
-  const tagSet = new Set(tags);
+  const tagSet = new Set(current.tags);
   const scored = posts
-    .filter((post) => !(post.collection === collection && post.stem === stem))
+    .filter((post) => !(post.collection === current.collection && post.stem === current.stem))
     .map((post) => ({ post, shared: post.tags.filter((tag) => tagSet.has(tag)).length }))
     .filter((entry) => entry.shared > 0)
     .sort((a, b) => {
       if (b.shared !== a.shared) return b.shared - a.shared;
-      const aSame = a.post.collection === collection ? 1 : 0;
-      const bSame = b.post.collection === collection ? 1 : 0;
+      const aSame = a.post.collection === current.collection ? 1 : 0;
+      const bSame = b.post.collection === current.collection ? 1 : 0;
       if (bSame !== aSame) return bSame - aSame;
-      return b.post.date.localeCompare(a.post.date);
+      return compareReadingOrder(a.post, b.post);
     })
     .slice(0, 5);
 
-  return { prev, next, related: scored.map((entry) => toRef(entry.post)) };
+  return {
+    prev: adjacent.prev ? toRef(adjacent.prev) : null,
+    next: adjacent.next ? toRef(adjacent.next) : null,
+    related: scored.map((entry) => toRef(entry.post)),
+  };
 }
 
 export async function load({ params }): Promise<ArticleData> {
@@ -118,13 +122,21 @@ export async function load({ params }): Promise<ArticleData> {
     ? truncate(preview, DESCRIPTION_MAX)
     : createExcerpt(body, DESCRIPTION_MAX);
   const tags = metadata?.tags ?? [];
-  const context = await buildContext(collection as Collection, stem, tags);
+  const title = metadata?.title ?? stem;
+  const date = (metadata?.date ?? new Date(0)).toISOString();
+  const context = await buildContext({
+    collection: collection as Collection,
+    stem,
+    title,
+    date,
+    tags,
+  });
 
   return {
     collection: collection as Collection,
     stem,
-    title: metadata?.title ?? stem,
-    date: (metadata?.date ?? new Date(0)).toISOString(),
+    title,
+    date,
     updated: metadata?.updated ? metadata.updated.toISOString() : null,
     tags,
     description,

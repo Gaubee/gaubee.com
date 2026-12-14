@@ -1,6 +1,7 @@
 <script lang="ts">
   import { jsonLdHtml } from "$lib/seo/schema";
   import { SITE } from "$lib/site/site";
+  import ReadingIcon from "$lib/components/reading/ReadingIcon.svelte";
 
   const canonical = `${SITE.origin}/pages/about`;
   const structuredData = jsonLdHtml({
@@ -37,7 +38,7 @@
 
 <section class="front-kicker">
   <span>关于 · Gaubee</span>
-  <a href="/">← 返回头版</a>
+  <a href="/"><ReadingIcon name="arrow-left" />返回头版</a>
 </section>
 
 <div class="read-body about-page">

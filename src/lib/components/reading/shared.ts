@@ -10,72 +10,73 @@
 import { truncate } from "$lib/content-pipeline/excerpt";
 import { formatCount } from "$lib/content-pipeline/reading-stats";
 import type { Collection } from "$lib/data/frontmatter";
+import { dateKeyOf, formatDateKey, formatMonthKey, formatShortDateKey } from "$lib/reading/date";
 
 /** 千分位数字（文章页 byline / 侧栏 / 页脚共用）。 */
 export { formatCount };
 
-/** 文章/短评的中文分类名。 */
+/** 文章/事件的中文分类名（2026-12-14 起统一用「事件」）。 */
 export function kindLabel(collection: Collection | string): string {
-  return collection === "articles" ? "文章" : "短评";
+  return collection === "articles" ? "文章" : "事件";
 }
 
 /**
- * 报纸「版次」与英文栏目名（Owner 视觉终检：页边要有效/版次标记）：
- * - 文章（长文）→ 第 01 版 · ESSAY
- * - 短评（X 归档/日报）→ 第 02 版 · DISPATCH
+ * 阅读站一级导航栏目。
  *
- * 版次是**版面身份**而非流水号：同一集合始终同一版，读者能记住
- * 「第 01 版是长文、第 02 版是短评」。标题栏、页脚版权行共用这一份，
- * 避免两处各写一套文案。
+ * 详情页按 collection 映射：/pages/article/events/* → events，
+ * /pages/article/articles/* → articles；旧 /pages 全量流不匹配任何栏目（null）。
+ * Masthead 与 (reader)/+layout.svelte 共用这一份类型，避免枚举漂移。
  */
-export interface EditionInfo {
-  /** 两位版次，如 "01"。 */
-  no: string;
-  /** 英文栏目名，如 "ESSAY"。 */
-  en: string;
+export type ReaderSection = "events" | "articles" | "archive" | "about";
+
+/** 内容集合的静态索引路径（新导航：事件 / 文章）。 */
+export function collectionHref(collection: Collection | string): string {
+  return collection === "articles" ? "/articles" : "/events";
 }
 
-export function editionOf(collection: Collection | string): EditionInfo {
-  return collection === "articles" ? { no: "01", en: "ESSAY" } : { no: "02", en: "DISPATCH" };
+/**
+ * 相邻内容的方位标签。
+ *
+ * prev/next 由构建期在同集合内按日期排序得到，因此这里只按集合区分文案：
+ * 文章 → 更早/更新文章；事件 → 更早/更新事件。
+ */
+export function adjacentLabel(collection: Collection | string, direction: "prev" | "next"): string {
+  const kind = kindLabel(collection);
+  return direction === "prev" ? `更早${kind}` : `更新${kind}`;
 }
 
-/** 长日期：2026 年 12 月 8 日。 */
+/** 长日期：2026 年 12 月 8 日（只取 ISO 的日历日，不随时区跨日）。 */
 export function formatDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${date.getFullYear()} 年 ${date.getMonth() + 1} 月 ${date.getDate()} 日`;
+  return formatDateKey(dateKeyOf(iso));
 }
 
 /**
  * 两个时间戳是否落在同一个「日历日」（视觉复核 P2）。
  *
- * 不能直接比 ISO 字符串：实测 17 篇文章的 date 与 updated 相差几小时
+ * 与 reading/date 共用同一份 UTC dateKey：只用 ISO 里的 YYYY-MM-DD，
+ * 不经过本地时区 getter。实测 17 篇文章的 date 与 updated 相差几小时
  * （如 2025-09-15T04:01 与 2025-09-15T08:17），字符串不等但读者看来
  * 「就是同一天」—— 显示「更新于 2025 年 9 月 15 日」是冗余噪声。
  */
 export function isSameDay(a: string, b: string): boolean {
-  const x = new Date(a);
-  const y = new Date(b);
-  if (Number.isNaN(x.getTime()) || Number.isNaN(y.getTime())) return false;
-  return (
-    x.getFullYear() === y.getFullYear() &&
-    x.getMonth() === y.getMonth() &&
-    x.getDate() === y.getDate()
-  );
+  const aKey = dateKeyOf(a);
+  return aKey !== "" && aKey === dateKeyOf(b);
 }
 
 /** 短日期：12-08（列表/侧栏用）。 */
 export function formatShortDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return formatShortDateKey(dateKeyOf(iso));
 }
 
 /** 归档月标题：2026 年 12 月。 */
 export function formatMonth(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return `${date.getFullYear()} 年 ${date.getMonth() + 1} 月`;
+  return formatMonthKey(dateKeyOf(iso));
+}
+
+/** 归档日号：8 / 15（无前导零；与月标题共用 dateKey）。 */
+export function dayOfMonth(iso: string): string {
+  const key = dateKeyOf(iso);
+  return key ? String(Number(key.slice(8))) : "";
 }
 
 /** 文章路径（站内相对）。 */

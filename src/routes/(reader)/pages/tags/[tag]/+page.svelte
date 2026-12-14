@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SITE, tagUrl } from "$lib/site/site";
   import { articleHref, formatDate, kindLabel } from "$lib/components/reading/shared";
+  import ReadingIcon from "$lib/components/reading/ReadingIcon.svelte";
 
   let { data } = $props();
   const tag = $derived(data.tag);
@@ -21,7 +22,7 @@
 
 <section class="front-kicker">
   <span>标签：{tag} · {posts.length} 条</span>
-  <a href="/pages/tags">← 全部标签</a>
+  <a href="/pages/tags"><ReadingIcon name="arrow-left" />全部标签</a>
 </section>
 
 {#if posts.length === 0}
@@ -32,7 +33,7 @@
       <li class="feed-item">
         <time class="feed-date" datetime={post.date}>{formatDate(post.date)}</time>
         <div>
-          <h2><a href={articleHref(post.collection, post.stem)}>{post.title}</a></h2>
+          <h2><a href={articleHref(post.collection, post.stem)} data-reading-title>{post.title}</a></h2>
           <p>{kindLabel(post.collection)}</p>
         </div>
       </li>

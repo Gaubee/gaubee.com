@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SITE } from "$lib/site/site";
   import { tagHref } from "$lib/components/reading/shared";
+  import ReadingIcon from "$lib/components/reading/ReadingIcon.svelte";
 
   let { data } = $props();
   const tags = $derived(data.tags);
@@ -20,7 +21,7 @@
 
 <section class="front-kicker">
   <span>标签 · 共 {tags.length} 个</span>
-  <a href="/">← 返回头版</a>
+  <a href="/"><ReadingIcon name="arrow-left" />返回头版</a>
 </section>
 
 <ul class="tag-index">

@@ -1,16 +1,16 @@
 <!--
-	ArticleFooter：文章尾（全文完 / 版权行 / 上一篇·下一篇 / 延伸阅读）。
+  ArticleFooter：文章尾注（2026-12-14 改版）。
 
-	正交意图（Owner PR #12：页面要有「版面感」的收尾）：
-	1. `— 全文完 —` 是报纸文章的收束符，给读者明确的「读完了」信号。
-	2. 版权/版次行（GAUBEE 日报 · 第 01 版 · 日期 + 备案）紧跟其后，像报纸
-	   页脚的出版信息。
-	3. 上一篇/下一篇保留双栏卡片（44px 热区）。
-	4. 相关阅读改成「延伸阅读」双栏列表，密度更像报纸的荐读栏。
+  正交意图：
+  1. 去掉「全文完」与版权/版次行：阅读终点不再用报纸收束符，页面直接进入
+     同系列导航与延伸阅读。
+  2. 同系列更早 / 更新：prev/next 由构建期在同集合内按日期排序得到。
+     文章显示「更早文章 / 更新文章」，事件显示「更早事件 / 更新事件」。
+  3. 延伸阅读保留双栏（窄屏单栏）。
 -->
 <script lang="ts">
-  import { articleHref, editionOf, formatDate, kindLabel } from "./shared";
-  import { SITE } from "$lib/site/site";
+  import { adjacentLabel, articleHref, kindLabel } from "./shared";
+  import ReadingIcon from "./ReadingIcon.svelte";
 
   export interface PostRef {
     collection: "articles" | "events" | string;
@@ -20,49 +20,39 @@
 
   let {
     collection,
-    date,
     prev = null,
     next = null,
     related = [],
   }: {
     collection: "articles" | "events" | string;
-    date: string;
     prev?: PostRef | null;
     next?: PostRef | null;
     related?: PostRef[];
   } = $props();
 
-  const edition = $derived(editionOf(collection));
+  const kind = $derived(kindLabel(collection));
+  const prevLabel = $derived(adjacentLabel(collection, "prev"));
+  const nextLabel = $derived(adjacentLabel(collection, "next"));
 </script>
 
 <footer class="article-end">
-  <p class="end-mark">— 全文完 —</p>
-  <p class="end-colophon">
-    <span>{SITE.name} 日报 · 第 {edition.no} 版</span>
-    <span aria-hidden="true" class="sep">·</span>
-    <span>{formatDate(date)}</span>
-    <span aria-hidden="true" class="sep">·</span>
-    <span>© {new Date(date).getFullYear()} {SITE.author.name}</span>
-  </p>
-
   {#if prev || next}
-    <nav class="post-nav" aria-label="相邻文章">
-      {#if prev}
-        <a href={articleHref(prev.collection, prev.stem)}>
-          <span class="post-nav-label">← 上一篇</span>
-          {prev.title}
-        </a>
-      {:else}
-        <span></span>
-      {/if}
-      {#if next}
-        <a class="post-nav-next" href={articleHref(next.collection, next.stem)}>
-          <span class="post-nav-label">下一篇 →</span>
-          {next.title}
-        </a>
-      {:else}
-        <span></span>
-      {/if}
+    <nav class="post-nav" aria-label={`同系列${kind}`}>
+      <p class="post-nav-kicker">同系列 · {kind}</p>
+      <div class="post-nav-grid">
+        {#if prev}
+          <a class="post-nav-card post-nav-prev" href={articleHref(prev.collection, prev.stem)}>
+            <span class="post-nav-label"><ReadingIcon name="arrow-left" />{prevLabel}</span>
+            <span class="post-nav-title">{prev.title}</span>
+          </a>
+        {/if}
+        {#if next}
+          <a class="post-nav-card post-nav-next" href={articleHref(next.collection, next.stem)}>
+            <span class="post-nav-label">{nextLabel}<ReadingIcon name="arrow-right" /></span>
+            <span class="post-nav-title">{next.title}</span>
+          </a>
+        {/if}
+      </div>
     </nav>
   {/if}
 

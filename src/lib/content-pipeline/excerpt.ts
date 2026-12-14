@@ -50,23 +50,74 @@ const TABLE_ROW_RE = /^\s*\|.*\|\s*$/;
  * 摘要只该取「译文正文」：原文块、媒体块、语言切换与计数条全部先剔除，
  * 否则摘要里会出现「译 原 原推文」以及同一句话的中英两版。
  */
-const X_ARCH_DROP_BLOCKS: Array<[RegExp, string]> = [
-  // 原文段（含 div 内嵌套的 div）：非贪婪匹配到对应闭合
-  [/<div class="x-arch-text x-arch-orig"[^>]*>[\s\S]*?<\/div>/g, " "],
-  // 引用帖的原文段
-  [/<div class="x-arch-quote-orig"[^>]*>[\s\S]*?<\/div>/g, " "],
-  // 媒体块（图片/视频：摘要不需要 URL 与 alt）
-  [/<div class="x-arch-media"[^>]*>[\s\S]*?<\/div>/g, " "],
-  // 视频播放器
-  [/<video[\s\S]*?<\/video>/g, " "],
-  // 元信息头（作者、时间、译/原切换、原推文链接）
-  [/<div class="x-arch-head"[^>]*>[\s\S]*?<\/div>/g, " "],
-  [/<div class="x-arch-quote-head"[^>]*>[\s\S]*?<\/div>/g, " "],
-  // 计数条（「1 条动态 · 图 1 · 视频 0」）
-  [/<div class="x-arch-meta"[^>]*>[\s\S]*?<\/div>/g, " "],
-  // 线程分割标记
-  [/<div class="x-arch-thread-sep"[^>]*>[\s\S]*?<\/div>/g, " "],
-];
+/**
+ * X 归档里需要整体丢弃的 div。
+ *
+ * 按 class **token** 匹配，不要求 token 出现在 class 开头，
+ * 也不要求 class 顺序固定：实际数据里会出现
+ * `class="x-arch-quote-text x-arch-quote-orig"`（引用帖原文）。
+ * 旧实现用 `class="x-arch-quote-orig"` 字面量，导致引用帖中英重复。
+ */
+const X_ARCH_DROP_DIV_TOKENS = [
+  "x-arch-orig",
+  "x-arch-quote-orig",
+  "x-arch-media",
+  "x-arch-head",
+  "x-arch-quote-head",
+  "x-arch-meta",
+  "x-arch-thread-sep",
+] as const;
+
+/** 读取一个 div 开标签的 class 值（支持单/双引号）。 */
+function classAttributeOf(tag: string): string | null {
+  const match = tag.match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+  return match ? (match[1] ?? match[2] ?? "") : null;
+}
+
+/** class 值是否包含目标 token（按空白切分，避免子串误伤）。 */
+function hasClassToken(classValue: string, token: string): boolean {
+  return classValue.trim().split(/\s+/).includes(token);
+}
+
+/**
+ * 删除带指定 class token 的 div 块（含嵌套 div）。
+ *
+ * 用简单的深度扫描而不是非贪婪正则：X 归档的 media/quote 块会嵌套 div，
+ * 非贪婪 `.*?</div>` 会在第一个内层闭合处截断，留下残余结构标签。
+ */
+function stripDivBlocksWithClassToken(markdown: string, token: string): string {
+  const openRe = /<div\b[^>]*>/gi;
+  let result = "";
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = openRe.exec(markdown))) {
+    if (match.index < cursor) continue;
+    const classValue = classAttributeOf(match[0]);
+    if (!classValue || !hasClassToken(classValue, token)) continue;
+
+    let depth = 1;
+    const tagRe = /<\/?div\b[^>]*>/gi;
+    tagRe.lastIndex = openRe.lastIndex;
+    let end = -1;
+    let tag: RegExpExecArray | null;
+    while ((tag = tagRe.exec(markdown))) {
+      if (/^<\//.test(tag[0])) depth -= 1;
+      else depth += 1;
+      if (depth === 0) {
+        end = tagRe.lastIndex;
+        break;
+      }
+    }
+    if (end < 0) continue;
+
+    result += `${markdown.slice(cursor, match.index)} `;
+    cursor = end;
+    openRe.lastIndex = end;
+  }
+
+  return cursor === 0 ? markdown : `${result}${markdown.slice(cursor)}`;
+}
 
 /**
  * 从头版/SERP 摘要里剔除「译」「原」两段重复正文（markdown 副本形态）。
@@ -87,9 +138,9 @@ function stripTranslationDuplication(markdown: string): string {
 
 /** 剔除 X 归档的非正文 HTML 块。 */
 function stripXArchiveChrome(markdown: string): string {
-  let out = markdown;
-  for (const [pattern, replacement] of X_ARCH_DROP_BLOCKS) {
-    out = out.replace(pattern, replacement);
+  let out = markdown.replace(/<video[\s\S]*?<\/video>/gi, " ");
+  for (const token of X_ARCH_DROP_DIV_TOKENS) {
+    out = stripDivBlocksWithClassToken(out, token);
   }
   return out;
 }
@@ -124,7 +175,10 @@ export function createExcerpt(markdown: string, max = EXCERPT_MAX): string {
     .replace(/\((?:\s*(?:https?:|ftp:|mailto:|\/\/|www\.|\/|#)|[\w.+-]+@[\w.-]+)[^)]*\)/gi, " ")
     // 列表符号 / 引用符 / 强调符号
     .replace(/^\s*[>|*+-]\s+/gm, " ")
-    .replace(/[#>*_`~]/g, " ")
+    // 保留 HTML 数字实体的 `#`（&#39; / &#x1F600;），留给 truncate 一次解码；
+    // 其余行内 #/markdown 符号照旧清理。
+    .replace(/(?<!&)#/g, " ")
+    .replace(/[>*_`~]/g, " ")
     // 残留管道符（表格行被行级过滤后，行内 | 仍可能出现）
     .replace(/\|/g, " ")
     // 折叠空白，去首尾标点与连接符
@@ -181,6 +235,62 @@ function normalizeCjkSpacing(text: string): string {
 }
 
 /**
+ * 常见命名实体。只做一次受控解码：不递归、不把解码结果再当 HTML 解析。
+ * 输出最终由 Svelte 文本节点转义，因此 `&lt;tag&gt;` → `<tag>` 只作为可见文本。
+ */
+const NAMED_HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  apos: "'",
+  copy: "©",
+  deg: "°",
+  divide: "÷",
+  emsp: " ",
+  ensp: " ",
+  gt: ">",
+  hellip: "…",
+  laquo: "«",
+  ldquo: "“",
+  lsquo: "‘",
+  lt: "<",
+  mdash: "—",
+  middot: "·",
+  nbsp: " ",
+  ndash: "–",
+  plusmn: "±",
+  quot: '"',
+  raquo: "»",
+  rdquo: "”",
+  reg: "®",
+  rsquo: "’",
+  thinsp: " ",
+  times: "×",
+  trade: "™",
+};
+
+/** 对纯文本做一次 HTML 实体解码（数字实体 + 常见命名实体）。 */
+export function decodeHtmlEntitiesOnce(text: string): string {
+  return text.replace(
+    /&(#(?:[xX][0-9a-fA-F]+|\d+)|[a-zA-Z][a-zA-Z0-9]+);/g,
+    (match, body: string) => {
+      if (body.startsWith("#")) {
+        const hex = body[1] === "x" || body[1] === "X";
+        const codePoint = Number.parseInt(hex ? body.slice(2) : body.slice(1), hex ? 16 : 10);
+        if (
+          !Number.isInteger(codePoint) ||
+          codePoint <= 0 ||
+          codePoint > 0x10ffff ||
+          (codePoint >= 0xd800 && codePoint <= 0xdfff)
+        ) {
+          return match;
+        }
+        return String.fromCodePoint(codePoint);
+      }
+      return NAMED_HTML_ENTITIES[body.toLowerCase()] ?? match;
+    },
+  );
+}
+
+/**
  * 按 max 截断并在末尾补「…」。
  *
  * 三个要点（P0 / 视觉复核）：
@@ -188,11 +298,15 @@ function normalizeCjkSpacing(text: string): string {
  * 2. 预留 1 个字符给省略号，避免最终长度超过 max。
  * 3. 尽量在标点或空格处断开，不要把一个词/一个括号词组切断；
  *    找不到合适边界时才硬切（中文没有空格，边界允许是「，。、；：」等）。
+ *
+ * 解码放在这里而不是 createExcerpt 内：preview / 正文摘要都经过 truncate，
+ * 恰好一次；不会对已解码的 `&amp;` 再解码成 `&`。
  */
 export function truncate(text: string, max: number): string {
-  if (text.length <= max) return text;
+  const decoded = decodeHtmlEntitiesOnce(text);
+  if (decoded.length <= max) return decoded;
   const budget = Math.max(1, max - ELLIPSIS.length);
-  const head = text.slice(0, budget);
+  const head = decoded.slice(0, budget);
   // 从后往前找最近的断句点（最多回退 1/3 预算，避免摘要被削得过短）
   const breakpoints = /[，。、；：！？,;:.!?）)」』】\s]/;
   const minKeep = Math.max(1, Math.floor((budget * 2) / 3));

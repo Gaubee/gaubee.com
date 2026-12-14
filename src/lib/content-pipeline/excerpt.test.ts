@@ -45,6 +45,43 @@ describe("createExcerpt", () => {
     expect(excerpt).not.toContain("条动态");
   });
 
+  it("引用帖原文按 class token 剔除，不要求 token 在 class 开头", () => {
+    const markdown = [
+      '<div class="x-arch-quote">',
+      '<div class="x-arch-quote-head">引用 @someone 的帖子</div>',
+      '<div class="x-arch-quote-text x-arch-quote-orig">Original English quote that should be dropped.</div>',
+      '<div class="x-arch-quote-text x-arch-quote-trans">引用译文，应当保留。</div>',
+      "</div>",
+    ].join("\n");
+
+    const excerpt = createExcerpt(markdown);
+    expect(excerpt).toBe("引用译文，应当保留。");
+    expect(excerpt).not.toContain("Original English");
+    expect(excerpt).not.toContain("引用 @someone");
+  });
+
+  it("orig class token 不要求排在 class 开头", () => {
+    const excerpt = createExcerpt(
+      [
+        '<div class="x-arch-text x-arch-orig">Original body that should be dropped.</div>',
+        '<div class="x-arch-text x-arch-trans">译文正文。</div>',
+      ].join("\n"),
+    );
+    expect(excerpt).toBe("译文正文。");
+    expect(excerpt).not.toContain("Original body");
+  });
+
+  it("HTML 实体只解码一次，未知实体保持原样", () => {
+    const excerpt = createExcerpt(
+      "Tom &amp; Jerry &lt;tag&gt; &#39;q&#39; &#x1F600; &amp;amp; &unknown;",
+    );
+    expect(excerpt).toContain("Tom & Jerry <tag> 'q' 😀");
+    expect(excerpt).toContain("&amp;");
+    expect(excerpt).toContain("&unknown;");
+    expect(truncate("A &amp;amp; B", 100)).toBe("A &amp; B");
+    expect(truncate("A &amp; B", 100)).toBe("A & B");
+  });
+
   it("markdown 副本的「原」段被截断（译文在前）", () => {
     const markdown = ["译文第一句。", "译文第二句。", "", "原", "Original body here."].join("\n");
     const excerpt = createExcerpt(markdown);

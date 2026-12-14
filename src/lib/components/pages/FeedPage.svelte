@@ -11,6 +11,7 @@
   import { feedPageHref, type FeedPost } from "$lib/pages/feed";
   import { SITE } from "$lib/site/site";
   import { articleHref, formatDate, kindLabel, tagHref } from "$lib/components/reading/shared";
+  import ReadingIcon from "$lib/components/reading/ReadingIcon.svelte";
 
   let {
     posts,
@@ -42,7 +43,7 @@
 
 <section class="front-kicker">
   <span>全部内容 · 第 {page} / {totalPages} 页</span>
-  <a href="/">← 返回头版</a>
+  <a class="feed-back" href="/"><ReadingIcon name="arrow-left" />返回头版</a>
 </section>
 
 {#if posts.length === 0}
@@ -53,7 +54,7 @@
       <li class="feed-item">
         <time class="feed-date" datetime={post.date}>{formatDate(post.date)}</time>
         <div>
-          <h2><a href={articleHref(post.collection, post.stem)}>{post.title}</a></h2>
+          <h2><a href={articleHref(post.collection, post.stem)} data-reading-title>{post.title}</a></h2>
           {#if post.excerpt}
             <p>{post.excerpt}</p>
           {/if}
@@ -73,7 +74,7 @@
 
 <nav class="pager" aria-label="分页">
   {#if page > 1}
-    <a href={feedPageHref(page - 1)}>← 上一页</a>
+    <a href={feedPageHref(page - 1)}><ReadingIcon name="arrow-left" />上一页</a>
   {:else}
     <span></span>
   {/if}
@@ -81,7 +82,7 @@
   <span>第 {page} / {totalPages} 页（共 {total} 条）</span>
 
   {#if page < totalPages}
-    <a href={feedPageHref(page + 1)}>下一页 →</a>
+    <a href={feedPageHref(page + 1)}>下一页<ReadingIcon name="arrow-right" /></a>
   {:else}
     <span></span>
   {/if}

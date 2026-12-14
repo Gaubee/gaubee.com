@@ -21,6 +21,7 @@
 	-->
 <script lang="ts">
   import { SITE } from "$lib/site/site";
+  import ReadingIcon from "$lib/components/reading/ReadingIcon.svelte";
 
   const canonical = `${SITE.origin}/pages/search`;
 </script>
@@ -40,7 +41,7 @@
 
 <section class="front-kicker search-kicker">
   <span>搜索 · 文章与短评</span>
-  <a href="/">← 返回头版</a>
+  <a href="/"><ReadingIcon name="arrow-left" />返回头版</a>
 </section>
 
 <form class="search-form" data-search-form role="search" action="/pages/search" method="get">
@@ -80,7 +81,7 @@
 <ul class="search-results" data-search-results hidden></ul>
 
 <section class="search-browse">
-  <h2 class="section-head"><span>或者直接浏览</span><a href="/pages">全部内容 →</a></h2>
+  <h2 class="section-head"><span>或者直接浏览</span><a href="/pages">全部内容<ReadingIcon name="arrow-right" /></a></h2>
   <ul class="side-list">
     <li><a href="/pages">全部内容</a><span class="side-meta">按时间倒序</span></li>
     <li><a href="/pages/archive">归档</a><span class="side-meta">按年月</span></li>

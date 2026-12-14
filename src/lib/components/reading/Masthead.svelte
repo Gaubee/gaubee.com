@@ -1,77 +1,58 @@
 <!--
-	Masthead：报纸刊头。
+  Masthead：轻页头（2026-12-14 改版）。
 
-	正交意图：
-	1. 原始需求（Owner 2026-12-08）：报纸式刊头 —— 刊名 + 期号条 + 栏目标签行
-	   + 4px double 刊头线。米黄纸、深红刊名、墨色栏目。
-	2. 导航是**内容站导航**：头版 / 全部 / 归档 / 标签 / 关于。编辑器入口已迁出
-	   （工具站 /app/* 不再出现在公共阅读导航）。
-	3. 搜索入口（Milestone B 起为真实入口，见 /pages/search）：按需检索，
-	   首开不加载索引；本组件仍保持纯模板（无生命周期、无客户端状态）。
-
-	SSG 友好：纯模板组件，无生命周期、无客户端状态。
+  正交意图：
+  1. 现代编辑感：桌面单行 72px，移动两行（56 + 48 = 104px，≤130px），
+     去掉刊头线、期号条与报纸版式装饰，只保留品牌、导航、搜索与主题开关。
+  2. 导航以内容形态划分：事件 / 文章 / 归档 / 关于；搜索保留视觉入口
+     （/pages/search）。详情页由 (reader)/+layout.svelte 按 collection
+     传入 active，因此「事件」「文章」能分别高亮。
+  3. SSG 友好：纯模板，无生命周期、无客户端状态；主题与 TOC 由 static/reading.js 接管。
 -->
 <script lang="ts">
   import { SITE } from "$lib/site/site";
+  import type { ReaderSection } from "./shared";
+  import ReadingIcon from "./ReadingIcon.svelte";
   import ThemeToggle from "./ThemeToggle.svelte";
 
-  /** 搜索入口路径（与路由 `/pages/search` 一致；单独提出来便于将来改路径）。 */
+  /** 搜索入口路径（与路由 `/pages/search` 一致）。 */
   const SEARCH_HREF = "/pages/search";
 
-  /** 当前页面标识（用于栏目高亮）。 */
-  let {
-    active = "front",
-  }: { active?: "front" | "feed" | "archive" | "tags" | "about" } = $props();
+  /** 当前页面标识（详情页按 collection 映射到 events / articles）。 */
+  let { active = null }: { active?: ReaderSection | null } = $props();
 
   const sections = [
-    { id: "front", href: "/", label: "头版" },
-    { id: "feed", href: "/pages", label: "全部内容" },
+    { id: "events", href: "/events", label: "事件" },
+    { id: "articles", href: "/articles", label: "文章" },
     { id: "archive", href: "/pages/archive", label: "归档" },
-    { id: "tags", href: "/pages/tags", label: "标签" },
     { id: "about", href: "/pages/about", label: "关于" },
   ] as const;
 </script>
 
-<header class="mast">
-  <!-- 刊名不用 h1：每页唯一 h1 属于页面内容（文章标题 / 栏目标题），
-       刊名是站点 banner，用 div 避免和内容标题抢层级。 -->
-  <div class="mast-name">
-    <!--
-      视觉复核 P2-6：刊名整体 0.3em 字距会把拉丁词拆成「G a u b e e」。
-      拉丁部分单独用 .mast-name-latin 收紧字距（保留少量 tracking），
-      中文「日报」继续用 0.3em 的中式刊头字距。
-    -->
-    <a href="/">
-      <span class="mast-name-latin">{SITE.name}</span>
-      <span class="mast-name-cjk">日报</span>
+<header class="site-head">
+  <div class="site-head-inner">
+    <!-- 刊名不用 h1：每页唯一 h1 属于页面内容；这里是站点 banner。 -->
+    <a class="site-brand mast-name" href="/">
+      <span class="site-brand-word">{SITE.name}</span><span class="site-brand-journal" aria-hidden="true">日报</span><span
+        class="site-brand-dot"
+        aria-hidden="true"
+      ></span>
     </a>
-  </div>
 
-  <div class="mast-strip">
-    <a href="/pages" aria-label="全部内容">全部内容</a>
-    <span>内容站 · 静态生成</span>
-  </div>
+    <nav class="site-nav mast-sections" aria-label="站内导航">
+      {#each sections as section}
+        <a href={section.href} aria-current={active === section.id ? "page" : undefined}>
+          {section.label}
+        </a>
+      {/each}
+    </nav>
 
-  <p class="mast-iss">文章与短评 · 每日工程与生活观察</p>
-
-  <nav class="mast-sections" aria-label="站内导航">
-    {#each sections as section}
-      <a href={section.href} aria-current={active === section.id ? "page" : undefined}>
-        {section.label}
+    <div class="site-tools">
+      <a class="site-search" href={SEARCH_HREF} aria-label="搜索">
+        <ReadingIcon name="search" />
+        <span class="site-search-label">搜索</span>
       </a>
-    {/each}
-  </nav>
-
-  <div class="mast-tools">
-    <a class="mast-search" href={SEARCH_HREF}>
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <circle cx="10.5" cy="10.5" r="6.5" />
-        <path d="m15.5 15.5 4.5 4.5" stroke-linecap="round" />
-      </svg>
-      <span>搜索</span>
-    </a>
-    <ThemeToggle />
+      <ThemeToggle />
+    </div>
   </div>
-
-  <div class="mast-rule"></div>
 </header>

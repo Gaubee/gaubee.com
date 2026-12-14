@@ -6,6 +6,16 @@
  * SPA（/app/*）与 raw markdown 不进 sitemap。
  */
 import { FEED_PAGE_SIZE, feedPageHref } from "$lib/pages/feed";
+import {
+  ARTICLE_INDEX_PAGE_SIZE,
+  EVENT_INDEX_PAGE_SIZE,
+  EVENT_SOURCE_FILTERS,
+  articleIndexHref,
+  classifyEvent,
+  eventIndexHref,
+  eventSourceHref,
+  indexPageCount,
+} from "$lib/reading";
 import { escapeXml, isoDate, loadSeoPosts } from "$lib/seo/load-content";
 import { SITE, contentUrl, tagUrl } from "$lib/site/site";
 
@@ -43,6 +53,34 @@ export async function GET(): Promise<Response> {
   const totalPages = Math.max(1, Math.ceil(posts.length / FEED_PAGE_SIZE));
   for (let page = 2; page <= totalPages; page++) {
     urls.push(urlNode(`${SITE.origin}${feedPageHref(page)}`, latest ? isoDate(latest) : undefined));
+  }
+
+  // 新主索引：/events、/articles 及分页；事件来源过滤是真实静态路径。
+  const events = posts.filter((post) => post.collection === "events");
+  const articles = posts.filter((post) => post.collection === "articles");
+  const lastmodOf = (entries: typeof posts) => {
+    const date = entries.reduce<string | undefined>((current, post) => {
+      const lastmod = post.updated ?? post.date;
+      return !current || lastmod > current ? lastmod : current;
+    }, undefined);
+    return date ? isoDate(date) : undefined;
+  };
+  const eventsLastmod = lastmodOf(events);
+  const articlesLastmod = lastmodOf(articles);
+  urls.push(urlNode(`${SITE.origin}${eventIndexHref(1)}`, eventsLastmod));
+  urls.push(urlNode(`${SITE.origin}${articleIndexHref(1)}`, articlesLastmod));
+  for (let page = 2; page <= indexPageCount(events.length, EVENT_INDEX_PAGE_SIZE); page++) {
+    urls.push(urlNode(`${SITE.origin}${eventIndexHref(page)}`, eventsLastmod));
+  }
+  for (let page = 2; page <= indexPageCount(articles.length, ARTICLE_INDEX_PAGE_SIZE); page++) {
+    urls.push(urlNode(`${SITE.origin}${articleIndexHref(page)}`, articlesLastmod));
+  }
+  for (const filter of EVENT_SOURCE_FILTERS) {
+    if (!filter.kind) continue;
+    const count = events.filter((post) => classifyEvent(post) === filter.kind).length;
+    for (let page = 1; page <= indexPageCount(count, EVENT_INDEX_PAGE_SIZE); page++) {
+      urls.push(urlNode(`${SITE.origin}${eventSourceHref(filter.slug, page)}`, eventsLastmod));
+    }
   }
 
   for (const post of posts) {

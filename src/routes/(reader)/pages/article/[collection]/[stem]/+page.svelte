@@ -6,7 +6,8 @@
   import ArticleFooter from "$lib/components/reading/ArticleFooter.svelte";
   import ArticleAside from "$lib/components/reading/ArticleAside.svelte";
   import Toc from "$lib/components/reading/Toc.svelte";
-  import { kindLabel } from "$lib/components/reading/shared";
+  import ReadingIcon from "$lib/components/reading/ReadingIcon.svelte";
+  import { kindLabel, collectionHref } from "$lib/components/reading/shared";
 
   // X 归档事件正文的自有样式（.x-arch-* 命名空间）；阅读层只渲染它，不重写。
   import "$lib/styles/x-archive.css";
@@ -62,6 +63,12 @@
   -->
   <div class="read-progress" data-read-progress aria-hidden="true"></div>
 
+  <!-- 返回主索引：data-reading-back 由 static/reading.js 窄条件接管（仅详情页无
+       hash、来源是同 collection 静态索引且有历史时后退），其余走 href；no-JS 可用。 -->
+  <nav class="reading-back" aria-label="返回索引">
+    <a data-reading-back href={collectionHref(article.collection)}><ReadingIcon name="arrow-left" />返回{kindLabel(article.collection)}</a>
+  </nav>
+
   <ArticleHeader
     collection={article.collection}
     stem={article.stem}
@@ -81,21 +88,12 @@
       <ArticleBody html={article.html} />
       <ArticleFooter
         collection={article.collection}
-        date={article.date}
         prev={article.prev}
         next={article.next}
         related={article.related}
       />
     </div>
     <!-- 宽屏右栏（≤960px 整栏隐藏；信息在题头/页脚都有备份） -->
-    <ArticleAside
-      headings={article.headings}
-      stats={article.stats}
-      date={article.date}
-      updated={article.updated}
-      tags={article.tags}
-      prev={article.prev}
-      next={article.next}
-    />
+    <ArticleAside headings={article.headings} tags={article.tags} />
   </div>
 </article>

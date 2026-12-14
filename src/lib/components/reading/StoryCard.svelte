@@ -35,7 +35,7 @@
     <span class="story-kind">{kindLabel(collection)}</span>
     <time datetime={date}>{formatDate(date)}</time>
   </div>
-  <h3><a href={href}>{title}</a></h3>
+  <h3><a href={href} data-reading-title>{title}</a></h3>
   {#if summary}
     <p>{summary}</p>
   {/if}

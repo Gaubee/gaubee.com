@@ -51,6 +51,12 @@
       </style></noscript
     >
     %sveltekit.head%
+    <script>
+      // 阅读页直接呈现正文；LOGO 启动屏仅用于真正需要启动的 SPA 工具壳。
+      if (!document.querySelector('meta[name="gaubee-reader"]')) {
+        document.documentElement.classList.add("gaubee-spa-boot");
+      }
+    </script>
   </head>
   <body data-sveltekit-preload-data="hover">
     <!--
@@ -75,10 +81,13 @@
         position: fixed;
         inset: 0;
         z-index: 9999;
-        display: flex;
+        display: none;
         align-items: center;
         justify-content: center;
         background: var(--boot-background);
+      }
+      html.gaubee-spa-boot #gaubee-boot {
+        display: flex;
       }
       @media (prefers-color-scheme: dark) {
         #gaubee-boot {
@@ -148,42 +157,17 @@
     </style>
     <div style="display: contents">%sveltekit.body%</div>
     <!--
-      阅读站不 hydration 时，根 layout 的 dismissBoot 不会执行。
-
-      （复核 P1-3，2026-12-08）不能只按 `/pages` 前缀判断：预渲染产物是
-      `index.html` / `pages.html` / `.../foo.html`，直接访问 `/index.html`、
-      `/pages.html` 或 `archive.html` 时 pathname 并不以 `/pages` 开头，
-      启动屏会永久盖在页面上。改为以「DOM 里真实存在阅读站根节点」为准：
-      阅读布局渲染 `.paper-root`，SPA 渲染 `.app-layout`。DOMContentLoaded 后
-      检测 `.paper-root` 就退场，SPA 仍由 boot.ts 在 app ready 时接管。
+      阅读站不 hydration，且每次文档导航不应重复出现 LOGO。
+      head 的 gaubee-reader 标记让阅读页启动屏从首次绘制起隐藏；这里仅清理 DOM，
+      不等待 load、不执行退场动画。SPA 启动屏仍由 boot.ts 在 app ready 时接管。
     -->
     <script>
       (function () {
-        function dismiss() {
-          var boot = document.getElementById("gaubee-boot");
-          if (!boot) return;
-          var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (reduce) {
-            boot.remove();
-            return;
-          }
-          boot.style.transition = "opacity 240ms ease, filter 240ms ease";
-          boot.style.opacity = "0";
-          boot.style.filter = "blur(12px)";
-          setTimeout(function () {
-            boot.remove();
-          }, 260);
-        }
         function boot() {
-          // 阅读站根节点存在 = 这是 SSG 阅读页（含 .html 直链入口）。
+          // 阅读页的启动屏从未显示，也不执行淡出／模糊动画或等待媒体 load。
           if (!document.querySelector(".paper-root")) return;
-          if (document.readyState === "complete") setTimeout(dismiss, 200);
-          else
-            window.addEventListener("load", function () {
-              setTimeout(dismiss, 200);
-            });
-          // load 被慢资源卡住时仍然要退场。
-          setTimeout(dismiss, 2500);
+          var overlay = document.getElementById("gaubee-boot");
+          if (overlay) overlay.remove();
         }
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", boot, { once: true });

@@ -248,9 +248,23 @@
  * 结构：两个 radio 是 .x-arch-item 首子节点（name 按推文 id 隔离，默认「译」选中）；
  *       .x-arch-lang-switch 在 .x-arch-head 行内，两段 label；orig/trans 是 radio 的
  *       后续兄弟节点（~ 选择器）。选中「原」= .x-arch-lang-input-orig:checked。
+ *
+ * 键盘可访问（2026-12-14）：原 `display: none` 会让 radio 从 tab 序与读屏树
+ * 消失。改为视觉隐藏但保留可聚焦；label 仍是原生 for 关联，选中切换完全由
+ * CSS 完成，无 JS 也可用。聚焦时通过 :focus-visible 给对应 label 画环，
+ * 因为 radio 本身被剪裁到 1px 不可见。
  * ------------------------------------------------------------------------- */
 .x-arch-lang-input {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .x-arch-orig {
   display: none;
@@ -298,6 +312,14 @@
 }
 .x-arch-lang-input-orig:checked ~ .x-arch-head .x-arch-lang-zh:hover {
   color: var(--primary);
+}
+/* 键盘聚焦到被剪裁的 radio 时，只高亮它对应的 label */
+.x-arch-lang-input-zh:focus-visible ~ .x-arch-head .x-arch-lang-zh,
+.x-arch-lang-input-zh:focus-visible ~ .x-arch-quote-head .x-arch-lang-zh,
+.x-arch-lang-input-orig:focus-visible ~ .x-arch-head .x-arch-lang-orig,
+.x-arch-lang-input-orig:focus-visible ~ .x-arch-quote-head .x-arch-lang-orig {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* ---------------------------------------------------------------------------
