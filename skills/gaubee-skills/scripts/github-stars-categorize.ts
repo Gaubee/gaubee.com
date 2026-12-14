@@ -512,7 +512,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的 Windows 系统稳定性守护（2026-12-08：LoreanXavier/WinCompositorGuard）
       inText(r, "compositor & input stability", "wddm gpu priority") ||
       // 无 topics 的学习/效率 Web 应用（2026-12-14：zyronon/TypeWords）
-      inText(r, "practice english"),
+      inText(r, "practice english") ||
+      // 无匹配 topics 的开源邮件服务（2026-12-15：coworkinc/mailflare）
+      inText(r, "email and workspace"),
   },
   {
     name: "知识管理、Markdown 与编辑器",

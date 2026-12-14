@@ -3507,5 +3507,13 @@
   "2131819382741315826": "我在开源 COCOON：一个 2.1 MB 的私密聊天室，从 U 盘或浏览器就能跑。\n\n没有账号。后量子加密。传文件、聊天，然后离开，密钥与消息从内存中抹掉。你从未来过。\n\n\nhttps://\ngithub.com/varien199x/COC\nOON\n…",
   "2132136812214899159": "erlang_wasm 0.24.0 发布了！\n\nCPython 的请求现在少了约 40% 耗时，靠的是原生内存。文件访问更快也更安全，带大量全局变量的模块加载从秒级降到毫秒级。\n\n而且不需要重新编译！",
   "2131825651758125216": "「GPT-6.3-Astra，把关于云如何散射光的研究论文变成一套能飞进去的 WebGL 库。」\n\n在 Cloud Lab 里，你可以把一片云切开、移动太阳，并实时穿过那道缝隙。\n\nhttps://\ncloud-lab-lovis.vercel.app\n\nhttps://\ngithub.com/lovisdotio/clo\nud-lab\n…",
-  "2132034266133680361": "🚨 GALAXY TAB S8 跑起了 macOS 27.3——新更新！🔥\n\nUniXNU 项目刚收到又一次更新，给 Galaxy Tab S8 Wi-Fi 版上的 macOS 带来改进！\n\n新内容：\n\n- 增强的 GPU 加速。\n- 整体更流畅。\n- 支持前后摄像头。\n\n来源：Jakjjeong\n\n🔗 GitHub 仓库、安装信息与项目详情见评论区。\n\n在 Galaxy Tab S8 上跑 macOS，太野了！🔥"
+  "2132034266133680361": "🚨 GALAXY TAB S8 跑起了 macOS 27.3——新更新！🔥\n\nUniXNU 项目刚收到又一次更新，给 Galaxy Tab S8 Wi-Fi 版上的 macOS 带来改进！\n\n新内容：\n\n- 增强的 GPU 加速。\n- 整体更流畅。\n- 支持前后摄像头。\n\n来源：Jakjjeong\n\n🔗 GitHub 仓库、安装信息与项目详情见评论区。\n\n在 Galaxy Tab S8 上跑 macOS，太野了！🔥",
+  "2132467777885884848": "我只是想要一个分布式 DuckDB。\n\n所以我们用 Rust 写了 GooseDB（Apache-2.0）：节点内是 morsel 驱动，跨节点是流式 MPP，查询超出内存时自动回退到批处理。\n\n1 TB 基准：\n• 单节点（32 核）：比 DuckDB 快 1.83 倍（117/121 条查询），内存少 62–71%\n• 冷 S3 上 16 个 Spot 节点（TPC-H 22Q）：4 分 06 秒，零 spill，约 $0.21",
+  "2132424445029728259": "MOSS-Live 1.1 来了 👀\n这是我们面向实时语音与视频的全双工 AI。它能看见你从摄像头或屏幕分享的内容，一边说话一边听，还能处理打断。\n在 Full-Duplex-Bench（FDB）与 τ-Voice 等公开基准上，MOSS-Live 在多项全双工交互指标上超过了 GPT-Live 等模型。\n\nMOSS-Live 1.1 的新东西\n\n👀 更聪明的视觉交互\n不管你在看电视、玩游戏还是学新东西，MOSS-",
+  "2132234289307635772": "好吧，Astra 6.3 确实有点疯……\n\n我在 @ultramock 里做出了奇点级的真实感，全部用 ThreeJS 构建 💪",
+  "2132504846162891145": "周末实验：试着在家 3D 打印一块光栅立体显示器。\n把光学和数学跟 Gemini 对一遍，省了我好几个小时！",
+  "2132500262023799267": "开源浏览器飞行模拟器来了。\n\n它叫 Tailfin，由 GPT-6.3 Astra 在 @threejs 的 WebGPU 与 TSL 上构建：\n\n- 真实地球实时串流：卫星地图、全球地形、3D 城市、夜间灯光，还有手工建模的地标\n- 322 个目的地，可用搜索飞往地球任何地方\n- Cirrus SR22T G7 与 Airbus A350-1000，真实驾驶舱、舷窗视角与自定义涂装\n- 3D 体积云、完整昼夜光照、风暴与 7 个机位\n- 拍照模式，带自动",
+  "2132462426511782255": "我之前提过的 ui-journey-review 公开了：让你的编码 agent 把它做出来的东西变成一条用户流程，供你审阅。\n\n\nhttps://\nui-journey.bymona.dev\n\n这是我每天几百个提交下、仍能掌控 UX 细节最有效的办法。也考虑过把动效与交互加进去，但那些在真实产品里体感更好。所以也许现在这样就够了。",
+  "2132508746689683855": "DeepSeek-V4.1-Flash-1214 🗿",
+  "2132152405378941241": "一年前做不出真实感而放弃的体积云\n\ngpt-astra 6.3 xhigh\n\n#threejs"
 }
