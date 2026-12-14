@@ -34538,7 +34538,7 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
       "event",
       "github"
     ],
-    "excerpt": "10-07 的主线是 cdn-media：媒体分发架构从规划走到落地收口，规划与实现共十四轮评审全部消化，终评 9.1/10，change 当日归档。公开侧合计 127 条提交：gaubee.com 124 条，cdn-media.gaubee.com 3 条；另有私有仓 kai-labs 7 条、…",
+    "excerpt": "10-07 的主线是 cdn-media：媒体分发架构从规划走到落地收口，规划与实现共十四轮评审全部消化，终评 9.1/10，change 当日归档。公开侧合计 127 条提交：gaubee.com 124 条，cdn-media.gaubee.com 3 条。 跨 cdn-media.gaubee.com 与…",
     "metadata": {
       "title": "GitHub 日报：2026-10-07",
       "date": "2026-10-07T00:00:00.000Z",
@@ -38676,6 +38676,87 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "event",
         "signals",
         "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01972.github-daily-2026-12-13.md",
+    "collection": "events",
+    "filename": "01972.github-daily-2026-12-13.md",
+    "id": {
+      "seq": "01972",
+      "slug": "github-daily-2026-12-13",
+      "stem": "01972.github-daily-2026-12-13"
+    },
+    "title": "GitHub 日报：2026-12-13",
+    "date": "2026-12-13T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 10 个（总数 1892）。另有 1 个是改名、2 个是取消收藏，都不计入新增。 VoltAgent/claude-code-skills — 1000+ agent skills 的精选合集：来自官方团队与社区，兼容 Claude Code、Codex、Gemini CLI、Cursor 等…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-13",
+      "date": "2026-12-13T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01973.x-daily-2026-12-13.md",
+    "collection": "events",
+    "filename": "01973.x-daily-2026-12-13.md",
+    "id": {
+      "seq": "01973",
+      "slug": "x-daily-2026-12-13",
+      "stem": "01973.x-daily-2026-12-13"
+    },
+    "title": "X 日报：2026-12-13",
+    "date": "2026-12-13T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "我在开源 COCOON：一个 2.1 MB 的私密聊天室，从 U 盘或浏览器就能跑。 没有账号。后量子加密。传文件、聊天，然后离开，密钥与消息从内存中抹掉。你从未来过。 https://github.com/varien199x/COC OON… 开源的、类 Notion 的 headless CMS，…",
+    "metadata": {
+      "title": "X 日报：2026-12-13",
+      "date": "2026-12-13T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01974.signals-weekly-W50.md",
+    "collection": "events",
+    "filename": "01974.signals-weekly-W50.md",
+    "id": {
+      "seq": "01974",
+      "slug": "signals-weekly-W50",
+      "stem": "01974.signals-weekly-W50"
+    },
+    "title": "GitHub 周报：2026-12-07～2026-12-13",
+    "date": "2026-12-13T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "weekly"
+    ],
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：130 项 移除：2 项 元数据变化：61 项 2026-12-07 github-commits Gaubee/cdn-media.gaubee.com（1 commits） — 📦 gen 56：…",
+    "metadata": {
+      "title": "GitHub 周报：2026-12-07～2026-12-13",
+      "date": "2026-12-13T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "weekly"
       ]
     }
   }
