@@ -38759,5 +38759,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "weekly"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01975.github-daily-2026-12-14.md",
+    "collection": "events",
+    "filename": "01975.github-daily-2026-12-14.md",
+    "id": {
+      "seq": "01975",
+      "slug": "github-daily-2026-12-14",
+      "stem": "01975.github-daily-2026-12-14"
+    },
+    "title": "GitHub 日报：2026-12-14",
+    "date": "2026-12-14T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 3 个（总数 1896）。 rokartur/rscode — 用 Rust 重建的 Visual Studio Code。 makepad/relax — Relax：Rust JIT。 NVlabs/nanolize — 把任意仓库重写成一个极简版本。 另有 1…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-14",
+      "date": "2026-12-14T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01976.x-daily-2026-12-14.md",
+    "collection": "events",
+    "filename": "01976.x-daily-2026-12-14.md",
+    "id": {
+      "seq": "01976",
+      "slug": "x-daily-2026-12-14",
+      "stem": "01976.x-daily-2026-12-14"
+    },
+    "title": "X 日报：2026-12-14",
+    "date": "2026-12-14T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "一年前做不出真实感而放弃的体积云 gpt-astra 6.3 xhigh threejs 好吧，Astra 6.3 确实有点疯…… 我在 @ultramock 里做出了奇点级的真实感，全部用 ThreeJS 构建 💪 英伟达研究院开源了 Nanolize，让编码智能体把代码仓库从零重写，只保留原有行为，…",
+    "metadata": {
+      "title": "X 日报：2026-12-14",
+      "date": "2026-12-14T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

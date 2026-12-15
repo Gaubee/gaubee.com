@@ -129,6 +129,9 @@ export const CATEGORIES: Category[] = [
         "parameter decoder",
         // MoE 推理类（2026-12-14：Betelgeuse-AI/Betelgeuse）
         "mixture-of-experts",
+        // 移动端实时视频理解 / 模型目录数据（2026-12-16）
+        "streaming video understanding",
+        "openrouter-models-json",
       ),
   },
   {
@@ -444,7 +447,9 @@ export const CATEGORIES: Category[] = [
       ) ||
       inLang(r, "Kotlin", "Swift", "Dart", "Objective-C") ||
       // 无 topics 的跨系统子系统移植（2026-12-09：janoschbl/LSM，Linux 桌面跑 macOS 应用）
-      inText(r, "linux subsystem", "subsystem for macos"),
+      inText(r, "linux subsystem", "subsystem for macos") ||
+      // 跨平台移植系统（2026-12-16：melvincarroz/ios-hyper，小米旗舰跑 iOS 27）
+      inText(r, "ios 27 on the"),
   },
   {
     name: "业务系统与中文生态",
@@ -582,7 +587,9 @@ export const CATEGORIES: Category[] = [
         "music video",
         "音乐",
         "视频",
-      ),
+      ) ||
+      // 无 topics 的 3D 像素微缩景观游戏（2026-12-16：Raiden-MeixElysia/the-immaculate-sump）
+      inText(r, "zero-mesh 3d pixel"),
   },
   {
     name: "安全与密码学",
