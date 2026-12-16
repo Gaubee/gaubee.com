@@ -3521,5 +3521,12 @@
   "2132533065402417254": "比 Seedance 更好？\n\n我用 Kling 4.5 Preview 的首尾帧功能做了这段动画风格的 John Wick 枪战。\n\n我对视频做了些剪辑打磨，但不得不说，看着真挺酷的。\n\nKling 的一大优势是你能用 John Wick 这类标志性角色。",
   "2132813383783141429": "今天我们发布 Dust！一组小体量开放权重模型（2B、4B、9B）🤗 能把图像或文字变成用代码写成的 3D 资产。输出是一个干净、有组织的 Python 文件，你可以直接改：先是各部件规划，然后每个部件带着真实尺寸与材质。\n\nDust 是这么小体量里第一个能写硬表面、CAD 与有机资产的模型，能按你要的尺寸，从文字、最多 4 张图或一张图纸生成。\n\n一次过，它就超过了大多数开放权重",
   "2132865101455651282": "上周 arktype 3.0.9：\n\n📈WASM SIMD128 字符串扫描\n📈单态扁平计划\n📈更快的格式校验（uuid、email、url、date）\n📈更精简的冷启动（0.88ms）\n\n结果：\n「smallest」预设快 46%（z.compile 快 2.4 倍）",
-  "2132805328832225535": "Midjourney V9 + Kling 4.5"
+  "2132805328832225535": "Midjourney V9 + Kling 4.5",
+  "2133189622712996039": "给我的新应用官网 hero 区做了一个挺有意思的 shader。\n\n一个基于 NSH 构建的终端应用。\n\n\nhttps://\nhuacnlee.github.io/nex/",
+  "2132960645121445926": "这才像话嘛！fframes-3d 视频完全由 astra 用 fframes 的内置功能渲染出来\n\n没有用任何外部插件，没有 blender，什么都没用！\n\nprompt：给我生成一段最精确、最照片级真实的鹅的 3D 动画\n耗时：3 分 25 秒",
+  "2133145013458546839": "谷歌悄悄放出了官方的 Gemini 4 Neon skills 仓库，纯金。\n\n大多数人还在给 agent 喂去年的旧文档，然后纳闷为什么第一次运行代码就崩\n\n谷歌把 5 个官方 agent skill 包直接放上了 GitHub，光主文件就有 637 行，是 Gemini 4 Neon、Gemini 4 Carbon、Nano Banana 3 和 Genie 4 的最新规格\n\n全部用纯 markdown 开放，没有任何付费墙，任何编码 agent 都能在几秒内读到准确的 SDK 规则、实时 API 流程和 Antigravity 配置\n\n怎么接进去\n\n1. clone gemini-skills 仓库\n2. 打开 gemini-api-dev 里的主 skill 文件\n3. 丢进 Antigravity 或你的编码 agent\n4. 看它不再幻觉出旧的 Gemini 端点\n\n\nhttp://\ngithub.com/google-gemini/\ngemini-skills\n…\n\n一个 markdown 文件，每周省下几个小时的调试",
+  "2132995133637538122": "https://\ngithub.com/zion-sati/NetW\nasm\n…\n\nC# 进 WASM，速度和桌面版 .NET 11 一样。\n\nNetWasm 0.17 跑了 2,391 个 .NET 微基准，耗时是桌面 JIT 的 0.99 倍，比 Mono AOT 快 3 倍（几何平均，M1 Max，WasmTime）。\n\n新增：代码拆分、wasm32 可访问内存达到 4GB、完整时区数据体积缩小 56 倍。",
+  "2133011736483725694": "介绍 design evals：\n\n确保你的设计符合品牌，并在切换模型时避免回归。\n\n接下来几周会继续扩展！",
+  "2132802488319484170": "刚发布了 TasteLab，一个本地 MCP，帮你和编码 agent 一起迭代出更好的 UI。免费，来看看 😎",
+  "2132896217134682610": "介绍 🤗 Diffusers.js：最先进的图像、视频与音乐生成，完全跑在浏览器里。\n\n不需要服务器。没有 API 费用。没有订阅。\n\n我们已经支持 8 个热门模型家族：\n🌄 图像：Qwen-Image 2.1、FLUX.3 Klein、Ideogram 4.6、DreamLite、Bonsai Image、Kandinsky ImageSR 2.0\n📹 视频：Wan 2.1\n🎵 音乐：ACE-Step 1.5\n\n靠我们自研的 WebGPU kernel，性能甚至能追上原生。直接从 Hugging Face Hub 以原始权重格式加载模型（如 Safetensors、GGUF、MLX），并用上你熟悉的 Diffusers 功能：LoRA、调度器、CPU offload。\n\n今天就去试试。做点惊艳的东西。🚀"
 }

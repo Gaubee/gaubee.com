@@ -251,7 +251,11 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的跨运行时 WebGPU 库（2026-12-08：vercel-labs/vgpu）
       inText(r, "cross-runtime webgpu", "gpu tensors") ||
       // 无 topics 的设计规范文档（2026-12-11：Duoasa/Liquid-Glass-Design-Spec）
-      inText(r, "design-spec", "native liquid glass"),
+      inText(r, "design-spec", "native liquid glass") ||
+      // 无 topics 的图标设计工具（2026-12-17：jhao941/Vitro，Liquid Glass 图标编辑器）
+      inText(r, "icon composer") ||
+      // 无 topics 的视觉设计评测（2026-12-17：doop-design/design-evals）
+      inText(r, "visual design quality"),
   },
   {
     name: "Web 工程化与工具链",
