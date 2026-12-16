@@ -20,7 +20,7 @@
 </script>
 
 {#each groups as group (group.date)}
-  <section class="day-group" data-date={group.date}>
+  <section class="day-group" id={`date-${group.date}`} data-date={group.date}>
     <h2 class="day-heading">
       <time datetime={group.date}>{formatDateKey(group.date)}</time>
       <span class="day-weekday">{weekdayLabel(group.date)}</span>

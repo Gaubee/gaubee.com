@@ -2,6 +2,42 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 海景书房体验打磨、生灵氛围与 3D 深链（2026-12-17）
+
+- [x] 翻页交互重做：inline-start（左半）上一页 / inline-end（右半）下一页；横屏左右页对应、竖屏当前页 50/50、画布空白区按可见书页中心；选区/链接/拖动不误翻。
+- [x] 纸叶数学与反向动画：脊线原点按弧长积分生成保弧长连续曲面（不拉伸、端点平直），非对称起翻回落节奏；前进 `0→-π`、后退 `-π→0` 双向纸叶动画，正反面/背景页物理映射无缝提交。
+- [x] 书页开本密度：桌面 20/27（投影约 15.6 CSS px，约 30 行 × 30 字，约 900–1000 字/页）、平板 23/31、手机 36/46（390×844 实测 17.66 CSS px ≥17）；收紧页边距/页眉页脚/段距，消除大字报观感。
+- [x] events 4 开杂志：1440×2000 版心、3 列流式排版；杂志单页模式（隐藏书籍封面/右页/书叶、深色封套）；滚轮/触摸纵向拖动驱动相机沿列移动，列底继续滚动平滑移到下一列顶部（3 列后下一张第 1 列顶），反向同理；`data-room-book-format=magazine`、`data-room-magazine-column/scroll`。
+- [x] 文章年卷：articles 改为一年一本（`/articles/year/YYYY` SSG + catalog `annuals` + 3D 书架年卷 + sitemap），events 保持月刊一月一本；文章 canonical 深链解析到年卷章节，原文章 2D 页面与 canonical 保留。
+- [x] 鸟与鸟岛：+Z 海面程序化玄武岩双子鸟岛/远礁（高度场、程序岩纹、植被/鸟粪/沙滩、浪花、灌木实例）与 38 只 InstancedMesh 海鸟（绕岛、近景、屋顶停栖，确定性轨道/侧倾/扑翼/滑翔）。
+- [x] 渔业休闲：露台双竿架、两根鱼竿、渔具箱、水桶、抄网（按材质合并 draw call）；钓鱼状态机 idle/casting/waiting/bite/reeling/caught/escaped、活动鱼竿/鱼线/浮漂/涟漪/渔获跃出；后台独立推进、阅读条内抛竿/提竿/收竿，支持一边钓鱼一边看书；`data-room-fishing*`。
+- [x] 风铃物理与声音：檐下 7 管黄铜风铃；2D 摆动/阵风/阻尼/撞锤-管体冲量与冷却物理；Web Audio 非谐波金属棒合成音（五声调音、速度响度、声像、限幅、手势解锁、声音开关、轻摇/点击冲量），无外部音频文件；`data-room-chime-audio/hits`。
+- [x] 2D↔3D 深链与分享：文章/月刊/年卷 2D 页新增「在 3D 海景书房中阅读」；`?view=3d`（兼容 `3D`）动态进入 3D overlay 并自动打开对应年卷章节/月刊，支持 `page` 定位与浏览器前进后退；普通文章首屏不加载 3D 引擎，且不引入静态共享 chunk；3D 分享（Web Share / 剪贴板回退）始终输出含 `view=3d` 的规范路由。
+- [x] 验证：类型检查 0 errors（3 既有 warning）；空间/阅读相关单测全绿（新增 `page-leaf` 9、`room-link` 4、`fishing` 4、`wind-chime-physics` 4、`wind-chime-audio` 2、`yearly-articles` 2 等）；Rust 113/113；SSG E2E 76/76；原生 Chrome 硬件定向 4/4（原生 HTML 活页/4 开杂志/双向翻页/深链分享）；生产构建预算通过（HTML 48,211/51,200 B、CSS gzip 23,538/25,600 B、空间入口 7,416/8,192 B、递归 260,515/524,288 B）；视觉收据 `tests/jules-scratch/spatial-room/three-hawaii-final-2026-12-17`。
+- [x] 最终完整空间 E2E 34 passed / 8 opt-in skipped（6.3m）；硬件 M6 Metal 1440×900 DPR1.75 复测 60.2 fps、38 鸟 / 3 岛、`antialias=msaa`、0 page errors。
+- [ ] 提交、推送分支、rebase/合并 main、CI 镜像部署与线上冒烟（进行中）。
+
+## 海景空间书房（2026-12-16 Three.js 全面重做）
+
+- [x] 废弃全部旧 PixiJS 程序化场景（岛屿、棕榈、海面、房间盒体、旧材质与 HTML-in-canvas 绑定）及 pixi/@pixi3d 依赖；改用 Three.js WebGL2 重写空间引擎。
+- [x] 真实 CC0 资产：Poly Haven glTF 家具/植物（休闲椅、办公椅、书架、柜、边桌、盆栽、蕨）与 PBR 木露台/柚木/麻编毯；主家具与植物升级为 2K AVIF，其余贴图与 4K Hawaii 全景观测天空统一 AVIF，首次带宽显著下降。
+- [x] 半开放夏威夷房间：米色灰泥墙体（轻量程序化颜色/粗糙度微纹理）、柚木框与百叶顶棚围合书房，整面开向海景；书架、电脑桌与笔记本移入室内，阅读躺椅面向海面，露台仍有热带盆栽。
+- [x] 书册物理尺寸与木纹：阅读页改为 0.21×0.286 m（摊开约 A4），书架实体书高 0.24–0.31 m、厚 0.022–0.045 m；书架与书本占位/碰撞改用统一尺度，补齐伴书。木梁、椽、百叶、立柱采用按物理米制的盒子投影 UV，并让纹理 U（木纹方向）对齐构件最长轴，修复百叶/梁木纹拉伸横切。
+- [x] 自制铝合金笔记本（MacBook 风格，无 Apple 标识），带键盘/触控板贴图、海景壁纸与站点圆形 LOGO；开盖滑屏、电脑搜索与 HUD 投影继续可用。
+- [x] 光照与性能（M6 反馈修正）：4K AVIF 天空 + 1K HDRI PMREM IBL/PBR 反射、太阳 VSM 柔和阴影（`shadowMap.autoUpdate=false` 静态按需更新）、家具接触阴影、暖色反弹补光；移除高开销的 GTAO、平面镜反射 Water 与 EffectComposer（此前同时拖低帧率并使默认帧缓冲原生 MSAA 失效），海面改为单通道 PBR 动画法线 + PMREM 反射；原生 MSAA `antialias: true` 已通过 `getContextAttributes()` 与 `data-room-antialias` 实测，硬件 Retina DPR 起始 1.75 并按帧时间自适应，软件 WebGL 保持轻量直出与预算。
+- [x] HTML-in-Canvas 可交互书页：Chrome 157+ 主路径 `content="drawable"` + `drawable` + `requestPaint()`/`paint` + `ctx.drawElementImage()`（1.5× 画布）直接把 live HTML/CSS 书页画进 canvas 并作为 Three `CanvasTexture`；页面覆盖层按 3D 书页四角投影单应矩阵（CSS matrix3d）对齐，支持点击书内链接（站内当前页跳转/站外新窗口）、鼠标拖选文本、移动端长按选择；实测 `data-room-page-backend=native-html-canvas`、`data-room-page-interaction=native-html-canvas`。无原生 API 时回退投影 DOM 覆盖层（`dom-fallback`）保持交互，纹理才走 SVG `foreignObject` 光栅化/Canvas2D；隐藏时 `inert`+`aria-hidden` 并清除隐藏选区，销毁/回退/上下文丢失移除层与注入样式。不伪称原生。
+- [x] 书页排版三档字号：桌面 body 24/38（投影约 18.75 px）、平板 28/42（约 19.75 px）、手机 36/52（17.62 px ≥17）；修正 `<p>` 内嵌套块级元素导致的重排（行改为 `span.line display:block`），scoped CSS，英文单词不在中间硬切；桌面版式收密、页眉页脚比例重调。
+- [x] 翻页与镜头：纸叶改 24 段弯曲 + 离面深度压缩并在纹理就绪后开始翻开；桌面点击左右页（非链接、非拖选）或 HUD 按钮翻页，竖屏按焦点页点击区左右分区前后翻/切焦点；翻页、焦点切换、缩放、看海、专注均使用平滑 `cameraTransition`，打开书不再瞬跳；章节标题搜索修正空页/短行反向包含误命中。
+- [x] 2D/3D 切换与 FPS 单模式：退出空间或 WebGL2 失败后显示固定「进入/重试进入 3D 海景书房」按钮，点击可重新进入；加载期间全屏遮罩。移除沉浸模式/模式切换（HUD 不再有沉浸/自由按钮，V 不再切换），只保留 FPS 自由视角：拖动环视、双击画面或「FPS 视角」请求 Pointer Lock、WASD + Shift 加速、左键取书、Esc 释放；Pointer Lock 不可用时显示明确回退提示并保留拖拽/WASD。
+- [x] 自由视角点击地板 A* 自动寻路：点击/轻触地板或 Pointer Lock 准星点击地板 → 射线与地面求交（家具遮挡/越界忽略）→ 2D 栅格 A*（家具按相机半径外扩、8 邻域 octile、禁穿角、占位目标取最近可走点）→ 通视贪心平滑 → 自动沿路径平滑转向行走并显示目标地面标记；WASD/拖动/鼠标环视/滚轮/Esc/取书/电脑/暂停立即取消；手动移动碰撞盒也拉伸至头顶避免穿过桌椅；新增 7 项寻路单测与 E2E 点击移动/取消用例。
+- [x] 文章独立成书，事件按 UTC 月编全量月刊；轻量目录派生，`/events/month/YYYY-MM` 为单 `.read-body` 静态正文；书架 12 篇文章 + 6 期月刊实体化，HUD/电脑搜索/章节定位/触控翻页链路保留。
+- [x] 视口与主题：默认桌面 FOV 60、手机竖屏字号投影 ≥17 CSS px（390×844 实测 17.62 px）；阅读相机按真实页角与安全区拟合；WebGL2 预检与静态回退、主题/传感器/暂停/销毁生命周期保留。
+- [x] 验证：类型检查 0 errors、3 个既有 Svelte warning；空间单测 114/114；静态服务器 Rust 113/113；生产构建通过预算门禁；最终生产预览空间 E2E 30/30（8 项 opt-in 视觉收据另跑）；原生 Chrome 159 硬件路径定向 E2E 4/4 通过（FPS 单模式/Pointer Lock 回退、地板 A* 自动寻路、WASD 取消寻路、原生 HTML 活页链接/选区/指针与 HUD 翻页）；Chrome 159 四视口明暗视觉收据 8/8（目录 `tests/jules-scratch/spatial-room/three-hawaii-final-2026-12-16-v4`）；硬件 M6 Metal 探针 1440×900 DPR1.75 约 60.2 fps、`antialias: msaa`。
+- [x] 生产构建与预算：首页 HTML 47,035/51,200 B；单 CSS gzip 23,538/25,600 B；空间入口 gzip 4,656/8,192 B；空间递归依赖 gzip 238,585/524,288 B。3D 静态资产全部 AVIF（主家具/植物 2K）+ glTF 共约 11.6 MB。
+- [ ] WebGPU 当前未启用（当前为 Three.js WebGL2，不伪报 WebGPU/UE 级画质）；真实浏览器 Pointer Lock 锁定与真机姿态传感器待人工验收；硬件 Metal 探针与软件 SwiftShader 结论分别记录。
+- [x] 留在隔离 worktree；未提交、未推送、未合并、未部署。最终预览在专用端口 HTTP 200：[http://127.0.0.1:43217/](http://127.0.0.1:43217/)。
+- [ ] 房间当前按有限范围实体化 12 篇文章 + 6 期月刊；全量目录是 63 篇文章 + 117 期月刊 / 1484 篇章，不声称全部实体常驻在房间。
+
 ## 事件优先沉浸阅读（2026-12-14）
 
 - [x] 首页改为最近事件日期流，事件与文章分别进入 `/events`、`/articles` 静态索引；来源过滤和分页无 JS 可用，旧 canonical 与 `/pages` 路径兼容。
@@ -16,7 +52,8 @@
 - [x] 最终默认动效 E2E：95/95 通过，归档最后短月与所属年份位置高亮正确；Chrome 159 实测双向共享标题 ready/finished、header 零动画与结束后命名清理，预取真实请求与去重通过。
 - [x] 桌面明暗首页、事件详情、归档年/月目录、真实月锚点击与返回路径已走查；手机长文首屏、长段、行内代码、宽表和无页面级横溢已走查。
 - [x] 移动滚动合成差异已对照：Playwright Chromium 149 与 Chrome 159 在同一篇长文、同 viewport/scrollY 的 4 张图中均显示正文；纯黑像素 0%、最大连续背景横带 56px，正文无媒体遮挡或页面横溢。内置浏览器曾有一张空白合成帧，跨引擎未复现，归为 IAB 截图/滚动工具异常，不是可复现页面问题。移动页面本身仍按截图明确标注视觉满意度，而非只靠 DOM 通过。
-- [ ] 发布／合并（本轮未执行）。
+- [x] `5f24f9fe` 已从 `feat/immersive-reader-release` 部署到生产供验收（[发布记录](https://github.com/Gaubee/gaubee.com/actions/runs/49205660444)）；线上已验证首页、事件索引、文章索引和归档。
+- [ ] 线上体验验收后再决定是否合并；当前未合并 `main`。
 
 ## 历史阶段：Astro 静态博客时期（已完成，代码保留在 git 历史）
 

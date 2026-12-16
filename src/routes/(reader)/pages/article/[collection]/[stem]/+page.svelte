@@ -67,6 +67,7 @@
        hash、来源是同 collection 静态索引且有历史时后退），其余走 href；no-JS 可用。 -->
   <nav class="reading-back" aria-label="返回索引">
     <a data-reading-back href={collectionHref(article.collection)}><ReadingIcon name="arrow-left" />返回{kindLabel(article.collection)}</a>
+    <a class="room-enter-3d" data-room-enter-3d href="?view=3d">在 3D 海景书房中阅读</a>
   </nav>
 
   <ArticleHeader

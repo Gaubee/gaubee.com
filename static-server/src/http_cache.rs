@@ -5,8 +5,9 @@
 //! 2. 单一事实源：**路径 → 缓存策略** 与 **响应头 → 弱 ETag** 都在本模块，
 //!    main.rs 的 middleware 与 fallback 文件读取共用，不允许两处各写一份。
 //! 3. 安全边界（不可调和）：
-//!    - HTML 是发布即变的内容 → `no-cache`（每次协商）+ 弱 ETag / Last-Modified，
-//!      保留 304 能力（省带宽而不是省往返）。
+//!    - HTML 与 reader island 入口（`/reader/reader-island.{js,css}`、
+//!      `/reader/spatial-room.js`）是发布即变的内容 → `no-cache`（每次协商）
+//!      + 弱 ETag / Last-Modified，保留 304 能力（省带宽而不是省往返）。
 //!    - `/sw.js` → `no-store`：Service Worker 的更新检查必须穿透所有缓存。
 //!      旧版 SW 一旦被浏览器缓存超过一天，用户会被钉在旧 SW 上。
 //!    - 稳定文件名媒体（`/assets/` 原图、`/fonts/`）不是内容哈希 → 只用
@@ -58,9 +59,16 @@ pub fn cache_control_for(path: &str) -> &'static str {
     if path == "/sw.js" {
         return NO_STORE;
     }
-    // reader island 入口：文件名稳定、每次构建都会变 → 必须协商
+    // reader island 与空间档案室入口：文件名稳定、每次构建都会变 → 必须协商
     // （按需 chunk 已带内容哈希，见上面的 /reader/chunk- 分支）
-    if path.starts_with("/reader/reader-island.") {
+    if path.starts_with("/reader/reader-island.") || path == "/reader/spatial-room.js" {
+        return NO_CACHE;
+    }
+    // 空间档案室目录（/reader/catalog.json）：文件名稳定、每次发布整体重写。
+    // 它落在下面的 `/reader/` 长缓存前缀内，若不精确拦截会拿到 30 天 LONG_SWR；
+    // 新发布的内容在客户端目录里消失一个月。用 NO_CACHE + ETag 保留 304，
+    // 与 deploy/nginx.conf 的 exact location 保持一致。
+    if path == "/reader/catalog.json" {
         return NO_CACHE;
     }
     // 搜索索引分片（/search-index/{app}-{NNNN}.json）：文件名稳定、内容随发布变
@@ -68,10 +76,12 @@ pub fn cache_control_for(path: &str) -> &'static str {
         return INDEX_SWR;
     }
     // 稳定文件名的长缓存资源（可修正，不承诺 immutable）
-    const LONG_LIVED_PREFIXES: [&str; 8] = [
+    const LONG_LIVED_PREFIXES: [&str; 10] = [
         "/assets/",
         "/fonts/",
         "/reader/",
+        "/reader3d/",
+        "/reader-environment/",
         "/pwa-",
         "/og-",
         "/tools/",
@@ -270,9 +280,13 @@ mod tests {
     }
 
     #[test]
-    fn reader_island_entry_always_revalidates() {
+    fn reader_entries_always_revalidate() {
         // 入口文件名不含哈希，构建一次就变一次 → 长缓存会把旧岛钉在用户身上
-        for path in ["/reader/reader-island.js", "/reader/reader-island.css"] {
+        for path in [
+            "/reader/reader-island.js",
+            "/reader/reader-island.css",
+            "/reader/spatial-room.js",
+        ] {
             assert_eq!(cache_control_for(path), NO_CACHE, "path={path}");
         }
         // 但 grammars（按语言名、内容随 microlighter 版本走）可以长缓存 + SWR
@@ -291,6 +305,18 @@ mod tests {
         );
         // 前缀必须精确：不能因为 /search-index 就把别的长缓存带偏
         assert_eq!(cache_control_for("/search-index-other/x"), NO_CACHE);
+    }
+
+    #[test]
+    fn spatial_catalog_is_never_long_cached() {
+        // /reader/catalog.json 是每次发布整体重写的稳定文件名目录；它落在
+        // `/reader/` 长缓存前缀内，必须精确覆盖成协商缓存（ETag 保留 304）。
+        assert_eq!(cache_control_for("/reader/catalog.json"), NO_CACHE);
+        // 相邻的 reader 稳定文件名媒体仍保持原策略（不能被本条误伤）
+        assert_eq!(
+            cache_control_for("/reader/grammars/javascript.js"),
+            LONG_SWR
+        );
     }
 
     #[test]

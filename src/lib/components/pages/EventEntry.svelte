@@ -30,7 +30,11 @@
   const tags = $derived(displayTags(entry.tags, 4));
 </script>
 
-<li class="event-entry" data-kind={entry.kind} data-reading-entry>
+<li
+  class="event-entry"
+  data-kind={entry.kind}
+  data-reading-entry
+>
   <div class="event-meta">
     <SourcePill kind={entry.kind} />
     {#if showDate && dateKey}

@@ -7,11 +7,21 @@
  * 3. 与 /events、/articles、/pages、RSS、sitemap 同源，文章 canonical 不变。
  */
 import { loadHomeStreamView } from "$lib/server/reading-index";
+import { loadSpatialCatalog } from "$lib/server/spatial-catalog";
 
 export const prerender = true;
 export const ssr = true;
 export const csr = false;
 
 export async function load() {
-  return loadHomeStreamView({ days: 7, max: 14, shelfLimit: 5 });
+  const [stream, catalog] = await Promise.all([
+    loadHomeStreamView({ days: 7, max: 14, shelfLimit: 5 }),
+    loadSpatialCatalog(),
+  ]);
+  return {
+    ...stream,
+    issues: catalog.issues
+      .slice(0, 3)
+      .map(({ id, title, date, summary, count }) => ({ id, title, date, summary, count })),
+  };
 }

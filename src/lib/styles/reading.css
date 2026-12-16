@@ -1261,6 +1261,40 @@ a.source-pill:hover {
   margin-bottom: 0;
 }
 
+.monthly-issue-index {
+  width: 100%;
+  max-width: 52rem;
+  margin: 3rem auto 0;
+}
+
+.monthly-issue-index .index-title {
+  margin: 0 0 0.75rem;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* 月刊独立 class，避免与事件索引既有查询语义交叉。 */
+.monthly-issue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.6rem 0;
+  border-block: 1px solid var(--rule-strong);
+}
+
+.monthly-issue-filters .source-pill {
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  color: var(--ink-2);
+}
+
 /* 来源筛选：静态链接做成的胶囊；当前项反白，计数随行 */
 .index-filters {
   display: flex;
@@ -1572,8 +1606,17 @@ a.source-pill:hover {
 
 /* 详情页顶部返回主索引（data-reading-back 由 reading.js 增强；no-JS 走 href） */
 .reading-back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.1rem;
   margin: 0 0 0.35rem;
   font-size: 0.8125rem;
+}
+
+.reading-back .room-enter-3d {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .reading-back a {
@@ -4045,6 +4088,608 @@ a.source-pill:hover {
   .read-body a {
     color: inherit;
     text-decoration: underline;
+  }
+}
+
+/* 首页空间档案室：ready 后真实 3D 房间是主界面，SSG 内容留作语义回退。 */
+.spatial-room {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  visibility: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.spatial-room canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  outline: none;
+}
+
+.spatial-page-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.spatial-page-overlay {
+  max-width: none;
+  max-height: none;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+  touch-action: auto;
+}
+
+.spatial-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.spatial-crosshair::before,
+.spatial-crosshair::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 246, 226, 0.92);
+  box-shadow: 0 0 0 1px rgba(10, 22, 22, 0.6);
+}
+
+.spatial-crosshair::before {
+  left: 50%;
+  top: 2px;
+  width: 1.5px;
+  height: 18px;
+  transform: translateX(-50%);
+}
+
+.spatial-crosshair::after {
+  top: 50%;
+  left: 2px;
+  width: 18px;
+  height: 1.5px;
+  transform: translateY(-50%);
+}
+
+.spatial-room[data-room-fps="true"] {
+  cursor: none;
+}
+
+.spatial-room[data-room-fps="true"] .spatial-crosshair {
+  opacity: 1;
+}
+
+/* 2D 静态回退 / 退出空间后，显式提供回到 3D 海景书房的入口。 */
+.spatial-enter {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.7rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border, transparent));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 88%, var(--accent));
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 24px rgba(12, 30, 32, 0.18);
+  cursor: pointer;
+}
+
+.spatial-enter:hover,
+.spatial-enter:focus-visible {
+  color: var(--accent);
+  background: var(--bg);
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.spatial-enter[hidden] {
+  display: none;
+}
+
+/* 加载态：资产（AVIF/glTF/HDR）解码期间避免直接闪出 2D 首页，完成后让位给 3D 场景。 */
+.stream-home[data-room-state="loading"]::after {
+  content: "正在打开海景书房…";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: radial-gradient(
+    circle at 50% 42%,
+    var(--bg) 0%,
+    color-mix(in oklab, var(--bg) 86%, #173f45) 100%
+  );
+  color: var(--fg, currentColor);
+  font-size: 0.9rem;
+  letter-spacing: 0.12em;
+  text-align: center;
+  pointer-events: none;
+}
+
+.stream-home[data-room-state="loading"] .spatial-hud {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stream-home[data-room-ready] .spatial-room {
+  visibility: visible;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+body:has(.stream-home[data-room-ready]) .site-head {
+  visibility: hidden;
+}
+
+.stream-home[data-room-ready] .spatial-room:active {
+  cursor: grabbing;
+}
+
+.spatial-room:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+/* 保留完整可读 DOM，但不让它与房间争夺视觉主体；聚焦时可展开静态链接路径。 */
+.stream-home[data-room-ready] > .stream-intro,
+.stream-home[data-room-ready] > .stream-layout,
+.stream-home[data-room-ready] > .stream-more {
+  position: fixed !important;
+  inset: 0 auto auto 0 !important;
+  z-index: -1 !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+}
+
+.stream-home[data-room-ready] > .stream-intro:focus-within,
+.stream-home[data-room-ready] > .stream-layout:focus-within,
+.stream-home[data-room-ready] > .stream-more:focus-visible {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 30 !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 1rem !important;
+  padding: 1rem !important;
+  overflow: visible !important;
+  clip-path: none !important;
+  white-space: normal !important;
+  pointer-events: auto !important;
+  background: var(--bg);
+}
+
+body:has(.stream-home[data-room-ready]) {
+  overflow: hidden;
+}
+
+.spatial-hud {
+  display: none;
+  position: fixed;
+  inset: auto max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 25;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  color: var(--ink);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.stream-home[data-room-ready] .spatial-hud {
+  display: flex;
+}
+
+.spatial-room-guide,
+.spatial-room-index,
+.spatial-reading-controls {
+  pointer-events: auto;
+}
+
+.spatial-room-guide,
+.spatial-room-index {
+  position: relative;
+  flex: none;
+}
+
+.spatial-room-guide > summary,
+.spatial-room-index > summary,
+.spatial-reading-controls,
+.spatial-hud-panel,
+.spatial-index-panel {
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(16px) contrast(2) brightness(0.8);
+  border-radius: 1.5rem;
+}
+
+.dark .spatial-room-guide > summary,
+.dark .spatial-room-index > summary,
+.dark .spatial-reading-controls,
+.dark .spatial-hud-panel,
+.dark .spatial-index-panel {
+  backdrop-filter: blur(16px) contrast(0.8) brightness(1.2);
+}
+
+.spatial-room-guide > summary,
+.spatial-room-index > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 48px;
+  padding: 0.25rem 1.1rem;
+  width: fit-content;
+  margin-left: auto;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.spatial-room-guide > summary::-webkit-details-marker {
+  display: none;
+}
+
+.spatial-hud-orb {
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, var(--bg), var(--accent));
+}
+
+.spatial-hud-panel,
+.spatial-index-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.65rem);
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: min(70vh, 32rem);
+  overflow: auto;
+  padding: 1rem;
+}
+
+.spatial-index-panel ol,
+.study-computer-screen ol {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.spatial-index-panel li + li,
+.study-computer-screen li + li {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.spatial-index-panel button,
+.study-computer-screen button,
+.spatial-index-filters select {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.spatial-index-panel li button,
+.study-computer-screen li button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.spatial-index-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.spatial-index-filters label {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.spatial-index-filters select {
+  width: 100%;
+  min-width: 0;
+}
+
+.study-computer-screen form > div,
+.study-computer-screen header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .spatial-index-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.study-computer-screen {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 800px;
+  height: 500px;
+  transform-origin: 0 0;
+  z-index: 18;
+  pointer-events: auto;
+  padding: 1rem;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--bg);
+  border: 10px solid var(--ink-2);
+  border-radius: 1rem;
+  box-shadow: 0 1rem 4rem rgb(0 0 0 / 35%);
+}
+
+.study-computer-screen header {
+  margin-bottom: 1.5rem;
+}
+.study-computer-screen form {
+  max-width: 40rem;
+  margin: 0 auto 1rem;
+}
+.study-computer-screen input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+}
+.study-computer-screen form > div > button {
+  flex: 0 0 auto;
+  min-width: 4.5rem;
+  white-space: nowrap;
+}
+.study-computer-screen li button {
+  padding: 0.75rem;
+}
+.study-computer-screen li small {
+  color: var(--ink-muted);
+  margin-top: 0.25rem;
+}
+
+.spatial-hud-status {
+  position: fixed;
+  left: 50%;
+  top: max(0.9rem, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 30;
+  margin: 0;
+  padding: 0.3rem 0.85rem;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.spatial-hud-status[hidden] {
+  display: none !important;
+}
+
+.spatial-quick-controls {
+  margin-left: auto;
+}
+
+.spatial-hud-current {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: max(1rem, env(safe-area-inset-left));
+  max-width: min(32rem, calc(100vw - 2rem));
+  margin: 0;
+  line-height: 1.55;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spatial-reading-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  max-width: 100%;
+  padding: 0.1rem 0.25rem;
+}
+
+.spatial-reading-controls[hidden],
+.spatial-hud [hidden] {
+  display: none !important;
+}
+
+.spatial-reading-controls span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .spatial-hud {
+    gap: 0.25rem;
+    font-size: 0.6875rem;
+  }
+
+  .spatial-reading-controls + .spatial-room-guide {
+    margin-left: 0;
+  }
+
+  .spatial-room-guide > summary {
+    padding-inline: 0.6rem;
+  }
+}
+
+.spatial-hud-help {
+  margin: 0 0 0.5rem;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.room-help-touch {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .room-help-desktop {
+    display: none;
+  }
+
+  .room-help-touch {
+    display: inline;
+  }
+}
+
+.spatial-hud-actions,
+.spatial-hud-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.spatial-hud button,
+.spatial-hud-links a,
+.spatial-reading-controls a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.65rem;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.spatial-hud a:hover,
+.spatial-hud a:focus-visible,
+.spatial-hud button:hover,
+.spatial-hud button:focus-visible,
+.spatial-hud button[aria-pressed="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.spatial-hud button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.spatial-hud button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (min-width: 1024px) {
+  .stream-home {
+    isolation: isolate;
+  }
+
+  .stream-home > .stream-intro,
+  .stream-home > .stream-layout,
+  .stream-home > .stream-more {
+    position: relative;
+    z-index: 1;
+  }
+
+  .stream-home .stream-intro {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 0;
+  }
+
+  .stream-home .stream-layout {
+    padding-inline: 2rem;
+    gap: clamp(3rem, 5vw, 4.5rem);
+  }
+
+  .stream-home .day-heading {
+    margin-bottom: 1.25rem;
+  }
+
+  .stream-home .event-entry,
+  .stream-home .shelf-entry {
+    margin-bottom: 2.5rem;
+    padding: 1.5rem 1.75rem;
+    border: 0;
+    background: var(--bg);
+  }
+
+  .stream-home .shelf-entry {
+    margin-bottom: 3rem;
+    padding: 1.5rem 1.4rem 1.5rem 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce),
+  (forced-colors: active),
+  (prefers-reduced-transparency: reduce) {
+  .spatial-room-guide > summary,
+  .spatial-reading-controls,
+  .spatial-hud-panel,
+  .dark .spatial-room-guide > summary,
+  .dark .spatial-reading-controls,
+  .dark .spatial-hud-panel {
+    background: var(--bg);
+    backdrop-filter: none;
+  }
+}
+
+@media print {
+  .spatial-room,
+  .spatial-hud {
+    display: none !important;
+  }
+
+  body:has(.stream-home[data-room-ready]) {
+    overflow: visible;
+  }
+
+  .stream-home[data-room-ready] > .stream-intro,
+  .stream-home[data-room-ready] > .stream-layout,
+  .stream-home[data-room-ready] > .stream-more {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    clip-path: none !important;
+    white-space: normal !important;
   }
 }
 

@@ -199,6 +199,10 @@ test.describe("/events 与 /articles 独立索引", () => {
 });
 
 test.describe("详情跳转与返回路径", () => {
+  // 新首页在允许动效时由 3D 空间房间接管，canvas 会拦截静态事件链接的指针事件。
+  // 本组只验收 canonical 跳转契约，用 reduced motion 走产品内建的语义回退路径。
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
   test("从首页/索引进详情：canonical URL 不被来路参数污染", async ({ page }) => {
     const cases = [
       {
@@ -285,7 +289,12 @@ test.describe("详情跳转与返回路径", () => {
 });
 
 test.describe("移动端 390px", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  // 验收的是静态语义布局（导航、事件顺序、触控热区）；关闭空间房间动效，
+  // 避免 3D canvas 与 1px 语义裁剪接管首页静态内容。
+  test.use({
+    viewport: { width: 390, height: 844 },
+    contextOptions: { reducedMotion: "reduce" },
+  });
 
   test("首页导航不溢出，同屏事件顺序与日期倒序一致，触控 ≥44px", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });

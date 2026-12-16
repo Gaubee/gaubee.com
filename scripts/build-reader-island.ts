@@ -1,5 +1,9 @@
 /**
- * 构建阅读站媒体增强岛：src/lib/reader/island.ts -> static/reader/reader-island.js。
+ * 构建阅读站媒体增强岛（单次多入口）：
+ *   src/lib/reader/island.ts      -> static/reader/reader-island.js
+ *   src/lib/spatial-room/index.ts -> static/reader/spatial-room.js
+ *
+ * 两个入口必须放在同一次 build 里共用 emptyOutDir：分两次构建会互相清空产物。
  *
  * 为什么单独打包：`/pages/*` 在生产环境不 hydration，SvelteKit 不会把页面组件的
  * action 依赖带进客户端；用一个独立的 Vite lib 构建产出无框架 ESM，供文章页以
@@ -44,9 +48,12 @@ await build({
   },
   build: {
     lib: {
-      entry: resolve(root, "src/lib/reader/island.ts"),
+      entry: {
+        "reader-island": resolve(root, "src/lib/reader/island.ts"),
+        "spatial-room": resolve(root, "src/lib/spatial-room/index.ts"),
+      },
       formats: ["es"],
-      fileName: () => "reader-island.js",
+      fileName: (_format, entryName) => `${entryName}.js`,
     },
     outDir: resolve(root, "static/reader"),
     emptyOutDir: true,
@@ -55,9 +62,14 @@ await build({
     target: "es2020",
     rollupOptions: {
       output: {
-        entryFileNames: "reader-island.js",
+        entryFileNames: "[name].js",
         chunkFileNames: "chunk-[hash].js",
-        assetFileNames: "reader-island.[ext]",
+        // 入口 CSS 必须保持 reader-island.css（页面按稳定文件名 <link>）；
+        // 其它资源（纹理、字体等）带内容哈希，可交给 immutable 缓存。
+        assetFileNames: (assetInfo) =>
+          assetInfo.names.some((name) => name.endsWith(".css"))
+            ? "reader-island.[ext]"
+            : "[name]-[hash].[ext]",
       },
     },
   },
@@ -76,7 +88,7 @@ const totalBytes = (
 ).reduce((sum, size) => sum + size, 0);
 
 console.log(
-  `[reader-island] static/reader/reader-island.js 已生成；grammars ${count} 个（${(totalBytes / 1024).toFixed(1)} KiB）`,
+  `[reader-island] static/reader/{reader-island,spatial-room}.js 已生成；grammars ${count} 个（${(totalBytes / 1024).toFixed(1)} KiB）`,
 );
 
 // 防御：构建后若 grammars 缺失（上游包改了布局），直接失败而不是静默产出坏站。

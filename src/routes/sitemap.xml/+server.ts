@@ -2,8 +2,8 @@
  * 全站 sitemap.xml（构建期生成）。
  *
  * 只收录可索引的 SSG 阅读页：
- * /pages + 分页、/pages/archive、/pages/tags、/pages/about、全部文章/短评、全部标签页。
- * SPA（/app/*）与 raw markdown 不进 sitemap。
+ * /pages + 分页、/pages/archive、/pages/tags、/pages/about、全部文章/短评、
+ * 全部事件月刊与全部标签页。SPA（/app/*）与 raw markdown 不进 sitemap。
  */
 import { FEED_PAGE_SIZE, feedPageHref } from "$lib/pages/feed";
 import {
@@ -16,6 +16,8 @@ import {
   eventSourceHref,
   indexPageCount,
 } from "$lib/reading";
+import { buildMonthlyIssues } from "$lib/reading/monthly-issues";
+import { buildAnnualArticleVolumes } from "$lib/reading/yearly-articles";
 import { escapeXml, isoDate, loadSeoPosts } from "$lib/seo/load-content";
 import { SITE, contentUrl, tagUrl } from "$lib/site/site";
 
@@ -81,6 +83,32 @@ export async function GET(): Promise<Response> {
     for (let page = 1; page <= indexPageCount(count, EVENT_INDEX_PAGE_SIZE); page++) {
       urls.push(urlNode(`${SITE.origin}${eventSourceHref(filter.slug, page)}`, eventsLastmod));
     }
+  }
+
+  // 事件月刊：/events 提供全量月份索引，每期正文是独立 SSG 页面，全部收录。
+  // 月份与首末日期由内容本身派生，自动发布新事件时 sitemap 跟着增长。
+  const monthlyIssues = buildMonthlyIssues(
+    events.map((post) => ({
+      collection: "events" as const,
+      stem: post.stem,
+      title: post.title,
+      date: post.date,
+    })),
+  );
+  for (const issue of monthlyIssues) {
+    urls.push(urlNode(`${SITE.origin}${issue.href}`, isoDate(issue.lastDate)));
+  }
+
+  const annualVolumes = buildAnnualArticleVolumes(
+    articles.map((post) => ({
+      collection: "articles" as const,
+      stem: post.stem,
+      title: post.title,
+      date: post.date,
+    })),
+  );
+  for (const volume of annualVolumes) {
+    urls.push(urlNode(`${SITE.origin}${volume.href}`, isoDate(volume.date)));
   }
 
   for (const post of posts) {

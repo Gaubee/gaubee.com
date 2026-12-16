@@ -25,7 +25,11 @@
   <h2 class="shelf-heading" id="article-shelf-title">最新文章</h2>
   <ul class="shelf-list">
     {#each items as entry (entry.collection + entry.stem)}
-      <li class="shelf-entry">
+      <li
+        class="shelf-entry"
+        data-room-item={articleHref(entry.collection, entry.stem)}
+        data-room-kind="article"
+      >
         <div class="event-meta">
           <SourcePill kind={entry.kind} />
           <time datetime={dateKeyOf(entry.date)}>{formatDateKey(dateKeyOf(entry.date))}</time>

@@ -14,7 +14,10 @@
 //!      `/reader/chunk-*.js` → 一年 immutable
 //!    - `/assets|/fonts|/reader/grammars|/pwa-*|/og-*`（稳定文件名媒体）→ 30 天 + SWR
 //!    - `/search-index/*`（按需搜索分片）→ 10 分钟 + SWR（内容发布后索引需及时更新）
-//!    - `/reader/reader-island.{js,css}`（文件名稳定、每次构建都会变）→ no-cache
+//!    - `/reader/reader-island.{js,css}` 与 `/reader/spatial-room.js`
+//!      （文件名稳定、每次构建都会变）→ no-cache
+//!    - `/reader/catalog.json`（空间档案室机器目录，文件名稳定、每次发布整体重写）
+//!      → no-cache + `X-Robots-Tag: noindex`（精确覆盖 `/reader/` 长缓存前缀）
 //!    - HTML 与其他内容 → no-cache（ETag/Last-Modified 协商，发布即时生效）
 //!    - `/sw.js` → no-store（Service Worker 更新检查必须穿透所有缓存）
 //!    - 所有静态响应补 `Vary: Accept-Encoding` 与弱 ETag（Last-Modified+长度+编码派生），
@@ -469,10 +472,12 @@ fn is_static_asset_path(path: &str) -> bool {
     if path == "app" || path.starts_with("app/") {
         return false;
     }
-    const STATIC_PREFIXES: [&str; 9] = [
+    const STATIC_PREFIXES: [&str; 11] = [
         "assets/",
         "fonts/",
         "reader/",
+        "reader3d/",
+        "reader-environment/",
         "search-index/",
         "_app/",
         "tools/",
@@ -490,7 +495,7 @@ fn is_static_asset_path(path: &str) -> bool {
         return true;
     }
 
-    const STATIC_EXTENSIONS: [&str; 24] = [
+    const STATIC_EXTENSIONS: [&str; 27] = [
         "js",
         "mjs",
         "css",
@@ -508,6 +513,9 @@ fn is_static_asset_path(path: &str) -> bool {
         "ico",
         "webp",
         "avif",
+        "gltf",
+        "bin",
+        "hdr",
         "woff",
         "woff2",
         "ttf",
@@ -776,6 +784,25 @@ async fn cache_and_mime(req: Request<axum::body::Body>, next: Next) -> Response 
         }
     }
 
+    if path.ends_with(".hdr") {
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("image/vnd.radiance"),
+        );
+    }
+    if path.ends_with(".gltf") {
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("model/gltf+json"),
+        );
+    }
+    if path.ends_with(".bin") {
+        headers.insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/octet-stream"),
+        );
+    }
+
     // 非 2xx（404/405/503…）不套缓存矩阵（P2 收口，独立复核 2026-12-08）。
     //
     // 缓存矩阵是「路径 → 策略」，不区分响应结果：缺失的 `/_app/immutable/x.css`
@@ -785,6 +812,12 @@ async fn cache_and_mime(req: Request<axum::body::Body>, next: Next) -> Response 
     if status.is_client_error() || status.is_server_error() {
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
         return resp;
+    }
+
+    // 空间档案室目录是 HTML 月页的机器可读副本，不是可索引页面：
+    // 精确路径加 noindex，允许 follow（索引页里的月份链接仍可被抓取）。
+    if path == "/reader/catalog.json" {
+        headers.insert("x-robots-tag", HeaderValue::from_static("noindex, follow"));
     }
 
     headers.insert(
@@ -1074,6 +1107,7 @@ mod tests {
             root.write("/search-index/manifest.json", br#"{"version":1}"#);
             root.write("/reader/reader-island.js", b"export const boot = () => {};");
             root.write("/reader/chunk-2g6o13Rq.js", b"export const x = 1;");
+            root.write("/reader-environment/hawaii_lava_beach_1k.hdr", b"#?RADIANCE\n");
             root.write(
                 "/pages/raw/articles/0001.x.md",
                 "---\ntitle: 测试\n---\n正文\n".as_bytes(),
@@ -1154,6 +1188,62 @@ mod tests {
                 .unwrap();
             // 不接受压缩时返回 identity，且没有 Content-Encoding
             assert!(header_str(&response, "content-encoding").is_none());
+        }
+
+        #[tokio::test]
+        async fn radiance_environment_asset_uses_hdr_mime() {
+            let root = site();
+            let app = app_for(&root);
+            let response = app
+                .oneshot(get("/reader-environment/hawaii_lava_beach_1k.hdr"))
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                header_str(&response, "content-type"),
+                Some("image/vnd.radiance")
+            );
+            assert_eq!(body_bytes(response).await, b"#?RADIANCE\n");
+        }
+
+        #[tokio::test]
+        async fn reader3d_models_and_textures_have_explicit_mime_and_long_cache() {
+            let root = SiteRoot::new("reader3d-assets");
+            root.write("reader3d/models/sample/model.gltf", br#"{"asset":{"version":"2.0"}}"#);
+            root.write("reader3d/models/sample/model.bin", b"binary-buffer");
+            root.write("reader3d/textures/deck.avif", b"avif-bytes");
+            root.write("reader-environment/hawaii_lava_beach_4k.avif", b"sky-bytes");
+            root.write("app.html", b"<html>spa</html>");
+            let app = build_main_app(root.dir.clone());
+
+            for path in [
+                "/reader3d/models/sample/model.gltf",
+                "/reader3d/models/sample/model.bin",
+                "/reader3d/textures/deck.avif",
+                "/reader-environment/hawaii_lava_beach_4k.avif",
+            ] {
+                let response = app.clone().oneshot(get(path)).await.unwrap();
+                assert_eq!(response.status(), StatusCode::OK, "{path}");
+                assert_eq!(
+                    header_str(&response, "cache-control"),
+                    Some("public, max-age=2592000, stale-while-revalidate=86400"),
+                    "{path} 应使用稳定文件媒体长缓存"
+                );
+            }
+
+            let gltf = app.clone().oneshot(get("/reader3d/models/sample/model.gltf")).await.unwrap();
+            assert_eq!(
+                header_str(&gltf, "content-type"),
+                Some("model/gltf+json")
+            );
+            let bin = app.clone().oneshot(get("/reader3d/models/sample/model.bin")).await.unwrap();
+            assert_eq!(
+                header_str(&bin, "content-type"),
+                Some("application/octet-stream")
+            );
+            let missing = app.oneshot(get("/reader3d/models/missing.gltf")).await.unwrap();
+            assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+            assert_eq!(header_str(&missing, "cache-control"), Some("no-store"));
         }
 
         #[tokio::test]
@@ -1258,9 +1348,9 @@ mod tests {
         async fn stable_media_is_long_lived_with_swr_and_not_immutable() {
             let root = site();
             let app = app_for(&root);
-            // 注意：/reader/reader-island.js 与 .css 是「文件名稳定但每次构建都变」的
-            // 入口，必须 no-cache；/reader/chunk-<hash>.js 带内容哈希，属 immutable。
-            // 两者都不在此列（各有专门用例）。
+            // 注意：/reader/reader-island.{js,css} 与 /reader/spatial-room.js 是「文件名
+            // 稳定但每次构建都变」的入口，必须 no-cache；/reader/chunk-<hash>.js 带内容
+            // 哈希，属 immutable。两者都不在此列（各有专门用例）。
             for (path, content_type) in [
                 ("/assets/article-0017/tianjing1.jpg", Some("image/jpeg")),
                 ("/fonts/misans-regular.latin.woff2", Some("font/woff2")),
@@ -1294,11 +1384,12 @@ mod tests {
         }
 
         #[tokio::test]
-        async fn reader_chunk_and_island_entry_have_opposite_policies() {
+        async fn reader_chunk_and_entry_files_have_opposite_policies() {
             let root = SiteRoot::new("reader-policies");
             root.write("/reader/chunk-2g6o13Rq.js", b"export const x = 1;");
             root.write("/reader/reader-island.js", b"export const boot = () => {};");
             root.write("/reader/reader-island.css", b".pswp{}");
+            root.write("/reader/spatial-room.js", b"export const mount = () => {};");
             let app = app_for(&root);
 
             // 带内容哈希的按需 chunk：可承诺不可变
@@ -1313,7 +1404,11 @@ mod tests {
                 "chunk-<hash>.js 是内容哈希路径，应 immutable"
             );
             // 入口文件名稳定、构建即变：必须每次协商，否则旧 island 钉在用户身上
-            for path in ["/reader/reader-island.js", "/reader/reader-island.css"] {
+            for path in [
+                "/reader/reader-island.js",
+                "/reader/reader-island.css",
+                "/reader/spatial-room.js",
+            ] {
                 let response = app.clone().oneshot(get(path)).await.unwrap();
                 assert_eq!(
                     header_str(&response, "cache-control"),
@@ -1325,6 +1420,47 @@ mod tests {
                     "{path} 必须带 ETag"
                 );
             }
+        }
+
+        #[tokio::test]
+        async fn spatial_catalog_is_no_cache_noindex_with_etag() {
+            // /reader/catalog.json 落在 `/reader/` 前缀内：若不精确拦截会拿到
+            // 30 天 LONG_SWR。发布后目录变化必须立刻可见，同时保留 304 协商。
+            let root = SiteRoot::new("spatial-catalog");
+            root.write("reader/catalog.json", br#"{"articles":[],"issues":[]}"#);
+            root.write("app.html", b"<html>spa</html>");
+            let app = build_main_app(root.dir.clone());
+
+            let response = app
+                .clone()
+                .oneshot(get("/reader/catalog.json"))
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(header_str(&response, "cache-control"), Some(NO_CACHE));
+            assert_eq!(
+                header_str(&response, "x-robots-tag"),
+                Some("noindex, follow"),
+                "catalog 是机器目录，不能进搜索索引"
+            );
+            let etag = header_str(&response, "etag")
+                .expect("catalog 必须带 ETag")
+                .to_owned();
+
+            // 协商命中仍返回 304，且保留 noindex 与缓存策略
+            let response = app
+                .oneshot(get_with(
+                    "/reader/catalog.json",
+                    &[("if-none-match", &etag)],
+                ))
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::NOT_MODIFIED);
+            assert_eq!(header_str(&response, "cache-control"), Some(NO_CACHE));
+            assert_eq!(
+                header_str(&response, "x-robots-tag"),
+                Some("noindex, follow")
+            );
         }
 
         #[tokio::test]

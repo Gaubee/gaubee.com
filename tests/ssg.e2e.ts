@@ -101,8 +101,12 @@ function bootIsVisible(sample: BootSample): boolean {
 }
 
 async function waitBootFrames(page: Page): Promise<void> {
+  // Let the first rAF samples fire before polling; the spatial room starts its WebGL
+  // initialization as soon as the module executes, which can otherwise starve the
+  // boot-probe frames under software rendering.
+  await page.waitForTimeout(200);
   await expect
-    .poll(async () => (await readBootTrace(page)).frames.length, { timeout: 5000 })
+    .poll(async () => (await readBootTrace(page)).frames.length, { timeout: 8000 })
     .toBeGreaterThanOrEqual(10);
 }
 
@@ -215,13 +219,18 @@ test.describe("事件流首页（根路径 /）", () => {
     ).toBe(0);
   });
 
-  test("文章入口独立低位：sidebar 的 article-shelf，位于事件流之后", async ({ page }) => {
+  test("文章与月刊入口独立低位：sidebar 的两个 article-shelf 都位于事件流之后", async ({
+    page,
+  }) => {
     await page.goto("/", { waitUntil: "networkidle" });
 
     const feed = page.locator(".stream-feed");
-    const shelf = page.locator(".stream-sidebar .article-shelf");
+    // 事件月刊复用 `article-shelf` 样式类；这里只锁定「最新文章」这一书架。
+    const shelf = page.locator(".stream-sidebar .article-shelf:not(.monthly-issues)");
+    const monthly = page.locator(".stream-sidebar .article-shelf.monthly-issues");
     await expect(feed).toHaveCount(1);
     await expect(shelf).toHaveCount(1);
+    await expect(monthly).toHaveCount(1);
 
     // 独立入口固定指向文章索引（不抢事件流首屏）。
     await expect(
@@ -256,14 +265,30 @@ test.describe("事件流首页（根路径 /）", () => {
       ).toBe(true);
     }
 
+    // 月刊是独立低位书架：条目必须指向可预渲染的 /events/month/YYYY-MM。
+    const monthlyEntries = monthly.locator(".shelf-entry");
+    expect(await monthlyEntries.count(), "月刊 article-shelf 没有条目").toBeGreaterThan(0);
+    const monthlyHrefs = await monthly
+      .locator(".shelf-entry a[href]")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => (node as HTMLAnchorElement).getAttribute("href") ?? ""),
+      );
+    expect(monthlyHrefs.length, "月刊 article-shelf 条目没有 href").toBeGreaterThan(0);
+    for (const href of monthlyHrefs) {
+      expect(href, `月刊条目不是静态月刊路径：${href}`).toMatch(
+        /^\/events\/month\/\d{4}-(0[1-9]|1[0-2])$/,
+      );
+    }
+
     // 低位：DOM 中位于事件流之后，不以视觉 order 覆盖首屏动线。
     const shelfFollowsFeed = await page.evaluate(() => {
       const feedNode = document.querySelector(".stream-feed");
-      const shelfNode = document.querySelector(".article-shelf");
-      if (!feedNode || !shelfNode) return false;
-      return Boolean(
-        feedNode.compareDocumentPosition(shelfNode) & Node.DOCUMENT_POSITION_FOLLOWING,
-      );
+      const shelfNode = document.querySelector(".article-shelf:not(.monthly-issues)");
+      const monthlyNode = document.querySelector(".article-shelf.monthly-issues");
+      if (!feedNode || !shelfNode || !monthlyNode) return false;
+      const follows = (node: Element): boolean =>
+        Boolean(feedNode.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return follows(shelfNode) && follows(monthlyNode);
     });
     expect(shelfFollowsFeed, "article-shelf 不应混在事件流之前/之中").toBe(true);
   });
@@ -440,6 +465,9 @@ test.describe("启动屏：阅读页不重播，SPA 保留", () => {
 
   test("阅读跳转不重播：首页 → /events", async ({ page }) => {
     await installBootProbe(page);
+    // 新首页在允许动效时由 3D 房间接管并隐藏站点头；本用例只验收 SSG 跳转
+    // 不重播启动屏，用 reduced motion 保持静态语义首页，避免 canvas 改变点击目标。
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
     await expectReaderBootHidden(page, "首页");
 
@@ -1001,7 +1029,44 @@ test.describe("SSG no-JS 友好（禁用 JS）", () => {
     await expect(page.locator(".stream-home")).toHaveCount(1);
     expect(await page.locator(".stream-feed .event-entry").count()).toBeGreaterThan(0);
     expect(await page.locator(".day-group[data-date]").count()).toBeGreaterThan(0);
-    expect(await page.locator(".article-shelf .shelf-entry").count()).toBeGreaterThan(0);
+    // 同一 sidebar 里有两个 article-shelf：最新文章与事件月刊必须分别可用。
+    expect(
+      await page
+        .locator(".stream-sidebar .article-shelf:not(.monthly-issues) .shelf-entry")
+        .count(),
+      "最新文章静态书架为空",
+    ).toBeGreaterThan(0);
+    expect(
+      await page.locator(".stream-sidebar .article-shelf.monthly-issues .shelf-entry").count(),
+      "事件月刊静态书架为空",
+    ).toBeGreaterThan(0);
+  });
+
+  test("禁用 JS 后事件月刊静态页从首页直达", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForLoadState("domcontentloaded");
+    const issue = page
+      .locator(".stream-sidebar .article-shelf.monthly-issues .shelf-entry a[href]")
+      .first();
+    const href = await issue.getAttribute("href");
+    expect(href, "首页没有月刊入口").toMatch(/^\/events\/month\/\d{4}-(0[1-9]|1[0-2])$/);
+
+    const response = await page.goto(href!);
+    expect(response?.status(), `${href} 不可访问`).toBe(200);
+    await expect(page.locator(".article-page")).toHaveCount(1);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://gaubee.com${href}`,
+    );
+    expect(
+      await page.locator(".read-body > h2[data-event-id]").count(),
+      "月刊没有任何成员章节",
+    ).toBeGreaterThan(0);
+    expect(
+      await page.locator('.read-body a[href^="/pages/article/events/"]').count(),
+      "月刊章节缺少原文 canonical 链接",
+    ).toBeGreaterThan(0);
+    expect(await page.locator(".toc a").count(), "月刊目录没有静态锚点").toBeGreaterThan(0);
   });
 
   test("禁用 JS 后 /events 与 /articles 独立索引仍有列表", async ({ page }) => {
