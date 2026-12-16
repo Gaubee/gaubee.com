@@ -15,7 +15,8 @@
 - [x] 2D↔3D 深链与分享：文章/月刊/年卷 2D 页新增「在 3D 海景书房中阅读」；`?view=3d`（兼容 `3D`）动态进入 3D overlay 并自动打开对应年卷章节/月刊，支持 `page` 定位与浏览器前进后退；普通文章首屏不加载 3D 引擎，且不引入静态共享 chunk；3D 分享（Web Share / 剪贴板回退）始终输出含 `view=3d` 的规范路由。
 - [x] 验证：类型检查 0 errors（3 既有 warning）；空间/阅读相关单测全绿（新增 `page-leaf` 9、`room-link` 4、`fishing` 4、`wind-chime-physics` 4、`wind-chime-audio` 2、`yearly-articles` 2 等）；Rust 113/113；SSG E2E 76/76；原生 Chrome 硬件定向 4/4（原生 HTML 活页/4 开杂志/双向翻页/深链分享）；生产构建预算通过（HTML 48,211/51,200 B、CSS gzip 23,538/25,600 B、空间入口 7,416/8,192 B、递归 260,515/524,288 B）；视觉收据 `tests/jules-scratch/spatial-room/three-hawaii-final-2026-12-17`。
 - [x] 最终完整空间 E2E 34 passed / 8 opt-in skipped（6.3m）；硬件 M6 Metal 1440×900 DPR1.75 复测 60.2 fps、38 鸟 / 3 岛、`antialias=msaa`、0 page errors。
-- [ ] 提交、推送分支、rebase/合并 main、CI 镜像部署与线上冒烟（进行中）。
+- [x] 提交、推送分支、rebase origin/main、快进推送 main（`201bc311`）；GitHub Actions `deploy-docker.yml` run `49854794242` 成功推送 GHCR + Docker Hub，香港源站 watchtower 自动更新完成。
+- [x] 线上冒烟：首页新静态资源 200；`/articles/year/2026` 200；`/pages/article/articles/0061.5g6g-apps?view=3d` 生产 3D 打开 `/articles/year/2025`（137 页、38 鸟/3 岛、`msaa`、0 page errors）；分享路由 `https://gaubee.com/pages/article/articles/0061.5g6g-apps?view=3d`；`/events/month/2026-12` 与 `/reader/catalog.json`（含 annuals）200。
 
 ## 海景空间书房（2026-12-16 Three.js 全面重做）
 

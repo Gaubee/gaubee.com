@@ -49,4 +49,5 @@
 - [x] 原生 Chrome 硬件路径定向 E2E 4/4（原生 HTML 活页、4 开杂志、双向翻页、深链分享）
 - [x] SSG E2E 76/76（74 + 2 启动屏测试修正后重跑）；视觉收据目录 `tests/jules-scratch/spatial-room/three-hawaii-final-2026-12-17`
 - [x] 硬件 M6 Metal 复测：1440×900 DPR1.75、38 鸟 / 3 岛、`antialias=msaa`、60.2 fps、0 page errors
-- [ ] 提交、推送分支、rebase/合并 main、CI 镜像部署与线上冒烟
+- [x] 提交（`201bc311` 所在发布链）、推送分支、rebase origin/main、快进推送 main（`201bc311`），`deploy-docker.yml` run `49854794242` 成功推送 GHCR + Docker Hub，watchtower 自动更新香港源站
+- [x] 线上冒烟（2026-12-17 01:18 CST）：`/articles/year/2026` 200（93,603 B 含 3D 入口）、`/pages/article/articles/0061.5g6g-apps?view=3d` 200 且 3D overlay 打开 `/articles/year/2025`（137 页、原生/兼容后端）、`/events/month/2026-12` 200、`/reader/catalog.json` 含 `annuals`、`/reader/spatial-room.js` 200 no-cache；真实 Chrome Metal 生产页面 38 鸟/3 岛/`msaa`、分享 URL `https://gaubee.com/pages/article/articles/0061.5g6g-apps?view=3d`、0 page errors
