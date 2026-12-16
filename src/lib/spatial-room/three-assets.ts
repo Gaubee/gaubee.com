@@ -3,16 +3,14 @@ import {
   Group,
   LinearFilter,
   NoColorSpace,
-  PMREMGenerator,
   RepeatWrapping,
   SRGBColorSpace,
   Texture,
   TextureLoader,
-  WebGLRenderer,
-  WebGLRenderTarget,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { PMREMGenerator, WebGPURenderer } from "three/webgpu";
 
 export type ModelKey =
   | "loungeChair"
@@ -21,12 +19,15 @@ export type ModelKey =
   | "shelves"
   | "sideTable"
   | "plant"
-  | "fern";
+  | "fern"
+  | "seagull"
+  | "albatross"
+  | "windChime";
 
 export interface RoomAssets {
   background: Texture;
   environment: Texture;
-  environmentTarget: WebGLRenderTarget;
+  environmentTarget: { texture: Texture; dispose(): void };
   deckDiff: Texture;
   deckNormal: Texture;
   deckArm: Texture;
@@ -50,6 +51,9 @@ const MODEL_URLS: Record<ModelKey, string> = {
   sideTable: "/reader3d/models/side_table_01/side_table_01.gltf",
   plant: "/reader3d/models/potted_plant_02/potted_plant_02.gltf",
   fern: "/reader3d/models/fern_02/fern_02.gltf",
+  seagull: "/reader3d/models/mint_seagull/mint_seagull.glb",
+  albatross: "/reader3d/models/mint_albatross/mint_albatross.glb",
+  windChime: "/reader3d/models/mint_wind_chimes/mint_wind_chimes.glb",
 };
 
 function abortIfNeeded(signal?: AbortSignal): void {
@@ -67,11 +71,11 @@ function repeatTexture(texture: Texture, anisotropy: number, srgb = false): Text
 
 function tuneModel(
   root: Group,
-  renderer: WebGLRenderer,
+  renderer: WebGPURenderer,
   castShadow: boolean,
   receiveShadow: boolean,
 ): void {
-  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const anisotropy = Math.min(8, renderer.getMaxAnisotropy());
   root.traverse((object) => {
     if (!(object as { isMesh?: boolean }).isMesh) return;
     const mesh = object as unknown as {
@@ -103,13 +107,13 @@ function tuneModel(
 }
 
 export async function loadRoomAssets(
-  renderer: WebGLRenderer,
+  renderer: WebGPURenderer,
   signal?: AbortSignal,
 ): Promise<RoomAssets> {
   abortIfNeeded(signal);
   const loader = new TextureLoader();
   const gltfLoader = new GLTFLoader();
-  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const anisotropy = Math.min(8, renderer.getMaxAnisotropy());
 
   const textureTask = (url: string, repeat?: "repeat" | "clamp", srgb = false): Promise<Texture> =>
     loader.loadAsync(url).then((texture) => {
@@ -161,6 +165,9 @@ export async function loadRoomAssets(
     modelTask("sideTable"),
     modelTask("plant", { cast: true, receive: true }),
     modelTask("fern", { cast: false, receive: true }),
+    modelTask("seagull", { cast: false, receive: false }),
+    modelTask("albatross", { cast: false, receive: false }),
+    modelTask("windChime", { cast: false, receive: false }),
   ]);
   abortIfNeeded(signal);
 
@@ -177,7 +184,7 @@ export async function loadRoomAssets(
   hdr.mapping = EquirectangularReflectionMapping;
 
   const pmrem = new PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
+  await pmrem.compileEquirectangularShader();
   const environmentTarget = pmrem.fromEquirectangular(hdr);
   const environment = environmentTarget.texture;
   pmrem.dispose();
@@ -191,6 +198,9 @@ export async function loadRoomAssets(
     "sideTable",
     "plant",
     "fern",
+    "seagull",
+    "albatross",
+    "windChime",
   ];
   const models = Object.fromEntries(
     modelKeys.map((key, index) => [key, modelList[index] as Group]),

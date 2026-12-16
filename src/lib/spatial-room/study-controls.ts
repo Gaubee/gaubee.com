@@ -1,4 +1,4 @@
-import { mountComputerScreen } from "./computer-screen";
+import { mountComputerScreen, type ComputerApp } from "./computer-screen";
 import {
   visibleStudyEntries,
   type StudyCatalog,
@@ -17,7 +17,7 @@ export function mountStudyControls(
     onRange(entries: StudyEntry[]): boolean;
     onRead(result: StudyResult): void;
   },
-): { showComputer(): void; refresh(): void; destroy(): void } {
+): { showComputer(app?: ComputerApp): void; refresh(): void; destroy(): void } {
   const lifetime = new AbortController();
   const details = home.querySelector<HTMLDetailsElement>("[data-room-index]");
   const year = home.querySelector<HTMLSelectElement>("[data-index-year]");
@@ -103,9 +103,9 @@ export function mountStudyControls(
   kind?.addEventListener("change", update, { signal: lifetime.signal });
   update();
   return {
-    showComputer() {
+    showComputer(app?: ComputerApp) {
       if (details) details.open = false;
-      computer.show();
+      computer.show(app);
     },
     refresh: update,
     destroy() {

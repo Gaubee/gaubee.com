@@ -69,6 +69,26 @@ let articleRoom: { destroy(): void } | null = null;
 let articleRoomLoading = false;
 let savedScrollY = 0;
 let savedOverflow = "";
+let webGpuSupport: Promise<boolean> | null = null;
+
+function webGpuAvailable(): Promise<boolean> {
+  webGpuSupport ??= (async () => {
+    const gpu = (
+      navigator as Navigator & {
+        gpu?: {
+          requestAdapter(options?: Record<string, unknown>): Promise<unknown | null>;
+        };
+      }
+    ).gpu;
+    if (!gpu) return false;
+    try {
+      return Boolean(await gpu.requestAdapter({ powerPreference: "high-performance" }));
+    } catch {
+      return false;
+    }
+  })();
+  return webGpuSupport;
+}
 
 function articleUnderlay(): HTMLElement | null {
   return document.querySelector<HTMLElement>(".paper-root") ?? document.body;
@@ -85,6 +105,12 @@ async function enterArticleRoom(): Promise<void> {
   if (articleRoom || articleRoomLoading) return;
   const underlay = articleUnderlay();
   if (!underlay) return;
+  if (!(await webGpuAvailable())) {
+    if (isRoom3dSearch(location.search)) {
+      history.replaceState(null, "", withoutRoomView(location.href));
+    }
+    return;
+  }
   articleRoomLoading = true;
   savedScrollY = window.scrollY;
   savedOverflow = document.body.style.overflow;
@@ -142,10 +168,13 @@ function initArticleRoomLink(): void {
       return;
     }
     event.preventDefault();
-    if (!isRoom3dSearch(location.search)) {
-      history.pushState({ room3dFrom2d: true }, "", withRoomView(location.href, true));
-    }
-    void enterArticleRoom();
+    void (async () => {
+      if (!(await webGpuAvailable())) return;
+      if (!isRoom3dSearch(location.search)) {
+        history.pushState({ room3dFrom2d: true }, "", withRoomView(location.href, true));
+      }
+      void enterArticleRoom();
+    })();
   });
   window.addEventListener("popstate", syncArticleRoomFromUrl);
   syncArticleRoomFromUrl();

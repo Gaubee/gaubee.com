@@ -131,15 +131,22 @@ interface Rect {
   height: number;
 }
 
-const HARDWARE_GPU = process.env.SPATIAL_ROOM_HARDWARE === "1";
 const CHROME_CHANNEL = process.env.SPATIAL_ROOM_CHANNEL === "chrome";
+const WEBGPU_ARGS =
+  process.platform === "darwin"
+    ? ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--enable-gpu"]
+    : [
+        "--enable-unsafe-webgpu",
+        "--ignore-gpu-blocklist",
+        "--enable-features=Vulkan",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+      ];
 
 test.use({
   ...(CHROME_CHANNEL ? { channel: "chrome" } : {}),
   launchOptions: {
-    args: HARDWARE_GPU
-      ? ["--use-gl=angle", "--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"]
-      : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    args: WEBGPU_ARGS,
   },
 });
 
@@ -855,15 +862,15 @@ for (const viewport of VIEWPORTS) {
         .toMatch(/^(hawaii-lava-beach-hdr-1k|hawaii-lava-beach-panorama-2k|procedural)$/);
       const state = await host.evaluate((node) => {
         const canvas = node.querySelector("canvas");
-        const gl = canvas?.getContext("webgl2");
         return {
           items: Number(node.getAttribute("data-room-items") ?? 0),
           surfaces: Number(node.getAttribute("data-room-surfaces") ?? 0),
           interactive: node.getAttribute("data-room-interactive"),
           ready: node.getAttribute("data-room-canvas-ready"),
           pointerEvents: canvas ? getComputedStyle(canvas).pointerEvents : "none",
-          version: gl ? String(gl.getParameter(gl.VERSION)) : "",
-          renderer: gl ? String(gl.getParameter(gl.RENDERER)) : "",
+          renderer: node.getAttribute("data-room-renderer") ?? "",
+          quality: node.getAttribute("data-room-quality") ?? "",
+          antialias: node.getAttribute("data-room-antialias") ?? "",
           environment: node.getAttribute("data-room-environment") ?? "",
           width: canvas?.width ?? 0,
           height: canvas?.height ?? 0,
@@ -889,8 +896,9 @@ for (const viewport of VIEWPORTS) {
       expect(state.pointerEvents).toBe("auto");
       expect(state.width).toBeGreaterThan(0);
       expect(state.height).toBeGreaterThan(0);
-      expect(state.version).toContain("WebGL 2.0");
-      expect(state.renderer.length).toBeGreaterThan(0);
+      expect(state.renderer).toBe("webgpu");
+      expect(state.quality).toBe("high");
+      expect(state.antialias).toBe("msaa");
       expect(await readPhase(page)).toBe("shelf");
       expect(items.length, "SSG fallback shelf must still expose recent books").toBeGreaterThan(1);
       expect(shelfEntries.length, "catalog visible range must expose shelf books").toBeGreaterThan(
@@ -1263,7 +1271,7 @@ test.describe("scene computer search", () => {
     }
 
     await input.fill(chapter.title);
-    await screen.getByRole("button", { name: "检索" }).click();
+    await screen.getByRole("button", { name: "检索", exact: true }).click();
     const result = screen.locator("ol button").first();
     await expect(result).toContainText(chapter.title);
     await result.click();
@@ -1754,17 +1762,13 @@ test.describe("semantic fallback and lifecycle", () => {
     expect(await readPhase(page)).toBe("shelf");
   });
 
-  test("WebGL2 failure falls back without a blank page or retry", async ({ page }) => {
+  test("missing WebGPU goes straight to 2D without a WebGL fallback", async ({ page }) => {
     const requests = collectRequests(page);
     await page.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (
-        this: HTMLCanvasElement,
-        ...args: unknown[]
-      ) {
-        if (args[0] === "webgl2") return null;
-        return Reflect.apply(original, this, args);
-      } as typeof HTMLCanvasElement.prototype.getContext;
+      Object.defineProperty(Navigator.prototype, "gpu", {
+        get: () => undefined,
+        configurable: true,
+      });
     });
     await page.goto("/", { waitUntil: "networkidle" });
     const home = page.locator(".stream-home");
@@ -1772,9 +1776,42 @@ test.describe("semantic fallback and lifecycle", () => {
     await expect(page.locator("[data-spatial-room] canvas")).toHaveCount(0);
     await expect(page.locator(".stream-feed .event-entry").first()).toBeVisible();
     await expect(page.locator("[data-room-page-layer]")).toHaveCount(0);
+    await expect(page.locator("[data-room-enter]")).toBeHidden();
     expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(false);
     await page.waitForTimeout(500);
     expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(false);
+  });
+
+  test("WebGPU adapter rejection stays in 2D mode", async ({ page }) => {
+    const requests = collectRequests(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "gpu", {
+        get: () => ({ requestAdapter: async () => null }),
+        configurable: true,
+      });
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const home = page.locator(".stream-home");
+    await expect(home).toHaveAttribute("data-room-state", "fallback");
+    await expect(page.locator("[data-spatial-room] canvas")).toHaveCount(0);
+    await expect(page.locator(".stream-feed .event-entry").first()).toBeVisible();
+    await expect(page.locator("[data-room-enter]")).toBeHidden();
+    expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(false);
+  });
+
+  test("article ?view=3d stays in 2D when WebGPU is missing", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "gpu", {
+        get: () => undefined,
+        configurable: true,
+      });
+    });
+    await page.goto("/pages/article/articles/0060.ai-lifeform?view=3d", {
+      waitUntil: "networkidle",
+    });
+    await expect(page.locator("[data-room-overlay]")).toHaveCount(0);
+    await expect(page.locator("[data-article-page] .read-body")).toBeVisible();
+    await expect(page).toHaveURL(/\/pages\/article\/articles\/0060\.ai-lifeform$/);
   });
 
   test("catalog 404 falls back to the static homepage without retrying", async ({ page }) => {
@@ -1918,16 +1955,25 @@ test.describe("magazine, annual books, leisure and deep links", () => {
     expect(fontPx ?? 0).toBeGreaterThanOrEqual(16.5);
     const pageBefore = (await readNumberAttribute(page, "data-room-page")) ?? 0;
     expect(await readNumberAttribute(page, "data-room-magazine-column")).toBe(1);
+    const topScroll = await page.evaluate(() =>
+      Number(
+        document.querySelector("[data-spatial-room]")?.getAttribute("data-room-magazine-scroll") ??
+          0,
+      ),
+    );
+    expect(topScroll, "column top should leave a distant-view band above the sheet").toBeLessThan(
+      0,
+    );
     const cameraBefore = await readCamera(page);
     const box = await page.locator("[data-spatial-room] canvas").first().boundingBox();
     expect(box).not.toBeNull();
     if (!box) return;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    // Two large wheel increments: first scrolls near the column bottom, second crosses
-    // into the top of column 2.
-    await page.mouse.wheel(0, 1100);
+    // Two large wheel increments scroll to the bottom band (sheet bottom above the HUD)
+    // and continue into the top of column 2 (distant-view band above the sheet).
+    await page.mouse.wheel(0, 1400);
     await page.waitForTimeout(120);
-    await page.mouse.wheel(0, 1100);
+    await page.mouse.wheel(0, 1400);
     await expect
       .poll(() => readNumberAttribute(page, "data-room-magazine-column"), { timeout: 6_000 })
       .toBe(2);
@@ -1937,14 +1983,14 @@ test.describe("magazine, annual books, leisure and deep links", () => {
           0,
       ),
     );
-    expect(scrollAt2).toBeLessThan(140);
+    expect(scrollAt2, "column 2 should start at the top with exterior band").toBeLessThan(0);
     expect(await readNumberAttribute(page, "data-room-page")).toBe(pageBefore);
     const cameraAfter = await readCamera(page);
     expect(cameraBefore && cameraAfter && cameraChanged(cameraBefore, cameraAfter)).toBe(true);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "magazine-column-2.png") });
-    await page.mouse.wheel(0, 1100);
+    await page.mouse.wheel(0, 1400);
     await page.waitForTimeout(120);
-    await page.mouse.wheel(0, 1100);
+    await page.mouse.wheel(0, 1400);
     await expect
       .poll(() => readNumberAttribute(page, "data-room-magazine-column"), { timeout: 6_000 })
       .toBe(3);
@@ -2065,6 +2111,73 @@ test.describe("magazine, annual books, leisure and deep links", () => {
       .poll(() => readRoomAttribute(page, "data-room-fishing-state"), { timeout: 5_000 })
       .toBe("idle");
     expect(await readPhase(page)).toBe("reading");
+  });
+
+  test("clicking the 3D laptop opens gaubee OS with writing, search and browser apps", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await waitForRoom(page);
+    await expect
+      .poll(() => readRoomAttribute(page, "data-room-laptop-hit"), { timeout: 8_000 })
+      .not.toBe("");
+    const hit = JSON.parse((await readRoomAttribute(page, "data-room-laptop-hit")) || "null") as {
+      x: number;
+      y: number;
+    } | null;
+    expect(hit, "default view should expose a clickable laptop").not.toBeNull();
+    if (!hit) return;
+    await page.mouse.click(hit.x, hit.y);
+    const screen = page.locator(".study-computer-screen");
+    await expect(screen).toBeVisible({ timeout: 10_000 });
+    await expect
+      .poll(() => readRoomAttribute(page, "data-room-computer"), { timeout: 10_000 })
+      .toBe("active");
+    await expect(screen.locator("[data-os-desktop]")).toBeVisible();
+    // Writing app: create a draft with keyboard, preview Markdown, and persist on close.
+    await screen.locator('[data-os-dock] [data-os-open="writer"]').click();
+    const titleInput = screen.locator("[data-writer-title]");
+    await expect(titleInput).toBeVisible();
+    await titleInput.click();
+    await page.keyboard.type("海风手记");
+    const body = screen.locator("[data-writer-body]");
+    await body.click();
+    await page.keyboard.type("# 第一章\n今天在书房里写作。");
+    await expect(screen.locator("[data-writer-count]")).toContainText("字");
+    await expect(screen.locator("[data-writer-status]")).toContainText("已保存");
+    await screen.locator("[data-writer-preview]").click();
+    await expect(screen.locator("[data-writer-preview-body]")).toContainText("第一章");
+    await screen.locator("[data-writer-preview]").click();
+    // Browser app points at x.gaubee.com in a real new tab.
+    await screen.locator('[data-os-dock] [data-os-open="browser"]').click();
+    const xLink = screen.locator("[data-open-x]");
+    await expect(xLink).toBeVisible();
+    await expect(xLink).toHaveAttribute("href", "https://x.gaubee.com/");
+    await expect(xLink).toHaveAttribute("target", "_blank");
+    // Library app from the dock focuses the search input.
+    await screen.locator('[data-os-dock] [data-os-open="library"]').click();
+    await expect(screen.locator("input[type=search]")).toBeFocused();
+    // Leave computer and reopen from the laptop: draft survives.
+    await screen.getByRole("button", { name: "离开电脑" }).click();
+    await expect(screen).toBeHidden({ timeout: 10_000 });
+    await expect
+      .poll(() => readRoomAttribute(page, "data-room-computer"), { timeout: 10_000 })
+      .toBe("idle");
+    await expect
+      .poll(() => readRoomAttribute(page, "data-room-laptop-hit"), { timeout: 8_000 })
+      .not.toBe("");
+    const hitAgain = JSON.parse(
+      (await readRoomAttribute(page, "data-room-laptop-hit")) || "null",
+    ) as { x: number; y: number } | null;
+    if (!hitAgain) return;
+    await page.mouse.click(hitAgain.x, hitAgain.y);
+    await expect(screen).toBeVisible({ timeout: 10_000 });
+    await expect(screen.locator("[data-os-desktop]")).toBeVisible();
+    await screen.locator('[data-os-dock] [data-os-open="writer"]').click();
+    await expect(screen.locator("[data-writer-title]")).toHaveValue("海风手记");
+    await expect(screen.locator("[data-writer-body]")).toHaveValue(/# 第一章/);
+    await screen.getByRole("button", { name: "离开电脑" }).click();
+    await expect(screen).toBeHidden({ timeout: 10_000 });
   });
 
   test("2D article button, ?view=3d deep links, sharing and exit restore the 2D page", async ({

@@ -2,6 +2,17 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 书房 WebGPU 单一 3D、杂志构图与 gaubee OS 电脑（2026-12-17）
+
+- [x] 杂志滚动相机：列顶/初始视口保留 24% 上方外景并聚焦列上半部，列底停在 HUD 上方（底沿 26% 外景安全区），继续滚动超过阈值才平滑切到下一列顶部并重置；反向滚动对称；隐藏杂志上沿深色封套带；E2E 断言负 scroll 顶部外景与列切换。
+- [x] WebGPU-only 渲染路径：Three.js `WebGPURenderer` 替换 `WebGLRenderer`（`PMREMGenerator`、VSM 静态阴影、原生 MSAA、`backend.device.lost` 监听）；启动前探测 `navigator.gpu.requestAdapter`，初始化后校验 `isWebGPUBackend`，失败直接回落 2D 并隐藏 3D 入口，不运行 WebGL；诊断 `data-room-renderer=webgpu` / `quality=high` / `antialias=msaa`。
+- [x] 3D 笔记本仿真：`raycastLaptop` 命中屏幕/键盘/底座/机身，`data-room-laptop-hit` 投影诊断；点击进入电脑专注视角并显示 `800×500` 投影 OS（matrix3d 对齐屏幕）；点击不穿透地板寻路/取书；离桌恢复原视角。
+- [x] gaubee OS：顶部菜单栏/时钟、桌面图标、底部 Dock；写作应用（草稿 localStorage 持久化、字数、Markdown 预览/复制/导出 `.md`、新建/切换/删除）、藏书检索（`/api/search` + 目录降级，可直接读书）、浏览器（新标签打开 x.gaubee.com）；OS 字号放大后视觉复核可读。
+- [x] x.gaubee.com 调研：Rust + NSH wasm 仿 OS Web 桌面；登录跳转 `https://auth.gaubee.com/auth/github?origin=https://x.gaubee.com` → GitHub OAuth（scope `repo user read:org`）→ 回调 `auth.gaubee.com/auth/github/callback`，token 存 `gaubee_x_token`；iframe 内 NSH 读取 localStorage 被拒，改为新标签外链并说明授权链路；实际 GitHub 账号授权需用户浏览器会话完成。
+- [x] 写实模型：Mint CC0 `mint_albatross`（38 只实例化飞群）、`mint_seagull`（2 只露台停栖）、`mint_wind_chimes`（檐下风铃视觉，保留 7 管物理碰撞 sim 与合成音）；程序化 fallback 保留；来源与 CC0 记入 `static/reader3d/README.md`。沙发来源确认：Poly Haven CC0 `mid_century_lounge_chair`（阅读躺椅/沙发）与 `modern_arm_chair_01`（书桌扶手椅）；GitHub 1904 starred 收藏中未发现更合适的鸟/风铃 GLB 仓库。
+- [x] 验证：`pnpm check` 0 errors；空间/阅读相关单测 140/140；空间 E2E 37 passed / 8 opt-in skipped；SSG E2E 76/76；Rust 113/113；原生 Chrome 硬件定向 3/3（杂志/双向翻页/笔记本 OS）；预算 HTML 48,168/51,200 B、CSS gzip 23,538/25,600 B、空间入口 7,512/8,192 B、递归 365,735/524,288 B；M6 WebGPU 1440×900 三轮 60.00–60.33 fps、0 console/page errors；视觉收据 `/tmp/room-check/models-default2.png`、`chime-crop.png`、`os-desktop-el.png`、`os-writer-el.png`、`os-browser-el.png`。
+- [ ] 提交、rebase/push main、GitHub Actions 镜像部署、香港源站 watchtower 更新与官网冒烟。
+
 ## 海景书房体验打磨、生灵氛围与 3D 深链（2026-12-17）
 
 - [x] 翻页交互重做：inline-start（左半）上一页 / inline-end（右半）下一页；横屏左右页对应、竖屏当前页 50/50、画布空白区按可见书页中心；选区/链接/拖动不误翻。

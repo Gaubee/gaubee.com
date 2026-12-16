@@ -36,8 +36,8 @@ import {
   Texture,
   Vector2,
   Vector3,
-  WebGLRenderer,
 } from "three";
+import { WebGPURenderer } from "three/webgpu";
 
 import type { BookLayoutProfile, BookLayoutSettings, BookPage } from "./book-layout";
 import {
@@ -210,6 +210,7 @@ const HOST_STATS_KEYS = [
   "roomChimeHits",
   "roomBirds",
   "roomBirdIslands",
+  "roomLaptopHit",
 ];
 
 interface Pose {
@@ -446,40 +447,9 @@ function normalizeBlocks(blocks: readonly BookBlock[]): readonly BookBlock[] {
   return Array.isArray(blocks) ? blocks.filter(Boolean) : [];
 }
 
-function detectSoftwareRenderer(renderer: WebGLRenderer): boolean {
-  const gl = renderer.getContext();
-  const info = gl.getExtension("WEBGL_debug_renderer_info");
-  const rendererName = info
-    ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) ?? "")
-    : String(gl.getParameter(gl.RENDERER) ?? "");
-  return /swiftshader|llvmpipe|software/i.test(rendererName);
-}
-
-function probeSoftwareContext(): boolean {
-  try {
-    const probe = document.createElement("canvas");
-    const gl = probe.getContext("webgl2", {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: "high-performance",
-    });
-    if (!gl) return false;
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    const renderer = info
-      ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) ?? "")
-      : String(gl.getParameter(gl.RENDERER) ?? "");
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return /swiftshader|llvmpipe|software/i.test(renderer);
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Starts the first-person Hawaii veranda archive room on `host`.
- * Throws `RoomEngineError` when WebGL2 or the real environment assets are unavailable.
+ * Throws `RoomEngineError` when WebGPU or the real environment assets are unavailable.
  */
 export async function createRoomEngine(
   host: HTMLElement,
@@ -508,14 +478,14 @@ export async function createRoomEngine(
 }
 
 class ThreeRoomEngine implements RoomEngine {
-  readonly backend: RoomBackend = "webgl2";
+  readonly backend: RoomBackend = "webgpu";
   readonly canvas: HTMLCanvasElement;
 
   private readonly host: HTMLElement;
   private readonly options: RoomEngineOptions;
   private readonly maxPixelRatio: number;
 
-  private renderer?: WebGLRenderer;
+  private renderer?: WebGPURenderer;
   private scene?: Scene;
   private camera?: PerspectiveCamera;
   private assets?: RoomAssets;
@@ -742,37 +712,69 @@ class ThreeRoomEngine implements RoomEngine {
     this.layoutProfile = this.computeLayoutProfile();
     this.pagePainter.setProfile(this.layoutProfile);
     this.pagePalette = this.dark ? DARK_PAGE : LIGHT_PAGE;
-    let renderer: WebGLRenderer;
-    this.software = probeSoftwareContext();
+    this.software = false;
+    const navigatorGpu = (
+      navigator as Navigator & {
+        gpu?: {
+          requestAdapter(options?: Record<string, unknown>): Promise<unknown | null>;
+        };
+      }
+    ).gpu;
+    let adapter: unknown = null;
+    if (navigatorGpu) {
+      try {
+        adapter = await navigatorGpu.requestAdapter({ powerPreference: "high-performance" });
+      } catch (error) {
+        throw new RoomEngineError("webgpu-unavailable", "WebGPU adapter request failed", error);
+      }
+    }
+    throwIfAborted(this.options.signal);
+    if (!adapter) {
+      throw new RoomEngineError("webgpu-unavailable", "WebGPU is unavailable in this browser");
+    }
+    let renderer: WebGPURenderer;
     try {
-      const gl = this.canvas.getContext("webgl2", {
+      renderer = new WebGPURenderer({
+        canvas: this.canvas,
+        antialias: true,
         alpha: false,
-        antialias: !this.software,
         depth: true,
         stencil: false,
-        premultipliedAlpha: true,
-        preserveDrawingBuffer: false,
         powerPreference: "high-performance",
-        failIfMajorPerformanceCaveat: false,
       });
-      if (!gl) throw new Error("No usable WebGL2 context");
-      this.antialiasMode = gl.getContextAttributes()?.antialias ? "msaa" : "off";
-      renderer = new WebGLRenderer({
-        canvas: this.canvas,
-        context: gl,
-        antialias: !this.software,
-        alpha: false,
-        stencil: false,
-      });
+      await renderer.init();
     } catch (error) {
-      throw new RoomEngineError("webgl2-unavailable", "No usable WebGL2 renderer", error);
+      throw new RoomEngineError(
+        "webgpu-unavailable",
+        "WebGPU renderer initialization failed",
+        error,
+      );
+    }
+    const backend = renderer.backend as {
+      isWebGPUBackend?: boolean;
+      device?: { lost?: Promise<unknown> };
+    };
+    if (backend.isWebGPUBackend !== true) {
+      try {
+        await renderer.dispose();
+      } catch {
+        // ignore cleanup failure
+      }
+      throw new RoomEngineError("webgpu-unavailable", "WebGPU backend is unavailable");
     }
     this.renderer = renderer;
-    this.software = this.software || detectSoftwareRenderer(renderer);
+    this.antialiasMode = "msaa";
     this.dpr = this.pixelRatio();
     renderer.setPixelRatio(this.dpr);
     renderer.setSize(this.width, this.height, false);
     renderer.outputColorSpace = SRGBColorSpace;
+    if (backend.device?.lost) {
+      void backend.device.lost
+        .then(() => {
+          if (!this.destroyedState) this.handleContextLost(new Event("webglcontextlost"));
+        })
+        .catch(() => {});
+    }
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(
       this.fovForViewport(),
@@ -811,7 +813,7 @@ class ThreeRoomEngine implements RoomEngine {
     this.host.dataset.roomEnvironment = "hawaii-lava-beach-hdr-1k";
     this.host.dataset.roomScene = "world";
     this.host.dataset.roomWorld = "world";
-    this.host.dataset.roomRenderer = "webgl2";
+    this.host.dataset.roomRenderer = "webgpu";
     this.host.dataset.roomHtmlBackend = "compat";
     this.host.dataset.roomHtmlPageCount = "0";
     this.host.dataset.roomPageBackend = this.pageRenderBackend;
@@ -864,7 +866,7 @@ class ThreeRoomEngine implements RoomEngine {
   }
 
   private requestShadowUpdate(): void {
-    if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
+    if (this.world?.sun) this.world.sun.shadow.needsUpdate = true;
   }
 
   private observeReady(): void {
@@ -1086,6 +1088,13 @@ class ThreeRoomEngine implements RoomEngine {
       }
       const total = this.currentPageTotal();
       if (total > 0) this.pageIndexState = this.normalizePageIndex(this.pageIndexState, total);
+      if (this.isMagazineOpen()) {
+        this.magazineScroll = clamp(
+          this.magazineScroll,
+          this.magazineMinScroll(),
+          this.magazineMaxScroll(),
+        );
+      }
       if (this.bookPortrait() !== previousPortrait) {
         this.pageTurnPhase = "idle";
         this.leafAnim = null;
@@ -1125,6 +1134,7 @@ class ThreeRoomEngine implements RoomEngine {
 
   private handlePointerLeave = (): void => {
     this.pointerInside = false;
+    this.canvas.style.cursor = "";
   };
 
   private handleDoubleClick = (event: MouseEvent): void => {
@@ -1157,6 +1167,7 @@ class ThreeRoomEngine implements RoomEngine {
     if (locked) {
       this.pointerLockError = false;
       delete this.host.dataset.roomFpsError;
+      this.canvas.style.cursor = "";
     } else {
       this.heldKeys.clear();
     }
@@ -1297,6 +1308,8 @@ class ThreeRoomEngine implements RoomEngine {
           this.selectRecord(id, true);
           this.activateRecord(record);
         }
+      } else if (this.raycastLaptop(clickX, clickY)) {
+        this.activateComputerFromPointer();
       } else if (this.raycastChime(clickX, clickY)) {
         this.nudgeChime();
       } else if (this.raycastFishingGear(clickX, clickY)) {
@@ -1304,6 +1317,11 @@ class ThreeRoomEngine implements RoomEngine {
         else this.fishingAction();
       } else {
         this.navigateFromScreenPoint(clickX, clickY);
+      }
+    } else if (phase === "shelf" && this.computerFocused) {
+      // Clicking the laptop body/keyboard while focused re-focuses the projected screen.
+      if (this.raycastLaptop(event.clientX, event.clientY)) {
+        this.options.onComputerRequest?.();
       }
     } else if (phase === "reading") {
       this.handleReadingTap(event.clientX, event.clientY);
@@ -1896,7 +1914,7 @@ class ThreeRoomEngine implements RoomEngine {
       this.ensurePainterVariant(record);
       this.configureReadingFormat(this.isMagazineRecord(record));
       this.magazineColumn = 0;
-      this.magazineScroll = 0;
+      this.magazineScroll = this.magazineMinScroll();
       this.showReadingRoot(true);
       this.resolvePendingTarget(record);
       void this.renderReadingPages();
@@ -1954,7 +1972,7 @@ class ThreeRoomEngine implements RoomEngine {
     this.pageIndexState = 0;
     this.pageFocusState = "left";
     this.magazineColumn = 0;
-    this.magazineScroll = 0;
+    this.magazineScroll = this.magazineMinScroll();
     this.readingLook = { yaw: 0, pitch: 0 };
     this.readingZoom = 1;
     this.pendingTarget = null;
@@ -2061,7 +2079,7 @@ class ThreeRoomEngine implements RoomEngine {
       this.rightPage.mesh.visible = false;
       if (this.bookCover) this.bookCover.visible = false;
       if (this.bookPaperBlock) this.bookPaperBlock.visible = false;
-      if (this.magazineFolio) this.magazineFolio.visible = true;
+      if (this.magazineFolio) this.magazineFolio.visible = false;
       this.leafDepth?.scale.set(1, 1, 1);
       this.applyLeafVisibility(false);
     } else {
@@ -2517,10 +2535,33 @@ class ThreeRoomEngine implements RoomEngine {
     return targetFont / bodySize;
   }
 
+  /**
+   * Vertical camera window over a magazine sheet. `scroll` is the sheet-space Y of
+   * the viewport top; negative values put the sheet's top edge below the camera
+   * top (leaving a distant-view band above) and maxScroll stops with a deck/scene
+   * band below the sheet bottom, above the bottom HUD safe area.
+   */
+  private magazineFrame(): {
+    visibleHeight: number;
+    minScroll: number;
+    maxScroll: number;
+  } {
+    const { settings } = this.magazineMetrics();
+    const pxPerLayout = Math.max(0.2, this.magazinePxPerLayout());
+    const visibleHeight = this.height / pxPerLayout;
+    const topMargin = (this.height * 0.24) / pxPerLayout;
+    const bottomMargin = (this.height * 0.26) / pxPerLayout;
+    const minScroll = -topMargin;
+    const maxScroll = Math.max(minScroll, settings.pageHeight + bottomMargin - visibleHeight);
+    return { visibleHeight, minScroll, maxScroll };
+  }
+
+  private magazineMinScroll(): number {
+    return this.magazineFrame().minScroll;
+  }
+
   private magazineMaxScroll(): number {
-    const { columnHeight } = this.magazineMetrics();
-    const visible = this.height / Math.max(0.2, this.magazinePxPerLayout());
-    return Math.max(0, columnHeight - visible);
+    return this.magazineFrame().maxScroll;
   }
 
   private layoutFor(record: BookRecord): ReturnType<PagePainter["layout"]> {
@@ -2923,17 +2964,15 @@ class ThreeRoomEngine implements RoomEngine {
     if (this.isMagazineOpen() && this.leftPage) {
       const surface = this.leftPage;
       surface.mesh.updateWorldMatrix(true, false);
-      const { settings, columns, gap, columnWidth, columnHeight } = this.magazineMetrics();
+      const { settings, columns, gap, columnWidth } = this.magazineMetrics();
       const column = clamp(this.magazineColumn, 0, columns - 1);
       const pxPerLayout = this.magazinePxPerLayout();
-      const visibleHeight = this.height / Math.max(0.2, pxPerLayout);
-      const visibleContent = Math.min(visibleHeight, columnHeight);
-      const maxScroll = this.magazineMaxScroll();
-      const scroll = clamp(this.magazineScroll, 0, maxScroll);
+      const frame = this.magazineFrame();
+      const scroll = clamp(this.magazineScroll, frame.minScroll, frame.maxScroll);
       const u =
         (settings.paddingLeft + column * (columnWidth + gap) + columnWidth / 2) /
         settings.pageWidth;
-      const v = (settings.paddingTop + scroll + visibleContent / 2) / settings.pageHeight;
+      const v = (scroll + frame.visibleHeight / 2) / settings.pageHeight;
       const local = new Vector3(
         (u - 0.5) * world.reading.pageWidth,
         (0.5 - v) * world.reading.pageHeight,
@@ -3156,7 +3195,8 @@ class ThreeRoomEngine implements RoomEngine {
   private reloadMagazinePage(column: number, scroll: number): void {
     const total = this.currentPageTotal();
     this.magazineColumn = clamp(column, 0, Math.max(0, this.magazineMetrics().columns - 1));
-    this.magazineScroll = clamp(scroll, 0, this.magazineMaxScroll());
+    const frame = this.magazineFrame();
+    this.magazineScroll = clamp(scroll, frame.minScroll, frame.maxScroll);
     this.overlayHoldToken += 1;
     this.overlayHold = true;
     this.syncPageOverlays();
@@ -3176,45 +3216,42 @@ class ThreeRoomEngine implements RoomEngine {
   private scrollMagazine(deltaY: number): boolean {
     if (!this.isMagazineOpen() || this.motionState.phase !== "reading") return false;
     if (!Number.isFinite(deltaY) || deltaY === 0) return false;
-    const { columns, columnHeight } = this.magazineMetrics();
-    const maxScroll = Math.max(
-      0,
-      columnHeight - this.height / Math.max(0.2, this.magazinePxPerLayout()),
-    );
+    const { columns } = this.magazineMetrics();
+    const frame = this.magazineFrame();
     const pxPerLayout = Math.max(0.2, this.magazinePxPerLayout());
     let column = clamp(this.magazineColumn, 0, columns - 1);
     let scroll = this.magazineScroll + deltaY / pxPerLayout;
     const total = this.currentPageTotal();
     const overshoot = 8;
     let pageChanged = false;
-    if (scroll > maxScroll + overshoot) {
+    if (scroll > frame.maxScroll + overshoot) {
       if (column < columns - 1) {
         column += 1;
-        scroll = 0;
+        scroll = frame.minScroll;
       } else if (this.pageIndexState + 1 < total) {
         this.pageIndexState += 1;
         this.pageFocusState = "left";
         column = 0;
-        scroll = 0;
+        scroll = frame.minScroll;
         pageChanged = true;
       } else {
-        scroll = maxScroll;
+        scroll = frame.maxScroll;
       }
-    } else if (scroll < -overshoot) {
+    } else if (scroll < frame.minScroll - overshoot) {
       if (column > 0) {
         column -= 1;
-        scroll = maxScroll;
+        scroll = frame.maxScroll;
       } else if (this.pageIndexState > 0) {
         this.pageIndexState -= 1;
         this.pageFocusState = "left";
         column = columns - 1;
-        scroll = maxScroll;
+        scroll = frame.maxScroll;
         pageChanged = true;
       } else {
-        scroll = 0;
+        scroll = frame.minScroll;
       }
     }
-    scroll = clamp(scroll, 0, maxScroll);
+    scroll = clamp(scroll, frame.minScroll, frame.maxScroll);
     this.magazineColumn = column;
     this.magazineScroll = scroll;
     if (pageChanged) {
@@ -3247,7 +3284,7 @@ class ThreeRoomEngine implements RoomEngine {
       if (target === this.pageIndexState) return false;
       this.pageIndexState = target;
       this.pageFocusState = "left";
-      this.reloadMagazinePage(0, 0);
+      this.reloadMagazinePage(0, this.magazineMinScroll());
       this.pageTurnPublished = {
         ...this.pageTurnPublished,
         focus: "left",
@@ -3335,9 +3372,16 @@ class ThreeRoomEngine implements RoomEngine {
   private updateHover(clientX: number, clientY: number): void {
     if (this.motionState.phase !== "shelf" || this.computerFocused || this.dragActive) return;
     const id = this.raycastBook(clientX, clientY);
-    if (id && id !== this.selectedIdState) {
-      this.selectRecord(id, true);
+    if (id) {
+      this.canvas.style.cursor = "";
+      if (id !== this.selectedIdState) this.selectRecord(id, true);
+      return;
     }
+    const interactive =
+      this.raycastLaptop(clientX, clientY) ||
+      this.raycastChime(clientX, clientY) ||
+      this.raycastFishingGear(clientX, clientY);
+    this.canvas.style.cursor = interactive ? "pointer" : "";
   }
 
   private raycastBook(clientX: number, clientY: number): string | null {
@@ -3393,6 +3437,31 @@ class ThreeRoomEngine implements RoomEngine {
     this.raycaster.setFromCamera(this.ndc, camera);
     const hits = this.raycaster.intersectObjects(meshes, false);
     return hits.length > 0;
+  }
+
+  private raycastLaptop(clientX: number, clientY: number): boolean {
+    const camera = this.camera;
+    const meshes = this.world?.laptop.hitMeshes ?? [];
+    if (!camera || meshes.length === 0) return false;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    this.ndc.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(this.ndc, camera);
+    const hits = this.raycaster.intersectObjects(meshes, false);
+    return hits.length > 0;
+  }
+
+  private activateComputerFromPointer(): void {
+    if (this.destroyedState || this.contextLost) return;
+    if (this.computerFocused) {
+      this.options.onComputerRequest?.();
+      return;
+    }
+    this.focusComputer();
+    this.options.onComputerRequest?.();
   }
 
   private raycastPage(clientX: number, clientY: number): "left" | "right" | null {
@@ -3516,7 +3585,7 @@ class ThreeRoomEngine implements RoomEngine {
     const coverOut = entry.bookKind === "volume";
     const spineTexture = this.trackTexture(createSpineTexture(entry));
     const coverTexture = this.trackTexture(createCoverTexture(entry));
-    const anisotropy = Math.min(8, this.renderer?.capabilities.getMaxAnisotropy() ?? 4);
+    const anisotropy = Math.min(8, this.renderer?.getMaxAnisotropy?.() ?? 4);
     spineTexture.anisotropy = anisotropy;
     coverTexture.anisotropy = anisotropy;
     const spineMaterial = this.ownMaterial(
@@ -3597,7 +3666,7 @@ class ThreeRoomEngine implements RoomEngine {
   private refreshRecordMaterials(record: BookRecord): void {
     const spine = this.trackTexture(createSpineTexture(record.entry));
     const cover = this.trackTexture(createCoverTexture(record.entry));
-    const anisotropy = Math.min(8, this.renderer?.capabilities.getMaxAnisotropy() ?? 4);
+    const anisotropy = Math.min(8, this.renderer?.getMaxAnisotropy?.() ?? 4);
     spine.anisotropy = anisotropy;
     cover.anisotropy = anisotropy;
     record.spineTexture.dispose();
@@ -4104,7 +4173,7 @@ class ThreeRoomEngine implements RoomEngine {
         : "left";
     if (this.isMagazineRecord(record)) {
       this.magazineColumn = 0;
-      this.magazineScroll = 0;
+      this.magazineScroll = this.magazineMinScroll();
     }
     this.overlayHoldToken += 1;
     this.overlayHold = true;
@@ -4142,7 +4211,7 @@ class ThreeRoomEngine implements RoomEngine {
         : "left";
     if (this.isMagazineRecord(record)) {
       this.magazineColumn = 0;
-      this.magazineScroll = 0;
+      this.magazineScroll = this.magazineMinScroll();
     }
     this.overlayHoldToken += 1;
     this.overlayHold = true;
@@ -4614,6 +4683,15 @@ class ThreeRoomEngine implements RoomEngine {
     return lookPose(position, target);
   }
 
+  private projectLaptopHit(): { x: number; y: number } | null {
+    const quad = this.projectComputerScreen();
+    if (!quad) return null;
+    const cx = quad.corners.reduce((sum, corner) => sum + corner.x, 0) / 4;
+    const cy = quad.corners.reduce((sum, corner) => sum + corner.y, 0) / 4;
+    if (cx < 0 || cy < 0 || cx > this.width || cy > this.height) return null;
+    return { x: Math.round(cx * 10) / 10, y: Math.round(cy * 10) / 10 };
+  }
+
   private projectComputerScreen(): ComputerScreenQuad | null {
     const world = this.world;
     const camera = this.camera;
@@ -4786,7 +4864,7 @@ class ThreeRoomEngine implements RoomEngine {
     this.host.dataset.roomComputer = this.computerModeState;
     this.host.dataset.roomHtmlBackend = "compat";
     this.host.dataset.roomHtmlPageCount = "0";
-    this.host.dataset.roomRenderer = "webgl2";
+    this.host.dataset.roomRenderer = "webgpu";
     this.host.dataset.roomQuality = this.quality;
     this.host.dataset.roomInteraction = this.interactionModeState;
     this.host.dataset.roomFps = this.pointerLocked ? "true" : "false";
@@ -4820,6 +4898,9 @@ class ThreeRoomEngine implements RoomEngine {
     this.host.dataset.roomChimeHits = String(this.world?.chime.hits ?? 0);
     this.host.dataset.roomBirds = String(this.world?.wildlife.birdCount ?? 0);
     this.host.dataset.roomBirdIslands = String(this.world?.wildlife.islandCount ?? 0);
+    const laptopHit = this.motionState.phase === "shelf" ? this.projectLaptopHit() : null;
+    if (laptopHit) this.host.dataset.roomLaptopHit = JSON.stringify(laptopHit);
+    else delete this.host.dataset.roomLaptopHit;
     this.host.dataset.roomDecor =
       "semi-open-hawaii-room,teak-deck,louver-roof,shelf,reading-lounge,desk,macbook,plants,bird-islands,seabirds,fishing-gear,wind-chimes";
     this.host.dataset.roomSpineTextures = String(records.length);

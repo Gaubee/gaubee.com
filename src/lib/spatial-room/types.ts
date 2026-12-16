@@ -1,8 +1,9 @@
 /**
  * Framework-free contract for the first-person spatial archive room (2026-12 redesign).
  *
- * The engine is the visible primary surface: a Three.js WebGL2 room whose event papers and
- * article book volumes are real meshes/textures in world space. Nothing here depends on DOM rectangles: callers may keep passing the legacy
+ * The engine is the visible primary surface: a Three.js WebGPU room whose event papers and
+ * article book volumes are real meshes/textures in world space. Browsers without WebGPU stay
+ * in the static 2D reading mode (there is no WebGL fallback). Nothing here depends on DOM rectangles: callers may keep passing the legacy
  * `x/y/width/height` fields, but the engine lays objects out in the room and never projects
  * them back onto the page.
  *
@@ -30,7 +31,7 @@ export type RoomCoordinateSpace = "host" | "viewport" | "document";
 
 /** Projection used by the 3D camera. */
 export type RoomCameraMode = "perspective" | "orthographic";
-export type RoomBackend = "webgpu" | "webgl2";
+export type RoomBackend = "webgpu";
 export type RoomQuality = "high" | "standard";
 /** Single FPS-style free-look interaction; the old click-only immersive mode was removed. */
 export type RoomInteractionMode = "free";
@@ -106,7 +107,7 @@ export interface RoomItem {
 export type RoomEngineErrorCode =
   | "aborted"
   | "gpu-unavailable"
-  | "webgl2-unavailable"
+  | "webgpu-unavailable"
   | "init-failed"
   | "render-failed";
 
@@ -183,9 +184,9 @@ export interface RoomEngineOptions {
   keyboard?: boolean;
   /** Cancels a pending asynchronous initialization and owns its lifetime. */
   signal?: AbortSignal;
-  /** The WebGL context was lost; the caller should treat the canvas as inert. */
+  /** The GPU context/device was lost; the caller should treat the canvas as inert. */
   onContextLost?: () => void;
-  /** The WebGL context was restored; the engine redraws every content texture automatically. */
+  /** The GPU context was restored; the engine redraws every content texture automatically. */
   onContextRestored?: () => void;
   /** A runtime render failure that could not be recovered. */
   onError?: (error: RoomEngineFailure) => void;

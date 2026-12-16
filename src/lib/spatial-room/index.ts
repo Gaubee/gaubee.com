@@ -67,6 +67,7 @@ function mountRoom(
   let hidden = false;
   let printing = false;
   let failed = false;
+  let unsupportedWebGpu = false;
   let staticRequested = false;
   let selected: string | null = null;
   let studyCatalog: StudyCatalog = { articles: [], annuals: [], issues: [] };
@@ -96,6 +97,10 @@ function mountRoom(
 
   function syncEnterButton(): void {
     if (!enter) return;
+    if (unsupportedWebGpu) {
+      enter.hidden = true;
+      return;
+    }
     const state = home.dataset.roomState;
     const show = supportsRoom() && (state === "static" || state === "fallback");
     enter.hidden = !show;
@@ -214,14 +219,28 @@ function mountRoom(
     home.dataset.roomState = "loading";
     syncEnterButton();
     try {
-      // 当前仅启用已通过像素验收的 WebGL2；GPU 对象存在不代表场景可渲染。
-      const probe = document.createElement("canvas");
-      const gl = probe.getContext("webgl2");
-      if (!gl) {
+      // 3D 只走 WebGPU，不做 WebGL 回退；不支持 WebGPU 的浏览器直接保留 2D 模式。
+      const gpu = (
+        navigator as Navigator & {
+          gpu?: {
+            requestAdapter(options?: Record<string, unknown>): Promise<unknown | null>;
+          };
+        }
+      ).gpu;
+      let adapter: unknown = null;
+      if (gpu) {
+        try {
+          adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+        } catch {
+          adapter = null;
+        }
+      }
+      if (attempt.signal.aborted || document.hidden || !eligible()) return;
+      if (!gpu || !adapter) {
+        unsupportedWebGpu = true;
         fallback();
         return;
       }
-      gl?.getExtension("WEBGL_lose_context")?.loseContext();
 
       if (!catalogReady) {
         const response = await fetch("/reader/catalog.json", {
@@ -263,7 +282,7 @@ function mountRoom(
         onBookState: () => queueMicrotask(syncReadingState),
         onContextLost: fallback,
         onError: fallback,
-        onComputerRequest: () => studyControls?.showComputer(),
+        onComputerRequest: () => studyControls?.showComputer("desktop"),
       });
       if (attempt.signal.aborted || !eligible()) {
         room.destroy();
@@ -303,8 +322,13 @@ function mountRoom(
           await activate(bookId, resolved?.chapter, targetPage ?? undefined);
         })();
       }
-    } catch {
-      if (!attempt.signal.aborted) fallback();
+    } catch (error) {
+      if (!attempt.signal.aborted) {
+        if ((error as { code?: string } | null)?.code === "webgpu-unavailable") {
+          unsupportedWebGpu = true;
+        }
+        fallback();
+      }
     } finally {
       if (pending === attempt) pending = undefined;
     }
@@ -570,7 +594,7 @@ function mountRoom(
           home.querySelector<HTMLAnchorElement>(".stream-intro-links a")?.focus();
         }
       } else if (action === "computer") {
-        studyControls?.showComputer();
+        studyControls?.showComputer("library");
       } else if (action === "sea" || action === "look-sea") {
         engine?.lookAtSea();
       } else if (action === "fps") {

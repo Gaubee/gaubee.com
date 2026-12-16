@@ -29,9 +29,9 @@ import {
   SRGBColorSpace,
   Texture,
   Vector3,
-  WebGLRenderer,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import type { WebGPURenderer } from "three/webgpu";
 
 import type { Aabb } from "./camera-collision";
 import type { FishingSimState } from "./fishing";
@@ -91,6 +91,7 @@ export interface ThreeWorld {
     screenWidth: number;
     screenHeight: number;
     center: Vector3;
+    hitMeshes: Mesh[];
   };
   computerPose: {
     position: Vector3;
@@ -482,7 +483,7 @@ function addModel(
 
 function createPlasterTextures(
   disposables: Disposable,
-  renderer: WebGLRenderer,
+  renderer: WebGPURenderer,
 ): { map: Texture; roughness: Texture } {
   const size = 512;
   const colorCanvas = document.createElement("canvas");
@@ -547,7 +548,7 @@ function createPlasterTextures(
     colorCtx.putImageData(colorImage, 0, 0);
     roughCtx.putImageData(roughImage, 0, 0);
   }
-  const anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const anisotropy = Math.min(4, renderer.getMaxAnisotropy());
   const map = trackTexture(disposables, new CanvasTexture(colorCanvas));
   map.wrapS = map.wrapT = RepeatWrapping;
   map.colorSpace = SRGBColorSpace;
@@ -562,7 +563,7 @@ function createPlasterTextures(
 }
 
 export function createThreeWorld(
-  renderer: WebGLRenderer,
+  renderer: WebGPURenderer,
   scene: Scene,
   assets: RoomAssets,
   options: { software?: boolean } = {},
@@ -581,10 +582,6 @@ export function createThreeWorld(
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = VSMShadowMap;
-  // The room geometry and sun are static; VSM blur passes are re-rendered only when
-  // requested (book phase / item updates) instead of every frame.
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
 
   // ---- Sky panorama dome -------------------------------------------------
   const skyMaterial = trackMaterial(
@@ -625,6 +622,9 @@ export function createThreeWorld(
   sun.shadow.radius = 2;
   sun.shadow.blurSamples = software ? 4 : 6;
   root.add(sun);
+  // Room geometry and sun are static: VSM passes update only when content/phase changes.
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
   const fill = new HemisphereLight(0xcfe4ff, 0x5b4b3b, 0.18);
   root.add(fill);
 
@@ -1041,7 +1041,7 @@ export function createThreeWorld(
     true,
   );
   const keyboardTexture = trackTexture(disposables, createLaptopKeyboardTexture());
-  keyboardTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  keyboardTexture.anisotropy = Math.min(8, renderer.getMaxAnisotropy());
   const keyboardMaterial = trackMaterial(
     disposables,
     new MeshStandardMaterial({
@@ -1061,7 +1061,7 @@ export function createThreeWorld(
 
   const logoCanvas = createCircularLogoCanvas(assets.brandLogo, 256);
   const wallpaperTexture = trackTexture(disposables, createLaptopWallpaper(logoCanvas));
-  wallpaperTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  wallpaperTexture.anisotropy = Math.min(8, renderer.getMaxAnisotropy());
   const lidLogoTexture = trackTexture(disposables, new CanvasTexture(logoCanvas));
   lidLogoTexture.colorSpace = SRGBColorSpace;
   lidLogoTexture.minFilter = LinearFilter;
@@ -1115,6 +1115,10 @@ export function createThreeWorld(
   const screenWidth = 0.36;
   const screenHeight = 0.225;
   laptopBase.updateMatrixWorld(true);
+  const laptopHitMeshes: Mesh[] = [];
+  laptopBase.traverse((object) => {
+    if ((object as Mesh).isMesh) laptopHitMeshes.push(object as Mesh);
+  });
 
   // ---- Cabinet, plants and ferns -----------------------------------------
   // The long slatted cabinet anchors the back-right corner and gives the room depth when turning.
@@ -1159,7 +1163,10 @@ export function createThreeWorld(
   });
 
   // ---- Wildlife, fishing gear, wind chimes --------------------------------
-  const wildlife = createWildlifeScene({ software });
+  const wildlife = createWildlifeScene({
+    software,
+    models: { albatross: assets.models.albatross, seagull: assets.models.seagull },
+  });
   root.add(wildlife.root);
   const addGearShadow = (
     x: number,
@@ -1172,7 +1179,7 @@ export function createThreeWorld(
   };
   const fishing = createFishingScene({ software, addShadow: addGearShadow });
   root.add(fishing.root);
-  const chime = createWindChimeRig({ software });
+  const chime = createWindChimeRig({ software, models: { windChime: assets.models.windChime } });
   chime.root.position.set(1.45, 3.02, 2.02);
   chime.root.scale.setScalar(1.15);
   root.add(chime.root);
@@ -1279,6 +1286,7 @@ export function createThreeWorld(
       screenWidth,
       screenHeight,
       center: worldScreenCenter,
+      hitMeshes: laptopHitMeshes,
     },
     computerPose: {
       position: computerPosition,
