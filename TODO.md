@@ -11,7 +11,8 @@
 - [x] x.gaubee.com 调研：Rust + NSH wasm 仿 OS Web 桌面；登录跳转 `https://auth.gaubee.com/auth/github?origin=https://x.gaubee.com` → GitHub OAuth（scope `repo user read:org`）→ 回调 `auth.gaubee.com/auth/github/callback`，token 存 `gaubee_x_token`；iframe 内 NSH 读取 localStorage 被拒，改为新标签外链并说明授权链路；实际 GitHub 账号授权需用户浏览器会话完成。
 - [x] 写实模型：Mint CC0 `mint_albatross`（38 只实例化飞群）、`mint_seagull`（2 只露台停栖）、`mint_wind_chimes`（檐下风铃视觉，保留 7 管物理碰撞 sim 与合成音）；程序化 fallback 保留；来源与 CC0 记入 `static/reader3d/README.md`。沙发来源确认：Poly Haven CC0 `mid_century_lounge_chair`（阅读躺椅/沙发）与 `modern_arm_chair_01`（书桌扶手椅）；GitHub 1904 starred 收藏中未发现更合适的鸟/风铃 GLB 仓库。
 - [x] 验证：`pnpm check` 0 errors；空间/阅读相关单测 140/140；空间 E2E 37 passed / 8 opt-in skipped；SSG E2E 76/76；Rust 113/113；原生 Chrome 硬件定向 3/3（杂志/双向翻页/笔记本 OS）；预算 HTML 48,168/51,200 B、CSS gzip 23,538/25,600 B、空间入口 7,512/8,192 B、递归 365,735/524,288 B；M6 WebGPU 1440×900 三轮 60.00–60.33 fps、0 console/page errors；视觉收据 `/tmp/room-check/models-default2.png`、`chime-crop.png`、`os-desktop-el.png`、`os-writer-el.png`、`os-browser-el.png`。
-- [ ] 提交、rebase/push main、GitHub Actions 镜像部署、香港源站 watchtower 更新与官网冒烟。
+- [x] 提交 `b2e9054f`、推送 main；GitHub Actions `deploy-docker.yml` run `49887262977` 成功推送 GHCR + Docker Hub（digest `sha256:8f3117a8a797c55a7959be96e370d5598be8f4c133076996588075bf54a3360b`）；1Panel 通知触发拉取，19:59 UTC 香港源站上线新 `spatial-room.js` 与 Mint 模型（均 200）。
+- [x] 官网冒烟（Playwright WebGPU）：首页 `renderer=webgpu` / `quality=high` / `antialias=msaa` / 38 鸟 / laptop 可点 / 0 console/page errors；`/pages/article/articles/0061.5g6g-apps?view=3d` 直接进入年卷阅读（phase=reading）并可分享 `https://gaubee.com/pages/article/articles/0061.5g6g-apps?view=3d`；截图 `/tmp/room-check/prod-home.png`、`prod-article-3d.png`。
 
 ## 海景书房体验打磨、生灵氛围与 3D 深链（2026-12-17）
 
