@@ -38867,5 +38867,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01979.github-daily-2026-12-16.md",
+    "collection": "events",
+    "filename": "01979.github-daily-2026-12-16.md",
+    "id": {
+      "seq": "01979",
+      "slug": "github-daily-2026-12-16",
+      "stem": "01979.github-daily-2026-12-16"
+    },
+    "title": "GitHub 日报：2026-12-16",
+    "date": "2026-12-16T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 7 个（总数 1910）。 zion-sati/NetWasm — 把 C 与 .NET CIL 直接编译成带 WASI 的独立小体积 Wasm：AOT，内置运行时与精确 GC。 outlawsanzhang/koiTerminal — 在 Android 上免 root 跑 Linux 虚拟机，Linux…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-16",
+      "date": "2026-12-16T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01980.x-daily-2026-12-16.md",
+    "collection": "events",
+    "filename": "01980.x-daily-2026-12-16.md",
+    "id": {
+      "seq": "01980",
+      "slug": "x-daily-2026-12-16",
+      "stem": "01980.x-daily-2026-12-16"
+    },
+    "title": "X 日报：2026-12-16",
+    "date": "2026-12-16T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "刚发布了 TasteLab，一个本地 MCP，帮你和编码 agent 一起迭代出更好的 UI。免费，来看看 😎 “运动最大受益器官是大脑”这位医生说出的话颠覆了我的认知 介绍 🤗 Diffusers.js：最先进的图像、视频与音乐生成，完全跑在浏览器里。 不需要服务器。没有 API 费用。没有订阅…",
+    "metadata": {
+      "title": "X 日报：2026-12-16",
+      "date": "2026-12-16T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

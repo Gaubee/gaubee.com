@@ -3528,5 +3528,13 @@
   "2132995133637538122": "https://\ngithub.com/zion-sati/NetW\nasm\n…\n\nC# 进 WASM，速度和桌面版 .NET 11 一样。\n\nNetWasm 0.17 跑了 2,391 个 .NET 微基准，耗时是桌面 JIT 的 0.99 倍，比 Mono AOT 快 3 倍（几何平均，M1 Max，WasmTime）。\n\n新增：代码拆分、wasm32 可访问内存达到 4GB、完整时区数据体积缩小 56 倍。",
   "2133011736483725694": "介绍 design evals：\n\n确保你的设计符合品牌，并在切换模型时避免回归。\n\n接下来几周会继续扩展！",
   "2132802488319484170": "刚发布了 TasteLab，一个本地 MCP，帮你和编码 agent 一起迭代出更好的 UI。免费，来看看 😎",
-  "2132896217134682610": "介绍 🤗 Diffusers.js：最先进的图像、视频与音乐生成，完全跑在浏览器里。\n\n不需要服务器。没有 API 费用。没有订阅。\n\n我们已经支持 8 个热门模型家族：\n🌄 图像：Qwen-Image 2.1、FLUX.3 Klein、Ideogram 4.6、DreamLite、Bonsai Image、Kandinsky ImageSR 2.0\n📹 视频：Wan 2.1\n🎵 音乐：ACE-Step 1.5\n\n靠我们自研的 WebGPU kernel，性能甚至能追上原生。直接从 Hugging Face Hub 以原始权重格式加载模型（如 Safetensors、GGUF、MLX），并用上你熟悉的 Diffusers 功能：LoRA、调度器、CPU offload。\n\n今天就去试试。做点惊艳的东西。🚀"
+  "2132896217134682610": "介绍 🤗 Diffusers.js：最先进的图像、视频与音乐生成，完全跑在浏览器里。\n\n不需要服务器。没有 API 费用。没有订阅。\n\n我们已经支持 8 个热门模型家族：\n🌄 图像：Qwen-Image 2.1、FLUX.3 Klein、Ideogram 4.6、DreamLite、Bonsai Image、Kandinsky ImageSR 2.0\n📹 视频：Wan 2.1\n🎵 音乐：ACE-Step 1.5\n\n靠我们自研的 WebGPU kernel，性能甚至能追上原生。直接从 Hugging Face Hub 以原始权重格式加载模型（如 Safetensors、GGUF、MLX），并用上你熟悉的 Diffusers 功能：LoRA、调度器、CPU offload。\n\n今天就去试试。做点惊艳的东西。🚀",
+  "2133274246801707243": "OpenAI 低估了 skydive。\n它其实是有史以来最好的手机助手。\n\n我写了一个叫 pocketdive 的中继（免费开源）。现在我在任何地方都能用语音控制我的 Mac。\n\n结果发现，这是用手机做任何事的最佳方式！",
+  "2133220333188759792": "你们要的，我们做了：现在能在 iPhone 上 10 秒内生成高质量图片！\n\n我们为 @bfl_ai 的 FLUX.2 [klein] 4B 加了 Core ML 支持，它能在 iPhone 的神经网络引擎上离线运行。\n\n视频里的 iPhone 17 Pro 从点按到出图用了 9.2 秒，包含模型加载。\n在 iPhone 16e 上，神经网络引擎出图比手机 GPU 快 7.6 倍。",
+  "2133134352045531594": "（新研究）苹果在 Hugging Face 上发布了 FLiTo 🤗\n\n它能把单张图片一步变成 3D 物体：B200 上 0.2 秒，MacBook Pro M5 Max 上 3.2 秒。我让 Astra 用它搭了一个场景：",
+  "2133041424450953496": "请勿打扰 🪨",
+  "2132995615969951816": "我做了 OpenDive：Skydive 的开源、完全本地版本。\n\n它由两个在笔记本上运行的自定义后训练模型驱动：\n- Kinglet：2B 参数的 computer use\n- Earlybird：29M 参数的 STT",
+  "2133219513797870066": "android 和 ios 相处得比它们的粉丝好多了 😀\n\n（图 -\n@angrymarky\n）",
+  "2133454829225652425": "freefall v0.3.0 发布了。\n\nopenai skydive 的开源替代刚拿到一次大更新：\n\n- 它干活时你可以和它说话。实时语音更快了，新的全双工模式让你能插话，说到一半喊「停」。\n- 它会根据我们公开的基准给你挑最合适的模型，并记住你的选择。\n- 按住说话永远能听到你，即使没下载语音模型。\n- 还有几十处修复，更新说明里致谢了 97 位贡献者。\n- 在 mac 上用 chatgpt 登录。一键就能用你的 chatgpt 套餐，不需要 api key。\n- windows 和 linux 在发送第一帧屏幕前会先询问，而且只和它启动的那个大脑通信。\n\n免费、开源、mac、windows 和 linux。\n\n\nhttps://\ngithub.com/walidboulanoua\nr/freefall/releases/tag/v0.3.0\n…",
+  "2133433798071296016": "世界不应该只是看起来真实。它应该摸起来也真实。🌊🤲\n\n抓起一块石头，和沙子互动，再把它扔进水里。\n\n下一代实时水面、沙子和物理，由 Soraku 驱动，完全在浏览器里用 WebGPU 运行 ✨"
 }
