@@ -3536,5 +3536,14 @@
   "2132995615969951816": "我做了 OpenDive：Skydive 的开源、完全本地版本。\n\n它由两个在笔记本上运行的自定义后训练模型驱动：\n- Kinglet：2B 参数的 computer use\n- Earlybird：29M 参数的 STT",
   "2133219513797870066": "android 和 ios 相处得比它们的粉丝好多了 😀\n\n（图 -\n@angrymarky\n）",
   "2133454829225652425": "freefall v0.3.0 发布了。\n\nopenai skydive 的开源替代刚拿到一次大更新：\n\n- 它干活时你可以和它说话。实时语音更快了，新的全双工模式让你能插话，说到一半喊「停」。\n- 它会根据我们公开的基准给你挑最合适的模型，并记住你的选择。\n- 按住说话永远能听到你，即使没下载语音模型。\n- 还有几十处修复，更新说明里致谢了 97 位贡献者。\n- 在 mac 上用 chatgpt 登录。一键就能用你的 chatgpt 套餐，不需要 api key。\n- windows 和 linux 在发送第一帧屏幕前会先询问，而且只和它启动的那个大脑通信。\n\n免费、开源、mac、windows 和 linux。\n\n\nhttps://\ngithub.com/walidboulanoua\nr/freefall/releases/tag/v0.3.0\n…",
-  "2133433798071296016": "世界不应该只是看起来真实。它应该摸起来也真实。🌊🤲\n\n抓起一块石头，和沙子互动，再把它扔进水里。\n\n下一代实时水面、沙子和物理，由 Soraku 驱动，完全在浏览器里用 WebGPU 运行 ✨"
+  "2133433798071296016": "世界不应该只是看起来真实。它应该摸起来也真实。🌊🤲\n\n抓起一块石头，和沙子互动，再把它扔进水里。\n\n下一代实时水面、沙子和物理，由 Soraku 驱动，完全在浏览器里用 WebGPU 运行 ✨",
+  "2133892860063924639": "NSH 0.10.1 发布：约 190 项修复，零 API 变更。\n\n所有平台都更顺滑、空闲时更省：\n\n• Android 每帧图片上传：10–12 ms → 2–5 ms\n• Windows 10 Hz 动画：564 次 tick → 40\n• macOS 空闲滚动不再唤醒\n\n直接替换升级，不用改代码。",
+  "2133506391935746363": "这个玻璃按钮以前要在 Figma 里花我半天\n\n现在一句话就行",
+  "2133760015861481575": "你们很喜欢这些，所以再来一些\n\n照着这个指南自己搭！\n\n用 GPT 6.3 Astra 构建",
+  "2133612583173423566": "我一直在做的 Rive 多人游戏，灵感来自我 5 岁女儿放学后的足球。链接在串里！\n\n\n@rive_app 是用 agent 做游戏的最好方式。它的开源 C++ 引擎在网页、移动应用、主机、电脑上都能跑到原生性能。",
+  "2133570219733901330": "我们刚刚干掉了网站克隆器。\n\n逆向任意网站\n\n> 适配任何 agent\n> 粘贴一个 URL\n>用 Context[.]dev 抓取页面\n> 得到带微动画、交互和更多东西的响应式活网站\n\nnpx skills add Atharvsinh-codez/REA-Web",
+  "2133746754151657679": "很多人还不知道怎么拿到解密后的 IPA，其实现在已经超简单。\n\n看看 @everettjf 的 ipatool-rs ——开源、一键下载，非常方便。\n\n⚠️ 请不要从乱七八糟的网站下载 IPA——它们可能带恶意软件！",
+  "2133706329562677365": "过去几天我一直在做自己的开源 3D 引擎。它叫 Gelatin，现在以 MIT 协议上线 :)\n\n这是我之前开源的水面迁移到 Gelatin 并大幅升级后的效果。100% 程序化代码。零 GLB，零外部模型。\n\n视觉效果本可以再推一步，但我把 RTX 3060 上的帧率保持在 200+，这样往场景里加一堆东西、拿去做游戏也能用。\n\n• 15 个场景 210 到 527 FPS（RTX 3060，1080p，4x MSAA，反射，GPU <5 ms，显存 <500 MB）\n\n• 110 万+ 程序化三角面（有点过头，只为证明扛得住），靠 GPU CLOD meshlet、Hi-Z 剔除、WGSL compute 与 WASM SIMD128\n\n• 为 LLM 而生：空间约束、llms.txt、MCP server、无头 CPU 渲染，一个 shader graph 编译到 WGSL、GLSL 和 JS\n\n• Web + 原生，零运行时依赖：WebGPU/WebGL 2 + Rust/wgpu 原生（D3D12、Vulkan、Metal）共用同一套 WGSL shader\n\n链接、仓库和 npm install @gelatin/engine 在下面 👇",
+  "2133706383812112677": "MIT 协议，零运行时依赖\n\nnpm：npm install @gelatin/engine\n引擎：\nhttps://\ngithub.com/IanCadle/Gelat\nin\n…\n原生运行时（Rust/wgpu）：\nhttps://\ngithub.com/IanCadle/gelat\nin-native\n…\n水面仓库：\nhttps://\ngithub.com/IanCadle/gelat\nin-ultra-water-native\n…\n网页演示：\nhttps://\ngelatin.dev/showcase/ultra\n-water\n…\n文档与站点：\nhttps://\ngelatin.dev",
+  "2133819553922551864": "NSH 现在在 Android 上也能画液态玻璃了。\n\n在 Android 13 及以上，glassEffect 用运行时 shader 而不是平面模糊。颜色对齐了 iOS 27。\n\n骁龙 8 Elite，5 个玻璃视图：60 fps，每帧只多 1–2 ms GPU 时间。\n\n\nhttps://\ngithub.com/longbridge/nsh\n/pull/5594\n…"
 }

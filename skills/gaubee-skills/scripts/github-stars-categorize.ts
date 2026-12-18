@@ -71,7 +71,9 @@ export const CATEGORIES: Category[] = [
         "skills",
       ) ||
       // 无 topics 的代码质量/收敛工具（2026-12-05：deterministic-machines/deslop-please）
-      inText(r, "sanity to your code", "deslop"),
+      inText(r, "sanity to your code", "deslop") ||
+      // 无 topics 的网站逆向 agent skills（2026-12-19：Atharvsinh-codez/REA-Web）
+      inText(r, "reverse engineer any website"),
   },
   {
     name: "AI/LLM 模型与应用",
@@ -593,7 +595,11 @@ export const CATEGORIES: Category[] = [
         "视频",
       ) ||
       // 无 topics 的 3D 像素微缩景观游戏（2026-12-16：Raiden-MeixElysia/the-immaculate-sump）
-      inText(r, "zero-mesh 3d pixel"),
+      inText(r, "zero-mesh 3d pixel") ||
+      // 无 topics 的端侧文本转音频（2026-12-19：junxi25liu/TinyAudio）
+      inText(r, "text-to-audio") ||
+      // 无 topics 的 3D 角色编辑器（2026-12-19：azakhary/humanoit）
+      inText(r, "3d character editor"),
   },
   {
     name: "安全与密码学",
