@@ -15,6 +15,11 @@
  * 一样必须走 SSG 缓存，绝不能被 isSpaNavigation 当成 SPA 注入主题。读者脚本的
  * `<link rel=prefetch as=document>` 也是同源 GET，按路径自然命中本缓存。
  *
+ * 2026-12-19：`/` 头版承载动态 3D 书房，不再是纯静态报纸；若仍走
+ * stale-while-revalidate，旧浏览器会一直先收到旧 HTML（缺新入口/新 HUD），
+ * 即使源站已发布。因此把 `/` 从 SSG 缓存与预缓存中移除（直接走网络），
+ * 并升级缓存版本清掉旧的根页面缓存；`/pages/**` 等静态阅读页仍保留离线加速。
+ *
  * 主题持久化：client postMessage({type:"THEME_HUE",hue}) 通知 SW，
  * SW 存入 Cache Storage 特殊 key，fetch 时读取注入。
  * SW 不存在时（dev）走 JS 注入路径，完全向后兼容。
@@ -22,7 +27,7 @@
  * 注册：见 src/lib/sw/register.ts，仅在 production + browser 注册（dev 下避免破坏 HMR）。
  */
 
-const CACHE_VERSION = "gaubee-sw-v9";
+const CACHE_VERSION = "gaubee-sw-v10";
 const CACHE_KEY = `gaubee-cache-${CACHE_VERSION}`;
 /**
  * 主题色相持久化的特殊 cache key。
@@ -39,7 +44,7 @@ const THEME_CACHE_KEY = "/__sw__/theme-hue";
  * 详情，避免 install 抢首屏带宽；也不预缓存 `.html` 直链形态（同一产物缓存
  * 两份没有收益，且放大版本升级的失效面）。
  */
-const PRECACHE_URLS = ["/", "/events", "/articles", "/pages"];
+const PRECACHE_URLS = ["/events", "/articles", "/pages"];
 
 /**
  * 路由归一：`.html` 直链、`/index`、尾斜线都映射到同一规范路径。
@@ -74,6 +79,8 @@ function isReaderRoute(p) {
 function shouldSsgCache(request, url) {
   if (request.method !== "GET") return false;
   const p = normalizeRoute(url.pathname);
+  // `/` 头版承载 3D 房间并随发布更新，必须直连网络，不能返回旧 HTML 缓存。
+  if (p === "/") return false;
   if (!isReaderRoute(p)) return false;
   if (p === "/pages/raw" || p.startsWith("/pages/raw/")) return false;
   if (url.search) return false;

@@ -11,6 +11,8 @@
 - [x] 验证：`pnpm check` 0 errors；空间 E2E 38 passed / 8 opt-in skipped；SSG E2E 76/76；空间/阅读单测 140/140；全量单测 1009 passed（4 个既有无关失败：EventView/publish-helper）；Rust 113/113；原生 Chrome 硬件定向 4/4；M6 生产预览 60.0–60.3 fps、就绪 3.9s、319 draw calls/987k tris、0 GPU 校验错误；视觉收据含 390/744/1024/1440 明暗书架与阅读（背景/3D 页面/海岸截图）。
 - [x] 预算门禁：空间递归依赖由 Three 栈 365 KiB 变为 Gelatin 原生栈 886,657 B（866 KiB），上限由 512 KiB 调至 1,048,576 B；其余通过（HTML 49,232/51,200、CSS gzip 23,565/25,600、入口 8,115/8,192）。
 - [x] 提交 `54fb6dbb` 推送 main；GitHub Actions `deploy-docker.yml` run `50285846209` 成功；香港源站自动更新完成。生产冒烟：首页 `renderer=webgpu` / `quality=high` / `antialias=msaa` / `engine=gelatin` / 18 条目 / 海岸入口与覆盖层（iframe 加载 Beach walk 60fps、1,103,786 tris）正常、关闭恢复 `interactive=true`；`/coast/` 200 且含返回链接；`?view=3d` 深链正常；0 console/page errors。
+- [x] 修复“线上仍是原版”的缓存根因：Service Worker v9 把 `/` 头版按 stale-while-revalidate 缓存，旧 HTML 缺「海岸」按钮/新 HUD；升级 `gaubee-sw-v10` 并将 `/` 移出 SSG 缓存与预缓存（直连网络），旧缓存随激活清理，`/pages/**` 离线加速保持不变；SW 单测 7/7。
+- [ ] 构建并复验 SW/SSG E2E、提交推送与生产缓存刷新。
 
 ## 书房 WebGPU 单一 3D、杂志构图与 gaubee OS 电脑（2026-12-17）
 

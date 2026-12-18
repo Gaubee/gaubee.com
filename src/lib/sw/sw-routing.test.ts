@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
  * - `/events`、`/articles` 及其分页 / 来源必须走 SSG 缓存，绝不被当 SPA 注入主题；
  * - 读者 `<link rel=prefetch as=document>` 的 GET 请求按同一路径规则命中；
  * - raw / 所有 query 查询态 / app / api / auth 不进入 SSG 缓存；
- * - 预缓存入口有界（4 条：/、/events、/articles、/pages 兼容旧离线 E2E）。
+ * - `/`（动态 3D 房间头版）不进入 SSG 缓存，直接走网络，避免发布后仍收到旧 HTML；
+ * - 预缓存入口有界（3 条：/events、/articles、/pages 兼容旧离线 E2E）。
  */
 const source = readFileSync(
   fileURLToPath(new URL("../../../static/sw.js", import.meta.url)),
@@ -78,11 +79,10 @@ describe("SW 路由归一", () => {
 });
 
 describe("SW shouldSsgCache", () => {
-  it("覆盖 /、/pages/**、/events、/articles 及分页/来源", () => {
+  it("覆盖 /pages/**、/events、/articles 及分页/来源，但不缓存根路径 /", () => {
     const sw = loadSw();
     const get = request();
     const allowed = [
-      "/",
       "/pages",
       "/pages/",
       "/pages/index.html",
@@ -107,12 +107,16 @@ describe("SW shouldSsgCache", () => {
     for (const item of allowed) {
       expect(sw.shouldSsgCache(get, path(item)), item).toBe(true);
     }
+    for (const item of ["/", "/index.html", "/index"]) {
+      expect(sw.shouldSsgCache(get, path(item)), item).toBe(false);
+    }
   });
 
   it("拒绝 raw、所有 query 查询态、app/api/auth 与非阅读路径", () => {
     const sw = loadSw();
     const get = request();
     const denied = [
+      "/",
       "/pages/raw",
       "/pages/raw/",
       "/pages/raw/articles/x.md",
@@ -197,10 +201,10 @@ describe("SW isSpaNavigation", () => {
 });
 
 describe("SW 版本与预缓存入口", () => {
-  it("CACHE_VERSION 已升到 v9，预缓存最多 4 条", () => {
+  it("CACHE_VERSION 已升到 v10，预缓存最多 3 条且不含根路径", () => {
     const sw = loadSw();
-    expect(sw.CACHE_VERSION).toBe("gaubee-sw-v9");
-    expect(sw.PRECACHE_URLS.length).toBeLessThanOrEqual(4);
-    expect(sw.PRECACHE_URLS).toEqual(["/", "/events", "/articles", "/pages"]);
+    expect(sw.CACHE_VERSION).toBe("gaubee-sw-v10");
+    expect(sw.PRECACHE_URLS.length).toBeLessThanOrEqual(3);
+    expect(sw.PRECACHE_URLS).toEqual(["/events", "/articles", "/pages"]);
   });
 });
