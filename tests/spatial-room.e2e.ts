@@ -188,7 +188,8 @@ async function readPhase(page: Page): Promise<string | null> {
 }
 
 async function waitForRoom(page: Page): Promise<void> {
-  await page.goto("/", { waitUntil: "networkidle" });
+  // `/` 默认先展示海岸世界；测试书房直接走 ?view=3d 深链。
+  await page.goto("/?view=3d", { waitUntil: "networkidle" });
   const host = page.locator("[data-spatial-room]");
   await expect(host).toHaveAttribute("data-room-canvas-ready", "true", {
     timeout: 45_000,
@@ -1764,6 +1765,38 @@ test.describe("semantic fallback and lifecycle", () => {
     expect(await readPhase(page)).toBe("shelf");
   });
 
+  test("homepage 3D opens Gelatin Ultra Water coast first, then enters the room", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const requests = collectRequests(page);
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const overlay = page.locator("[data-coast-overlay]");
+    await expect(overlay).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".stream-home")).toHaveAttribute("data-room-state", "coast");
+    await expect(page.locator("[data-coast-overlay]")).toHaveAttribute("data-coast-overlay", "");
+    await expect(page.locator("[data-spatial-room] canvas")).toHaveCount(0);
+    const frame = page.frameLocator(".spatial-coast-frame");
+    await expect(frame.getByRole("img", { name: "Gelatin interactive 3D scene" })).toBeVisible({
+      timeout: 45_000,
+    });
+    await expect(frame.locator("body")).toContainText(/Beach walk/i, { timeout: 45_000 });
+    const enter = page.locator('[data-room-action="coast-enter-room"]');
+    await expect(enter).toBeVisible();
+    await expect(enter).toHaveText("进入海景书房");
+    await enter.click();
+    await expect(overlay).toHaveCount(0);
+    const host = page.locator("[data-spatial-room]");
+    await expect(host).toHaveAttribute("data-room-canvas-ready", "true", { timeout: 45_000 });
+    await expect(page.locator(".stream-home")).toHaveAttribute("data-room-state", "ready");
+    await expect(page).toHaveURL(/view=3d/);
+    await expect(host).toHaveAttribute("data-room-interactive", "true");
+    expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(true);
+    await expect(
+      page.locator('[data-room-quick-controls] [data-room-action="coast"]'),
+    ).toBeVisible();
+  });
+
   test("missing WebGPU goes straight to 2D without a WebGL fallback", async ({ page }) => {
     const requests = collectRequests(page);
     await page.addInitScript(() => {
@@ -1830,7 +1863,12 @@ test.describe("semantic fallback and lifecycle", () => {
         });
       },
     );
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const overlay = page.locator("[data-coast-overlay]");
+    await expect(overlay).toBeVisible({ timeout: 15_000 });
+    requests.length = 0;
+    await page.locator('[data-room-action="coast-enter-room"]').click();
+    await expect(overlay).toHaveCount(0);
 
     const home = page.locator(".stream-home");
     await expect(home).toHaveAttribute("data-room-state", "fallback", { timeout: 20_000 });

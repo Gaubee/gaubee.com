@@ -13,3 +13,11 @@
 - [x] 排查“线上仍是原版”：源站 `/`、`/coast/` 与 `spatial-room.js` 均已更新；根因是 Service Worker v9 将 `/` 以 stale-while-revalidate 缓存，旧头版 HTML 缺新「海岸」入口与旧 HUD
 - [x] `static/sw.js` 升级 `gaubee-sw-v10`，将 `/` 从 SSG 缓存与预缓存中移除（直连网络），清理旧缓存；`/pages/**` 等静态阅读页保留离线加速；更新 `sw-routing.test.ts`
 - [ ] 重新构建、运行 SW/SSG 测试、提交推送、CI 与生产验证（`/sw.js` v10 已上线、新会话无旧缓存的首页包含海岸入口）
+
+## 首页默认海岸主体验（2026-12-19）
+
+- [x] `/` 默认全屏 Gelatin Ultra Water 海岸世界（Beach walk 60fps）；`data-room-state=coast`；不加载房间引擎 chunk；顶部醒目「进入海景书房」
+- [x] 点击「进入海景书房」→ 关闭海岸、push `?view=3d`、加载书房 Gelatin 引擎进入书架；房间 HUD「海岸」可再切回、关闭恢复；`?view=3d` 深链跳过默认海岸
+- [x] 缺失 WebGPU/adapter 拒绝仍直退 2D 且不显示海岸；catalog 404 进入书房失败回落静态首页；覆盖层模块拆 dynamic chunk 后入口预算 7,975/8,192 B
+- [x] 验证：空间 E2E 39 passed / 8 skipped；SSG 76/76；空间/阅读/SW 单测 147/147；原生 Chrome 定向 4/4；构建预算 HTML 49,232/51,200、CSS 23,565/25,600、入口 7,975/8,192、递归 887,335/1,048,576
+- [ ] 提交推送、CI 镜像部署、生产更新与冒烟（`/` 默认海岸 + 进入书房 + `/coast/`）

@@ -73,6 +73,10 @@ function mountRoom(
   let studyCatalog: StudyCatalog = { articles: [], annuals: [], issues: [] };
   let studyControls: ReturnType<typeof import("./study-controls").mountStudyControls> | undefined;
   let coastOverlay: HTMLElement | null = null;
+  let coastPrimary = false;
+  let coastProbeStarted = false;
+  let coastOpening = false;
+  let coastDismissed = false;
   let activeChapter: StudyResult["chapter"];
   let catalogReady = false;
   const temporaryItems = new Map<string, RoomItem>();
@@ -170,48 +174,93 @@ function mountRoom(
 
   function closeCoast(resume = true): void {
     if (!coastOverlay) return;
+    const wasPrimary = coastPrimary;
+    coastPrimary = false;
     coastOverlay.remove();
     coastOverlay = null;
     delete home?.dataset.roomCoast;
     delete host.dataset.roomCoast;
+    if (wasPrimary && home?.dataset.roomState === "coast") {
+      home.dataset.roomState = "static";
+      setStaticContentInert(false);
+      syncEnterButton();
+    }
     if (resume) engine?.resume();
   }
 
-  function openCoast(): void {
-    if (coastOverlay) return;
-    const doc = host.ownerDocument;
-    const overlay = doc.createElement("div");
-    overlay.className = "spatial-coast-overlay";
-    overlay.dataset.coastOverlay = "";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "海岸漫步：Gelatin 原生 WebGPU 海岸世界");
-    overlay.innerHTML = `
-      <div class="spatial-coast-bar">
-        <strong>海岸漫步</strong>
-        <span>阳光沙滩 · 海水 · 礁石与山 · 鱼群珊瑚 · 棕榈与瀑布</span>
-        <a href="/coast/" target="_blank" rel="noopener">新窗口</a>
-        <button type="button" data-room-action="coast-close" aria-label="返回书房">返回书房</button>
-      </div>
-      <iframe class="spatial-coast-frame" src="/reader3d/ultra-water/index.html" title="Gelatin Ultra Water 海岸漫步" allow="fullscreen; gamepad; accelerometer; gyroscope; magnetometer"></iframe>`;
-    doc.body.appendChild(overlay);
-    coastOverlay = overlay;
-    home.dataset.roomCoast = "open";
-    host.dataset.roomCoast = "open";
-    engine?.pause();
-    overlay
-      .querySelector('[data-room-action="coast-close"]')
-      ?.addEventListener("click", () => closeCoast());
-    const iframe = overlay.querySelector("iframe");
-    iframe?.addEventListener("load", () => {
-      try {
-        iframe.contentDocument?.addEventListener("keydown", (event) => {
-          if (event.key === "Escape") closeCoast();
-        });
-      } catch {
-        // cross-document access is not required for the close button
+  function enterRoomFromCoast(): void {
+    coastDismissed = true;
+    closeCoast(false);
+    requestRoom();
+  }
+
+  async function openCoast(primary = false): Promise<void> {
+    if (coastOverlay || coastOpening) return;
+    coastOpening = true;
+    try {
+      const { createCoastOverlay } = await import("./coast-overlay");
+      if (coastOverlay || (primary && coastDismissed)) return;
+      coastPrimary = primary;
+      const { element, focusPrimary } = createCoastOverlay(host.ownerDocument, {
+        primary,
+        onEnterRoom: enterRoomFromCoast,
+        onClose: () => closeCoast(),
+      });
+      host.ownerDocument.body.appendChild(element);
+      coastOverlay = element;
+      home.dataset.roomCoast = "open";
+      host.dataset.roomCoast = "open";
+      if (primary) {
+        home.dataset.roomState = "coast";
+        setStaticContentInert(true);
+        syncEnterButton();
+      } else {
+        engine?.pause();
       }
-    });
+      focusPrimary();
+    } finally {
+      coastOpening = false;
+    }
+  }
+
+  function shouldOpenCoastPrimary(): boolean {
+    return mountOptions.mode !== "article" && !coastDismissed && !isRoom3dSearch(location.search);
+  }
+
+  async function openCoastPrimary(): Promise<void> {
+    if (coastProbeStarted || coastOverlay || coastDismissed) return;
+    if (!supportsRoom() || document.hidden) return;
+    coastProbeStarted = true;
+    try {
+      const gpu = (
+        navigator as Navigator & {
+          gpu?: {
+            requestAdapter(options?: Record<string, unknown>): Promise<unknown | null>;
+          };
+        }
+      ).gpu;
+      let adapter: unknown = null;
+      if (gpu) {
+        try {
+          adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+        } catch {
+          adapter = null;
+        }
+      }
+      if (!supportsRoom() || document.hidden || coastDismissed) return;
+      if (isRoom3dSearch(location.search)) {
+        reconcile();
+        return;
+      }
+      if (!gpu || !adapter) {
+        unsupportedWebGpu = true;
+        fallback();
+        return;
+      }
+      await openCoast(true);
+    } finally {
+      coastProbeStarted = false;
+    }
   }
 
   function stop(): void {
@@ -249,6 +298,8 @@ function mountRoom(
 
   function requestRoom(): void {
     if (!supportsRoom()) return;
+    coastDismissed = true;
+    closeCoast(false);
     failed = false;
     staticRequested = false;
     if (mountOptions.mode !== "article" && !isRoom3dSearch(location.search)) {
@@ -389,6 +440,11 @@ function mountRoom(
     }
     if (document.hidden) {
       engine?.pause();
+      return;
+    }
+    if (coastOverlay) return;
+    if (shouldOpenCoastPrimary()) {
+      void openCoastPrimary();
       return;
     }
     engine?.resume();
@@ -644,7 +700,7 @@ function mountRoom(
       } else if (action === "computer") {
         studyControls?.showComputer("library");
       } else if (action === "coast") {
-        openCoast();
+        void openCoast();
       } else if (action === "sea" || action === "look-sea") {
         engine?.lookAtSea();
       } else if (action === "fps") {

@@ -12,7 +12,15 @@
 - [x] 预算门禁：空间递归依赖由 Three 栈 365 KiB 变为 Gelatin 原生栈 886,657 B（866 KiB），上限由 512 KiB 调至 1,048,576 B；其余通过（HTML 49,232/51,200、CSS gzip 23,565/25,600、入口 8,115/8,192）。
 - [x] 提交 `54fb6dbb` 推送 main；GitHub Actions `deploy-docker.yml` run `50285846209` 成功；香港源站自动更新完成。生产冒烟：首页 `renderer=webgpu` / `quality=high` / `antialias=msaa` / `engine=gelatin` / 18 条目 / 海岸入口与覆盖层（iframe 加载 Beach walk 60fps、1,103,786 tris）正常、关闭恢复 `interactive=true`；`/coast/` 200 且含返回链接；`?view=3d` 深链正常；0 console/page errors。
 - [x] 修复“线上仍是原版”的缓存根因：Service Worker v9 把 `/` 头版按 stale-while-revalidate 缓存，旧 HTML 缺「海岸」按钮/新 HUD；升级 `gaubee-sw-v10` 并将 `/` 移出 SSG 缓存与预缓存（直连网络），旧缓存随激活清理，`/pages/**` 离线加速保持不变；SW 单测 7/7。
-- [ ] 构建并复验 SW/SSG E2E、提交推送与生产缓存刷新。
+- [x] 构建并复验 SW/SSG E2E（SW 单测 7/7、离线 `/pages` 用例通过），提交 `304bcf4d` 并推送；生产 `/sw.js` 已更新为 `gaubee-sw-v10`。
+
+## 首页默认海岸主体验（2026-12-19，Owner：一步到位用上库）
+
+- [x] 首页 `/` 默认直接呈现 Gelatin Ultra Water 海岸世界（15 场景全屏，Beach walk 60fps），`data-room-state="coast"`、顶部栏醒目「进入海景书房」；不再把库藏在书房按钮后。
+- [x] 「进入海景书房」关闭海岸、push `?view=3d`、按需加载 Gelatin 原生书房并进书架；书房内「海岸」可切回，关闭恢复；`?view=3d` 深链/文章 2D 入口跳过默认海岸。
+- [x] 无 WebGPU/adapter 拒绝仍直退 2D（无海岸 iframe、无房间引擎）；catalog 404 进入书房失败回落静态首页；`coast-overlay.ts` 动态 chunk 守住入口预算。
+- [x] 验证：空间 E2E 39 passed/8 skipped（含首页默认海岸→进入书房）；SSG 76/76；空间/阅读/SW 单测 147/147；原生 Chrome 定向 4/4；预算 HTML 49,232/51,200、CSS gzip 23,565/25,600、空间入口 7,975/8,192、递归 887,335/1,048,576。
+- [ ] 提交推送、CI 镜像部署与生产冒烟（默认海岸、进入书房、`/coast/`、SW v10）。
 
 ## 书房 WebGPU 单一 3D、杂志构图与 gaubee OS 电脑（2026-12-17）
 

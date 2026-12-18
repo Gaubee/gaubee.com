@@ -20,4 +20,5 @@ Owner 2026-12-18 决策：不再保留 Three.js，把书房与 Gelatin Ultra Wat
   - `static/reader3d/ultra-water/` 原样 vendor 上游 MIT `docs/index.html` + `LICENSE` + `THIRD_PARTY_NOTICES.md`（commit `bd84ec7ee1d5c4525a9dbdda163841950f4a801a`）。
   - 书房 HUD 快捷条/阅读条/指引新增「海岸 / 去海岸」入口：全屏覆盖层 iframe 加载海岸世界，打开时暂停房间 ticker，关闭销毁 iframe 并恢复；同时提供直接入口 `/coast/` 与首页「海岸漫步」链接。
   - 上游仓库没有鸟类模型（全仓检索无鸟资产）；书房保留 CC0 Mint 信天翁/海鸥，海岸世界覆盖海水、阳光沙滩、礁石/山、鱼群/珊瑚、棕榈/蕨类、瀑布河流等。
-- **预算门禁**：空间递归依赖从 Three.js 栈的 365 KiB 增至 Gelatin 原生 WebGPU 栈 866 KiB；budget 上限由 512 KiB 调至 1024 KiB（其余 HTML/CSS/入口网关保持不变）。
+- **首页默认进入海岸世界（2026-12-19 追加）**：Owner 反馈“看到的还是原版/一步到位用上库”，将 Gelatin Ultra Water 从隐藏入口提升为首页默认 3D 主体验；书房降为顶部「进入海景书房」一键切换的次场景（不提前加载房间引擎）。
+- **预算门禁**：空间递归依赖从 Three.js 栈的 365 KiB 增至 Gelatin 原生 WebGPU 栈 867 KiB；budget 上限由 512 KiB 调至 1024 KiB；海岸覆盖层逻辑拆为动态 chunk，空间入口保持 7,975/8,192 B。
