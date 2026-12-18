@@ -20,7 +20,7 @@
 - [x] 「进入海景书房」关闭海岸、push `?view=3d`、按需加载 Gelatin 原生书房并进书架；书房内「海岸」可切回，关闭恢复；`?view=3d` 深链/文章 2D 入口跳过默认海岸。
 - [x] 无 WebGPU/adapter 拒绝仍直退 2D（无海岸 iframe、无房间引擎）；catalog 404 进入书房失败回落静态首页；`coast-overlay.ts` 动态 chunk 守住入口预算。
 - [x] 验证：空间 E2E 39 passed/8 skipped（含首页默认海岸→进入书房）；SSG 76/76；空间/阅读/SW 单测 147/147；原生 Chrome 定向 4/4；预算 HTML 49,232/51,200、CSS gzip 23,565/25,600、空间入口 7,975/8,192、递归 887,335/1,048,576。
-- [ ] 提交推送、CI 镜像部署与生产冒烟（默认海岸、进入书房、`/coast/`、SW v10）。
+- [x] 提交 `7442f326` 推送 main；CI run `50368741280` 成功；生产已更新。冒烟：`/` 2.5s 打开海岸 overlay（`data-room-state=coast`、Beach walk 60fps、1.10M tris、0 errors）；点「进入海景书房」跳 `/?view=3d` 并进入 Gelatin 书房（`renderer=webgpu`/`items=18`/`interactive=true`、0 errors）；SW v10 已上线（旧窗口刷新一次即可拿到新的海岸首页）。
 
 ## 书房 WebGPU 单一 3D、杂志构图与 gaubee OS 电脑（2026-12-17）
 

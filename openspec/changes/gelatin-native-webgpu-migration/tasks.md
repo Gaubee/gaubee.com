@@ -20,4 +20,4 @@
 - [x] 点击「进入海景书房」→ 关闭海岸、push `?view=3d`、加载书房 Gelatin 引擎进入书架；房间 HUD「海岸」可再切回、关闭恢复；`?view=3d` 深链跳过默认海岸
 - [x] 缺失 WebGPU/adapter 拒绝仍直退 2D 且不显示海岸；catalog 404 进入书房失败回落静态首页；覆盖层模块拆 dynamic chunk 后入口预算 7,975/8,192 B
 - [x] 验证：空间 E2E 39 passed / 8 skipped；SSG 76/76；空间/阅读/SW 单测 147/147；原生 Chrome 定向 4/4；构建预算 HTML 49,232/51,200、CSS 23,565/25,600、入口 7,975/8,192、递归 887,335/1,048,576
-- [ ] 提交推送、CI 镜像部署、生产更新与冒烟（`/` 默认海岸 + 进入书房 + `/coast/`）
+- [x] 提交 `7442f326` 推送 main；CI run `50368741280` 成功；生产已更新。冒烟：`/` 约 2.5s 出现 coast overlay（`data-room-state=coast`、无书房 canvas、Beach walk 60fps、约 1.10M tris、0 errors）；点「进入海景书房」后 URL 变 `/?view=3d`、overlay 消失、书房 `renderer=webgpu`/`items=18`/`interactive=true`、0 errors；`/coast/` 200；`/sw.js` 为 `gaubee-sw-v10`。
