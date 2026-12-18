@@ -1,5 +1,8 @@
+import type { Aabb } from "./camera-collision";
+import type { FishingSimState } from "./fishing";
 import {
   ACESFilmicToneMapping,
+  RoundedBoxGeometry,
   BackSide,
   BoxGeometry,
   BufferGeometry,
@@ -12,7 +15,7 @@ import {
   HemisphereLight,
   InstancedMesh,
   LinearFilter,
-  Material,
+  type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -29,19 +32,15 @@ import {
   SRGBColorSpace,
   Texture,
   Vector3,
-} from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import type { WebGPURenderer } from "three/webgpu";
-
-import type { Aabb } from "./camera-collision";
-import type { FishingSimState } from "./fishing";
-import type { RoomAssets } from "./three-assets";
-import { createWindChimeRig, type WindChimeRig } from "./three-chimes";
-import { createFishingScene, type FishingScene } from "./three-fishing";
-import { createWildlifeScene, type WildlifeScene } from "./three-wildlife";
+  type RoomRenderer,
+} from "./gelatin-runtime";
+import type { RoomAssets } from "./scene-assets";
+import { createWindChimeRig, type WindChimeRig } from "./scene-chimes";
+import { createFishingScene, type FishingScene } from "./scene-fishing";
+import { createWildlifeScene, type WildlifeScene } from "./scene-wildlife";
 
 /**
- * 海景露台建筑与真实家具布局（Three.js 重做版）。
+ * 海景露台建筑与真实家具布局（Gelatin 原生 WebGPU 版）。
  *
  * 坐标约定：+X 向右，+Y 向上，+Z 面海；相机默认站在露台后部朝向海面。
  * 所有尺寸为米。场景不再使用任何旧 Pixi 程序化岛屿/海面/棕榈叶。
@@ -78,7 +77,7 @@ export interface ReadingAnchor {
   lookUp: number;
 }
 
-export interface ThreeWorld {
+export interface RoomWorld {
   root: Group;
   skyDome: Mesh;
   ocean: Mesh;
@@ -483,7 +482,7 @@ function addModel(
 
 function createPlasterTextures(
   disposables: Disposable,
-  renderer: WebGPURenderer,
+  renderer: RoomRenderer,
 ): { map: Texture; roughness: Texture } {
   const size = 512;
   const colorCanvas = document.createElement("canvas");
@@ -562,19 +561,18 @@ function createPlasterTextures(
   return { map, roughness };
 }
 
-export function createThreeWorld(
-  renderer: WebGPURenderer,
+export function createRoomWorld(
+  renderer: RoomRenderer,
   scene: Scene,
   assets: RoomAssets,
   options: { software?: boolean } = {},
-): ThreeWorld {
+): RoomWorld {
   const software = options.software === true;
   const disposables: Disposable = { geometries: [], materials: [], textures: [] };
   const root = new Group();
   root.name = "hawaii-veranda";
   scene.add(root);
 
-  scene.environment = assets.environment;
   scene.environmentIntensity = 0.95;
   scene.fog = new FogExp2(0xa9c6d6, 0.0012);
   renderer.toneMapping = ACESFilmicToneMapping;

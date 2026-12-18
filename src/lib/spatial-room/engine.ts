@@ -1,44 +1,3 @@
-/**
- * Hawaii 海景露台书房（Three.js 全面重做版，2026-12-16）。
- *
- * 旧的 PixiJS 程序化低模场景全部废弃：本引擎使用真实 CC0 Hawaii HDRI、
- * 真实 glTF 家具/植物、PBR 木地板/柚木/麻编毯和 Three.js 水面反射。
- * 开放的柚木露台、百叶遮阳棚、阅读躺椅、书房架与电脑桌重新搭建，
- * 保留书册取阅/阅读、电脑搜索、HUD、传感器与静态回退契约。
- */
-import {
-  BackSide,
-  Box3,
-  BoxGeometry,
-  BufferGeometry,
-  CanvasTexture,
-  Color,
-  DoubleSide,
-  EdgesGeometry,
-  Float32BufferAttribute,
-  FrontSide,
-  Group,
-  InstancedMesh,
-  LineBasicMaterial,
-  LineSegments,
-  Material,
-  Matrix4,
-  Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  Object3D,
-  PerspectiveCamera,
-  PlaneGeometry,
-  Raycaster,
-  RingGeometry,
-  Scene,
-  SRGBColorSpace,
-  Texture,
-  Vector2,
-  Vector3,
-} from "three";
-import { WebGPURenderer } from "three/webgpu";
-
 import type { BookLayoutProfile, BookLayoutSettings, BookPage } from "./book-layout";
 import {
   advanceBookMotion,
@@ -68,6 +27,46 @@ import {
   type FishingPhase,
   type FishingSimState,
 } from "./fishing";
+/**
+ * Hawaii 海景露台书房（Gelatin 原生 WebGPU 版，2026-12-18）。
+ *
+ * 旧的 PixiJS / Three.js 场景全部迁移：本引擎使用 @gelatin/engine 原生 WebGPU、
+ * 真实 CC0 Hawaii HDRI、真实 glTF 家具/植物、PBR 木地板/柚木/麻编毯与海面反射。
+ * 开放的柚木露台、百叶遮阳棚、阅读躺椅、书房架与电脑桌重新搭建，
+ * 保留书册取阅/阅读、电脑搜索、HUD、传感器与静态回退契约。
+ */
+import {
+  BackSide,
+  Box3,
+  BoxGeometry,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  DoubleSide,
+  EdgesGeometry,
+  Float32BufferAttribute,
+  FrontSide,
+  Group,
+  InstancedMesh,
+  LineBasicMaterial,
+  LineSegments,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Raycaster,
+  RingGeometry,
+  RoomRenderer,
+  Scene,
+  SRGBColorSpace,
+  Texture,
+  Vector2,
+  Vector3,
+  type Material,
+} from "./gelatin-runtime";
 import {
   buildBookPageContent,
   buildBookPageCss,
@@ -86,8 +85,7 @@ import {
 import { overlayMatrix3d, supportsNativeHtmlCanvas } from "./page-overlay";
 import { createPageTurnState, spreadStartOf, type PageTurnState } from "./page-turn";
 import { fitReadingCamera } from "./reading-fit";
-import { SensorController } from "./sensor-controller";
-import { loadRoomAssets, type ModelKey, type RoomAssets } from "./three-assets";
+import { loadRoomAssets, type ModelKey, type RoomAssets } from "./scene-assets";
 import {
   createCoverTexture,
   createDummySpineTextures,
@@ -101,8 +99,9 @@ import {
   PagePainter,
   type PageMeta,
   type PagePalette,
-} from "./three-pages";
-import { createThreeWorld, type ShelfCell, type ThreeWorld } from "./three-world";
+} from "./scene-pages";
+import { createRoomWorld, type ShelfCell, type RoomWorld } from "./scene-world";
+import { SensorController } from "./sensor-controller";
 import type {
   BookBlock,
   BookPhase,
@@ -462,7 +461,7 @@ export async function createRoomEngine(
     throw new RoomEngineError("init-failed", "spatial room host must be an element");
   }
   throwIfAborted(options.signal);
-  const engine = new ThreeRoomEngine(host, options);
+  const engine = new GelatinRoomEngine(host, options);
   try {
     await engine.init();
   } catch (error) {
@@ -477,7 +476,7 @@ export async function createRoomEngine(
   return engine;
 }
 
-class ThreeRoomEngine implements RoomEngine {
+class GelatinRoomEngine implements RoomEngine {
   readonly backend: RoomBackend = "webgpu";
   readonly canvas: HTMLCanvasElement;
 
@@ -485,11 +484,11 @@ class ThreeRoomEngine implements RoomEngine {
   private readonly options: RoomEngineOptions;
   private readonly maxPixelRatio: number;
 
-  private renderer?: WebGPURenderer;
+  private renderer?: RoomRenderer;
   private scene?: Scene;
   private camera?: PerspectiveCamera;
   private assets?: RoomAssets;
-  private world?: ThreeWorld;
+  private world?: RoomWorld;
 
   private width = 1;
   private height = 1;
@@ -634,7 +633,7 @@ class ThreeRoomEngine implements RoomEngine {
     this.keyboardEnabled = options.keyboard !== false;
 
     this.canvas = document.createElement("canvas");
-    this.canvas.dataset.roomEngine = "three";
+    this.canvas.dataset.roomEngine = "gelatin";
     this.canvas.setAttribute("aria-hidden", "true");
     this.canvas.style.display = "block";
     this.canvas.style.width = "100%";
@@ -732,49 +731,13 @@ class ThreeRoomEngine implements RoomEngine {
     if (!adapter) {
       throw new RoomEngineError("webgpu-unavailable", "WebGPU is unavailable in this browser");
     }
-    let renderer: WebGPURenderer;
-    try {
-      renderer = new WebGPURenderer({
-        canvas: this.canvas,
-        antialias: true,
-        alpha: false,
-        depth: true,
-        stencil: false,
-        powerPreference: "high-performance",
-      });
-      await renderer.init();
-    } catch (error) {
-      throw new RoomEngineError(
-        "webgpu-unavailable",
-        "WebGPU renderer initialization failed",
-        error,
-      );
-    }
-    const backend = renderer.backend as {
-      isWebGPUBackend?: boolean;
-      device?: { lost?: Promise<unknown> };
-    };
-    if (backend.isWebGPUBackend !== true) {
-      try {
-        await renderer.dispose();
-      } catch {
-        // ignore cleanup failure
-      }
-      throw new RoomEngineError("webgpu-unavailable", "WebGPU backend is unavailable");
-    }
+    const renderer = new RoomRenderer();
     this.renderer = renderer;
     this.antialiasMode = "msaa";
     this.dpr = this.pixelRatio();
     renderer.setPixelRatio(this.dpr);
     renderer.setSize(this.width, this.height, false);
     renderer.outputColorSpace = SRGBColorSpace;
-    if (backend.device?.lost) {
-      void backend.device.lost
-        .then(() => {
-          if (!this.destroyedState) this.handleContextLost(new Event("webglcontextlost"));
-        })
-        .catch(() => {});
-    }
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(
       this.fovForViewport(),
@@ -799,7 +762,7 @@ class ThreeRoomEngine implements RoomEngine {
       throw new RoomEngineError("aborted", "spatial room initialization was aborted");
     }
     this.assets = assets;
-    this.world = createThreeWorld(renderer, this.scene, assets, {
+    this.world = createRoomWorld(renderer, this.scene, assets, {
       software: this.software,
     });
     // 手动移动/自动寻路都把家具碰撞盒视作从地面到头顶的障碍，避免从桌面/椅子下穿过。
@@ -847,6 +810,29 @@ class ThreeRoomEngine implements RoomEngine {
     this.host.dataset.roomPageTurn = "idle";
     this.host.dataset.roomPageFocus = this.pageFocus;
     this.updateHostStats();
+    try {
+      await this.renderer!.mount(this.canvas, this.scene!, this.camera!, {
+        hdriUrl: "/reader-environment/hawaii_lava_beach_1k.hdr",
+        hdriIntensity: this.scene.environmentIntensity,
+        signal: this.options.signal,
+        onContextLost: () => {
+          if (!this.destroyedState) this.handleContextLost(new Event("webglcontextlost"));
+        },
+      });
+    } catch (error) {
+      if (this.options.signal?.aborted) {
+        throw new RoomEngineError("aborted", "spatial room initialization was aborted", error);
+      }
+      throw new RoomEngineError(
+        "webgpu-unavailable",
+        "WebGPU renderer initialization failed",
+        error,
+      );
+    }
+    if (this.destroyedState || this.options.signal?.aborted) {
+      this.renderer?.dispose();
+      throw new RoomEngineError("aborted", "spatial room initialization was aborted");
+    }
     if (this.reducedMotion) this.renderNow();
     else this.startTicker();
     this.ready = true;
@@ -2440,7 +2426,7 @@ class ThreeRoomEngine implements RoomEngine {
     if (this.leafPivot) this.leafPivot.visible = visible;
   }
 
-  // ----- Three asset trackers -------------------------------------------------
+  // ----- Render asset trackers ----------------------------------------------
 
   private trackGeometry<T extends BufferGeometry>(geometry: T): T {
     this.ownedGeometries.add(geometry);
@@ -4949,8 +4935,8 @@ class ThreeRoomEngine implements RoomEngine {
 
 const EMPTY_BLOCKS: readonly BookBlock[] = Object.freeze([]);
 
-function requireWorld(engine: ThreeRoomEngine): ThreeWorld {
-  const world = (engine as unknown as { world?: ThreeWorld }).world;
+function requireWorld(engine: GelatinRoomEngine): RoomWorld {
+  const world = (engine as unknown as { world?: RoomWorld }).world;
   if (!world) throw new Error("spatial room world is not ready");
   return world;
 }

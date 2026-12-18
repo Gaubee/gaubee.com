@@ -36,6 +36,7 @@
     "@codemirror/search": "^6.7.1",
     "@codemirror/state": "^6.7.1",
     "@codemirror/view": "^6.43.6",
+    "@gelatin/engine": "1.7.3",
     "@lezer/common": "^1.5.2",
     "@lezer/highlight": "^1.2.3",
     "@lezer/markdown": "^1.7.2",
@@ -61,7 +62,6 @@
     "photoswipe": "^5.4.4",
     "shiki": "^4.3.1",
     "svelte-sonner": "^1.1.1",
-    "three": "0.187.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -76,7 +76,6 @@
     "@tailwindcss/vite": "^4.3.0",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.1.1",
-    "@types/three": "0.187.0",
     "@vitest/browser-playwright": "^4.1.8",
     "bits-ui": "^2.18.1",
     "clsx": "^2.1.1",

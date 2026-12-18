@@ -72,6 +72,7 @@ function mountRoom(
   let selected: string | null = null;
   let studyCatalog: StudyCatalog = { articles: [], annuals: [], issues: [] };
   let studyControls: ReturnType<typeof import("./study-controls").mountStudyControls> | undefined;
+  let coastOverlay: HTMLElement | null = null;
   let activeChapter: StudyResult["chapter"];
   let catalogReady = false;
   const temporaryItems = new Map<string, RoomItem>();
@@ -167,7 +168,54 @@ function mountRoom(
     });
   }
 
+  function closeCoast(resume = true): void {
+    if (!coastOverlay) return;
+    coastOverlay.remove();
+    coastOverlay = null;
+    delete home?.dataset.roomCoast;
+    delete host.dataset.roomCoast;
+    if (resume) engine?.resume();
+  }
+
+  function openCoast(): void {
+    if (coastOverlay) return;
+    const doc = host.ownerDocument;
+    const overlay = doc.createElement("div");
+    overlay.className = "spatial-coast-overlay";
+    overlay.dataset.coastOverlay = "";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "海岸漫步：Gelatin 原生 WebGPU 海岸世界");
+    overlay.innerHTML = `
+      <div class="spatial-coast-bar">
+        <strong>海岸漫步</strong>
+        <span>阳光沙滩 · 海水 · 礁石与山 · 鱼群珊瑚 · 棕榈与瀑布</span>
+        <a href="/coast/" target="_blank" rel="noopener">新窗口</a>
+        <button type="button" data-room-action="coast-close" aria-label="返回书房">返回书房</button>
+      </div>
+      <iframe class="spatial-coast-frame" src="/reader3d/ultra-water/index.html" title="Gelatin Ultra Water 海岸漫步" allow="fullscreen; gamepad; accelerometer; gyroscope; magnetometer"></iframe>`;
+    doc.body.appendChild(overlay);
+    coastOverlay = overlay;
+    home.dataset.roomCoast = "open";
+    host.dataset.roomCoast = "open";
+    engine?.pause();
+    overlay
+      .querySelector('[data-room-action="coast-close"]')
+      ?.addEventListener("click", () => closeCoast());
+    const iframe = overlay.querySelector("iframe");
+    iframe?.addEventListener("load", () => {
+      try {
+        iframe.contentDocument?.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") closeCoast();
+        });
+      } catch {
+        // cross-document access is not required for the close button
+      }
+    });
+  }
+
   function stop(): void {
+    closeCoast(false);
     const hadRoomFocus =
       host.contains(document.activeElement) ||
       Boolean(home.querySelector("[data-room-hud]")?.contains(document.activeElement));
@@ -595,6 +643,8 @@ function mountRoom(
         }
       } else if (action === "computer") {
         studyControls?.showComputer("library");
+      } else if (action === "coast") {
+        openCoast();
       } else if (action === "sea" || action === "look-sea") {
         engine?.lookAtSea();
       } else if (action === "fps") {
@@ -647,7 +697,13 @@ function mountRoom(
       syncReadingState();
       syncModeControls();
       syncRoomTools();
-      if (action !== "static" && action !== "computer" && action !== "fps" && engine)
+      if (
+        action !== "static" &&
+        action !== "computer" &&
+        action !== "fps" &&
+        action !== "coast" &&
+        engine
+      )
         host.focus({ preventScroll: true });
     },
     options,
@@ -742,6 +798,7 @@ export function openArticleRoom(
         <button type="button" data-room-action="share" aria-label="分享 3D 阅读链接">分享</button>
         <button type="button" data-room-action="fishing" data-room-fishing-action aria-label="钓鱼">钓鱼</button>
         <button type="button" data-room-action="chime-audio" data-room-chime-audio aria-pressed="true" aria-label="风铃声音">风铃</button>
+        <button type="button" data-room-action="coast" aria-label="去海岸漫步">海岸</button>
         <button type="button" data-room-action="close" aria-label="合书放回">放回</button>
         <button type="button" data-room-action="static" aria-label="返回 2D 阅读">2D 阅读</button>
       </div>
@@ -749,6 +806,7 @@ export function openArticleRoom(
         <button type="button" data-room-action="share">分享</button>
         <button type="button" data-room-action="fishing" data-room-fishing-action>钓鱼</button>
         <button type="button" data-room-action="chime-audio" data-room-chime-audio aria-pressed="true">风铃</button>
+        <button type="button" data-room-action="coast">海岸</button>
         <button type="button" data-room-action="static">2D 阅读</button>
       </div>
       <details class="spatial-room-guide" name="room-tools" data-room-guide>
@@ -761,6 +819,7 @@ export function openArticleRoom(
             <button type="button" data-room-action="chime-nudge">轻摇风铃</button>
             <button type="button" data-room-action="look-sea">看海</button>
             <button type="button" data-room-action="focus-reading">专注</button>
+            <button type="button" data-room-action="coast">去海岸</button>
             <button type="button" data-room-action="sensor">启用姿态</button>
             <button type="button" data-room-action="sensor-calibrate">校准</button>
             <button type="button" data-room-action="sensor-off">关闭姿态</button>

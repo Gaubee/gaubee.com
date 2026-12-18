@@ -12,9 +12,8 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
-} from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-
+  mergeGeometries,
+} from "./gelatin-runtime";
 import { WindChimeAudio } from "./wind-chime-audio";
 import { WindChimeSim, type WindChimeSimState } from "./wind-chime-physics";
 

@@ -4726,3 +4726,69 @@ body:has(.stream-home[data-room-ready]) {
     animation: none !important;
   }
 }
+
+/* 海岸漫步：原生 WebGPU Gelatin 海岸世界的站内全屏入口（2026-12-18） */
+.spatial-coast-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  background: #06131c;
+  color: #f2eadb;
+}
+.spatial-coast-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: rgba(6, 19, 28, 0.94);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+}
+.spatial-coast-bar strong {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.spatial-coast-bar span {
+  flex: 1;
+  color: #a9c6d6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spatial-coast-bar a,
+.spatial-coast-bar button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  color: #f2eadb;
+  background: rgba(242, 234, 219, 0.12);
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.spatial-coast-bar a:hover,
+.spatial-coast-bar a:focus-visible,
+.spatial-coast-bar button:hover,
+.spatial-coast-bar button:focus-visible {
+  background: rgba(242, 234, 219, 0.24);
+  outline: none;
+}
+.spatial-coast-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #081b29;
+}
+@media (max-width: 640px) {
+  .spatial-coast-bar span {
+    display: none;
+  }
+}

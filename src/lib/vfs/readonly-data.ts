@@ -38921,5 +38921,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01981.github-daily-2026-12-17.md",
+    "collection": "events",
+    "filename": "01981.github-daily-2026-12-17.md",
+    "id": {
+      "seq": "01981",
+      "slug": "github-daily-2026-12-17",
+      "stem": "01981.github-daily-2026-12-17"
+    },
+    "title": "GitHub 日报：2026-12-17",
+    "date": "2026-12-17T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 2 个（总数 1912）。 walidboulanouar/freefall — OpenAI Skydive 的开源替代：macOS 上的语音 + 屏幕 agent，说什么它点什么，可接任意模型。 komako-workshop/stringers — 给 AI agent 用的独立移动应用栈：300+…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-17",
+      "date": "2026-12-17T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01982.x-daily-2026-12-17.md",
+    "collection": "events",
+    "filename": "01982.x-daily-2026-12-17.md",
+    "id": {
+      "seq": "01982",
+      "slug": "x-daily-2026-12-17",
+      "stem": "01982.x-daily-2026-12-17"
+    },
+    "title": "X 日报：2026-12-17",
+    "date": "2026-12-17T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "别再对着 Claude Code / Cursor 空口形容「帮我把 App 界面改得高级一点」了——我整理了 301 套高颜值 iOS App 界面风格，直接做成了一个免费开源 Skill。 以前让 AI 写移动端界面，十个里有八个长着同一张蓝紫渐变 AI 脸；现在装上这个 Skill，用法特别简单：1. 告诉…",
+    "metadata": {
+      "title": "X 日报：2026-12-17",
+      "date": "2026-12-17T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

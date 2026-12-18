@@ -1,5 +1,3 @@
-import { CanvasTexture, LinearFilter, SRGBColorSpace } from "three";
-
 import type { BookBlock } from "./book-content";
 import {
   createBookLayoutSettings,
@@ -17,6 +15,7 @@ import {
   type BookTextItem,
 } from "./book-layout";
 import type { ShelfEntry } from "./bookshelf";
+import { CanvasTexture, LinearFilter, SRGBColorSpace } from "./gelatin-runtime";
 
 /** 画布内部分辨率高于 720×980 布局坐标系，放大阅读时仍保持文字清晰。 */
 export const PAGE_LAYOUT_WIDTH = 720;

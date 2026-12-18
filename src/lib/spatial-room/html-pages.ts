@@ -9,7 +9,7 @@
  */
 import type { BookLayoutProfile, BookLayoutSettings } from "./book-layout";
 import type { BookPage, BookPageItem, BookTextItem, BookTextLine } from "./book-layout";
-import type { PageMeta, PagePalette } from "./three-pages";
+import type { PageMeta, PagePalette } from "./scene-pages";
 
 export type { BookLayoutProfile };
 

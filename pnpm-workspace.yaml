@@ -10,6 +10,9 @@ allowBuilds:
   workerd: true
 
 # pnpm 10（CI/Docker）从这里读构建脚本白名单；pnpm >= 12 忽略本段
+minimumReleaseAgeExclude:
+  - "@gelatin/engine@1.7.3"
+
 onlyBuiltDependencies:
   - "@tailwindcss/oxide"
   - esbuild

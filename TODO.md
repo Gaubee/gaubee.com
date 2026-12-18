@@ -2,6 +2,16 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 书房全量迁移 Gelatin 原生 WebGPU 与海岸世界（2026-12-18）
+
+- [x] 彻底移除 Three.js：删除 `three` / `@types/three` 依赖与全部源码导入；`three-*.ts` 重命名为 `scene-*.ts`；新增 `@gelatin/engine@1.7.3` 作为唯一 3D 渲染栈。
+- [x] 本地 Gelatin 场景层：`gelatin-math/geometry/materials/scene/renderer.ts` 提供 BufferGeometry/几何体/CanvasTexture/PBR & Basic 材质/灯光/透视相机/射线拾取/GLTF 加载；`RoomRenderer` 用 `mountViewer({preferredBackend:'webgpu',strictBackend:true,quality:'high',msaa:4})` + `viewer.advance(0,{waitGpu:false,resumeRealtime:false})` 驱动既有 ticker，动态 CanvasTexture 书页/封面随翻页更新。
+- [x] 功能保持：书架/取书/3D 纸页、4 开 3 列杂志滚动镜头、年卷、双向翻页、电脑 OS、钓鱼、风铃物理、鸟群/鸟岛、A* 寻路、主题与移动端全部通过 E2E；WebGPU 不可用仍直接 2D，无 WebGL 回退。
+- [x] Ultra Water 海岸世界：vendor MIT 上游 `docs/index.html`（commit `bd84ec7ee1d5c4525a9dbdda163841950f4a801a`，15 场景全部程序化 WebGPU：海水/沙滩/礁石/山/鱼群珊瑚/棕榈/瀑布河流等）+ `LICENSE`/`THIRD_PARTY_NOTICES.md`；书房 HUD“海岸”全屏覆盖层（打开暂停房间、关闭恢复）；`/coast/` 独立页与首页“海岸漫步”入口；上游无鸟模型，书房保留 Mint 信天翁/海鸥。
+- [x] 验证：`pnpm check` 0 errors；空间 E2E 38 passed / 8 opt-in skipped；SSG E2E 76/76；空间/阅读单测 140/140；全量单测 1009 passed（4 个既有无关失败：EventView/publish-helper）；Rust 113/113；原生 Chrome 硬件定向 4/4；M6 生产预览 60.0–60.3 fps、就绪 3.9s、319 draw calls/987k tris、0 GPU 校验错误；视觉收据含 390/744/1024/1440 明暗书架与阅读（背景/3D 页面/海岸截图）。
+- [x] 预算门禁：空间递归依赖由 Three 栈 365 KiB 变为 Gelatin 原生栈 886,657 B（866 KiB），上限由 512 KiB 调至 1,048,576 B；其余通过（HTML 49,232/51,200、CSS gzip 23,565/25,600、入口 8,115/8,192）。
+- [ ] 提交、推送 main、CI 镜像部署、香港源站自动更新与生产冒烟（房间 WebGPU + 海岸 overlay + `/coast/`）。
+
 ## 书房 WebGPU 单一 3D、杂志构图与 gaubee OS 电脑（2026-12-17）
 
 - [x] 杂志滚动相机：列顶/初始视口保留 24% 上方外景并聚焦列上半部，列底停在 HUD 上方（底沿 26% 外景安全区），继续滚动超过阈值才平滑切到下一列顶部并重置；反向滚动对称；隐藏杂志上沿深色封套带；E2E 断言负 scroll 顶部外景与列切换。

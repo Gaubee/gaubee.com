@@ -37,3 +37,12 @@ Downloaded from Mint's free CC0 3D model library (CC0 1.0, no attribution requir
 - `models/mint_wind_chimes/mint_wind_chimes.glb` — https://mint.gg/free-3d-models/wind-chimes (19,052 tris, PBR diffuse/ORM/normal)
 
 The 3D room uses these as instanced perched/flock albatross & seagull visuals and as the hanging wind-chime visual, while collision sound remains driven by the physical clapper/tube simulation.
+
+## Ultra Water coastline world (2026-12-18)
+
+The MIT-licensed [IanCadle/gelatin-ultra-water-native](https://github.com/IanCadle/gelatin-ultra-water-native) showcase is vendored byte-for-byte at commit `bd84ec7ee1d5c4525a9dbdda163841950f4a801a`:
+
+- `ultra-water/index.html` (standalone source build, 15 native WebGPU scenes: beach, breakers, lagoon, underwater reef/fish/coral, river, waterfall, headwaters, aerial island, jet ski chase, surf run, pier dive, flotsam, surf rock, open ocean, golden hour)
+- `ultra-water/LICENSE` and `ultra-water/THIRD_PARTY_NOTICES.md` (embedded notices retained inside the standalone HTML)
+
+It runs on `@gelatin/engine` native WebGPU, matching the room's renderer stack. All terrain, sand, rocks, palms/scrub, mountains, ocean, river, waterfall, fish, coral, spray and sky are procedural; no external assets or requests are required. The upstream project has no bird models (the room keeps its CC0 Mint albatross/seagull models instead).

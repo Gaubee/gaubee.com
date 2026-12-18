@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#081b29" />
+    <title>海岸漫步 · gaubee.com</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #06131c;
+        color: #f2eadb;
+        font-family: "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", Arial, sans-serif;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .coast-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        padding: 0 14px;
+        background: rgba(6, 19, 28, 0.94);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 13px;
+      }
+      .coast-bar strong {
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+      .coast-bar span {
+        flex: 1;
+        color: #a9c6d6;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .coast-bar a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        color: #f2eadb;
+        text-decoration: none;
+        background: rgba(242, 234, 219, 0.12);
+        white-space: nowrap;
+      }
+      .coast-bar a:hover,
+      .coast-bar a:focus-visible {
+        background: rgba(242, 234, 219, 0.24);
+        outline: none;
+      }
+      .coast-frame {
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+        border: 0;
+        background: #081b29;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="coast-bar">
+      <strong>海岸漫步</strong>
+      <span>拖动环视 · WASD / 移动摇杆行走 · 右上菜单切换 15 个场景与海水颜色</span>
+      <a href="/?view=3d">返回海景书房</a>
+      <a href="/">返回头版</a>
+    </header>
+    <iframe
+      class="coast-frame"
+      src="/reader3d/ultra-water/index.html"
+      title="Gelatin Ultra Water 海岸漫步"
+      allow="fullscreen; gamepad; accelerometer; gyroscope; magnetometer"
+    ></iframe>
+  </body>
+</html>

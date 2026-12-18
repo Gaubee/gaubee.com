@@ -1,3 +1,4 @@
+import type { FishingSimState } from "./fishing";
 /** 露台渔具与活动鱼竿场景（2026-12-16）。 */
 import {
   BoxGeometry,
@@ -19,10 +20,8 @@ import {
   TorusGeometry,
   Vector3,
   type Material,
-} from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-
-import type { FishingSimState } from "./fishing";
+  mergeGeometries,
+} from "./gelatin-runtime";
 
 const WATER_Y = -0.62;
 const CAST_DURATION = 760;

@@ -521,7 +521,9 @@ async function expectShelfHud(page: Page): Promise<void> {
   expect(hud.currentWhiteSpace, "shelf HUD title must stay on one line").toBe("nowrap");
   expect(hud.currentText.length).toBeGreaterThan(0);
   expect(
-    hud.visibleActions.every((action) => ["share", "fishing", "chime-audio"].includes(action)),
+    hud.visibleActions.every((action) =>
+      ["share", "fishing", "chime-audio", "coast"].includes(action),
+    ),
     "shelf must only expose quick tools, never reading actions",
   ).toBe(true);
   expect(hud.visibleActions).not.toContain("next");
@@ -2178,6 +2180,34 @@ test.describe("magazine, annual books, leisure and deep links", () => {
     await expect(screen.locator("[data-writer-body]")).toHaveValue(/# 第一章/);
     await screen.getByRole("button", { name: "离开电脑" }).click();
     await expect(screen).toBeHidden({ timeout: 10_000 });
+  });
+
+  test("coast button opens native Gelatin Ultra Water and returns to room", async ({ page }) => {
+    test.setTimeout(120_000);
+    await waitForRoom(page);
+    await page.locator('[data-room-quick-controls] [data-room-action="coast"]').click();
+    const overlay = page.locator("[data-coast-overlay]");
+    await expect(overlay).toBeVisible();
+    await expect(page.locator("[data-spatial-room]")).toHaveAttribute("data-room-coast", "open");
+    await expect(page.locator(".spatial-coast-frame")).toHaveAttribute(
+      "src",
+      "/reader3d/ultra-water/index.html",
+    );
+    const frame = page.frameLocator(".spatial-coast-frame");
+    await expect(frame.getByRole("img", { name: "Gelatin interactive 3D scene" })).toBeVisible({
+      timeout: 45_000,
+    });
+    await expect(frame.locator("body")).toContainText(/Beach walk/i, { timeout: 45_000 });
+    const direct = await page.request.get("/coast/");
+    expect(direct.ok()).toBe(true);
+    expect(await direct.text()).toContain("返回海景书房");
+    await page.locator('[data-room-action="coast-close"]').click();
+    await expect(overlay).toHaveCount(0);
+    await expect(page.locator("[data-spatial-room]")).toHaveAttribute(
+      "data-room-interactive",
+      "true",
+    );
+    await expectShelfHud(page);
   });
 
   test("2D article button, ?view=3d deep links, sharing and exit restore the 2D page", async ({

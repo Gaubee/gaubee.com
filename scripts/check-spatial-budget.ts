@@ -49,9 +49,11 @@ const checks = [
   { name: "单 CSS（gzip）", bytes: largestCss?.gzip ?? 0, limit: 25 * 1024 },
   { name: "空间入口（gzip）", bytes: gzipSync(await readFile(entry)).length, limit: 8 * 1024 },
   {
+    // 2026-12-18：房间从 Three.js 全量迁到 @gelatin/engine 原生 WebGPU（渲染器 + glTF + 元数据图），
+    // 依赖集从约 365 KiB 增至不到 900 KiB；上限按 1 MiB 守住原生 WebGPU 栈的体量。
     name: "空间递归依赖（gzip）",
     bytes: sizes.reduce((sum, item) => sum + item.gzip, 0),
-    limit: 512 * 1024,
+    limit: 1024 * 1024,
   },
 ];
 console.log(

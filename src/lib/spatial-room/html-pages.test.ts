@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { BookBlock } from "./book-content";
 import { createBookLayoutSettings, layoutBook } from "./book-layout";
 import { buildBookPageHtml } from "./html-pages";
-import type { PagePalette } from "./three-pages";
+import type { PagePalette } from "./scene-pages";
 
 const LIGHT_PAGE: PagePalette = {
   paper: "#f7f1e4",

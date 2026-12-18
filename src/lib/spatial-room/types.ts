@@ -1,7 +1,7 @@
 /**
  * Framework-free contract for the first-person spatial archive room (2026-12 redesign).
  *
- * The engine is the visible primary surface: a Three.js WebGPU room whose event papers and
+ * The engine is the visible primary surface: a native Gelatin WebGPU room whose event papers and
  * article book volumes are real meshes/textures in world space. Browsers without WebGPU stay
  * in the static 2D reading mode (there is no WebGL fallback). Nothing here depends on DOM rectangles: callers may keep passing the legacy
  * `x/y/width/height` fields, but the engine lays objects out in the room and never projects

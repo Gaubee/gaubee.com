@@ -24,8 +24,8 @@ import {
   SphereGeometry,
   Vector3,
   type Material,
-} from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+  mergeGeometries,
+} from "./gelatin-runtime";
 
 function createRockTexture(): CanvasTexture {
   const size = 256;
