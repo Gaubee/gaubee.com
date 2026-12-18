@@ -6,4 +6,4 @@
 - [x] 海岸世界：vendor MIT Ultra Water 15 场景 + LICENSE/notices；书房 HUD 全屏入口（暂停/恢复）；`/coast/` 独立页与首页链接
 - [x] 测试：空间 E2E 38 passed / 8 skipped（含新海岸测试）；SSG E2E 76/76；空间/阅读单测 140/140；全量单测 1009 passed（4 个既有无关失败）；Rust 113/113（一次并行抖动后单独通过）；原生 Chrome 4/4
 - [x] 性能与预算：原生预览 1440×900 60.0–60.3 fps、就绪 3.9s、319 draw calls/987k tris、0 GPU 校验错误；预算通过 HTML 49,232/51,200、CSS gzip 23,565/25,600、入口 8,115/8,192、递归 886,657/1,048,576 B
-- [ ] 提交推送、CI 镜像与香港源站更新、生产冒烟（房间 WebGPU + 海岸 overlay + `/coast/`）
+- [x] 提交 `54fb6dbb` 并推送 main；GitHub Actions `deploy-docker.yml` run `50285846209` 成功；香港源站更新完成。生产冒烟：首页 `data-room-renderer=webgpu` / `quality=high` / `antialias=msaa` / `data-room-engine=gelatin` / 18 书架条目 / 海岸按钮可用 / 0 错误；书房“海岸”覆盖层加载 `/reader3d/ultra-water/index.html` 并显示 Beach walk 60fps，返回书房恢复交互；`/coast/` 返回 200 且含“返回海景书房”；`?view=3d` 深链正常打开年卷。

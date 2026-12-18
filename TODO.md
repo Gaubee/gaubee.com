@@ -10,7 +10,7 @@
 - [x] Ultra Water 海岸世界：vendor MIT 上游 `docs/index.html`（commit `bd84ec7ee1d5c4525a9dbdda163841950f4a801a`，15 场景全部程序化 WebGPU：海水/沙滩/礁石/山/鱼群珊瑚/棕榈/瀑布河流等）+ `LICENSE`/`THIRD_PARTY_NOTICES.md`；书房 HUD“海岸”全屏覆盖层（打开暂停房间、关闭恢复）；`/coast/` 独立页与首页“海岸漫步”入口；上游无鸟模型，书房保留 Mint 信天翁/海鸥。
 - [x] 验证：`pnpm check` 0 errors；空间 E2E 38 passed / 8 opt-in skipped；SSG E2E 76/76；空间/阅读单测 140/140；全量单测 1009 passed（4 个既有无关失败：EventView/publish-helper）；Rust 113/113；原生 Chrome 硬件定向 4/4；M6 生产预览 60.0–60.3 fps、就绪 3.9s、319 draw calls/987k tris、0 GPU 校验错误；视觉收据含 390/744/1024/1440 明暗书架与阅读（背景/3D 页面/海岸截图）。
 - [x] 预算门禁：空间递归依赖由 Three 栈 365 KiB 变为 Gelatin 原生栈 886,657 B（866 KiB），上限由 512 KiB 调至 1,048,576 B；其余通过（HTML 49,232/51,200、CSS gzip 23,565/25,600、入口 8,115/8,192）。
-- [ ] 提交、推送 main、CI 镜像部署、香港源站自动更新与生产冒烟（房间 WebGPU + 海岸 overlay + `/coast/`）。
+- [x] 提交 `54fb6dbb` 推送 main；GitHub Actions `deploy-docker.yml` run `50285846209` 成功；香港源站自动更新完成。生产冒烟：首页 `renderer=webgpu` / `quality=high` / `antialias=msaa` / `engine=gelatin` / 18 条目 / 海岸入口与覆盖层（iframe 加载 Beach walk 60fps、1,103,786 tris）正常、关闭恢复 `interactive=true`；`/coast/` 200 且含返回链接；`?view=3d` 深链正常；0 console/page errors。
 
 ## 书房 WebGPU 单一 3D、杂志构图与 gaubee OS 电脑（2026-12-17）
 
