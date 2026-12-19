@@ -114,7 +114,7 @@ export const CATEGORIES: Category[] = [
         "large language model",
         "language model",
         "openai",
-        "anthropic",
+        // 注：不用裸 "anthropic"——owner 名 anthropics/* 会让语言类仓库误入 AI/LLM（2026-12-20 rattle 实证）
         "gemini",
         "rag",
         "prompt",
@@ -165,6 +165,9 @@ export const CATEGORIES: Category[] = [
         "语法分析",
         // 无 topics 的语言生态项目靠描述特征兜底（2026-12-05：gitlylabs/gitly，V 语言写的 GitHub 替代）
         "written in v",
+        // 依赖类型语言研究预览（2026-12-20：anthropics/rattle；描述为空，按名兜底）
+        "dependently-typed",
+        "anthropics/rattle",
       ),
   },
   {
@@ -599,7 +602,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的端侧文本转音频（2026-12-19：junxi25liu/TinyAudio）
       inText(r, "text-to-audio") ||
       // 无 topics 的 3D 角色编辑器（2026-12-19：azakhary/humanoit）
-      inText(r, "3d character editor"),
+      inText(r, "3d character editor") ||
+      // 无 topics 的实时海面/沙滩 WebGPU 模拟（2026-12-20：Zicore/swash）
+      inText(r, "ocean, surf and sand"),
   },
   {
     name: "安全与密码学",

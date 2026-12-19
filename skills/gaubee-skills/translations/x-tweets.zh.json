@@ -3545,5 +3545,12 @@
   "2133746754151657679": "很多人还不知道怎么拿到解密后的 IPA，其实现在已经超简单。\n\n看看 @everettjf 的 ipatool-rs ——开源、一键下载，非常方便。\n\n⚠️ 请不要从乱七八糟的网站下载 IPA——它们可能带恶意软件！",
   "2133706329562677365": "过去几天我一直在做自己的开源 3D 引擎。它叫 Gelatin，现在以 MIT 协议上线 :)\n\n这是我之前开源的水面迁移到 Gelatin 并大幅升级后的效果。100% 程序化代码。零 GLB，零外部模型。\n\n视觉效果本可以再推一步，但我把 RTX 3060 上的帧率保持在 200+，这样往场景里加一堆东西、拿去做游戏也能用。\n\n• 15 个场景 210 到 527 FPS（RTX 3060，1080p，4x MSAA，反射，GPU <5 ms，显存 <500 MB）\n\n• 110 万+ 程序化三角面（有点过头，只为证明扛得住），靠 GPU CLOD meshlet、Hi-Z 剔除、WGSL compute 与 WASM SIMD128\n\n• 为 LLM 而生：空间约束、llms.txt、MCP server、无头 CPU 渲染，一个 shader graph 编译到 WGSL、GLSL 和 JS\n\n• Web + 原生，零运行时依赖：WebGPU/WebGL 2 + Rust/wgpu 原生（D3D12、Vulkan、Metal）共用同一套 WGSL shader\n\n链接、仓库和 npm install @gelatin/engine 在下面 👇",
   "2133706383812112677": "MIT 协议，零运行时依赖\n\nnpm：npm install @gelatin/engine\n引擎：\nhttps://\ngithub.com/IanCadle/Gelat\nin\n…\n原生运行时（Rust/wgpu）：\nhttps://\ngithub.com/IanCadle/gelat\nin-native\n…\n水面仓库：\nhttps://\ngithub.com/IanCadle/gelat\nin-ultra-water-native\n…\n网页演示：\nhttps://\ngelatin.dev/showcase/ultra\n-water\n…\n文档与站点：\nhttps://\ngelatin.dev",
-  "2133819553922551864": "NSH 现在在 Android 上也能画液态玻璃了。\n\n在 Android 13 及以上，glassEffect 用运行时 shader 而不是平面模糊。颜色对齐了 iOS 27。\n\n骁龙 8 Elite，5 个玻璃视图：60 fps，每帧只多 1–2 ms GPU 时间。\n\n\nhttps://\ngithub.com/longbridge/nsh\n/pull/5594\n…"
+  "2133819553922551864": "NSH 现在在 Android 上也能画液态玻璃了。\n\n在 Android 13 及以上，glassEffect 用运行时 shader 而不是平面模糊。颜色对齐了 iOS 27。\n\n骁龙 8 Elite，5 个玻璃视图：60 fps，每帧只多 1–2 ms GPU 时间。\n\n\nhttps://\ngithub.com/longbridge/nsh\n/pull/5594\n…",
+  "2134245389188702514": "iDroid 0.11 发布！🚀\n\n这一版性能提升很大。帧率明显更高，卡顿少得多，整体更顺滑，兼容性也更好。\n\n还在快速推进，玩得开心，非常感谢所有贡献者！",
+  "2133992026064498890": "Ocean 现在能在网页上跑了\n\n由 agent 写出的 WebAssembly 字节码跑波浪模拟，不需要编译器，6.3 KB，60-120 fps\n\n一个小 WebGPU shader 负责绘制\n\n\nhttps://\nocean-wasm.vercel.dev",
+  "2133867358737375626": "一位来自香港的中国动画师在工作室为 AI 砍掉一半团队后丢了工作——现在他靠在自己的公寓里用 Kling 4.5 + Claude Fable 5.2 做短片，每月能卖 7,400 美元\n\n一个农民在淹水的稻田里对抗水龙，墨色风暴吞没天空，每一帧都是传统中国画风格——全部来自文字提示\n\n工作室做这个要 30 个人、六个月。他只需要两个 AI 工具和一台笔记本\n\n存下这条——现在一个拥有正确技术栈的人，就能顶替一整个动画部门",
+  "2133808447627907503": "在这里玩：…\nhttps://afterlight-\npiscine-des-ormes.openai.chatgpt.site/?start=grand-l\narge\n…",
+  "2133803767246275050": "Afterlight 的新场景烘焙完了，GPT-6.3 Astra 又一次封神。我们居然已经到了这种地步：任何概念都能做出几乎照片级的版本，以前这只有 imagen 能做到。",
+  "2134135250393378888": "*MIT，开源*\n\n好吧，我已经把它打磨到极致了，有时候你得知道什么时候该停，不然可能会改一整晚 :D\n\n亮点：\n\n视觉和音效全面大升级\n\n100% 用我的 3D 引擎 Gelatin 以代码构建（同样开源）\n\n在 RTX 3060 上平均 180 FPS，留出了充裕的余量，真正能拿去用\n\n现在试的话，你会从一架无人机开始，用 WASD 飞行探索这座岛。按 J 就能控制摩托艇 :D\n\n链接和仓库在下面的回复里 👇",
+  "2057615663741493361": "<genie-dialog> 🧞\n\n一个 shader：两条缓动曲线控制顶点的错峰挤压与平移"
 }
