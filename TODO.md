@@ -9,6 +9,7 @@
 - [x] 海面升级为引擎内置三阶 iFFT（256²）并烘焙岸线水深：浅水色、破浪、湿沙、焦散、太阳高光；径向海面网格 + `layer:'water'` 材质；诊断 `data-room-ocean=webgpu-iffth-shore`、`data-room-coast=terrain:61952,rocks:11,palms:24,bushes:30,fish:30`、`data-room-decor=fused-coast-study,...`。
 - [x] 默认书架机位抬高至 `(0.65,1.98,-3.5)`，首屏同时可见书架/书桌/阅读区与沙滩破浪、海蚀柱、棕榈、海鸟；海鸟改绕真实海蚀柱，天空全景转向蓝天海面；阅读/电脑/钓鱼/风铃/翻页/杂志/年卷/分享/深链全部保留。
 - [x] 验证：`coast.test.ts` 3 项；空间 E2E 39 passed / 8 skipped；SSG E2E 76/76；空间/阅读/SW 单测 150/150；全量单测 1012 passed / 4 既有无关失败；生产预览 1440×900 约 60.2 fps、就绪 4.3s、0 错误（既有 studio fog 警告除外）；构建预算 HTML 48,493/51,200、CSS gzip 23,538/25,600、入口 7,514/8,192、递归 895,478/1,048,576。
+- [x] 提交 `f3904f8e`（代码）+ `8ba51cbf`（文档）推送 main；GitHub Actions `deploy-docker.yml` run `50450455595` 成功；生产容器重建中短暂出现 502（compose 中途留下的 Created 临时容器、旧容器已停），在 `gaubee-cloud:/etc/edge/gaubeeos` 执行 `docker compose up -d --no-deps gaubeeos` 恢复（新容器 41c9a86efb6d Up）。线上冒烟：首页 200（`/` 无覆盖层/iframe/coast 按钮，`renderer=webgpu`、`ocean=webgpu-iffth-shore`、`coast=terrain:61952,rocks:11,palms:24,bushes:30,fish:30`、18 条目、interactive、约 60fps、0 错误仅既有 studio fog 警告）；`/coast/` 200 且脚本跳回 `/`；跨洋首次就绪约 15.8s（本地预览 4.3s）。
 
 ## 书房全量迁移 Gelatin 原生 WebGPU 与海岸世界（2026-12-18）
 

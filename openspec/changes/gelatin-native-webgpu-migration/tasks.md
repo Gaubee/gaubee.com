@@ -30,3 +30,4 @@
 - [x] 视觉与交互：默认书架机位抬高至 `(0.65,1.98,-3.5)` 兼顾书架与海滩破浪；海鸟改绕真实海蚀柱；天空全景转向蓝天海面；旧程序化鸟岛/旧平面海面移除；阅读/电脑/钓鱼/风铃/翻页/杂志/年卷/分享/深链全部保持
 - [x] 测试：`coast.test.ts`（地形垫层/沙滩/海水/山体、地形网格范围与法线、礁石/棕榈/灌木几何 3 项）；空间 E2E 39 passed / 8 skipped（融合首页单世界断言、`/coast/` 重定向、无覆盖层/iframe）；SSG E2E 76/76；空间/阅读/SW 单测 150/150；全量单测 1012 passed / 4 既有无关失败；构建预算 HTML 48,493/51,200、CSS gzip 23,538/25,600、入口 7,514/8,192、递归 895,478/1,048,576
 - [x] 生产预览视觉与性能：1440×900 约 60.2 fps（p50 16.7ms/p95 17.4ms）、就绪约 4.3s、`roomCoast=terrain:61952,rocks:11,palms:24,bushes:30,fish:30`、0 console/page error（除既有 studio fog 警告）；外景/内景/竖屏已截图验收
+- [x] 发布：`f3904f8e`（代码）+ `8ba51cbf`（文档）推送 main；CI run `50450455595` 成功；生产滚动中出现 502 并定位为 compose 中途残留 Created 临时容器，手动 `docker compose up -d --no-deps gaubeeos` 恢复；线上首页/`/coast/` 冒烟通过（无覆盖层/iframe、`ocean=webgpu-iffth-shore`、`coast=terrain:61952,rocks:11,palms:24,bushes:30,fish:30`、60fps、0 错误）
