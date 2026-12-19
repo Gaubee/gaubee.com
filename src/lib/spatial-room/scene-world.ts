@@ -1,4 +1,5 @@
 import type { Aabb } from "./camera-collision";
+import { createCoastScene, type CoastScene } from "./coast-scene";
 import type { FishingSimState } from "./fishing";
 import {
   ACESFilmicToneMapping,
@@ -81,6 +82,7 @@ export interface RoomWorld {
   root: Group;
   skyDome: Mesh;
   ocean: Mesh;
+  coast: CoastScene;
   sun: DirectionalLight;
   shelfCells: ShelfCell[];
   reading: ReadingAnchor;
@@ -594,7 +596,7 @@ export function createRoomWorld(
   );
   const skyGeometry = trackGeometry(disposables, new SphereGeometry(620, 64, 32));
   const skyDome = new Mesh(skyGeometry, skyMaterial);
-  skyDome.rotation.y = -0.95;
+  skyDome.rotation.y = Math.PI - 0.95;
   skyDome.renderOrder = -20;
   skyDome.frustumCulled = false;
   root.add(skyDome);
@@ -626,29 +628,12 @@ export function createRoomWorld(
   const fill = new HemisphereLight(0xcfe4ff, 0x5b4b3b, 0.18);
   root.add(fill);
 
-  // ---- Ocean --------------------------------------------------------------
-  // A lightweight PBR ocean shell: HDRI PMREM reflections + animated normal map.
-  // Using one scene pass (instead of a planar mirror + screen-space AO stack) keeps
-  // hardware GPUs at high frame rate while preserving believable sky reflection.
-  assets.waterNormals.repeat.set(96, 96);
-  assets.waterNormals.needsUpdate = true;
-  const oceanMaterial = trackMaterial(
-    disposables,
-    new MeshStandardMaterial({
-      color: 0x228896,
-      roughness: 0.13,
-      metalness: 0,
-      normalMap: assets.waterNormals,
-      envMapIntensity: 1.45,
-      fog: true,
-    }),
-  );
-  oceanMaterial.normalScale.set(0.56, 0.56);
-  const ocean = new Mesh(trackGeometry(disposables, new PlaneGeometry(1600, 1600)), oceanMaterial);
-  ocean.rotation.x = -Math.PI / 2;
-  ocean.position.set(0, -0.62, 0);
-  ocean.receiveShadow = false;
-  root.add(ocean);
+  // ---- Fused Ultra Water coast: real beach terrain, sea stacks, palms, fish,
+  // iFFT ocean (configured by RoomRenderer with shore bathymetry). The study
+  // pavilion now lives directly on this beach in the same WebGPU scene.
+  const coast = createCoastScene({ software });
+  root.add(coast.root);
+  const ocean = coast.water;
 
   // ---- Materials ----------------------------------------------------------
   const deckMat = createPbr(
@@ -1249,17 +1234,14 @@ export function createRoomWorld(
     _softwareNow: boolean,
     fishingState: FishingSimState = idleFishingState,
   ): void {
-    const map = oceanMaterial.normalMap;
-    if (map) {
-      map.offset.x = time * 0.006;
-      map.offset.y = time * 0.003;
-    }
+    coast.update(time, dt);
     wildlife.update(time, dt);
     fishing.update(dt, time, fishingState);
     chime.update(dt);
   }
 
   function dispose(): void {
+    coast.dispose();
     wildlife.dispose();
     fishing.dispose();
     chime.dispose();
@@ -1275,6 +1257,7 @@ export function createRoomWorld(
     root,
     skyDome,
     ocean,
+    coast,
     sun,
     shelfCells,
     reading,

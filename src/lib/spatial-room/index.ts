@@ -72,11 +72,6 @@ function mountRoom(
   let selected: string | null = null;
   let studyCatalog: StudyCatalog = { articles: [], annuals: [], issues: [] };
   let studyControls: ReturnType<typeof import("./study-controls").mountStudyControls> | undefined;
-  let coastOverlay: HTMLElement | null = null;
-  let coastPrimary = false;
-  let coastProbeStarted = false;
-  let coastOpening = false;
-  let coastDismissed = false;
   let activeChapter: StudyResult["chapter"];
   let catalogReady = false;
   const temporaryItems = new Map<string, RoomItem>();
@@ -172,99 +167,7 @@ function mountRoom(
     });
   }
 
-  function closeCoast(resume = true): void {
-    if (!coastOverlay) return;
-    const wasPrimary = coastPrimary;
-    coastPrimary = false;
-    coastOverlay.remove();
-    coastOverlay = null;
-    delete home?.dataset.roomCoast;
-    delete host.dataset.roomCoast;
-    if (wasPrimary && home?.dataset.roomState === "coast") {
-      home.dataset.roomState = "static";
-      setStaticContentInert(false);
-      syncEnterButton();
-    }
-    if (resume) engine?.resume();
-  }
-
-  function enterRoomFromCoast(): void {
-    coastDismissed = true;
-    closeCoast(false);
-    requestRoom();
-  }
-
-  async function openCoast(primary = false): Promise<void> {
-    if (coastOverlay || coastOpening) return;
-    coastOpening = true;
-    try {
-      const { createCoastOverlay } = await import("./coast-overlay");
-      if (coastOverlay || (primary && coastDismissed)) return;
-      coastPrimary = primary;
-      const { element, focusPrimary } = createCoastOverlay(host.ownerDocument, {
-        primary,
-        onEnterRoom: enterRoomFromCoast,
-        onClose: () => closeCoast(),
-      });
-      host.ownerDocument.body.appendChild(element);
-      coastOverlay = element;
-      home.dataset.roomCoast = "open";
-      host.dataset.roomCoast = "open";
-      if (primary) {
-        home.dataset.roomState = "coast";
-        setStaticContentInert(true);
-        syncEnterButton();
-      } else {
-        engine?.pause();
-      }
-      focusPrimary();
-    } finally {
-      coastOpening = false;
-    }
-  }
-
-  function shouldOpenCoastPrimary(): boolean {
-    return mountOptions.mode !== "article" && !coastDismissed && !isRoom3dSearch(location.search);
-  }
-
-  async function openCoastPrimary(): Promise<void> {
-    if (coastProbeStarted || coastOverlay || coastDismissed) return;
-    if (!supportsRoom() || document.hidden) return;
-    coastProbeStarted = true;
-    try {
-      const gpu = (
-        navigator as Navigator & {
-          gpu?: {
-            requestAdapter(options?: Record<string, unknown>): Promise<unknown | null>;
-          };
-        }
-      ).gpu;
-      let adapter: unknown = null;
-      if (gpu) {
-        try {
-          adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
-        } catch {
-          adapter = null;
-        }
-      }
-      if (!supportsRoom() || document.hidden || coastDismissed) return;
-      if (isRoom3dSearch(location.search)) {
-        reconcile();
-        return;
-      }
-      if (!gpu || !adapter) {
-        unsupportedWebGpu = true;
-        fallback();
-        return;
-      }
-      await openCoast(true);
-    } finally {
-      coastProbeStarted = false;
-    }
-  }
-
   function stop(): void {
-    closeCoast(false);
     const hadRoomFocus =
       host.contains(document.activeElement) ||
       Boolean(home.querySelector("[data-room-hud]")?.contains(document.activeElement));
@@ -298,8 +201,6 @@ function mountRoom(
 
   function requestRoom(): void {
     if (!supportsRoom()) return;
-    coastDismissed = true;
-    closeCoast(false);
     failed = false;
     staticRequested = false;
     if (mountOptions.mode !== "article" && !isRoom3dSearch(location.search)) {
@@ -440,11 +341,6 @@ function mountRoom(
     }
     if (document.hidden) {
       engine?.pause();
-      return;
-    }
-    if (coastOverlay) return;
-    if (shouldOpenCoastPrimary()) {
-      void openCoastPrimary();
       return;
     }
     engine?.resume();
@@ -699,8 +595,6 @@ function mountRoom(
         }
       } else if (action === "computer") {
         studyControls?.showComputer("library");
-      } else if (action === "coast") {
-        void openCoast();
       } else if (action === "sea" || action === "look-sea") {
         engine?.lookAtSea();
       } else if (action === "fps") {
@@ -753,13 +647,7 @@ function mountRoom(
       syncReadingState();
       syncModeControls();
       syncRoomTools();
-      if (
-        action !== "static" &&
-        action !== "computer" &&
-        action !== "fps" &&
-        action !== "coast" &&
-        engine
-      )
+      if (action !== "static" && action !== "computer" && action !== "fps" && engine)
         host.focus({ preventScroll: true });
     },
     options,
@@ -854,16 +742,14 @@ export function openArticleRoom(
         <button type="button" data-room-action="share" aria-label="分享 3D 阅读链接">分享</button>
         <button type="button" data-room-action="fishing" data-room-fishing-action aria-label="钓鱼">钓鱼</button>
         <button type="button" data-room-action="chime-audio" data-room-chime-audio aria-pressed="true" aria-label="风铃声音">风铃</button>
-        <button type="button" data-room-action="coast" aria-label="去海岸漫步">海岸</button>
-        <button type="button" data-room-action="close" aria-label="合书放回">放回</button>
+          <button type="button" data-room-action="close" aria-label="合书放回">放回</button>
         <button type="button" data-room-action="static" aria-label="返回 2D 阅读">2D 阅读</button>
       </div>
       <div class="spatial-reading-controls spatial-quick-controls" data-room-quick-controls aria-label="空间工具">
         <button type="button" data-room-action="share">分享</button>
         <button type="button" data-room-action="fishing" data-room-fishing-action>钓鱼</button>
         <button type="button" data-room-action="chime-audio" data-room-chime-audio aria-pressed="true">风铃</button>
-        <button type="button" data-room-action="coast">海岸</button>
-        <button type="button" data-room-action="static">2D 阅读</button>
+          <button type="button" data-room-action="static">2D 阅读</button>
       </div>
       <details class="spatial-room-guide" name="room-tools" data-room-guide>
         <summary><span class="spatial-hud-orb" aria-hidden="true"></span>指引</summary>
@@ -875,7 +761,6 @@ export function openArticleRoom(
             <button type="button" data-room-action="chime-nudge">轻摇风铃</button>
             <button type="button" data-room-action="look-sea">看海</button>
             <button type="button" data-room-action="focus-reading">专注</button>
-            <button type="button" data-room-action="coast">去海岸</button>
             <button type="button" data-room-action="sensor">启用姿态</button>
             <button type="button" data-room-action="sensor-calibrate">校准</button>
             <button type="button" data-room-action="sensor-off">关闭姿态</button>

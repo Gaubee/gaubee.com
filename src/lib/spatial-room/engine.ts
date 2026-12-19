@@ -16,6 +16,7 @@ import {
 } from "./bookshelf";
 import { clampSphereToBounds, resolveSphereMotion, type Aabb } from "./camera-collision";
 import { pageForChapterTarget, resolveChapterPages, type ChapterTarget } from "./chapter-map";
+import { coastHeightAt, SEA_LEVEL } from "./coast-terrain";
 import {
   advanceFishing,
   cancelFishing as cancelFishingSim,
@@ -210,6 +211,8 @@ const HOST_STATS_KEYS = [
   "roomBirds",
   "roomBirdIslands",
   "roomLaptopHit",
+  "roomCoast",
+  "roomOcean",
 ];
 
 interface Pose {
@@ -773,7 +776,7 @@ class GelatinRoomEngine implements RoomEngine {
     this.nativePages = supportsNativeHtmlCanvas();
     this.updatePageDomCss();
     this.createOverlayLayer();
-    this.host.dataset.roomEnvironment = "hawaii-lava-beach-hdr-1k";
+    this.host.dataset.roomEnvironment = "ultra-water-coast-hdr-1k";
     this.host.dataset.roomScene = "world";
     this.host.dataset.roomWorld = "world";
     this.host.dataset.roomRenderer = "webgpu";
@@ -814,6 +817,13 @@ class GelatinRoomEngine implements RoomEngine {
       await this.renderer!.mount(this.canvas, this.scene!, this.camera!, {
         hdriUrl: "/reader-environment/hawaii_lava_beach_1k.hdr",
         hdriIntensity: this.scene.environmentIntensity,
+        ocean: {
+          waterLevel: SEA_LEVEL,
+          heightAt: coastHeightAt,
+          shoreExtent: 420,
+          shoreResolution: 256,
+          shoreCenter: [0, 34],
+        },
         signal: this.options.signal,
         onContextLost: () => {
           if (!this.destroyedState) this.handleContextLost(new Event("webglcontextlost"));
@@ -891,8 +901,7 @@ class GelatinRoomEngine implements RoomEngine {
     }
     this.pagePalette = this.dark ? DARK_PAGE : LIGHT_PAGE;
     if (world.ocean && world.ocean.material instanceof MeshStandardMaterial) {
-      world.ocean.material.color.set(this.dark ? 0x0d3a44 : 0x228896);
-      world.ocean.material.envMapIntensity = this.dark ? 0.6 : 1.35;
+      world.ocean.material.color.set(this.dark ? 0x0d5262 : 0x1b94a8);
     }
   }
 
@@ -991,10 +1000,10 @@ class GelatinRoomEngine implements RoomEngine {
     }
     return {
       x: 0.65,
-      y: 1.58,
-      z: -3.85,
-      yaw: Math.PI + 0.28,
-      pitch: -0.02,
+      y: 1.98,
+      z: -3.5,
+      yaw: Math.PI + 0.24,
+      pitch: -0.13,
     };
   }
 
@@ -4861,7 +4870,7 @@ class GelatinRoomEngine implements RoomEngine {
       this.host.dataset.roomMagazineScroll = this.magazineScroll.toFixed(1);
     }
     this.host.dataset.roomReadingZoom = this.readingZoom.toFixed(2);
-    this.host.dataset.roomEnvironment = "hawaii-lava-beach-hdr-1k";
+    this.host.dataset.roomEnvironment = "ultra-water-coast-hdr-1k";
     this.host.dataset.roomLighting = "hdri-pmrem-ibl+sun-shadow+contact-ao";
     this.host.dataset.roomPageBackend = this.pageRenderBackend;
     this.host.dataset.roomPageProfile = this.layoutProfile;
@@ -4884,11 +4893,16 @@ class GelatinRoomEngine implements RoomEngine {
     this.host.dataset.roomChimeHits = String(this.world?.chime.hits ?? 0);
     this.host.dataset.roomBirds = String(this.world?.wildlife.birdCount ?? 0);
     this.host.dataset.roomBirdIslands = String(this.world?.wildlife.islandCount ?? 0);
+    this.host.dataset.roomOcean = this.renderer?.oceanBackend ?? "none";
+    const coastStats = this.world?.coast.stats;
+    this.host.dataset.roomCoast = coastStats
+      ? `terrain:${coastStats.terrainTriangles},rocks:${coastStats.rockCount},palms:${coastStats.palmCount},bushes:${coastStats.bushCount},fish:${coastStats.fishCount}`
+      : "";
     const laptopHit = this.motionState.phase === "shelf" ? this.projectLaptopHit() : null;
     if (laptopHit) this.host.dataset.roomLaptopHit = JSON.stringify(laptopHit);
     else delete this.host.dataset.roomLaptopHit;
     this.host.dataset.roomDecor =
-      "semi-open-hawaii-room,teak-deck,louver-roof,shelf,reading-lounge,desk,macbook,plants,bird-islands,seabirds,fishing-gear,wind-chimes";
+      "fused-coast-study,ultra-water-terrain,iffth-ocean,basalt-sea-stacks,palms,understory,reef-fish,semi-open-hawaii-room,teak-deck,louver-roof,shelf,reading-lounge,desk,macbook,plants,seabirds,fishing-gear,wind-chimes";
     this.host.dataset.roomSpineTextures = String(records.length);
     if (reading) {
       this.host.dataset.roomReadingBounds = JSON.stringify(reading);

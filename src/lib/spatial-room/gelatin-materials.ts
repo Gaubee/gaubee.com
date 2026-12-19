@@ -121,6 +121,8 @@ export class StandardMaterial implements MaterialLike {
   normalScale = new Vector2(1, 1);
   envMapIntensity = 1;
   roughnessEnvelope = false;
+  layer: string | null = null;
+  ior: number | null = null;
 
   private _revision = 0;
   private _needsUpdate = false;
@@ -214,6 +216,8 @@ export class StandardMaterial implements MaterialLike {
       out.occlusionTexture = textureInput(mr);
     }
     if (this.emissiveMap) out.emissiveTexture = textureInput(this.emissiveMap);
+    if (this.layer) out.layer = this.layer;
+    if (this.ior != null) out.ior = this.ior;
     return out;
   }
 

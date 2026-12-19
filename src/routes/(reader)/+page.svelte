@@ -46,7 +46,6 @@
     <nav class="stream-intro-links" aria-label="内容索引">
       <a href="/events">全部 {front.eventCount} 条事件<ReadingIcon name="arrow-right" /></a>
       <a href="/articles">{front.articleCount} 篇文章<ReadingIcon name="arrow-right" /></a>
-      <a href="/coast/">海岸漫步<ReadingIcon name="arrow-right" /></a>
       {#if front.updated}
         <span>更新至 {front.updated}</span>
       {/if}
@@ -76,7 +75,6 @@
       <button type="button" data-room-action="share" aria-label="分享 3D 阅读链接">分享</button>
       <button type="button" data-room-action="fishing" data-room-fishing-action aria-label="钓鱼">钓鱼</button>
       <button type="button" data-room-action="chime-audio" data-room-chime-audio aria-pressed="true" aria-label="风铃声音">风铃</button>
-      <button type="button" data-room-action="coast" aria-label="去海岸漫步">海岸</button>
       <button type="button" data-room-action="close" aria-label="合书放回">放回</button>
       <a data-room-original href="/events" hidden>原文</a>
     </div>
@@ -84,7 +82,6 @@
       <button type="button" data-room-action="share" aria-label="分享 3D 阅读链接">分享</button>
       <button type="button" data-room-action="fishing" data-room-fishing-action aria-label="钓鱼">钓鱼</button>
       <button type="button" data-room-action="chime-audio" data-room-chime-audio aria-pressed="true" aria-label="风铃声音">风铃</button>
-      <button type="button" data-room-action="coast" aria-label="去海岸漫步">海岸</button>
     </div>
     <p class="spatial-reading-controls spatial-hud-status" data-room-share-status role="status" hidden></p>
     <details class="spatial-room-index" name="room-tools" data-room-index>
@@ -117,7 +114,6 @@
           <button type="button" data-room-action="chime-nudge" aria-label="轻摇风铃">轻摇风铃</button>
           <button type="button" data-room-action="look-sea" aria-label="看向海景">看海</button>
           <button type="button" data-room-action="focus-reading" aria-label="专注阅读">专注</button>
-          <button type="button" data-room-action="coast" aria-label="去海岸漫步">去海岸</button>
         </div>
         <p class="spatial-hud-status" data-room-share-status role="status" hidden></p>
         <p data-room-sensor-status role="status">姿态控制需主动授权；拒绝或不可用时不影响拖动环视、点击地板自动寻路与键盘移动。</p>

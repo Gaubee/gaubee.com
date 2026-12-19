@@ -38,11 +38,15 @@ Downloaded from Mint's free CC0 3D model library (CC0 1.0, no attribution requir
 
 The 3D room uses these as instanced perched/flock albatross & seagull visuals and as the hanging wind-chime visual, while collision sound remains driven by the physical clapper/tube simulation.
 
-## Ultra Water coastline world (2026-12-18)
+## Fused Ultra Water coast (2026-12-19)
 
-The MIT-licensed [IanCadle/gelatin-ultra-water-native](https://github.com/IanCadle/gelatin-ultra-water-native) showcase is vendored byte-for-byte at commit `bd84ec7ee1d5c4525a9dbdda163841950f4a801a`:
+Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `@gelatin/engine` WebGPU 场景，不再使用 iframe 或覆盖层。
 
-- `ultra-water/index.html` (standalone source build, 15 native WebGPU scenes: beach, breakers, lagoon, underwater reef/fish/coral, river, waterfall, headwaters, aerial island, jet ski chase, surf run, pier dive, flotsam, surf rock, open ocean, golden hour)
-- `ultra-water/LICENSE` and `ultra-water/THIRD_PARTY_NOTICES.md` (embedded notices retained inside the standalone HTML)
+从 [IanCadle/gelatin-ultra-water-native](https://github.com/IanCadle/gelatin-ultra-water-native)（MIT，commit `bd84ec7ee1d5c4525a9dbdda163841950f4a801a`）移植并改编进 `src/lib/spatial-room/coast-*.ts` 的内容：
 
-It runs on `@gelatin/engine` native WebGPU, matching the room's renderer stack. All terrain, sand, rocks, palms/scrub, mountains, ocean, river, waterfall, fish, coral, spray and sky are procedural; no external assets or requests are required. The upstream project has no bird models (the room keeps its CC0 Mint albatross/seagull models instead).
+- `coast-terrain.ts`：真实岛屿高度场 `islandHeight`、噪声函数、沙滩细部起伏与基于该高度场的岸线水深烘焙
+- `coast-rocks.ts`：玄武岩裂隙/层理礁石几何（Mokulua 风格海蚀柱、礁石与近岸巨石）
+- `coast-flora.ts`：弯曲树干、叶痕环与羽状叶的棕榈树几何，另加轻量灌木丛
+- `coast-scene.ts`：引擎内置三阶 iFFT 海面 + 岸线破浪/浅水/湿沙，以及基于上游 shoal 鱼形几何的鱼群（含跃水鱼群）
+
+海面、沙滩、礁石、棕榈/灌木、山体、鱼群与书房露台处于同一画布、同一相机、同一渲染栈。原始 MIT 许可证与第三方声明保留在 `src/lib/spatial-room/coast-upstream/`。上游项目没有鸟类模型；书房继续使用 CC0 Mint 信天翁/海鸥模型。

@@ -67,9 +67,19 @@ interface MaterialState {
 
 const UP = new Vector3(0, 1, 0);
 
+export interface OceanMountOptions {
+  waterLevel: number;
+  heightAt: (x: number, z: number) => number;
+  ifft?: Record<string, unknown>;
+  shoreExtent?: number;
+  shoreResolution?: number;
+  shoreCenter?: [number, number];
+}
+
 export interface RoomRendererMountOptions {
   hdriUrl?: string;
   hdriIntensity?: number;
+  ocean?: OceanMountOptions;
   onContextLost?: () => void;
   signal?: AbortSignal;
 }
@@ -88,6 +98,7 @@ export class RoomRenderer {
   private envIntensity = 1;
   private lastEnvIntensity = Number.NaN;
   private lastWarnings = new Set<string>();
+  private oceanReady = false;
 
   toneMapping = 0;
   toneMappingExposure = 1;
@@ -103,6 +114,10 @@ export class RoomRenderer {
 
   get backendWebGpu(): boolean {
     return this.viewer?.backend === "webgpu";
+  }
+
+  get oceanBackend(): string {
+    return this.oceanReady ? "webgpu-iffth-shore" : "none";
   }
 
   setPixelRatio(ratio: number): void {
@@ -141,7 +156,7 @@ export class RoomRenderer {
     scene.updateMatrixWorld(true);
     camera.updateMatrixWorld(true);
     const scan = this.scanScene(scene);
-    const source = this.buildInitialScene(scene, scan, camera);
+    const source = this.buildInitialScene(scene, scan, camera, options);
     const width = canvas.clientWidth || 1440;
     const height = canvas.clientHeight || 900;
     this.cssWidth = width;
@@ -191,6 +206,37 @@ export class RoomRenderer {
         });
       } catch (error) {
         console.warn("[spatial-room] HDRI load failed", error);
+      }
+    }
+    if (options.ocean) {
+      try {
+        const ocean = options.ocean;
+        await viewer.setOceanIfft({
+          size: 256,
+          cascades: 3,
+          windSpeed: 11.5,
+          windDir: [0.85, 0.52],
+          choppiness: 1.5,
+          swellStrength: 0.62,
+          foamThreshold: 0.46,
+          foamDecay: 0.9,
+          foamScale: 1.15,
+          shoreFoamBand: 3.4,
+          shoreWaveAmp: 0.55,
+          shoreWetness: 1.2,
+          speed: 1,
+          ...ocean.ifft,
+          waterLevel: ocean.waterLevel,
+        } as never);
+        await viewer.bakeShoreBathymetry(ocean.heightAt, {
+          extent: ocean.shoreExtent ?? 460,
+          resolution: ocean.shoreResolution ?? 256,
+          waterLevel: ocean.waterLevel,
+          center: ocean.shoreCenter ?? [0, 42],
+        } as never);
+        this.oceanReady = true;
+      } catch (error) {
+        console.warn("[spatial-room] iFFT ocean setup failed", error);
       }
     }
     try {
@@ -286,6 +332,7 @@ export class RoomRenderer {
     scene: Scene,
     scan: ScanEntry[],
     _camera: PerspectiveCamera,
+    options: RoomRendererMountOptions = {},
   ): Record<string, unknown> {
     const objects: Record<string, unknown>[] = [];
     for (const entry of scan) {
@@ -314,6 +361,10 @@ export class RoomRenderer {
       cloudCoverage: 0.12,
       fogDensity: (scene.fog as { density?: number } | null)?.density ?? 0.0012,
       skyHorizon: "#a9c6d6",
+      sunDir: [-0.34, 0.6, 0.72],
+      waterLevel: options.ocean?.waterLevel ?? -0.62,
+      windSpeed: 9.5,
+      windDir: [0.85, 0.52],
       exposure: this.toneMappingExposure,
       hdriBackground: false,
       shadowAutoUpdate: false,

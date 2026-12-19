@@ -188,8 +188,8 @@ async function readPhase(page: Page): Promise<string | null> {
 }
 
 async function waitForRoom(page: Page): Promise<void> {
-  // `/` 默认先展示海岸世界；测试书房直接走 ?view=3d 深链。
-  await page.goto("/?view=3d", { waitUntil: "networkidle" });
+  // 首页 `/` 默认直接加载融合海岸与书房的唯一 WebGPU 场景。
+  await page.goto("/", { waitUntil: "networkidle" });
   const host = page.locator("[data-spatial-room]");
   await expect(host).toHaveAttribute("data-room-canvas-ready", "true", {
     timeout: 45_000,
@@ -522,9 +522,7 @@ async function expectShelfHud(page: Page): Promise<void> {
   expect(hud.currentWhiteSpace, "shelf HUD title must stay on one line").toBe("nowrap");
   expect(hud.currentText.length).toBeGreaterThan(0);
   expect(
-    hud.visibleActions.every((action) =>
-      ["share", "fishing", "chime-audio", "coast"].includes(action),
-    ),
+    hud.visibleActions.every((action) => ["share", "fishing", "chime-audio"].includes(action)),
     "shelf must only expose quick tools, never reading actions",
   ).toBe(true);
   expect(hud.visibleActions).not.toContain("next");
@@ -862,7 +860,9 @@ for (const viewport of VIEWPORTS) {
       const canvas = host.locator("canvas");
       await expect
         .poll(() => readRoomAttribute(page, "data-room-environment"), { timeout: 30_000 })
-        .toMatch(/^(hawaii-lava-beach-hdr-1k|hawaii-lava-beach-panorama-2k|procedural)$/);
+        .toMatch(
+          /^(ultra-water-coast-hdr-1k|hawaii-lava-beach-hdr-1k|hawaii-lava-beach-panorama-2k|procedural)$/,
+        );
       const state = await host.evaluate((node) => {
         const canvas = node.querySelector("canvas");
         return {
@@ -1765,36 +1765,36 @@ test.describe("semantic fallback and lifecycle", () => {
     expect(await readPhase(page)).toBe("shelf");
   });
 
-  test("homepage 3D opens Gelatin Ultra Water coast first, then enters the room", async ({
+  test("homepage opens one fused Ultra Water coast-study WebGPU world directly", async ({
     page,
   }) => {
     test.setTimeout(120_000);
     const requests = collectRequests(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const overlay = page.locator("[data-coast-overlay]");
-    await expect(overlay).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator(".stream-home")).toHaveAttribute("data-room-state", "coast");
-    await expect(page.locator("[data-coast-overlay]")).toHaveAttribute("data-coast-overlay", "");
-    await expect(page.locator("[data-spatial-room] canvas")).toHaveCount(0);
-    const frame = page.frameLocator(".spatial-coast-frame");
-    await expect(frame.getByRole("img", { name: "Gelatin interactive 3D scene" })).toBeVisible({
+    const host = page.locator("[data-spatial-room]");
+    await expect(host).toHaveAttribute("data-room-canvas-ready", "true", {
       timeout: 45_000,
     });
-    await expect(frame.locator("body")).toContainText(/Beach walk/i, { timeout: 45_000 });
-    const enter = page.locator('[data-room-action="coast-enter-room"]');
-    await expect(enter).toBeVisible();
-    await expect(enter).toHaveText("进入海景书房");
-    await enter.click();
-    await expect(overlay).toHaveCount(0);
-    const host = page.locator("[data-spatial-room]");
-    await expect(host).toHaveAttribute("data-room-canvas-ready", "true", { timeout: 45_000 });
     await expect(page.locator(".stream-home")).toHaveAttribute("data-room-state", "ready");
-    await expect(page).toHaveURL(/view=3d/);
+    await expect(page.locator(".stream-home")).toHaveAttribute("data-room-ready", "true");
     await expect(host).toHaveAttribute("data-room-interactive", "true");
+    // 单一世界：没有海岸覆盖层、iframe 或独立切换入口。
+    await expect(page.locator("[data-coast-overlay]")).toHaveCount(0);
+    await expect(page.locator("[data-spatial-room] iframe")).toHaveCount(0);
+    await expect(page.locator("[data-spatial-room] canvas")).toHaveCount(1);
+    await expect(page.locator('[data-room-action="coast"]')).toHaveCount(0);
+    await expect(host).toHaveAttribute("data-room-ocean", "webgpu-iffth-shore");
+    await expect(host).toHaveAttribute(
+      "data-room-coast",
+      /^terrain:\d+,rocks:\d+,palms:\d+,bushes:\d+,fish:\d+$/,
+    );
+    await expect(host).toHaveAttribute("data-room-decor", /fused-coast-study/);
+    await expect(host).toHaveAttribute("data-room-decor", /ultra-water-terrain/);
+    await expect(host).toHaveAttribute("data-room-decor", /iffth-ocean/);
+    await expect(host).toHaveAttribute("data-room-environment", "ultra-water-coast-hdr-1k");
     expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(true);
-    await expect(
-      page.locator('[data-room-quick-controls] [data-room-action="coast"]'),
-    ).toBeVisible();
+    expect(requests.some((path) => path.includes("ultra-water"))).toBe(false);
+    await expectShelfHud(page);
   });
 
   test("missing WebGPU goes straight to 2D without a WebGL fallback", async ({ page }) => {
@@ -1864,11 +1864,6 @@ test.describe("semantic fallback and lifecycle", () => {
       },
     );
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const overlay = page.locator("[data-coast-overlay]");
-    await expect(overlay).toBeVisible({ timeout: 15_000 });
-    requests.length = 0;
-    await page.locator('[data-room-action="coast-enter-room"]').click();
-    await expect(overlay).toHaveCount(0);
 
     const home = page.locator(".stream-home");
     await expect(home).toHaveAttribute("data-room-state", "fallback", { timeout: 20_000 });
@@ -2094,15 +2089,20 @@ test.describe("magazine, annual books, leisure and deep links", () => {
     await expect.poll(() => readPhase(page), { timeout: 20_000 }).toBe("shelf");
   });
 
-  test("seabirds, bird islands, fishing while reading and wind chime collisions", async ({
+  test("seabirds, fused coast, fishing while reading and wind chime collisions", async ({
     page,
   }) => {
     test.setTimeout(200_000);
     await waitForRoom(page);
     expect(await readNumberAttribute(page, "data-room-birds")).toBeGreaterThan(10);
-    expect(await readNumberAttribute(page, "data-room-bird-islands")).toBeGreaterThanOrEqual(3);
+    const coast = await readRoomAttribute(page, "data-room-coast");
+    expect(coast).toMatch(/terrain:\d+,rocks:\d+,palms:\d+,bushes:\d+,fish:\d+/);
     const decor = await readRoomAttribute(page, "data-room-decor");
-    expect(decor).toContain("bird-islands");
+    expect(decor).toContain("fused-coast-study");
+    expect(decor).toContain("ultra-water-terrain");
+    expect(decor).toContain("basalt-sea-stacks");
+    expect(decor).toContain("palms");
+    expect(decor).toContain("reef-fish");
     expect(decor).toContain("seabirds");
     expect(decor).toContain("fishing-gear");
     expect(decor).toContain("wind-chimes");
@@ -2220,32 +2220,20 @@ test.describe("magazine, annual books, leisure and deep links", () => {
     await expect(screen).toBeHidden({ timeout: 10_000 });
   });
 
-  test("coast button opens native Gelatin Ultra Water and returns to room", async ({ page }) => {
-    test.setTimeout(120_000);
-    await waitForRoom(page);
-    await page.locator('[data-room-quick-controls] [data-room-action="coast"]').click();
-    const overlay = page.locator("[data-coast-overlay]");
-    await expect(overlay).toBeVisible();
-    await expect(page.locator("[data-spatial-room]")).toHaveAttribute("data-room-coast", "open");
-    await expect(page.locator(".spatial-coast-frame")).toHaveAttribute(
-      "src",
-      "/reader3d/ultra-water/index.html",
-    );
-    const frame = page.frameLocator(".spatial-coast-frame");
-    await expect(frame.getByRole("img", { name: "Gelatin interactive 3D scene" })).toBeVisible({
-      timeout: 45_000,
-    });
-    await expect(frame.locator("body")).toContainText(/Beach walk/i, { timeout: 45_000 });
+  test("legacy /coast/ entry redirects into the fused homepage world", async ({ page }) => {
     const direct = await page.request.get("/coast/");
     expect(direct.ok()).toBe(true);
-    expect(await direct.text()).toContain("返回海景书房");
-    await page.locator('[data-room-action="coast-close"]').click();
-    await expect(overlay).toHaveCount(0);
+    const html = await direct.text();
+    expect(html).toContain("融合");
+    expect(html).not.toContain("iframe");
+    await page.goto("/coast/", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.locator("[data-spatial-room]")).toHaveAttribute(
-      "data-room-interactive",
+      "data-room-canvas-ready",
       "true",
+      { timeout: 45_000 },
     );
-    await expectShelfHud(page);
+    await expect(page.locator("[data-coast-overlay]")).toHaveCount(0);
   });
 
   test("2D article button, ?view=3d deep links, sharing and exit restore the 2D page", async ({
@@ -2394,7 +2382,9 @@ for (const viewport of VIEWPORTS) {
         await waitForRoom(page);
         await expect
           .poll(() => readRoomAttribute(page, "data-room-environment"), { timeout: 30_000 })
-          .toMatch(/^(hawaii-lava-beach-hdr-1k|hawaii-lava-beach-panorama-2k|procedural)$/);
+          .toMatch(
+            /^(ultra-water-coast-hdr-1k|hawaii-lava-beach-hdr-1k|hawaii-lava-beach-panorama-2k|procedural)$/,
+          );
         console.info(
           `[spatial-room] ${viewport.label} ${theme}: ${await readRoomAttribute(page, "data-room-environment")}`,
         );
