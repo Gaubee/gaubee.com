@@ -2,6 +2,15 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 书房渲染升级、Ultra Water v2.0.2 跟进与加载小游戏（2026-12-19）
+
+- [x] 渲染升级：`mountViewer` 开启 `ssr:true`；environment `ssrStrength:1.0`、`ssaoStrength:0.8`、`shadowStrength:1.15`；VSM `shadowBounds` 扩为海岸 ±26 m（`center:[0,1.2,3]`、`back:40`、`near:0.5`、`far:90`、`singleCascade:true`）；地形 `receiveShadow` + 128² 程序化法线贴图；礁石/棕榈/灌木/云林投射阴影，礁石与近景棕榈接收阴影；玄武岩改为中性深色矿物分层 + 苔藓顶点色。
+- [x] 上游跟进 Ultra Water v2.0.2（`b65fd6de6ed5cb34e34c9e109b7c2a8f0b7ce17b`，`LICENSE`/`THIRD_PARTY_NOTICES.md` 与上游字节一致）：新增 `coast-gulls.ts` 适配上游 `gull-flight.mjs` 的连续滑翔—扑翼/向心 bank/高度微分，生成 9 条本地跨海航线并驱动 `mint_seagull` 实例（总鸟数 47）；新增 `buildCoastCanopyTree` 云林冠层树共 58 棵（近/远合并网格），棕榈 30、灌木 46；诊断 `data-room-coast=terrain:61952,rocks:11,palms:30,bushes:46,trees:58,fish:30`、`data-room-decor` 增加 `cloud-forest`。
+- [x] 加载进度屏：`RoomEngineOptions.onProgress` 贯穿 `index.ts → engine.init → loadRoomAssets` 的真实阶段（5/11/19/27 → 32 → 34..80 按 22 项资源逐项计数 → 82/87/90/98 → 100），两处 rAF 让帧避免长任务；WebGPU adapter 探测通过后才动态加载 `loading-screen.ts`，成功/失败/停止都销毁 DOM 与游戏；`reading.css` 删除旧伪元素加载文案。
+- [x] 等待小游戏「潮汐拾贝」：`loading-game.ts` 纯 Canvas 2D 接贝壳(+1)/金贝壳(+3)、躲海胆(-1/清连击)、连击奖励、粒子/震动、pointer/触摸/方向键或 A/D、ResizeObserver + DPR、`destroy()` 回收 rAF/监听；加载屏与游戏为独立动态 chunk：4,638 B / 8,901 B raw（gzip 2,150 B / 3,244 B），均 ≤ 10 KiB，不占入口/CSS 预算。
+- [x] 验证：`coast.test.ts` 4/4；空间 E2E 40 passed / 8 skipped（4.3m；含融合首页单世界、加载屏真实进度与 ≤10KB 小游戏、目录 404 不加载引擎 chunk、`/coast/` 重定向、原有全部阅读/钓鱼/风铃/OS/深链用例）；最终构建复验融合首页/加载屏/无 WebGPU/目录 404 4/4；SSG E2E 76/76；全量单测 1013 passed / 4 既有无关失败（EventView 2 + publish-helper 2）；Rust 113/113；`pnpm check` 0 errors/3 既有 warnings；构建预算 HTML 48,361/51,200、CSS gzip 23,538/25,600、入口 gzip 7,760/8,192、递归 gzip 904,759/1,048,576。
+- [x] 最终构建预览（1440×900）三轮 60.33 fps、就绪 5.15s、0 console/page error；诊断 `renderer=webgpu/quality=high/antialias=msaa/engine=gelatin/ocean=webgpu-iffth-shore/birds=47/interactive=true`；桌面/移动加载屏截图与内外景截图验收通过。
+
 ## 融合海岸与书房为单一世界（2026-12-19，Owner：要融合，不是两个）
 
 - [x] 清除双场景：删除 `coast-overlay.ts`、`static/reader3d/ultra-water/` 独立 3MB HTML、`data-room-state=coast`、`data-room-coast=open`、HUD/首页「海岸漫步」按钮与覆盖层样式；`/coast/` 改为静态重定向到 `/`；首页 `/` 直接启动唯一 WebGPU 场景（无 iframe、无覆盖层）。

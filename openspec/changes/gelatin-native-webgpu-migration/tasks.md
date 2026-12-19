@@ -31,3 +31,12 @@
 - [x] 测试：`coast.test.ts`（地形垫层/沙滩/海水/山体、地形网格范围与法线、礁石/棕榈/灌木几何 3 项）；空间 E2E 39 passed / 8 skipped（融合首页单世界断言、`/coast/` 重定向、无覆盖层/iframe）；SSG E2E 76/76；空间/阅读/SW 单测 150/150；全量单测 1012 passed / 4 既有无关失败；构建预算 HTML 48,493/51,200、CSS gzip 23,538/25,600、入口 7,514/8,192、递归 895,478/1,048,576
 - [x] 生产预览视觉与性能：1440×900 约 60.2 fps（p50 16.7ms/p95 17.4ms）、就绪约 4.3s、`roomCoast=terrain:61952,rocks:11,palms:24,bushes:30,fish:30`、0 console/page error（除既有 studio fog 警告）；外景/内景/竖屏已截图验收
 - [x] 发布：`f3904f8e`（代码）+ `8ba51cbf`（文档）推送 main；CI run `50450455595` 成功；生产滚动中出现 502 并定位为 compose 中途残留 Created 临时容器，手动 `docker compose up -d --no-deps gaubeeos` 恢复；线上首页/`/coast/` 冒烟通过（无覆盖层/iframe、`ocean=webgpu-iffth-shore`、`coast=terrain:61952,rocks:11,palms:24,bushes:30,fish:30`、60fps、0 错误）
+
+## 渲染升级、Ultra Water v2.0.2 跟进与加载进度小游戏（2026-12-19）
+
+- [x] 渲染：`mountViewer` 开启 `ssr:true`；environment `ssrStrength:1.0` / `ssaoStrength:0.8` / `shadowStrength:1.15`；`shadowBounds` 扩为 `{center:[0,1.2,3], left:-26, right:26, bottom:-26, top:26, back:40, near:0.5, far:90, singleCascade:true}`；地形 `receiveShadow` + 128² 程序化法线贴图（`normalScale 0.55`）；礁石/棕榈/灌木/云林投射 VSM 阴影，礁石与近景棕榈接收；玄武岩中性深色矿物分层 + 苔藓顶点色
+- [x] 上游跟进 v2.0.2（`b65fd6de6ed5cb34e34c9e109b7c2a8f0b7ce17b`；`LICENSE`/`THIRD_PARTY_NOTICES.md` 已核对一致）：`coast-gulls.ts` 移植 `scripts/island/gull-flight.mjs` 连续滑翔—扑翼/向心 bank/高度微分，本地 9 条航线驱动 `mint_seagull` 实例（总鸟数 47）；`coast-flora.ts` 新增 `buildCoastCanopyTree` 云林冠层树 58 棵（近/远合并网格）；棕榈 30、灌木 46；`data-room-coast` 增加 `trees`、`data-room-decor` 增加 `cloud-forest`
+- [x] 加载屏：`RoomEngineOptions.onProgress` 贯穿入口/引擎/资源加载（22 项逐项计数）与海岸/管线/首帧真实阶段；WebGPU adapter 探测通过后动态加载 `loading-screen.ts`，进度单调 0..100；两处 rAF 让帧；成功/失败/停止均销毁 DOM 与游戏并回收监听
+- [x] 小游戏「潮汐拾贝」：`loading-game.ts` Canvas 2D 接贝壳/金贝壳、躲海胆、连击、粒子震动、pointer/触摸/方向键或 A/D、ResizeObserver + DPR、`destroy()` 清理；加载屏 4,638 B raw / 2,150 B gzip，游戏 8,901 B raw / 3,244 B gzip，均 ≤ 10 KiB；入口与 CSS 预算未增加
+- [x] 验证：`coast.test.ts` 4/4；空间 E2E 40 passed / 8 skipped（4.3m，含加载屏进度/小游戏/≤10KB chunk、目录 404 不加载引擎 chunk、融合首页、`/coast/` 重定向及全部既有功能）；最终构建复验 4 个关键回退用例通过；SSG E2E 76/76；全量单测 1013 passed / 4 既有无关失败；Rust 113/113；`pnpm check` 0 errors/3 既有 warnings；预算 HTML 48,361/51,200、CSS gzip 23,538/25,600、入口 gzip 7,760/8,192、递归 gzip 904,759/1,048,576
+- [x] 最终构建预览：1440×900 三轮 60.33 fps、就绪 5.15s、0 console/page error；`roomOcean=webgpu-iffth-shore`、`roomCoast=terrain:61952,rocks:11,palms:30,bushes:46,trees:58,fish:30`、`roomBirds=47`；桌面/移动加载屏与内外景截图验收通过

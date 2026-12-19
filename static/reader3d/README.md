@@ -50,3 +50,17 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 - `coast-scene.ts`：引擎内置三阶 iFFT 海面 + 岸线破浪/浅水/湿沙，以及基于上游 shoal 鱼形几何的鱼群（含跃水鱼群）
 
 海面、沙滩、礁石、棕榈/灌木、山体、鱼群与书房露台处于同一画布、同一相机、同一渲染栈。原始 MIT 许可证与第三方声明保留在 `src/lib/spatial-room/coast-upstream/`。上游项目没有鸟类模型；书房继续使用 CC0 Mint 信天翁/海鸥模型。
+
+## 上游 v2.0.2 跟进与渲染升级（2026-12-19）
+
+基线由 `bd84ec7` 跟进至 [IanCadle/gelatin-ultra-water-native](https://github.com/IanCadle/gelatin-ultra-water-native) v2.0.2（`b65fd6de6ed5cb34e34c9e109b7c2a8f0b7ce17b`）；`LICENSE` 与 `THIRD_PARTY_NOTICES.md` 已核对与上游一致。上游 v2 的大部分改动位于 `native/photo`、`native/realism` 与 `scripts/island/*` 的构建期变换；本项目按其思路在 `src/lib/spatial-room/` 内适配，不引入上游整页运行时：
+
+- `coast-gulls.ts`：移植 `scripts/island/gull-flight.mjs` 的连续滑翔—扑翼、向心转弯 bank 与高度微分公式，生成 9 条跨海航线驱动 `mint_seagull` 实例（`coast-soaring-gulls`）。
+- `coast-flora.ts`：新增热带阔叶雨林冠层树 `buildCoastCanopyTree`（近/远合并网格共 58 棵，并入 `data-room-coast` 的 `trees` 字段）。
+- `coast-rocks.ts` / `coast-scene.ts`：玄武岩矿物分层与潮线苔藓顶点色、地形 128² 程序化法线贴图；地形接收 VSM 阴影，礁石、棕榈、灌木与云林投射阴影。
+- 渲染：`mountViewer` 开启 SSR（`ssrStrength:1.0`、`ssaoStrength:0.8`、`shadowStrength:1.15`），`shadowBounds` 覆盖海岸 ±26 m；保留 4× MSAA 与原生 WebGPU。
+
+加载体验（不依赖上游资产）：
+
+- `loading-screen.ts` 显示真实阶段进度（目录 → 引擎 → 22 项资源计数 → 地形/海岸 → WebGPU 管线 → 首帧），完成/失败/停止都会销毁。
+- `loading-game.ts` 为纯 Canvas 2D 小游戏「潮汐拾贝」（接贝壳/金贝壳、躲海胆、连击、键盘/触摸/指针）；加载屏与游戏是两个独立动态 chunk：4,638 B / 8,901 B raw（gzip 2,150 B / 3,244 B），不占入口与 CSS 预算。

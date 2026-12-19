@@ -21,3 +21,14 @@
 - 默认书架视角抬高至 `(0.65,1.98,-3.5)`、pitch -0.13，使书架/书桌/阅读区与沙滩破浪、海蚀柱、棕榈、海鸟同时可见；书房阅读/电脑/钓鱼/风铃/翻页/杂志/年卷/主题/移动端能力保持不变。
 - 许可证：MIT `LICENSE` 与上游 `THIRD_PARTY_NOTICES.md` 保留在 `src/lib/spatial-room/coast-upstream/`；`static/reader3d/README.md` 记录移植范围。
 - 验证约束：空间入口 gzip 7,514 B < 8,192 B；递归依赖 895,478 B < 1 MiB；HTML 48,493 B < 51,200 B；单 CSS gzip 23,538 B < 25,600 B；生产预览 1440×900 约 60.2 fps、就绪约 4.3s、0 页面/控制台错误。
+
+## R3 渲染升级、Ultra Water v2.0.2 与加载体验（2026-12-19）
+
+- 上游基线从 `bd84ec7` 跟进至 v2.0.2（`b65fd6de6ed5cb34e34c9e109b7c2a8f0b7ce17b`）；`coast-upstream/LICENSE` 与 `THIRD_PARTY_NOTICES.md` 保持与上游字节一致。
+- 渲染：`mountViewer` 开启 `ssr:true`；environment 配置 `ssrStrength:1.0`、`ssaoStrength:0.8`、`shadowStrength:1.15`；`shadowBounds` 改为 `{center:[0,1.2,3], left:-26, right:26, bottom:-26, top:26, back:40, near:0.5, far:90, singleCascade:true}` 覆盖书房与海岸；地形 `receiveShadow=true` 并附加 128² 程序化法线贴图（`normalScale 0.55`）；礁石、近/远景棕榈、灌木与云林 `castShadow=true`，礁石与近景棕榈接收阴影。
+- 海岸内容：云林冠层树 `buildCoastCanopyTree(detailed)` 加入近景与远景两个合并网格，共 58 棵；棕榈 30、灌木 46、礁石 11、地形 61,952 tris、鱼 30；玄武岩采用矿物分层 + 潮线苔藓顶点色（材质 `color:0xffffff` 全烘焙）。
+- 海鸥：`coast-gulls.ts` 移植上游 v2 `scripts/island/gull-flight.mjs` 的连续滑翔—扑翼/向心 bank/高度微分公式，生成 9 条本地跨海航线；`scene-wildlife.ts` 以 `mint_seagull` 几何实例化 `coast-soaring-gulls`，总鸟数 47。
+- 诊断：`data-room-coast="terrain:<tris>,rocks:<n>,palms:<n>,bushes:<n>,trees:<n>,fish:<n>"`；`data-room-decor` 含 `cloud-forest`。
+- 加载屏：仅当 WebGPU adapter 探测通过后动态加载 `loading-screen.ts`；`RoomEngineOptions.onProgress` 驱动单调 0..100 的真实阶段进度（5/11/19/27 → 32/34..82/87/90/98 → 100），资源阶段显示 `done/total`（22 项）；两处 rAF 让帧避免阻塞首绘；成功、失败或停止都调用 `destroy()` 移除 DOM 并销毁游戏。
+- 小游戏：`loading-game.ts` 提供 Canvas 2D「潮汐拾贝」（篮子接贝壳 +1 / 金贝壳 +3、躲海胆 -1 并清连击，连击奖励，粒子/震动，pointer/触摸/方向键或 A/D，ResizeObserver + DPR）；关闭时回收 rAF、事件监听与 ResizeObserver。加载屏与游戏为独立动态 chunk：raw 4,638 B / 8,901 B（gzip 2,150 B / 3,244 B），均 ≤ 10 KiB，不占入口 HTML/CSS 预算。
+- 回退约束：缺失 WebGPU、adapter 拒绝、目录 404 时都不加载书房引擎 chunk；目录 404 允许出现加载屏/小游戏小 chunk 与加载进度，但不得下载含 `webgpu-iffth-shore` 的引擎 chunk，也不得重试目录请求。
