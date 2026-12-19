@@ -709,6 +709,15 @@ class GelatinRoomEngine implements RoomEngine {
   // ----- Initialization ------------------------------------------------------
 
   async init(): Promise<void> {
+    const report = (percent: number, label: string): void => {
+      this.options.onProgress?.(Math.max(0, Math.min(100, percent)), label);
+    };
+    const yieldPaint = (): Promise<void> =>
+      new Promise((resolve) => {
+        const win = this.host.ownerDocument.defaultView;
+        if (win?.requestAnimationFrame) win.requestAnimationFrame(() => resolve());
+        else setTimeout(resolve, 0);
+      });
     throwIfAborted(this.options.signal);
     this.measureHost();
     this.layoutProfile = this.computeLayoutProfile();
@@ -734,6 +743,7 @@ class GelatinRoomEngine implements RoomEngine {
     if (!adapter) {
       throw new RoomEngineError("webgpu-unavailable", "WebGPU is unavailable in this browser");
     }
+    report(32, "准备书房视角");
     const renderer = new RoomRenderer();
     this.renderer = renderer;
     this.antialiasMode = "msaa";
@@ -751,8 +761,12 @@ class GelatinRoomEngine implements RoomEngine {
     this.camera.position.set(this.pose.x, this.pose.y, this.pose.z);
 
     let assets: RoomAssets;
+    report(34, "载入书房材质与模型");
     try {
-      assets = await loadRoomAssets(renderer, this.options.signal);
+      assets = await loadRoomAssets(renderer, this.options.signal, (done, total) => {
+        const pct = 34 + Math.round((done / Math.max(1, total)) * 46);
+        report(pct, `载入书房材质与模型 · ${done}/${total}`);
+      });
     } catch (error) {
       console.error("[spatial-room] asset failure", error);
       if (this.options.signal?.aborted) {
@@ -765,9 +779,16 @@ class GelatinRoomEngine implements RoomEngine {
       throw new RoomEngineError("aborted", "spatial room initialization was aborted");
     }
     this.assets = assets;
+    report(82, "生成海岸地形与植被");
+    await yieldPaint();
+    throwIfAborted(this.options.signal);
+    if (this.destroyedState) {
+      throw new RoomEngineError("aborted", "spatial room initialization was aborted");
+    }
     this.world = createRoomWorld(renderer, this.scene, assets, {
       software: this.software,
     });
+    report(87, "搭建书房与礁石");
     // 手动移动/自动寻路都把家具碰撞盒视作从地面到头顶的障碍，避免从桌面/椅子下穿过。
     this.obstacles = this.world.colliders.map((box) => ({
       min: { x: box.min.x, y: -1, z: box.min.z },
@@ -813,6 +834,9 @@ class GelatinRoomEngine implements RoomEngine {
     this.host.dataset.roomPageTurn = "idle";
     this.host.dataset.roomPageFocus = this.pageFocus;
     this.updateHostStats();
+    report(90, "编译 WebGPU 管线与海岸");
+    await yieldPaint();
+    throwIfAborted(this.options.signal);
     try {
       await this.renderer!.mount(this.canvas, this.scene!, this.camera!, {
         hdriUrl: "/reader-environment/hawaii_lava_beach_1k.hdr",
@@ -845,10 +869,12 @@ class GelatinRoomEngine implements RoomEngine {
     }
     if (this.reducedMotion) this.renderNow();
     else this.startTicker();
+    report(98, "渲染第一帧");
     this.ready = true;
     this.host.dataset.roomCanvasReady = "true";
     this.setInteractive(true);
     this.notifyBookState();
+    report(100, "准备就绪");
     this.options.signal?.addEventListener("abort", this.handleAbort, { once: true });
     if (import.meta.env.DEV) {
       (window as unknown as Record<string, unknown>).__roomEngine = this;
@@ -4896,13 +4922,13 @@ class GelatinRoomEngine implements RoomEngine {
     this.host.dataset.roomOcean = this.renderer?.oceanBackend ?? "none";
     const coastStats = this.world?.coast.stats;
     this.host.dataset.roomCoast = coastStats
-      ? `terrain:${coastStats.terrainTriangles},rocks:${coastStats.rockCount},palms:${coastStats.palmCount},bushes:${coastStats.bushCount},fish:${coastStats.fishCount}`
+      ? `terrain:${coastStats.terrainTriangles},rocks:${coastStats.rockCount},palms:${coastStats.palmCount},bushes:${coastStats.bushCount},trees:${coastStats.treeCount},fish:${coastStats.fishCount}`
       : "";
     const laptopHit = this.motionState.phase === "shelf" ? this.projectLaptopHit() : null;
     if (laptopHit) this.host.dataset.roomLaptopHit = JSON.stringify(laptopHit);
     else delete this.host.dataset.roomLaptopHit;
     this.host.dataset.roomDecor =
-      "fused-coast-study,ultra-water-terrain,iffth-ocean,basalt-sea-stacks,palms,understory,reef-fish,semi-open-hawaii-room,teak-deck,louver-roof,shelf,reading-lounge,desk,macbook,plants,seabirds,fishing-gear,wind-chimes";
+      "fused-coast-study,ultra-water-terrain,iffth-ocean,basalt-sea-stacks,palms,understory,cloud-forest,reef-fish,semi-open-hawaii-room,teak-deck,louver-roof,shelf,reading-lounge,desk,macbook,plants,seabirds,fishing-gear,wind-chimes";
     this.host.dataset.roomSpineTextures = String(records.length);
     if (reading) {
       this.host.dataset.roomReadingBounds = JSON.stringify(reading);

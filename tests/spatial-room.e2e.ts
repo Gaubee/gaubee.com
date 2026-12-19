@@ -1786,7 +1786,7 @@ test.describe("semantic fallback and lifecycle", () => {
     await expect(host).toHaveAttribute("data-room-ocean", "webgpu-iffth-shore");
     await expect(host).toHaveAttribute(
       "data-room-coast",
-      /^terrain:\d+,rocks:\d+,palms:\d+,bushes:\d+,fish:\d+$/,
+      /^terrain:\d+,rocks:\d+,palms:\d+,bushes:\d+,trees:\d+,fish:\d+$/,
     );
     await expect(host).toHaveAttribute("data-room-decor", /fused-coast-study/);
     await expect(host).toHaveAttribute("data-room-decor", /ultra-water-terrain/);
@@ -1795,6 +1795,73 @@ test.describe("semantic fallback and lifecycle", () => {
     expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(true);
     expect(requests.some((path) => path.includes("ultra-water"))).toBe(false);
     await expectShelfHud(page);
+  });
+
+  test("loading screen shows real progress, a <=10KB mini-game and cleans up after ready", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.route("**/reader/catalog.json", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      await route.continue();
+    });
+    await page.route(/\/reader3d\/(models|textures)\//, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const loader = page.locator("[data-room-loader]");
+    await expect(loader).toBeVisible({ timeout: 15_000 });
+    await expect(loader.locator('[role="progressbar"]')).toBeVisible();
+    const initial = Number(await loader.getAttribute("data-room-loading-progress"));
+    expect(initial).toBeGreaterThanOrEqual(0);
+    expect(initial).toBeLessThan(100);
+    await expect(loader).toHaveAttribute("data-room-loading-label", /\S+/);
+    const gameCanvas = loader.locator("canvas");
+    await expect(gameCanvas).toBeVisible({ timeout: 10_000 });
+    expect(await gameCanvas.getAttribute("aria-label")).toContain("贝壳");
+    const box = await gameCanvas.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.8);
+      await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.8, { steps: 6 });
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowRight");
+    }
+    await expect
+      .poll(async () => Number(await loader.getAttribute("data-room-loading-progress")), {
+        timeout: 15_000,
+      })
+      .toBeGreaterThan(initial);
+    const gameChunk = await page.evaluate(async () => {
+      const urls = performance
+        .getEntriesByType("resource")
+        .map((entry) => entry.name)
+        .filter((name) => /\/reader\/chunk-[A-Za-z0-9_-]+\.js$/.test(name));
+      for (const url of [...new Set(urls)]) {
+        const text = await (await fetch(url)).text();
+        if (text.includes("加载等待小游戏")) {
+          return { url, bytes: new TextEncoder().encode(text).length };
+        }
+      }
+      return null;
+    });
+    expect(gameChunk, "等待小游戏应作为独立 chunk 加载").not.toBeNull();
+    expect(gameChunk!.bytes, "小游戏 chunk 原始体积不得超过 10KB").toBeLessThanOrEqual(10 * 1024);
+    await expect(page.locator("[data-spatial-room]")).toHaveAttribute(
+      "data-room-canvas-ready",
+      "true",
+      { timeout: 60_000 },
+    );
+    await expect(loader).toHaveCount(0);
+    await expect(page.locator(".stream-home")).toHaveAttribute("data-room-state", "ready");
+    await expect(page.locator("[data-spatial-room]")).toHaveAttribute(
+      "data-room-coast",
+      /trees:\d+/,
+    );
+    expect(pageErrors).toEqual([]);
   });
 
   test("missing WebGPU goes straight to 2D without a WebGL fallback", async ({ page }) => {
@@ -1874,11 +1941,22 @@ test.describe("semantic fallback and lifecycle", () => {
       await page.locator(".stream-layout").evaluate((node) => (node as HTMLElement).inert),
       "静态回退必须恢复可交互的语义内容",
     ).toBe(false);
+    const engineChunks = () =>
+      page.evaluate(async (paths) => {
+        const loaded: string[] = [];
+        for (const path of new Set(paths)) {
+          if (!/\/reader\/chunk-[^/]+\.js$/.test(path)) continue;
+          const text = await (await fetch(path)).text();
+          if (text.includes("webgpu-iffth-shore")) loaded.push(path);
+        }
+        return loaded;
+      }, requests);
     expect(catalogRequests, "目录 404 后不应重试").toBe(1);
-    expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(false);
+    // 加载屏/小游戏可作为独立小 chunk 先出现，但书房引擎 chunk 绝不能开始下载。
+    expect(await engineChunks(), "目录 404 后不应加载书房引擎 chunk").toEqual([]);
     await page.waitForTimeout(500);
     expect(catalogRequests, "目录 404 后不应被重新拉取").toBe(1);
-    expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(false);
+    expect(await engineChunks(), "目录 404 后不应加载书房引擎 chunk").toEqual([]);
   });
 
   test("context loss destroys the canvas and restores static content", async ({ page }) => {
@@ -2096,13 +2174,14 @@ test.describe("magazine, annual books, leisure and deep links", () => {
     await waitForRoom(page);
     expect(await readNumberAttribute(page, "data-room-birds")).toBeGreaterThan(10);
     const coast = await readRoomAttribute(page, "data-room-coast");
-    expect(coast).toMatch(/terrain:\d+,rocks:\d+,palms:\d+,bushes:\d+,fish:\d+/);
+    expect(coast).toMatch(/terrain:\d+,rocks:\d+,palms:\d+,bushes:\d+,trees:\d+,fish:\d+/);
     const decor = await readRoomAttribute(page, "data-room-decor");
     expect(decor).toContain("fused-coast-study");
     expect(decor).toContain("ultra-water-terrain");
     expect(decor).toContain("basalt-sea-stacks");
     expect(decor).toContain("palms");
     expect(decor).toContain("reef-fish");
+    expect(decor).toContain("cloud-forest");
     expect(decor).toContain("seabirds");
     expect(decor).toContain("fishing-gear");
     expect(decor).toContain("wind-chimes");

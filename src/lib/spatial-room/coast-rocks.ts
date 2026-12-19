@@ -192,17 +192,32 @@ export function buildCoastRock(detail = 19, weathered = true): CoastRockGeometry
     indices[i * 3 + 2] = tris[i]![2];
   }
   const normals = computeCoastNormals(positions, indices);
-  // 近似的脊线提亮与缝隙压暗（上游 computeSurfaceDerivatives 的轻量替代）。
+  // 玄武岩矿物分层 + 潮线苔藓（参考 Ultra Water v2 的火山岩/雨林配色）。
   for (let i = 0; i < count; i += 1) {
+    const x = positions[i * 3]!;
     const y = positions[i * 3 + 1]!;
-    const rim = Math.min(
-      1,
-      Math.max(0, 0.55 + 0.25 * fbm(positions[i * 3]! * 2.2, y * 2.7, 2, 77)),
-    );
+    const z = positions[i * 3 + 2]!;
+    const ny = normals[i * 3 + 1]!;
+    const rim = Math.min(1, Math.max(0, 0.55 + 0.25 * fbm(x * 2.2, y * 2.7, 2, 77)));
     const base = colors[i * 3]! * (0.62 + 0.38 * rim);
-    colors[i * 3] = base;
-    colors[i * 3 + 1] = base;
-    colors[i * 3 + 2] = base;
+    const strata = fbm(x * 1.8 + y * 2.6, z * 1.8 - y * 0.8, 3, 61) * 0.5 + 0.5;
+    const tone = 0.72 + 0.36 * strata;
+    const seam = Math.max(0, 1 - Math.abs(fbm(x * 4.2 + z * 1.3, y * 4.2, 2, 133)) * 3.2);
+    let r = base * tone * (1.04 - 0.25 * seam);
+    let g = base * tone * (0.9 - 0.22 * seam);
+    let b = base * tone * (0.74 - 0.18 * seam);
+    const mossMask = Math.min(1, Math.max(0, (ny - 0.38) * 2.1));
+    const mossNoise = fbm(x * 3.3 + 4.1, y * 1.4 + z * 3.3, 3, 47) * 0.5 + 0.5;
+    const moss = mossMask * Math.min(1, Math.max(0, (mossNoise - 0.42) * 2.6));
+    if (moss > 0) {
+      r += (0.08 + 0.07 * strata - r) * moss * 0.82;
+      g += (0.19 + 0.1 * strata - g) * moss * 0.9;
+      b += (0.045 + 0.02 * strata - b) * moss * 0.82;
+    }
+    const toneOut = 0.3;
+    colors[i * 3] = Math.min(1, Math.max(0, r * toneOut * 1.0));
+    colors[i * 3 + 1] = Math.min(1, Math.max(0, g * toneOut * 0.96));
+    colors[i * 3 + 2] = Math.min(1, Math.max(0, b * toneOut * 0.9));
   }
   return { positions, normals, colors, indices };
 }

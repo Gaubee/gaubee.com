@@ -38975,5 +38975,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01983.github-daily-2026-12-18.md",
+    "collection": "events",
+    "filename": "01983.github-daily-2026-12-18.md",
+    "id": {
+      "seq": "01983",
+      "slug": "github-daily-2026-12-18",
+      "stem": "01983.github-daily-2026-12-18"
+    },
+    "title": "GitHub 日报：2026-12-18",
+    "date": "2026-12-18T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 11 个（总数 1923）。 tesselode/kira — Rust 游戏音频库：为表现力强的游戏音效而生。 sinshu/rustysynth — 纯 Rust 写的 SoundFont MIDI 合成器。 junxi25liu/TinyAudio — 参数高效的文本转音频生成：面向端侧与低内存部署…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-18",
+      "date": "2026-12-18T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01984.x-daily-2026-12-18.md",
+    "collection": "events",
+    "filename": "01984.x-daily-2026-12-18.md",
+    "id": {
+      "seq": "01984",
+      "slug": "x-daily-2026-12-18",
+      "stem": "01984.x-daily-2026-12-18"
+    },
+    "title": "X 日报：2026-12-18",
+    "date": "2026-12-18T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "这个玻璃按钮以前要在 Figma 里花我半天 现在一句话就行 我们刚刚干掉了网站克隆器。 逆向任意网站 > 适配任何 agent > 粘贴一个 URL >用 Context[.]dev 抓取页面 > 得到带微动画、交互和更多东西的响应式活网站 npx skills add…",
+    "metadata": {
+      "title": "X 日报：2026-12-18",
+      "date": "2026-12-18T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

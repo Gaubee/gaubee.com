@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCoastBush, buildCoastPalm } from "./coast-flora";
+import { buildCoastBush, buildCoastCanopyTree, buildCoastPalm } from "./coast-flora";
+import { COAST_GULL_COUNT, sampleCoastGullFlights } from "./coast-gulls";
 import { buildCoastRock } from "./coast-rocks";
 import { buildCoastTerrain, coastHeightAt, SEA_LEVEL } from "./coast-terrain";
 
@@ -58,7 +59,7 @@ describe("融合海岸地形与植被（Ultra Water 移植）", () => {
     expect(rock.indices.length % 3).toBe(0);
     expect(Array.from(rock.positions).every(Number.isFinite)).toBe(true);
     expect(Array.from(rock.normals).every(Number.isFinite)).toBe(true);
-    expect(Math.max(...rock.colors)).toBeGreaterThan(0.5);
+    expect(Math.max(...rock.colors)).toBeGreaterThan(0.2);
 
     for (const palm of [buildCoastPalm(false), buildCoastPalm(true)]) {
       expect(palm.positions.length).toBeGreaterThan(600);
@@ -74,5 +75,30 @@ describe("融合海岸地形与植被（Ultra Water 移植）", () => {
     const bush = buildCoastBush();
     expect(bush.positions.length).toBeGreaterThan(100);
     expect(Array.from(bush.positions).every(Number.isFinite)).toBe(true);
+  });
+
+  it("雨林冠层树几何与上游海鸥翱翔路线确定有效", () => {
+    const tree = buildCoastCanopyTree(true);
+    expect(tree.positions.length).toBeGreaterThan(600);
+    expect(tree.indices.length % 3).toBe(0);
+    expect(Array.from(tree.positions).every(Number.isFinite)).toBe(true);
+    expect(Math.max(...tree.colors)).toBeLessThanOrEqual(1);
+    expect(Math.max(...tree.colors)).toBeGreaterThan(0.2);
+
+    const a = sampleCoastGullFlights(12.5);
+    const b = sampleCoastGullFlights(12.5);
+    expect(a.length).toBe(COAST_GULL_COUNT * 16);
+    expect(Array.from(a)).toEqual(Array.from(b));
+    for (let i = 0; i < COAST_GULL_COUNT; i += 1) {
+      const k = i * 16;
+      expect(Number.isFinite(a[k]! + a[k + 1]! + a[k + 2]!)).toBe(true);
+      const fl = Math.hypot(a[k + 4]!, a[k + 5]!, a[k + 6]!);
+      expect(fl).toBeCloseTo(1, 3);
+      const ul = Math.hypot(a[k + 8]!, a[k + 9]!, a[k + 10]!);
+      expect(ul).toBeCloseTo(1, 3);
+      expect(Number.isFinite(a[k + 15]!)).toBe(true);
+    }
+    const c = sampleCoastGullFlights(13.4);
+    expect(c[0]).not.toBe(a[0]);
   });
 });

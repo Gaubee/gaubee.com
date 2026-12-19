@@ -1,3 +1,4 @@
+import { COAST_GULL_COUNT, sampleCoastGullFlights } from "./coast-gulls";
 /** 海鸟群与停栖海鸥（2026-12-19：海蚀柱改由融合海岸的真实地形/礁石提供）。 */
 import {
   Box3,
@@ -200,6 +201,7 @@ export function createWildlifeScene(
     [2.15, 0.012, 4.62, 1.1],
   ];
   let perchCount = 0;
+  let soaringCount = 0;
   const position = new Vector3();
   const tangent = new Vector3();
   const scale = new Vector3();
@@ -285,6 +287,65 @@ export function createWildlifeScene(
           perchMesh.setMatrixAt(index, bodyMatrix);
         });
         perchMesh.instanceMatrix.needsUpdate = true;
+      });
+
+      // Ultra Water v2.0.2 海鸥翱翔：9 条跨海滑翔/扑翼航线，按真实向心倾斜与爬升节律飞行。
+      const soaringGeometry = track(seagullModel.geometry);
+      const soaringMesh = new InstancedMesh(
+        soaringGeometry,
+        seagullModel.material,
+        COAST_GULL_COUNT,
+      );
+      soaringMesh.frustumCulled = false;
+      soaringMesh.castShadow = false;
+      soaringMesh.receiveShadow = false;
+      soaringMesh.name = "coast-soaring-gulls";
+      root.add(soaringMesh);
+      soaringCount = COAST_GULL_COUNT;
+      const flightData = sampleCoastGullFlights(0);
+      const rotation = new Matrix4();
+      updates.push((time) => {
+        sampleCoastGullFlights(time, flightData);
+        for (let index = 0; index < COAST_GULL_COUNT; index += 1) {
+          const k = index * 16;
+          const fx = flightData[k + 4]!;
+          const fy = flightData[k + 5]!;
+          const fz = flightData[k + 6]!;
+          const ux = flightData[k + 8]!;
+          const uy = flightData[k + 9]!;
+          const uz = flightData[k + 10]!;
+          // right = up × forward（模型 +Z 朝前、+Y 朝上）。
+          let rx = uy * fz - uz * fy;
+          let ry = uz * fx - ux * fz;
+          let rz = ux * fy - uy * fx;
+          const rl = Math.hypot(rx, ry, rz) || 1;
+          rx /= rl;
+          ry /= rl;
+          rz /= rl;
+          const e = rotation.elements;
+          e[0] = rx;
+          e[1] = ry;
+          e[2] = rz;
+          e[3] = 0;
+          e[4] = ux;
+          e[5] = uy;
+          e[6] = uz;
+          e[7] = 0;
+          e[8] = fx;
+          e[9] = fy;
+          e[10] = fz;
+          e[11] = 0;
+          e[12] = 0;
+          e[13] = 0;
+          e[14] = 0;
+          e[15] = 1;
+          position.set(flightData[k]!, flightData[k + 1]!, flightData[k + 2]!);
+          quat.setFromRotationMatrix(rotation);
+          scale.setScalar(flightData[k + 3]! * 1.35);
+          bodyMatrix.compose(position, quat, scale);
+          soaringMesh.setMatrixAt(index, bodyMatrix);
+        }
+        soaringMesh.instanceMatrix.needsUpdate = true;
       });
     }
   } else {
@@ -423,7 +484,7 @@ export function createWildlifeScene(
 
   return {
     root,
-    birdCount: birdSpecs.length + perchCount,
+    birdCount: birdSpecs.length + perchCount + soaringCount,
     islandCount: 0,
     update(time: number, dt: number) {
       void dt;

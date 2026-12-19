@@ -56,6 +56,8 @@ function mountRoom(
   const guide = home.querySelector<HTMLDetailsElement>("[data-room-guide]");
   const enter = home.querySelector<HTMLButtonElement>("[data-room-enter]");
   const cache = new Map<string, BookBlock[]>();
+  let loadingScreen: import("./loading-screen").LoadingScreenHandle | null = null;
+  let loadingSeq = 0;
   let engine: RoomEngine | undefined;
   let pending: AbortController | undefined;
   let contentRequest: AbortController | undefined;
@@ -167,7 +169,32 @@ function mountRoom(
     });
   }
 
+  async function showLoading(): Promise<import("./loading-screen").LoadingScreenHandle | null> {
+    if (loadingScreen) return loadingScreen;
+    const seq = ++loadingSeq;
+    try {
+      const mod = await import("./loading-screen");
+      if (seq !== loadingSeq) return null;
+      loadingScreen = mod.mountLoadingScreen();
+      if (seq !== loadingSeq) {
+        loadingScreen.destroy();
+        loadingScreen = null;
+        return null;
+      }
+      return loadingScreen;
+    } catch {
+      return null;
+    }
+  }
+
+  function hideLoading(): void {
+    loadingSeq += 1;
+    loadingScreen?.destroy();
+    loadingScreen = null;
+  }
+
   function stop(): void {
+    hideLoading();
     const hadRoomFocus =
       host.contains(document.activeElement) ||
       Boolean(home.querySelector("[data-room-hud]")?.contains(document.activeElement));
@@ -218,6 +245,7 @@ function mountRoom(
     pending = attempt;
     home.dataset.roomState = "loading";
     syncEnterButton();
+    let loader: import("./loading-screen").LoadingScreenHandle | null = null;
     try {
       // 3D 只走 WebGPU，不做 WebGL 回退；不支持 WebGPU 的浏览器直接保留 2D 模式。
       const gpu = (
@@ -241,8 +269,12 @@ function mountRoom(
         fallback();
         return;
       }
+      loader = await showLoading();
+      if (attempt.signal.aborted || document.hidden || !eligible()) return;
+      loader?.update(5, "正在唤醒海岸书房");
 
       if (!catalogReady) {
+        loader?.update(11, "读取藏书目录");
         const response = await fetch("/reader/catalog.json", {
           signal: AbortSignal.any([attempt.signal, AbortSignal.timeout(8000)]),
         });
@@ -261,6 +293,7 @@ function mountRoom(
         catalogReady = true;
       }
       if (attempt.signal.aborted || document.hidden || !eligible()) return;
+      loader?.update(19, "载入书房引擎");
       const [{ visibleStudyEntries }, { mountStudyControls }] = await Promise.all([
         import("./study-index"),
         import("./study-controls"),
@@ -268,6 +301,7 @@ function mountRoom(
       displayedStudyIds = new Set(visibleStudyEntries(studyCatalog).map((entry) => entry.id));
       const { createRoomEngine } = await import("./engine");
       if (attempt.signal.aborted || document.hidden || !eligible()) return;
+      loader?.update(27, "装配海岸书房");
       const room = await createRoomEngine(host, {
         items:
           studyCatalog.annuals.length || studyCatalog.articles.length || studyCatalog.issues.length
@@ -282,6 +316,7 @@ function mountRoom(
         onBookState: () => queueMicrotask(syncReadingState),
         onContextLost: fallback,
         onError: fallback,
+        onProgress: (percent, label) => loader?.update(percent, label),
         onComputerRequest: () => studyControls?.showComputer("desktop"),
       });
       if (attempt.signal.aborted || !eligible()) {
@@ -301,8 +336,10 @@ function mountRoom(
           void activate(result.book.id, result.chapter);
         },
       });
+      loader?.update(100, "准备就绪");
       home.dataset.roomReady = "true";
       home.dataset.roomState = "ready";
+      hideLoading();
       setStaticContentInert(true);
       syncReadingState();
       syncModeControls();

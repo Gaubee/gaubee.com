@@ -66,6 +66,7 @@ async function loadImageTexture(url: string): Promise<Texture> {
 export async function loadRoomAssets(
   _renderer?: unknown,
   signal?: AbortSignal,
+  onProgress?: (done: number, total: number) => void,
 ): Promise<RoomAssets> {
   abortIfNeeded(signal);
   const textureUrls = {
@@ -84,11 +85,28 @@ export async function loadRoomAssets(
   } as const;
   const textureEntries = Object.entries(textureUrls) as Array<[keyof typeof textureUrls, string]>;
   const modelEntries = Object.entries(MODEL_URLS) as Array<[ModelKey, string]>;
+  const total = textureEntries.length + modelEntries.length;
+  let done = 0;
+  const tick = (): void => {
+    done += 1;
+    onProgress?.(done, total);
+  };
+  onProgress?.(0, total);
   const [loadedTextures, loadedModels] = await Promise.all([
     Promise.all(
-      textureEntries.map(async ([key, url]) => [key, await loadImageTexture(url)] as const),
+      textureEntries.map(async ([key, url]) => {
+        const loaded = await loadImageTexture(url);
+        tick();
+        return [key, loaded] as const;
+      }),
     ),
-    Promise.all(modelEntries.map(async ([key, url]) => [key, await loadModelGroup(url)] as const)),
+    Promise.all(
+      modelEntries.map(async ([key, url]) => {
+        const loaded = await loadModelGroup(url);
+        tick();
+        return [key, loaded] as const;
+      }),
+    ),
   ]);
   abortIfNeeded(signal);
   const textures = Object.fromEntries(loadedTextures) as Record<keyof typeof textureUrls, Texture>;

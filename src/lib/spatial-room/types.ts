@@ -190,6 +190,8 @@ export interface RoomEngineOptions {
   onContextRestored?: () => void;
   /** A runtime render failure that could not be recovered. */
   onError?: (error: RoomEngineFailure) => void;
+  /** Initialization progress in 0..100 with a short stage label (for the loading screen). */
+  onProgress?: (percent: number, label: string) => void;
   /**
    * A 3D content object was hovered/focused in the canvas. `null` means the pointer left all
    * content. Programmatic `setSelected` does not echo this callback.

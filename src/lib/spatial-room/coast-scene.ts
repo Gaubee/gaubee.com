@@ -1,4 +1,9 @@
-import { buildCoastBush, buildCoastPalm, type CoastPlantGeometry } from "./coast-flora";
+import {
+  buildCoastBush,
+  buildCoastCanopyTree,
+  buildCoastPalm,
+  type CoastPlantGeometry,
+} from "./coast-flora";
 import { buildCoastRock, type CoastRockGeometry } from "./coast-rocks";
 import { buildCoastTerrain, coastHeightAt, SEA_LEVEL } from "./coast-terrain";
 /**
@@ -16,7 +21,7 @@ import {
   SRGBColorSpace,
   type Texture,
 } from "./gelatin-materials";
-import { Euler, Matrix4, Quaternion, Vector3 } from "./gelatin-math";
+import { Euler, Matrix4, Quaternion, Vector2, Vector3 } from "./gelatin-math";
 import { Group, Mesh, type AnyMaterial } from "./gelatin-scene";
 
 interface DisposableSet {
@@ -30,6 +35,7 @@ export interface CoastSceneStats {
   rockCount: number;
   palmCount: number;
   bushCount: number;
+  treeCount: number;
   fishCount: number;
 }
 
@@ -264,6 +270,47 @@ function createTerrainDetailTexture(): CanvasTexture {
   return texture;
 }
 
+function createTerrainNormalTexture(): CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return new CanvasTexture(canvas);
+  const h = (x: number, y: number): number => {
+    const px = ((x % size) + size) % size;
+    const py = ((y % size) + size) % size;
+    const u = (px / size) * 8;
+    const v = (py / size) * 8;
+    return (
+      Math.sin(u * Math.PI * 2) * 0.35 +
+      Math.cos(v * Math.PI * 2 + 0.7) * 0.28 +
+      Math.sin((u + v) * Math.PI * 2 + 1.4) * 0.18 +
+      Math.cos((u * 2 - v * 1.5) * Math.PI * 2) * 0.12
+    );
+  };
+  const image = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const dx = h(x + 1, y) - h(x - 1, y);
+      const dy = h(x, y + 1) - h(x, y - 1);
+      const nx = -dx * 1.6;
+      const ny = -dy * 1.6;
+      const len = Math.hypot(nx, ny, 1) || 1;
+      const o = (y * size + x) * 4;
+      image.data[o] = Math.round(((nx / len) * 0.5 + 0.5) * 255);
+      image.data[o + 1] = Math.round(((ny / len) * 0.5 + 0.5) * 255);
+      image.data[o + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255);
+      image.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  return texture;
+}
+
 // ---- Ultra Water fish geometry (MIT, src/scene/shoal.js) --------------------
 function buildCoastFishGeometry(): BufferGeometry {
   type ProfileRow = [number, number, number, number];
@@ -431,18 +478,21 @@ export function createCoastScene(options: {
   const terrainData = buildCoastTerrain(software);
   const terrainGeometry = trackGeometry(terrainData.geometry);
   const detailTexture = trackTexture(createTerrainDetailTexture());
+  const terrainNormal = trackTexture(createTerrainNormalTexture());
   const terrainMaterial = trackMaterial(
     new MeshStandardMaterial({
       map: detailTexture,
+      normalMap: terrainNormal,
+      normalScale: new Vector2(0.55, 0.55),
       color: 0xffffff,
-      roughness: 0.96,
+      roughness: 0.94,
       metalness: 0,
     }),
   );
   const terrain = new Mesh(terrainGeometry, terrainMaterial);
   terrain.name = "ultra-water-terrain";
   terrain.castShadow = false;
-  terrain.receiveShadow = false;
+  terrain.receiveShadow = true;
   terrain.frustumCulled = false;
   root.add(terrain);
 
@@ -503,13 +553,15 @@ export function createCoastScene(options: {
   const rockGeometry = trackGeometry(mergeParts(rockParts));
   const rockMaterial = trackMaterial(
     new MeshStandardMaterial({
-      color: 0x9c8b74,
-      roughness: 0.94,
+      color: 0xffffff,
+      roughness: 0.93,
       metalness: 0.01,
     }),
   );
   const rocks = new Mesh(rockGeometry, rockMaterial);
   rocks.name = "ultra-water-basalt-rocks";
+  rocks.castShadow = true;
+  rocks.receiveShadow = true;
   rocks.frustumCulled = false;
   root.add(rocks);
 
@@ -552,7 +604,7 @@ export function createCoastScene(options: {
     return ((seed >>> 0) % 100000) / 100000;
   };
   const placed: Array<[number, number]> = detailedSpots.map(([x, z]) => [x, z]);
-  for (let attempt = 0; attempt < 180 && palmCount < 24; attempt += 1) {
+  for (let attempt = 0; attempt < 220 && palmCount < 30; attempt += 1) {
     const angle = rand() * Math.PI * 2;
     const distance = 18 + rand() * 48;
     const x = Math.cos(angle) * distance;
@@ -581,17 +633,20 @@ export function createCoastScene(options: {
   );
   const detailedPalms = new Mesh(palmDetailedGeometry, palmMaterial);
   detailedPalms.name = "ultra-water-palms-near";
+  detailedPalms.castShadow = true;
+  detailedPalms.receiveShadow = true;
   detailedPalms.frustumCulled = false;
   root.add(detailedPalms);
   const lowPalms = new Mesh(palmLowGeometry, palmMaterial);
   lowPalms.name = "ultra-water-palms-grove";
+  lowPalms.castShadow = true;
   lowPalms.frustumCulled = false;
   root.add(lowPalms);
 
   const bushData = buildCoastBush();
   const bushParts: GeometryPart[] = [];
   let bushCount = 0;
-  for (let attempt = 0; attempt < 260 && bushCount < 30; attempt += 1) {
+  for (let attempt = 0; attempt < 360 && bushCount < 46; attempt += 1) {
     const angle = rand() * Math.PI * 2;
     const distance = 11 + rand() * 55;
     const x = Math.cos(angle) * distance;
@@ -625,8 +680,83 @@ export function createCoastScene(options: {
   );
   const bushes = new Mesh(bushGeometry, bushMaterial);
   bushes.name = "ultra-water-understory";
+  bushes.castShadow = true;
   bushes.frustumCulled = false;
   root.add(bushes);
+
+  // ---- tropical cloud-forest canopy on the slopes -------------------------
+  const nearTreeData = buildCoastCanopyTree(true);
+  const farTreeData = buildCoastCanopyTree(false);
+  const nearTreeParts: GeometryPart[] = [];
+  const farTreeParts: GeometryPart[] = [];
+  let treeCount = 0;
+  const treeSpots: Array<[number, number]> = [];
+  const tryTree = (
+    x: number,
+    z: number,
+    scale: number,
+    detailed: boolean,
+    minGround = 1.1,
+    maxGround = 36,
+  ): void => {
+    if (x > -9.5 && x < 9.5 && z > -8 && z < 9.5) return;
+    if (treeSpots.some(([tx, tz]) => (tx - x) ** 2 + (tz - z) ** 2 < 9)) return;
+    const ground = heightAt(x, z);
+    if (ground < minGround || ground > maxGround) return;
+    treeSpots.push([x, z]);
+    const parts = detailed ? nearTreeParts : farTreeParts;
+    parts.push({
+      ...transformPlant(detailed ? nearTreeData : farTreeData),
+      matrix: transformMatrix(x, ground - 0.14, z, rand() * Math.PI * 2, scale, scale, scale),
+    });
+    treeCount += 1;
+  };
+  for (const [x, z, sc] of [
+    [-22, -13, 1.35],
+    [24, -15, 1.45],
+    [-12, -22, 1.25],
+    [15, -24, 1.5],
+    [-32, -26, 1.55],
+    [33, -30, 1.6],
+    [40, -14, 1.35],
+    [-38, -8, 1.3],
+  ] as Array<[number, number, number]>) {
+    tryTree(x, z, sc, true, 1.0, 44);
+  }
+  for (let attempt = 0; attempt < 420 && treeCount < 48; attempt += 1) {
+    const x = (rand() - 0.5) * 240;
+    const z = -8 - rand() * 108;
+    const sc = 1.1 + rand() * 1.25;
+    const detailed = Math.abs(x) < 42 && z > -46 && treeCount < 40 && nearTreeParts.length < 14;
+    tryTree(x, z, sc, detailed, 1.8, 40);
+  }
+  for (let attempt = 0; attempt < 160 && treeCount < 58; attempt += 1) {
+    const side = rand() > 0.5 ? 1 : -1;
+    const x = side * (28 + rand() * 95);
+    const z = -6 + rand() * 32;
+    tryTree(x, z, 1.2 + rand() * 1.1, false, 2.0, 34);
+  }
+  const nearTreeGeometry = trackGeometry(mergeParts(nearTreeParts));
+  const farTreeGeometry = trackGeometry(mergeParts(farTreeParts));
+  const treeMaterial = trackMaterial(
+    new MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.88,
+      metalness: 0,
+      side: DoubleSide,
+    }),
+  );
+  const nearTrees = new Mesh(nearTreeGeometry, treeMaterial);
+  nearTrees.name = "ultra-water-cloud-forest-near";
+  nearTrees.castShadow = true;
+  nearTrees.receiveShadow = false;
+  nearTrees.frustumCulled = false;
+  root.add(nearTrees);
+  const farTrees = new Mesh(farTreeGeometry, treeMaterial);
+  farTrees.name = "ultra-water-cloud-forest";
+  farTrees.castShadow = true;
+  farTrees.frustumCulled = false;
+  root.add(farTrees);
 
   // ---- reef fish schools in the shallows -----------------------------------
   const fishGeometry = trackGeometry(buildCoastFishGeometry());
@@ -729,6 +859,7 @@ export function createCoastScene(options: {
     rockCount: rockSpecs.length,
     palmCount,
     bushCount,
+    treeCount,
     fishCount: fish.length,
   };
 

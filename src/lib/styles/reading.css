@@ -4207,27 +4207,6 @@ a.source-pill:hover {
   display: none;
 }
 
-/* 加载态：资产（AVIF/glTF/HDR）解码期间避免直接闪出 2D 首页，完成后让位给 3D 场景。 */
-.stream-home[data-room-state="loading"]::after {
-  content: "正在打开海景书房…";
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-  background: radial-gradient(
-    circle at 50% 42%,
-    var(--bg) 0%,
-    color-mix(in oklab, var(--bg) 86%, #173f45) 100%
-  );
-  color: var(--fg, currentColor);
-  font-size: 0.9rem;
-  letter-spacing: 0.12em;
-  text-align: center;
-  pointer-events: none;
-}
-
 .stream-home[data-room-state="loading"] .spatial-hud {
   opacity: 0;
   pointer-events: none;

@@ -325,3 +325,208 @@ export function buildCoastBush(): CoastPlantGeometry {
   }
   return geo.mesh();
 }
+
+/** 热带阔叶雨林冠层树（参考 Ultra Water v2 的云林植被层次；几何与配色为本场景适配）。 */
+export function buildCoastCanopyTree(detailed = true): CoastPlantGeometry {
+  const geo = createPlantBuilder();
+  const rand = randomStream(detailed ? 731 : 977);
+  const bark = [0.2, 0.145, 0.098];
+  const barkDark = [0.1, 0.075, 0.052];
+  const height = 2.5 + rand() * 1.0;
+  const leanX = (rand() - 0.5) * 0.7;
+  const leanZ = (rand() - 0.5) * 0.7;
+  const sides = detailed ? 6 : 4;
+  const rings = detailed ? 6 : 3;
+  const centerAt = (t: number): [number, number, number] => [
+    leanX * t * t,
+    height * t - 0.12,
+    leanZ * t * t,
+  ];
+  for (let r = 0; r < rings; r += 1) {
+    const t0 = r / rings;
+    const t1 = (r + 1) / rings;
+    const c0 = centerAt(t0);
+    const c1 = centerAt(t1);
+    const rad0 = 0.115 - 0.072 * t0 + 0.02 * (1 - t0) ** 4;
+    const rad1 = 0.115 - 0.072 * t1 + 0.02 * (1 - t1) ** 4;
+    const col = r < rings / 2 ? bark : barkDark;
+    const base = geo.point(c0[0], c0[1], c0[2], 0, 1, 0, col, 0.85);
+    for (let s = 0; s < sides; s += 1) {
+      const a = (s / sides) * Math.PI * 2 + r * 0.2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const shade0 = 0.72 + 0.28 * Math.max(0, ca * 0.6 + 0.55);
+      const shade1 = 0.72 + 0.28 * Math.max(0, ca * 0.6 + 0.55);
+      const p0 = geo.point(c0[0] + ca * rad0, c0[1], c0[2] + sa * rad0, ca, 0.15, sa, col, shade0);
+      const p1 = geo.point(c1[0] + ca * rad1, c1[1], c1[2] + sa * rad1, ca, 0.15, sa, col, shade1);
+      const nextA = ((s + 1) / sides) * Math.PI * 2 + r * 0.2;
+      // Store by casting to indices: vertices are emitted per ring step sequentially.
+      void p0;
+      void p1;
+      void nextA;
+      void base;
+    }
+    // Rebuild ring quads using the vertex indices emitted above (base + s + 1).
+    for (let s = 0; s < sides; s += 1) {
+      const a0 = (s / sides) * Math.PI * 2 + r * 0.2;
+      const a1 = ((s + 1) / sides) * Math.PI * 2 + r * 0.2;
+      const i00 = base + 1 + s * 2;
+      const i01 = base + 1 + s * 2 + 1;
+      const i10 = s === sides - 1 ? base + 1 : base + 1 + (s + 1) * 2;
+      const i11 = s === sides - 1 ? base + 2 : base + 1 + (s + 1) * 2 + 1;
+      void a0;
+      void a1;
+      geo.quad(i00, i10, i11, i01);
+    }
+  }
+  // 树冠：多主枝 + 折叠叶簇，形成连续的阔叶冠层。
+  const branches = detailed ? 9 : 5;
+  const sprays = detailed ? 7 : 4;
+  const greenDark = [0.115, 0.28, 0.095];
+  const greenMid = [0.215, 0.45, 0.15];
+  const greenLight = [0.37, 0.63, 0.23];
+  const greenPalette = [greenDark, greenMid, greenLight] as const;
+  for (let b = 0; b < branches; b += 1) {
+    const angle = b * 2.39996 + rand() * 0.7;
+    const t0 = 0.62 + rand() * 0.25;
+    const origin = centerAt(t0);
+    const reach = 0.75 + rand() * 0.65;
+    const lift = 0.5 + rand() * 0.65;
+    const tipX = origin[0] + Math.cos(angle) * reach;
+    const tipY = origin[1] + lift;
+    const tipZ = origin[2] + Math.sin(angle) * reach;
+    // 细枝
+    if (detailed) {
+      const bv0 = geo.point(
+        origin[0],
+        origin[1],
+        origin[2],
+        Math.cos(angle),
+        0.4,
+        Math.sin(angle),
+        bark,
+        0.55,
+      );
+      const bv1 = geo.point(
+        origin[0] + Math.cos(angle) * reach * 0.55,
+        origin[1] + lift * 0.7,
+        origin[2] + Math.sin(angle) * reach * 0.55,
+        Math.cos(angle),
+        0.6,
+        Math.sin(angle),
+        bark,
+        0.75,
+      );
+      const bv2 = geo.point(
+        tipX,
+        tipY,
+        tipZ,
+        Math.cos(angle),
+        0.8,
+        Math.sin(angle),
+        barkDark,
+        0.85,
+      );
+      geo.quad(bv0, bv1, bv2, bv1);
+    }
+    for (let k = 0; k < sprays; k += 1) {
+      const leafAngle = angle + (k - (sprays - 1) / 2) * 0.72 + (rand() - 0.5) * 0.3;
+      const len = 0.42 + rand() * 0.42;
+      const width = 0.15 + rand() * 0.15;
+      const droop = 0.25 + rand() * 0.35;
+      const dx = Math.cos(leafAngle);
+      const dz = Math.sin(leafAngle);
+      const sx = -dz;
+      const sz = dx;
+      const baseX = tipX + (rand() - 0.5) * 0.32;
+      const baseY = tipY + (rand() - 0.5) * 0.25 - 0.04;
+      const baseZ = tipZ + (rand() - 0.5) * 0.32;
+      const tone = (k % 3) as 0 | 1 | 2;
+      const palette = greenPalette[tone]!;
+      const segs = detailed ? 3 : 2;
+      let prevL = 0;
+      let prevR = 0;
+      for (let i = 0; i <= segs; i += 1) {
+        const t = i / segs;
+        const cx = baseX + dx * len * t;
+        const cy = baseY + (0.25 + rand() * 0.1) * len * t - droop * len * t * t;
+        const cz = baseZ + dz * len * t;
+        const w =
+          width * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, t * 0.94 + 0.06))), 0.65);
+        const lift = 0.08 * Math.sin(Math.PI * t);
+        const light = 0.55 + 0.45 * t + detailLight(tone);
+        const lIdx = geo.point(
+          cx + sx * w,
+          cy + lift,
+          cz + sz * w,
+          -sx * 0.3,
+          1,
+          -sz * 0.3,
+          palette,
+          light,
+        );
+        const rIdx = geo.point(
+          cx - sx * w,
+          cy + lift,
+          cz - sz * w,
+          sx * 0.3,
+          1,
+          sz * 0.3,
+          palette,
+          light,
+        );
+        if (i > 0) geo.quad(prevL, lIdx, rIdx, prevR);
+        prevL = lIdx;
+        prevR = rIdx;
+      }
+    }
+  }
+  // 中央冠顶
+  for (let k = 0; k < (detailed ? 5 : 3); k += 1) {
+    const a = k * 1.2566 + 0.4;
+    const dx = Math.cos(a);
+    const dz = Math.sin(a);
+    const top = centerAt(1);
+    const len = 0.6 + rand() * 0.4;
+    const width = 0.18 + rand() * 0.1;
+    const tone = k % 2 === 0 ? greenMid : greenLight;
+    const base = geo.point(top[0], top[1] + 0.1, top[2], dx * 0.2, 1, dz * 0.2, tone, 0.4);
+    const left = geo.point(
+      top[0] + dx * len * 0.5 - dz * width,
+      top[1] + 0.45,
+      top[2] + dz * len * 0.5 + dx * width,
+      -dz,
+      1,
+      dx,
+      tone,
+      0.72,
+    );
+    const right = geo.point(
+      top[0] + dx * len * 0.5 + dz * width,
+      top[1] + 0.45,
+      top[2] + dz * len * 0.5 - dx * width,
+      dz,
+      1,
+      -dx,
+      tone,
+      0.72,
+    );
+    const tip = geo.point(
+      top[0] + dx * len,
+      top[1] + 0.25,
+      top[2] + dz * len,
+      dx,
+      0.8,
+      dz,
+      tone,
+      1.0,
+    );
+    geo.cap(base, left, tip);
+    geo.cap(base, tip, right);
+  }
+  return geo.mesh();
+}
+
+function detailLight(tone: number): number {
+  return tone === 0 ? 0.02 : tone === 1 ? 0.08 : 0.2;
+}
