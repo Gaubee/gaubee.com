@@ -10,6 +10,7 @@
 - [x] 等待小游戏「潮汐拾贝」：`loading-game.ts` 纯 Canvas 2D 接贝壳(+1)/金贝壳(+3)、躲海胆(-1/清连击)、连击奖励、粒子/震动、pointer/触摸/方向键或 A/D、ResizeObserver + DPR、`destroy()` 回收 rAF/监听；加载屏与游戏为独立动态 chunk：4,638 B / 8,901 B raw（gzip 2,150 B / 3,244 B），均 ≤ 10 KiB，不占入口/CSS 预算。
 - [x] 验证：`coast.test.ts` 4/4；空间 E2E 40 passed / 8 skipped（4.3m；含融合首页单世界、加载屏真实进度与 ≤10KB 小游戏、目录 404 不加载引擎 chunk、`/coast/` 重定向、原有全部阅读/钓鱼/风铃/OS/深链用例）；最终构建复验融合首页/加载屏/无 WebGPU/目录 404 4/4；SSG E2E 76/76；全量单测 1013 passed / 4 既有无关失败（EventView 2 + publish-helper 2）；Rust 113/113；`pnpm check` 0 errors/3 既有 warnings；构建预算 HTML 48,361/51,200、CSS gzip 23,538/25,600、入口 gzip 7,760/8,192、递归 gzip 904,759/1,048,576。
 - [x] 最终构建预览（1440×900）三轮 60.33 fps、就绪 5.15s、0 console/page error；诊断 `renderer=webgpu/quality=high/antialias=msaa/engine=gelatin/ocean=webgpu-iffth-shore/birds=47/interactive=true`；桌面/移动加载屏截图与内外景截图验收通过。
+- [x] 发布：`dd6b306f`（代码）+ `ee53912a`（文档）推送 main；CI run `50458067019` 成功；watchtower 更新生产容器 `gaubeeos`（ghcr.io/gaubee/gaubee.com:latest，Up），线上 `index.html`/`spatial-room.js`/两个加载小 chunk 与构建产物哈希一致，`/sw.js` 为 `gaubee-sw-v10`，`/coast/` 200 且 meta refresh 回 `/`。生产 1440×900 冒烟：加载屏实际显示 11%→19%→34(0/22)→…→78(21/22)→90 并全程可玩小游戏 chunk，最终 60.33 fps、`ocean=webgpu-iffth-shore`、`coast=terrain:61952,rocks:11,palms:30,bushes:46,trees:58,fish:30`、`birds=47`、`decor` 含 `cloud-forest`、loader 清理、0 console/page errors；当前跨境冷缓存首次就绪约 82s（本地/线上实测资产链路约 150–240 KB/s，加载屏与真实阶段进度全程覆盖），暖缓存/本机预览 5.15s。
 
 ## 融合海岸与书房为单一世界（2026-12-19，Owner：要融合，不是两个）
 
