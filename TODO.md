@@ -2,6 +2,14 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 融合海岸与书房为单一世界（2026-12-19，Owner：要融合，不是两个）
+
+- [x] 清除双场景：删除 `coast-overlay.ts`、`static/reader3d/ultra-water/` 独立 3MB HTML、`data-room-state=coast`、`data-room-coast=open`、HUD/首页「海岸漫步」按钮与覆盖层样式；`/coast/` 改为静态重定向到 `/`；首页 `/` 直接启动唯一 WebGPU 场景（无 iframe、无覆盖层）。
+- [x] 移植 Ultra Water 真实海岸（MIT，`coast-upstream/` 保留许可证）：`coast-terrain.ts` 真实岛屿高度场/噪声/沙滩起伏/地形网格（61,952 tris）；`coast-rocks.ts` 玄武岩裂隙礁石与 3 座海蚀柱；`coast-flora.ts` 写实棕榈与灌木；`coast-scene.ts` 合并静态几何 + 26 条浅水鱼 + 4 条跃水鱼。
+- [x] 海面升级为引擎内置三阶 iFFT（256²）并烘焙岸线水深：浅水色、破浪、湿沙、焦散、太阳高光；径向海面网格 + `layer:'water'` 材质；诊断 `data-room-ocean=webgpu-iffth-shore`、`data-room-coast=terrain:61952,rocks:11,palms:24,bushes:30,fish:30`、`data-room-decor=fused-coast-study,...`。
+- [x] 默认书架机位抬高至 `(0.65,1.98,-3.5)`，首屏同时可见书架/书桌/阅读区与沙滩破浪、海蚀柱、棕榈、海鸟；海鸟改绕真实海蚀柱，天空全景转向蓝天海面；阅读/电脑/钓鱼/风铃/翻页/杂志/年卷/分享/深链全部保留。
+- [x] 验证：`coast.test.ts` 3 项；空间 E2E 39 passed / 8 skipped；SSG E2E 76/76；空间/阅读/SW 单测 150/150；全量单测 1012 passed / 4 既有无关失败；生产预览 1440×900 约 60.2 fps、就绪 4.3s、0 错误（既有 studio fog 警告除外）；构建预算 HTML 48,493/51,200、CSS gzip 23,538/25,600、入口 7,514/8,192、递归 895,478/1,048,576。
+
 ## 书房全量迁移 Gelatin 原生 WebGPU 与海岸世界（2026-12-18）
 
 - [x] 彻底移除 Three.js：删除 `three` / `@types/three` 依赖与全部源码导入；`three-*.ts` 重命名为 `scene-*.ts`；新增 `@gelatin/engine@1.7.3` 作为唯一 3D 渲染栈。

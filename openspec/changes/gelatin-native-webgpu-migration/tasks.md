@@ -21,3 +21,12 @@
 - [x] 缺失 WebGPU/adapter 拒绝仍直退 2D 且不显示海岸；catalog 404 进入书房失败回落静态首页；覆盖层模块拆 dynamic chunk 后入口预算 7,975/8,192 B
 - [x] 验证：空间 E2E 39 passed / 8 skipped；SSG 76/76；空间/阅读/SW 单测 147/147；原生 Chrome 定向 4/4；构建预算 HTML 49,232/51,200、CSS 23,565/25,600、入口 7,975/8,192、递归 887,335/1,048,576
 - [x] 提交 `7442f326` 推送 main；CI run `50368741280` 成功；生产已更新。冒烟：`/` 约 2.5s 出现 coast overlay（`data-room-state=coast`、无书房 canvas、Beach walk 60fps、约 1.10M tris、0 errors）；点「进入海景书房」后 URL 变 `/?view=3d`、overlay 消失、书房 `renderer=webgpu`/`items=18`/`interactive=true`、0 errors；`/coast/` 200；`/sw.js` 为 `gaubee-sw-v10`。
+
+## 真正融合：海岸元素并入书房单一 WebGPU 场景（2026-12-19，Owner：要融合不是两个）
+
+- [x] 移除双场景入口：删除 `coast-overlay.ts`、`static/reader3d/ultra-water/`（3MB HTML）、`data-room-state=coast`、`data-room-coast=open`、HUD/首页「海岸」按钮与覆盖层 CSS；`/coast/` 改为静态重定向到 `/`；首页 `/` 直接加载唯一书房+海岸世界
+- [x] 移植 Ultra Water（MIT，commit `bd84ec7`）：`coast-terrain.ts`（`islandHeight`/`noise`/`beachRelief`、176×176 非均匀地形 61,952 tris、露台垫层与沙/草/岩配色）、`coast-rocks.ts`（裂隙玄武岩礁石，3 座海蚀柱 + 8 处礁石/沙滩巨石）、`coast-flora.ts`（写实棕榈 + 灌木丛）、`coast-scene.ts`（合并几何 + 26 浅水鱼 + 4 跃水鱼）
+- [x] 海面升级：`RoomRenderer` 启用 `setOceanIfft`（3 级联 256²）与 `bakeShoreBathymetry(coastHeightAt, extent 420, res 256)`，径向海面网格、`layer:'water'` 材质、浅水/破浪/湿沙/焦散与太阳高光；`data-room-ocean=webgpu-iffth-shore`
+- [x] 视觉与交互：默认书架机位抬高至 `(0.65,1.98,-3.5)` 兼顾书架与海滩破浪；海鸟改绕真实海蚀柱；天空全景转向蓝天海面；旧程序化鸟岛/旧平面海面移除；阅读/电脑/钓鱼/风铃/翻页/杂志/年卷/分享/深链全部保持
+- [x] 测试：`coast.test.ts`（地形垫层/沙滩/海水/山体、地形网格范围与法线、礁石/棕榈/灌木几何 3 项）；空间 E2E 39 passed / 8 skipped（融合首页单世界断言、`/coast/` 重定向、无覆盖层/iframe）；SSG E2E 76/76；空间/阅读/SW 单测 150/150；全量单测 1012 passed / 4 既有无关失败；构建预算 HTML 48,493/51,200、CSS gzip 23,538/25,600、入口 7,514/8,192、递归 895,478/1,048,576
+- [x] 生产预览视觉与性能：1440×900 约 60.2 fps（p50 16.7ms/p95 17.4ms）、就绪约 4.3s、`roomCoast=terrain:61952,rocks:11,palms:24,bushes:30,fish:30`、0 console/page error（除既有 studio fog 警告）；外景/内景/竖屏已截图验收

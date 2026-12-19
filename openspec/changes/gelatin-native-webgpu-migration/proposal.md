@@ -22,3 +22,7 @@ Owner 2026-12-18 决策：不再保留 Three.js，把书房与 Gelatin Ultra Wat
   - 上游仓库没有鸟类模型（全仓检索无鸟资产）；书房保留 CC0 Mint 信天翁/海鸥，海岸世界覆盖海水、阳光沙滩、礁石/山、鱼群/珊瑚、棕榈/蕨类、瀑布河流等。
 - **首页默认进入海岸世界（2026-12-19 追加）**：Owner 反馈“看到的还是原版/一步到位用上库”，将 Gelatin Ultra Water 从隐藏入口提升为首页默认 3D 主体验；书房降为顶部「进入海景书房」一键切换的次场景（不提前加载房间引擎）。
 - **预算门禁**：空间递归依赖从 Three.js 栈的 365 KiB 增至 Gelatin 原生 WebGPU 栈 867 KiB；budget 上限由 512 KiB 调至 1024 KiB；海岸覆盖层逻辑拆为动态 chunk，空间入口保持 7,975/8,192 B。
+
+## 2026-12-19 追加（Owner 裁决：要融合，不是两个）
+
+Owner 明确否定「海岸覆盖层 ↔ 书房」双场景切换，要求真正融合：移除 `/reader3d/ultra-water/index.html` iframe、`coast-overlay.ts`、`data-room-state="coast"`、`/coast/` 独立页与「海岸」按钮；改为把 Ultra Water 的真实岛屿高度场、沙滩细节、玄武岩礁石、棕榈/灌木、鱼群与 iFFT 海面/岸线破浪全部移植进书房同一个 `@gelatin/engine` WebGPU 场景。首页 `/` 直接加载唯一世界，无 WebGPU 时仍保持 2D。相关实现位于 `coast-terrain.ts`/`coast-rocks.ts`/`coast-flora.ts`/`coast-scene.ts`，许可证保留在 `src/lib/spatial-room/coast-upstream/`。
