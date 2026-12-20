@@ -2,6 +2,20 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 渲染光影/清晰度、DPR 对齐、Worker 小游戏与上游 v2.0.3 动物替换（2026-12-20）
+
+- [x] 上游基线跟进 Ultra Water v2.0.3（`4f11734cd73b21addfb4a523631e9d019a16d1d4`）与 `@gelatin/engine@1.7.4`（Safari 26 WGSL 常量过滤、half-float carry 修复等）；`coast-upstream/LICENSE` 与 `THIRD_PARTY_NOTICES.md` 核对与上游一致。
+- [x] 光影/清晰度：移除 4K 天空全景球与 1K HDRI 双重环境，改用引擎 coastal 程序化大气（天空/IBL/反射/水面统一由场景 DirectionalLight 太阳驱动）；CSM 双级联阴影（`shadows:true`、`shadowSize:2048`、`shadowBounds` 覆盖书房与海岸 ±30 m，`shadowAutoUpdate:false`）；`ssr:true`、`ssao:0.85`、`ssgi:false`、AgX 色调映射；引擎时钟接入真实 `dt`（iFFT 海面/焦散/云/动物不再冻结）；书页画布倍率 1.5→2.0；地形 detail/normal 贴图 128²→512²。
+- [x] DPR 对齐：`engine.ts` 取消 1.75 起始上限与慢帧自动降分辨率，渲染像素比精确等于 `devicePixelRatio`（上限 `maxPixelRatio:2`）；1440×900@2x 实测画布 2880×1800、`data-room-dpr=2.0000`，实测 60.20 fps。
+- [x] 卡顿修复：修复 `materialInput(create=true)` 绕过签名缓存导致 352 条目重复转换的 ~3.4s 主线程长任务（缓存命中直接返回）。
+- [x] 主线程小游戏：`loading-game.ts` 改为 `OffscreenCanvas + Worker` 运行（主线程仅转发 pointer/键盘与分数；不支持时自动回退主线程），游戏 chunk 10,009 B raw ≤ 10 KiB；E2E 验证加载屏期间小游戏在 Worker 中运行、进度继续推进、ready 后清理。
+- [x] 上游动物替换：
+  - 海鸥：移植 `scripts/island/gull-body.mjs`/`gull-wing.mjs`/`gull-light.mjs` 并变换适配引擎帧 uniform/HDRI/CSM；程序化网格 10,647 顶点/17,862 tris，顶点着色器 `bendGullWing` 肩—肘—腕关节链弯曲 + 12 条航线（`coast-gulls.ts`）；注册为 `postOpaque` 自定义渲染 pass（`coast-animal-pass.ts`）。
+  - 鱼群：移植 `src/scene/shoal.js` 变换终稿的 570 顶点/932 tris 网格与 `sampleShoal`；3 群 45 尾本地浅湾鱼群，顶点着色器脊柱波动/胸鳍/尾鳍，片元着色器鳞片/眼/鳍膜/水体吸收/焦散/阴影；注册为 `postOpaque` 自定义渲染 pass。
+  - 移除 `mint_seagull`/`mint_albatross` GLB（2.9MB）、`hawaii_lava_beach_1k.hdr`/`4k.avif`（2.4MB）与未用 `waternormals.avif`；`scene-wildlife.ts` 退为诊断根节点（`birdCount=12`、`fish=45`）；诊断 `data-room-environment=procedural-coastal-atmo-v203`、`data-room-lighting=coastal-atmo-ibl+csm-shadow+ssr`。
+- [x] 验收：`pnpm -w run check` 0 errors/3 既有 warnings；空间单测 146/146（含新增海鸥/鱼群网格与采样 2 项）；空间 E2E 40 passed / 8 skipped（2.3m）；SSG E2E 76/76；全量单测 1015 passed / 4 既有无关失败（EventView 2 + publish-helper 2）；Rust 113/113；构建预算 HTML 48,361/51,200、CSS gzip 23,538/25,600、入口 gzip 7,761/8,192、递归 gzip 925,516/1,048,576；生产产物预览 1440×900 60.20 fps、0 console/page error、画布 2880×1800。
+- [x] 提交：`93bd2acd`（代码/资源/依赖/测试）；待文档提交推送 main 触发 `deploy-docker.yml`，watchtower 更新香港源站 `gaubeeos` 后做生产冒烟。
+
 ## 书房渲染升级、Ultra Water v2.0.2 跟进与加载小游戏（2026-12-19）
 
 - [x] 渲染升级：`mountViewer` 开启 `ssr:true`；environment `ssrStrength:1.0`、`ssaoStrength:0.8`、`shadowStrength:1.15`；VSM `shadowBounds` 扩为海岸 ±26 m（`center:[0,1.2,3]`、`back:40`、`near:0.5`、`far:90`、`singleCascade:true`）；地形 `receiveShadow` + 128² 程序化法线贴图；礁石/棕榈/灌木/云林投射阴影，礁石与近景棕榈接收阴影；玄武岩改为中性深色矿物分层 + 苔藓顶点色。

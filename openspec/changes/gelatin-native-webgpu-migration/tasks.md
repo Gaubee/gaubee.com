@@ -41,3 +41,13 @@
 - [x] 验证：`coast.test.ts` 4/4；空间 E2E 40 passed / 8 skipped（4.3m，含加载屏进度/小游戏/≤10KB chunk、目录 404 不加载引擎 chunk、融合首页、`/coast/` 重定向及全部既有功能）；最终构建复验 4 个关键回退用例通过；SSG E2E 76/76；全量单测 1013 passed / 4 既有无关失败；Rust 113/113；`pnpm check` 0 errors/3 既有 warnings；预算 HTML 48,361/51,200、CSS gzip 23,538/25,600、入口 gzip 7,760/8,192、递归 gzip 904,759/1,048,576
 - [x] 最终构建预览：1440×900 三轮 60.33 fps、就绪 5.15s、0 console/page error；`roomOcean=webgpu-iffth-shore`、`roomCoast=terrain:61952,rocks:11,palms:30,bushes:46,trees:58,fish:30`、`roomBirds=47`；桌面/移动加载屏与内外景截图验收通过
 - [x] 发布：`dd6b306f`（代码）+ `ee53912a`（文档）推送 main；CI run `50458067019` 成功；watchtower 更新生产容器 `gaubeeos`（`ghcr.io/gaubee/gaubee.com:latest` Up），线上 `index.html`/`spatial-room.js`/两个加载 chunk 与构建产物逐字节一致，`/sw.js` v10、`/coast/` 200 跳回 `/`；生产冒烟 loading 11→19→34(0/22)→…→78(21/22)→90 全程显示进度与小游戏，最终 60.33 fps、`coast` 含 `trees:58`、`birds=47`、loader 清除、0 console/page errors；跨境冷缓存首次就绪约 82s（当前资产链路实测约 150–240 KB/s，进度屏与小游戏覆盖全程）
+
+## 渲染光影/DPI 对齐、Worker 小游戏与上游 v2.0.3 动物（2026-12-20）
+
+- [x] 上游 v2.0.3（`4f11734c`）与 `@gelatin/engine@1.7.4`；LICENSE 与 notices 核对一致
+- [x] 渲染：coastal 程序化大气 + 场景太阳驱动 CSM（2048、±30m）；移除 4K 天空全景与 HDRI 双重环境；`ssr` + `ssao .85` + `ssgi:false` + AgX；引擎真实 `dt` 时钟；地形 512² 纹理；书页 2.0×
+- [x] DPR：取消 1.75 起始上限/自动降档，渲染 DPR 精确等于设备 DPR（上限 2）；1440×900@2x 2880×1800 实测 60.20fps
+- [x] 卡顿：修复 `materialInput(create=true)` 绕过签名的 352 条目重复转换长任务
+- [x] 小游戏：OffscreenCanvas+Worker（回退主线程），chunk 10,009 B ≤ 10 KiB；E2E 加载屏用例通过
+- [x] 动物：上游程序化海鸥（10,647 verts/17,862 tris、`bendGullWing`、12 航线）+ shoal 鱼群（570 verts/932 tris、3 群 45 尾）自定义 postOpaque pass；移除 Mint seagull/albatross GLB、HDRI、4K 全景、waternormals；诊断 environment=procedural-coastal-atmo-v203、birds=12、fish=45
+- [x] 验证：`pnpm check` 0 errors；空间单测 146/146；空间 E2E 40 passed/8 skipped；SSG E2E 76/76；全量单测 1015 passed/4 既有失败；Rust 113/113；预算 HTML 48,361/51,200、CSS 23,538/25,600、入口 7,761/8,192、递归 925,516/1,048,576；生产预览 60.20fps、0 errors

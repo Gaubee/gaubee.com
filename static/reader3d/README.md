@@ -17,14 +17,13 @@ All external models and PBR textures are CC0 from [Poly Haven](https://polyhaven
 - `wood_floor_deck` 2K (deck_diff / deck_normal / deck_arm) — https://polyhaven.com/a/wood_floor_deck
 - `teak_veneer` 1K (teak_diff / teak_normal / teak_arm) — https://polyhaven.com/a/teak_veneer
 - `hessian_230` 1K (rug_diff / rug_normal / rug_arm) — https://polyhaven.com/a/hessian_230
-- `waternormals.avif` — Three.js examples water normal map (MIT project asset) — https://github.com/mrdoob/three.js/blob/dev/examples/textures/waternormals.jpg
 
 ## Procedural additions (2026-12-17)
 
 No additional external assets are downloaded for these; all geometry/materials are generated in code:
 
 - Procedural basalt bird islands (Mokulua-style twin sea stacks + distant stack), vertex-colored rock/vegetation/guano with a generated rock texture, foam rings and instanced scrub (`three-wildlife.ts`).
-- Fallback procedural seabird flocks (only used when GLB models are absent; production uses Mint CC0 albatross/seagull GLBs below).
+- 程序化海鸥群（`coast-gull-mesh.ts` + `coast-gull-shader.ts`，上游 v2.0.3 MIT 网格/着色器，12 条航线）与程序化 shoal 鱼群（`coast-shoal.ts` + `coast-shoal-shader.ts`，3 群 45 尾）。
 - Deck fishing gear (rod rack, two rods, tackle box, bucket, landing net), animated active rod/line/bobber/ripples/fish (`three-fishing.ts`).
 - Wind-chime physics/audio (procedural visuals only used as fallback; production renders the Mint CC0 GLB below) with physically simulated clapper/tube collisions and synthesized Web Audio metal-bar tones (`three-chimes.ts`, `wind-chime-physics.ts`, `wind-chime-audio.ts`).
 
@@ -32,11 +31,9 @@ No additional external assets are downloaded for these; all geometry/materials a
 
 Downloaded from Mint's free CC0 3D model library (CC0 1.0, no attribution required):
 
-- `models/mint_seagull/mint_seagull.glb` — https://mint.gg/free-3d-models/seagull (18,824 tris, PBR diffuse/ORM/normal)
-- `models/mint_albatross/mint_albatross.glb` — https://mint.gg/free-3d-models/wandering-albatross (18,642 tris, PBR diffuse/ORM/normal)
 - `models/mint_wind_chimes/mint_wind_chimes.glb` — https://mint.gg/free-3d-models/wind-chimes (19,052 tris, PBR diffuse/ORM/normal)
 
-The 3D room uses these as instanced perched/flock albatross & seagull visuals and as the hanging wind-chime visual, while collision sound remains driven by the physical clapper/tube simulation.
+海鸥与鱼群已改为程序化 WebGPU 自定义 pass；仅保留 `mint_wind_chimes` 作为吊挂风铃视觉，碰撞声由物理撞锤/管体模拟驱动。
 
 ## Fused Ultra Water coast (2026-12-19)
 
@@ -49,18 +46,28 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 - `coast-flora.ts`：弯曲树干、叶痕环与羽状叶的棕榈树几何，另加轻量灌木丛
 - `coast-scene.ts`：引擎内置三阶 iFFT 海面 + 岸线破浪/浅水/湿沙，以及基于上游 shoal 鱼形几何的鱼群（含跃水鱼群）
 
-海面、沙滩、礁石、棕榈/灌木、山体、鱼群与书房露台处于同一画布、同一相机、同一渲染栈。原始 MIT 许可证与第三方声明保留在 `src/lib/spatial-room/coast-upstream/`。上游项目没有鸟类模型；书房继续使用 CC0 Mint 信天翁/海鸥模型。
+海面、沙滩、礁石、棕榈/灌木、山体、鱼群与书房露台处于同一画布、同一相机、同一渲染栈。原始 MIT 许可证与第三方声明保留在 `src/lib/spatial-room/coast-upstream/`。上游项目没有鸟类模型；书房现使用从上游 v2.0.3 移植的程序化海鸥与 shoal 鱼群着色器（见下）。
 
 ## 上游 v2.0.2 跟进与渲染升级（2026-12-19）
 
 基线由 `bd84ec7` 跟进至 [IanCadle/gelatin-ultra-water-native](https://github.com/IanCadle/gelatin-ultra-water-native) v2.0.2（`b65fd6de6ed5cb34e34c9e109b7c2a8f0b7ce17b`）；`LICENSE` 与 `THIRD_PARTY_NOTICES.md` 已核对与上游一致。上游 v2 的大部分改动位于 `native/photo`、`native/realism` 与 `scripts/island/*` 的构建期变换；本项目按其思路在 `src/lib/spatial-room/` 内适配，不引入上游整页运行时：
 
-- `coast-gulls.ts`：移植 `scripts/island/gull-flight.mjs` 的连续滑翔—扑翼、向心转弯 bank 与高度微分公式，生成 9 条跨海航线驱动 `mint_seagull` 实例（`coast-soaring-gulls`）。
+- `coast-gulls.ts`：移植 `scripts/island/gull-flight.mjs` 的连续滑翔—扑翼、向心转弯 bank 与高度微分公式，生成 12 条跨海航线；由 `coast-animal-pass.ts` 以程序化海鸥网格 + `bendGullWing` 关节链着色器在自定义 `postOpaque` pass 绘制。
 - `coast-flora.ts`：新增热带阔叶雨林冠层树 `buildCoastCanopyTree`（近/远合并网格共 58 棵，并入 `data-room-coast` 的 `trees` 字段）。
 - `coast-rocks.ts` / `coast-scene.ts`：玄武岩矿物分层与潮线苔藓顶点色、地形 128² 程序化法线贴图；地形接收 VSM 阴影，礁石、棕榈、灌木与云林投射阴影。
-- 渲染：`mountViewer` 开启 SSR（`ssrStrength:1.0`、`ssaoStrength:0.8`、`shadowStrength:1.15`），`shadowBounds` 覆盖海岸 ±26 m；保留 4× MSAA 与原生 WebGPU。
+- 渲染：`mountViewer` 开启 SSR、CSM 2048、`shadowBounds` 覆盖书房与海岸 ±30 m；移除 4K 天空全景与 HDRI 双重环境，统一为 coastal 程序化大气。
 
 加载体验（不依赖上游资产）：
 
-- `loading-screen.ts` 显示真实阶段进度（目录 → 引擎 → 22 项资源计数 → 地形/海岸 → WebGPU 管线 → 首帧），完成/失败/停止都会销毁。
+- `loading-screen.ts` 显示真实阶段进度（目录 → 引擎 → 17 项资源计数 → 地形/海岸 → WebGPU 管线 → 首帧），完成/失败/停止都会销毁。
 - `loading-game.ts` 为纯 Canvas 2D 小游戏「潮汐拾贝」（接贝壳/金贝壳、躲海胆、连击、键盘/触摸/指针）；加载屏与游戏是两个独立动态 chunk：4,638 B / 8,901 B raw（gzip 2,150 B / 3,244 B），不占入口与 CSS 预算。
+
+## 上游 v2.0.3 与引擎 1.7.4、光影/清晰度升级（2026-12-20）
+
+基线跟进至 Ultra Water v2.0.3（`4f11734cd73b21addfb4a523631e9d019a16d1d4`）；`@gelatin/engine` 1.7.4。移除 `hawaii_lava_beach_1k.hdr`（1.6MB）、`hawaii_lava_beach_4k.avif`（817KB）、`mint_seagull.glb`/`mint_albatross.glb`（2.9MB）与 `waternormals.avif`，改由程序化天空/海鸥/鱼群覆盖：
+
+- `coast-gull-mesh.ts` / `coast-gull-shader.ts`：上游 `gull-body.mjs`/`gull-wing.mjs`/`gull-light.mjs` 的网格与着色器移植（10,647 顶点、17,862 tris；20B 顶点布局、uint16 索引；顶点着色器肩—肘—腕关节链弯曲，片元着色器按羽毛材质绘制并接引擎阴影/HDRI）。
+- `coast-shoal.ts` / `coast-shoal-shader.ts`：上游 `shoal.js` 变换终稿移植（570 顶点、932 tris、3 群 45 尾；脊柱波动、胸鳍拍动、尾鳍摆动、鳞片/眼/鳍膜、水体吸收、焦散与 CSM 阴影）。
+- `coast-animal-pass.ts`：两个 `postOpaque` 自定义 pass 挂到引擎主场景帧 uniform，按真实帧时间驱动。
+- 光影：coastal 程序化大气（天空/IBL/反射/水面共享太阳），CSM 2048 单/双级联，`ssr` + SSAO，AgX；书页画布倍率 2.0、地形 detail/normal 512²。
+- 加载体验：小游戏在 `OffscreenCanvas + Worker` 中运行（主线程仅转发输入/分数，回退主线程）；加载屏与游戏仍为独立动态 chunk（10,009 B ≤ 10 KiB）。

@@ -29,6 +29,15 @@
 - 海岸内容：云林冠层树 `buildCoastCanopyTree(detailed)` 加入近景与远景两个合并网格，共 58 棵；棕榈 30、灌木 46、礁石 11、地形 61,952 tris、鱼 30；玄武岩采用矿物分层 + 潮线苔藓顶点色（材质 `color:0xffffff` 全烘焙）。
 - 海鸥：`coast-gulls.ts` 移植上游 v2 `scripts/island/gull-flight.mjs` 的连续滑翔—扑翼/向心 bank/高度微分公式，生成 9 条本地跨海航线；`scene-wildlife.ts` 以 `mint_seagull` 几何实例化 `coast-soaring-gulls`，总鸟数 47。
 - 诊断：`data-room-coast="terrain:<tris>,rocks:<n>,palms:<n>,bushes:<n>,trees:<n>,fish:<n>"`；`data-room-decor` 含 `cloud-forest`。
-- 加载屏：仅当 WebGPU adapter 探测通过后动态加载 `loading-screen.ts`；`RoomEngineOptions.onProgress` 驱动单调 0..100 的真实阶段进度（5/11/19/27 → 32/34..82/87/90/98 → 100），资源阶段显示 `done/total`（22 项）；两处 rAF 让帧避免阻塞首绘；成功、失败或停止都调用 `destroy()` 移除 DOM 并销毁游戏。
+- 加载屏：仅当 WebGPU adapter 探测通过后动态加载 `loading-screen.ts`；`RoomEngineOptions.onProgress` 驱动单调 0..100 的真实阶段进度（5/11/19/27 → 32/34..82/87/90/98 → 100），资源阶段显示 `done/total`（17 项）；两处 rAF 让帧避免阻塞首绘；成功、失败或停止都调用 `destroy()` 移除 DOM 并销毁游戏。
 - 小游戏：`loading-game.ts` 提供 Canvas 2D「潮汐拾贝」（篮子接贝壳 +1 / 金贝壳 +3、躲海胆 -1 并清连击，连击奖励，粒子/震动，pointer/触摸/方向键或 A/D，ResizeObserver + DPR）；关闭时回收 rAF、事件监听与 ResizeObserver。加载屏与游戏为独立动态 chunk：raw 4,638 B / 8,901 B（gzip 2,150 B / 3,244 B），均 ≤ 10 KiB，不占入口 HTML/CSS 预算。
 - 回退约束：缺失 WebGPU、adapter 拒绝、目录 404 时都不加载书房引擎 chunk；目录 404 允许出现加载屏/小游戏小 chunk 与加载进度，但不得下载含 `webgpu-iffth-shore` 的引擎 chunk，也不得重试目录请求。
+
+## R4 渲染光影/DPI 对齐、Worker 小游戏与上游 v2.0.3 动物（2026-12-20）
+
+- 上游基线与引擎：Ultra Water v2.0.3（`4f11734cd73b21addfb4a523631e9d019a16d1d4`，`LICENSE`/`THIRD_PARTY_NOTICES.md` 与上游一致）；`@gelatin/engine@1.7.4`。
+- 光影：移除 4K 天空全景球与 HDRI 双重环境，统一使用引擎 coastal 程序化大气（`data-room-environment="procedural-coastal-atmo-v203"`、`data-room-lighting="coastal-atmo-ibl+csm-shadow+ssr"`）；太阳由场景 DirectionalLight 驱动（方向/颜色/强度/曝光/雾同步到环境）；CSM 双级联（`shadows:true`、`shadowSize:2048`、`shadowBounds` ±30 m 单级联优先）；`ssr:true`、`ssao:0.85`、`ssgi:false`；真实 `dt` 驱动引擎时钟（iFFT/焦散/云/动物动画连续）；书页画布 2.0×；地形 detail/normal 512²。
+- DPR：渲染像素比等于设备 `devicePixelRatio`（上限 `maxPixelRatio:2`，取消 1.75 起始与自动降档）；1440×900@2x 画布 2880×1800 且 `data-room-dpr=2.0000`，60fps。
+- 性能：修复材质缓存绕过造成的 352 条目重复转换主线程长任务；`mountViewer` 使用 CSM、关闭 SSGI，2880×1800 MSAA4 下实测约 60fps。
+- 小游戏：`loading-game.ts` 在 `OffscreenCanvas + Worker` 中运行（主线程仅输入转发/分数回显，失败回退主线程）；游戏 chunk ≤ 10 KiB（10,009 B raw）。
+- 动物：海鸥为上游程序化网格（10,647 顶点/17,862 tris、`bendGullWing` 翼关节弯曲、12 条航线）自定义 `postOpaque` pass；鱼群为上游 `shoal`（570 顶点/932 tris、3 群 45 尾、脊柱/胸鳍/尾鳍+鳞片/焦散/阴影）自定义 `postOpaque` pass；移除 Mint 海鸥/信天翁 GLB、1K HDRI 与 4K 天空全景；诊断 `data-room-birds=12`、`data-room-coast` 含 `fish:45`。

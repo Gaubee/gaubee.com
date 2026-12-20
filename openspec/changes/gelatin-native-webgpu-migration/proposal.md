@@ -32,3 +32,10 @@ Owner 明确否定「海岸覆盖层 ↔ 书房」双场景切换，要求真正
 - **渲染**：`mountViewer` 开启 `ssr:true`，environment 启用 `ssrStrength:1.0` / `ssaoStrength:0.8` / `shadowStrength:1.15`；VSM `shadowBounds` 扩到海岸 ±26 m（back 40 / far 90，单级联）；地形 `receiveShadow` 并加 128² 程序化法线贴图；礁石、棕榈、灌木、云林全部投射阴影。
 - **上游跟进**：基线从 `bd84ec7` 跟进到 Ultra Water v2.0.2（`b65fd6de6ed5cb34e34c9e109b7c2a8f0b7ce17b`）。适配 `scripts/island/gull-flight.mjs` 为 `coast-gulls.ts`（9 条跨海滑翔/扑翼航线），移植雨林冠层层次为 `buildCoastCanopyTree`（58 棵），玄武岩加入矿物分层与苔藓顶点色；`LICENSE`/`THIRD_PARTY_NOTICES.md` 与上游一致。
 - **加载进度与小游戏**：WebGPU adapter 探测通过后立刻挂载加载屏，`onProgress` 贯穿目录/引擎/资源/地形/WebGPU 管线/首帧真实阶段；等待期间提供独立动态 chunk 的 Canvas 2D 小游戏「潮汐拾贝」，加载屏 4,638 B raw（gzip 2,150 B）、游戏 8,901 B raw（gzip 3,244 B），均 ≤ 10 KiB，不增加入口与 CSS 预算。
+
+## 2026-12-20 追加：光影/DPI 对齐、Worker 小游戏与上游 v2.0.3 动物
+
+- **上游与引擎**：基线更新到 Ultra Water v2.0.3（`4f11734c`）；`@gelatin/engine` 升级 1.7.4。
+- **光影/清晰度**：去掉 4K 全景球 + HDRI 双重环境，改用 coastal 程序化大气与场景太阳一致的 CSM 阴影；引擎时钟接入真实 `dt`；书页 2×、地形 512² 细节纹理。
+- **DPI 对齐与流畅度**：渲染像素比等于设备 DPR（1440×900@2x → 2880×1800）且 60fps；修复材质缓存导致的长任务；小游戏迁 `OffscreenCanvas + Worker` 并保持 ≤10 KiB chunk。
+- **动物替换**：移植上游程序化海鸥（关节弯曲/12 航线）与 shoal 鱼群（3 群 45 尾/鳞片/焦散）为自定义 `postOpaque` pass，移除 Mimic 静态鸟 GLB 与 HDRI/天空全景资源。
