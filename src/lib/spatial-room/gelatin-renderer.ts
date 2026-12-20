@@ -77,12 +77,21 @@ export interface OceanMountOptions {
 }
 
 export interface RoomRendererMountOptions {
-  hdriUrl?: string;
-  hdriIntensity?: number;
   ocean?: OceanMountOptions;
+  /** 注册额外自定义渲染通道（鱼群/海鸥），在管线预热前调用。 */
+  attachPasses?: (viewer: ViewerHandle) => void;
   onContextLost?: () => void;
   signal?: AbortSignal;
 }
+
+interface SceneSun {
+  dir: [number, number, number];
+  color: [number, number, number];
+  intensity: number;
+}
+
+const BASE_AMBIENT = 0.85;
+const DEFAULT_SUN_DIR: [number, number, number] = [-0.343, 0.597, 0.727];
 
 export class RoomRenderer {
   private viewer: ViewerHandle | null = null;
@@ -95,8 +104,7 @@ export class RoomRenderer {
   private materials = new Map<AnyMaterial, MaterialState>();
   private lightsSignature = "";
   private cameraSignature = "";
-  private envIntensity = 1;
-  private lastEnvIntensity = Number.NaN;
+  private environmentSignature = "";
   private lastWarnings = new Set<string>();
   private oceanReady = false;
 
@@ -152,7 +160,6 @@ export class RoomRenderer {
     this.canvas = canvas;
     this.wrapperScene = scene;
     this.wrapperCamera = camera;
-    this.envIntensity = scene.environmentIntensity ?? 1;
     scene.updateMatrixWorld(true);
     camera.updateMatrixWorld(true);
     const scan = this.scanScene(scene);
@@ -171,12 +178,15 @@ export class RoomRenderer {
         quality: "high",
         msaa: 4,
         ssr: true,
+        ssgi: false,
         maxDpr: 2,
         interactive: false,
         continuous: false,
         autoFrame: false,
         drs: false,
-        shadows: "vsm",
+        shadows: true,
+        shadowSize: 2048,
+        toneMapping: "agx",
         environment: source.environment as never,
         camera: {
           eye: camera.position.toArray(),
@@ -197,18 +207,11 @@ export class RoomRenderer {
     );
     this.viewer = viewer;
     (viewer as unknown as { setAutoRender?: (enabled: boolean) => void }).setAutoRender?.(false);
+    // 渲染分辨率与设备 DPR 精确对齐：mount 后按真实 canvas 像素重设一次，
+    // 避免与 viewer 内部 DPR 追踪出现 1.75/2 的错位。
+    this.applySize();
+    this.environmentSignature = this.environmentSignatureFor(scene);
     this.mounted = true;
-    if (options.hdriUrl) {
-      try {
-        await viewer.setHDRI(options.hdriUrl, {
-          intensity: options.hdriIntensity ?? scene.environmentIntensity ?? 1.05,
-          rotation: 0,
-          background: false,
-        });
-      } catch (error) {
-        console.warn("[spatial-room] HDRI load failed", error);
-      }
-    }
     if (options.ocean) {
       try {
         const ocean = options.ocean;
@@ -226,6 +229,12 @@ export class RoomRenderer {
           shoreWaveAmp: 0.55,
           shoreWetness: 1.2,
           speed: 1,
+          absorption: [0.255, 0.082, 0.051],
+          scatterColor: [0.003, 0.037, 0.059],
+          foamTint: [0.82, 0.89, 0.92],
+          sssStrength: 1.15,
+          glintStrength: 0.85,
+          causticStrength: 1.35,
           ...ocean.ifft,
           waterLevel: ocean.waterLevel,
         } as never);
@@ -238,6 +247,13 @@ export class RoomRenderer {
         this.oceanReady = true;
       } catch (error) {
         console.warn("[spatial-room] iFFT ocean setup failed", error);
+      }
+    }
+    if (options.attachPasses) {
+      try {
+        options.attachPasses(viewer);
+      } catch (error) {
+        console.warn("[spatial-room] custom render pass registration failed", error);
       }
     }
     try {
@@ -354,33 +370,39 @@ export class RoomRenderer {
       });
     }
     const lights = this.buildLights(scene);
+    const sun = this.sceneSun(scene);
     const environment = {
-      preset: "studio",
-      sunIntensity: 0,
-      ambientIntensity: 0.45,
+      preset: "coastal",
+      sunIntensity: sun.intensity,
+      sunColor: sun.color,
+      sunDir: sun.dir,
+      ambientIntensity: BASE_AMBIENT * (scene.environmentIntensity ?? 1),
       softboxes: [],
-      cloudCoverage: 0.12,
-      fogDensity: (scene.fog as { density?: number } | null)?.density ?? 0.0012,
-      skyHorizon: "#a9c6d6",
-      sunDir: [-0.34, 0.6, 0.72],
+      cloudCoverage: 0.36,
+      fogDensity: 0.0011,
+      fogHeightFalloff: 0.035,
+      skyZenith: [0.065, 0.22, 0.56],
+      skyHorizon: [0.58, 0.74, 0.88],
+      groundColor: [0.14, 0.19, 0.16],
       waterLevel: options.ocean?.waterLevel ?? -0.62,
-      windSpeed: 9.5,
+      windSpeed: 11.5,
       windDir: [0.85, 0.52],
-      ssrStrength: 1.0,
-      ssaoStrength: 0.8,
-      shadowStrength: 1.15,
+      ssrStrength: 0.95,
+      ssaoStrength: 0.85,
+      ssgiStrength: 0.22,
+      shadowStrength: 1.05,
+      shadowRange: 0,
       exposure: this.toneMappingExposure,
-      hdriBackground: false,
       shadowAutoUpdate: false,
       shadowBounds: {
-        center: [0, 1.2, 3],
-        left: -26,
-        right: 26,
-        bottom: -26,
-        top: 26,
-        back: 40,
+        center: [0, 1.2, 14],
+        left: -30,
+        right: 30,
+        bottom: -30,
+        top: 30,
+        back: 42,
         near: 0.5,
-        far: 90,
+        far: 96,
         singleCascade: true,
       },
     };
@@ -392,29 +414,42 @@ export class RoomRenderer {
     };
   }
 
-  private buildLights(scene: Scene): Record<string, unknown>[] {
-    const lights: Record<string, unknown>[] = [];
+  /** 书房 DirectionalLight 是引擎内唯一太阳：方向取指向太阳的单位向量（-lightDir），
+   * 颜色/强度直接驱动引擎的 PBR 直射光、CSM 阴影、天空与水面高光。 */
+  private sceneSun(scene: Scene): SceneSun {
+    let found: {
+      dir: [number, number, number];
+      color: [number, number, number];
+      intensity: number;
+    } | null = null;
     const sunPos = new Vector3();
     const targetPos = new Vector3();
     scene.traverse((object) => {
-      if ((object as DirectionalLight).isLight && object instanceof DirectionalLight) {
-        const light = object as DirectionalLight;
-        sunPos.setFromMatrixPosition(light.matrixWorld);
-        if (light.target) {
-          light.target.updateWorldMatrix(true, false);
-          targetPos.setFromMatrixPosition(light.target.matrixWorld);
-        } else {
-          targetPos.set(0, 0, 0);
-        }
-        const dir = targetPos.clone().sub(sunPos).normalize();
-        lights.push({
-          id: `dir${light._renderId}`,
-          type: "directional",
-          dir: dir.toArray(),
-          color: light.color.toArray(),
-          intensity: light.intensity,
-        });
-      } else if (object instanceof PointLight) {
+      if (found || !(object instanceof DirectionalLight)) return;
+      const light = object as DirectionalLight;
+      sunPos.setFromMatrixPosition(light.matrixWorld);
+      if (light.target) {
+        light.target.updateWorldMatrix(true, false);
+        targetPos.setFromMatrixPosition(light.target.matrixWorld);
+      } else {
+        targetPos.set(0, 0, 0);
+      }
+      const travel = targetPos.clone().sub(sunPos).normalize().multiplyScalar(-1);
+      const c = light.color.toArray();
+      found = {
+        dir: [travel.x, travel.y, travel.z],
+        color: [c[0], c[1], c[2]],
+        intensity: light.intensity,
+      };
+    });
+    return found ?? { dir: DEFAULT_SUN_DIR, color: [1, 0.93, 0.82], intensity: 2.55 };
+  }
+
+  private buildLights(scene: Scene): Record<string, unknown>[] {
+    const lights: Record<string, unknown>[] = [];
+    scene.traverse((object) => {
+      if (object instanceof DirectionalLight) return;
+      if (object instanceof PointLight) {
         const light = object as PointLight;
         const pos = new Vector3().setFromMatrixPosition(light.matrixWorld);
         lights.push({
@@ -429,6 +464,37 @@ export class RoomRenderer {
       }
     });
     return lights;
+  }
+
+  private environmentSignatureFor(scene: Scene): string {
+    const sun = this.sceneSun(scene);
+    const fog = (scene.fog as { density?: number } | null)?.density ?? 0.0012;
+    return [
+      (scene.environmentIntensity ?? 1).toFixed(4),
+      this.toneMappingExposure.toFixed(4),
+      sun.dir.map((v) => v.toFixed(4)).join(","),
+      sun.color.map((v) => v.toFixed(4)).join(","),
+      sun.intensity.toFixed(4),
+      fog.toFixed(6),
+    ].join("|");
+  }
+
+  private applySceneEnvironment(scene: Scene): void {
+    if (!this.viewer) return;
+    const signature = this.environmentSignatureFor(scene);
+    if (signature === this.environmentSignature) return;
+    this.environmentSignature = signature;
+    const sun = this.sceneSun(scene);
+    const fog = (scene.fog as { density?: number } | null)?.density ?? 0.0012;
+    this.viewer.setEnvironment({
+      preset: "coastal",
+      sunIntensity: sun.intensity,
+      sunColor: sun.color,
+      sunDir: sun.dir,
+      ambientIntensity: BASE_AMBIENT * (scene.environmentIntensity ?? 1),
+      fogDensity: fog,
+      exposure: this.toneMappingExposure,
+    } as never);
   }
 
   private materialInput(material: AnyMaterial, create = false): Record<string, unknown> | null {
@@ -459,6 +525,7 @@ export class RoomRenderer {
     const existing = this.materials.get(material as never);
     if (!create && existing && existing.signature === signature) return existing.input;
     if (existing) {
+      if (existing.signature === signature) return existing.input;
       const next = native.toGelatin!.call(native);
       const patch: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(next)) {
@@ -800,21 +867,10 @@ export class RoomRenderer {
       this.lightsSignature = lightSig;
       this.viewer.setLights(lights as never);
     }
-    // Environment / exposure changes.
-    const envIntensity = scene.environmentIntensity ?? 1;
-    if (envIntensity !== this.lastEnvIntensity) {
-      this.lastEnvIntensity = envIntensity;
-      this.viewer.setEnvironment({ hdriIntensity: envIntensity } as never);
-    }
-    const exposure = this.toneMappingExposure;
-    if (this.lastExposure !== exposure) {
-      this.lastExposure = exposure;
-      this.viewer.setEnvironment({ exposure } as never);
-    }
+    // 太阳/环境强度/曝光/雾统一由 coastal 环境驱动。
+    this.applySceneEnvironment(scene);
     this.syncLines(scan);
   }
-
-  private lastExposure = Number.NaN;
 
   private syncLines(scan: ScanEntry[]): void {
     if (!this.viewer) return;
@@ -897,22 +953,16 @@ export class RoomRenderer {
     );
   }
 
-  render(scene: Scene, camera: PerspectiveCamera): void {
+  render(scene: Scene, camera: PerspectiveCamera, dt = 0): void {
     if (!this.viewer || this.disposed) return;
     this.wrapperScene = scene;
     this.wrapperCamera = camera;
     this.updateCamera(camera);
     this.syncScene(scene);
-    // Draw a synchronous frame without waiting for the GPU queue.
-    void this.viewer.advance(0, { waitGpu: false, resumeRealtime: false });
-  }
-
-  setHDRI(url: string, opts?: { intensity?: number; background?: boolean }): void {
-    if (!this.viewer) return;
-    void this.viewer.setHDRI(url, {
-      intensity: opts?.intensity ?? 1,
-      background: opts?.background ?? false,
-    });
+    // 把真实帧间隔推进到 viewer 时钟：iFFT 海面、焦散、天空云与自定义动物 pass
+    // 都以 ctx.time 为唯一时间源，dt=0（暂停/静止重绘）时画面保持不变。
+    const step = Math.max(0, Math.min(0.25, Number.isFinite(dt) ? dt : 0));
+    void this.viewer.advance(step, { waitGpu: false, resumeRealtime: false });
   }
 
   setOceanOptions(options?: Record<string, unknown>): void {

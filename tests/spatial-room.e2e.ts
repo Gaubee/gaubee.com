@@ -860,9 +860,7 @@ for (const viewport of VIEWPORTS) {
       const canvas = host.locator("canvas");
       await expect
         .poll(() => readRoomAttribute(page, "data-room-environment"), { timeout: 30_000 })
-        .toMatch(
-          /^(ultra-water-coast-hdr-1k|hawaii-lava-beach-hdr-1k|hawaii-lava-beach-panorama-2k|procedural)$/,
-        );
+        .toMatch(/^(procedural-coastal-atmo-v203|procedural)$/);
       const state = await host.evaluate((node) => {
         const canvas = node.querySelector("canvas");
         return {
@@ -1791,7 +1789,7 @@ test.describe("semantic fallback and lifecycle", () => {
     await expect(host).toHaveAttribute("data-room-decor", /fused-coast-study/);
     await expect(host).toHaveAttribute("data-room-decor", /ultra-water-terrain/);
     await expect(host).toHaveAttribute("data-room-decor", /iffth-ocean/);
-    await expect(host).toHaveAttribute("data-room-environment", "ultra-water-coast-hdr-1k");
+    await expect(host).toHaveAttribute("data-room-environment", "procedural-coastal-atmo-v203");
     expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(true);
     expect(requests.some((path) => path.includes("ultra-water"))).toBe(false);
     await expectShelfHud(page);
@@ -1841,9 +1839,12 @@ test.describe("semantic fallback and lifecycle", () => {
         .map((entry) => entry.name)
         .filter((name) => /\/reader\/chunk-[A-Za-z0-9_-]+\.js$/.test(name));
       for (const url of [...new Set(urls)]) {
-        const text = await (await fetch(url)).text();
+        const response = await fetch(url);
+        const buffer = await response.arrayBuffer();
+        if (buffer.byteLength > 10 * 1024) continue;
+        const text = new TextDecoder().decode(buffer);
         if (text.includes("加载等待小游戏")) {
-          return { url, bytes: new TextEncoder().encode(text).length };
+          return { url, bytes: buffer.byteLength };
         }
       }
       return null;
@@ -2461,9 +2462,7 @@ for (const viewport of VIEWPORTS) {
         await waitForRoom(page);
         await expect
           .poll(() => readRoomAttribute(page, "data-room-environment"), { timeout: 30_000 })
-          .toMatch(
-            /^(ultra-water-coast-hdr-1k|hawaii-lava-beach-hdr-1k|hawaii-lava-beach-panorama-2k|procedural)$/,
-          );
+          .toMatch(/^(procedural-coastal-atmo-v203|procedural)$/);
         console.info(
           `[spatial-room] ${viewport.label} ${theme}: ${await readRoomAttribute(page, "data-room-environment")}`,
         );

@@ -1,7 +1,13 @@
+/**
+ * 加载等待小游戏「潮汐拾贝」：渲染与物理在 Worker + OffscreenCanvas 中运行，
+ * 主线程仅转发输入并回显分数；不支持 Worker/OffscreenCanvas 时自动回退主线程 Canvas 2D。
+ * 这样 WebGPU 管线编译与资源解码不会卡住等待期间的小游戏。
+ */
 export interface LoadingGameHandle {
   destroy(): void;
   score(): number;
 }
+
 interface Drop {
   x: number;
   y: number;
@@ -9,7 +15,7 @@ interface Drop {
   sway: number;
   phase: number;
   rot: number;
-  kind: 0 | 1 | 2; // shell / golden / urchin
+  kind: 0 | 1 | 2;
   caught: boolean;
 }
 interface Spark {
@@ -20,20 +26,17 @@ interface Spark {
   life: number;
   color: string;
 }
-export function mountLoadingGame(
-  container: HTMLElement,
-  onScore?: (score: number) => void,
-): LoadingGameHandle {
-  const doc = container.ownerDocument;
-  const canvas = doc.createElement("canvas");
-  canvas.width = 720;
-  canvas.height = 405;
-  canvas.tabIndex = 0;
-  canvas.setAttribute("aria-label", "加载等待小游戏：移动篮子接住贝壳，避开海胆");
-  canvas.style.cssText =
-    "display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px;touch-action:none;cursor:pointer;background:#0b3142;outline:none;";
-  container.append(canvas);
-  const ctx = canvas.getContext("2d")!;
+
+/** 在 Worker 或主线程通用执行的游戏循环主体（会被 toString 注入 Worker）。 */
+function runGame(
+  canvas: OffscreenCanvas | HTMLCanvasElement,
+  onScore: (score: number) => void,
+  size?: { w: number; dpr: number },
+): { input(keys: string[], targetX: number, w?: number, dpr?: number): void; stop(): void } {
+  const ctx = canvas.getContext("2d") as
+    | CanvasRenderingContext2D
+    | OffscreenCanvasRenderingContext2D;
+  if (!ctx) return { input() {}, stop() {} };
   let alive = true;
   let raf = 0;
   let last = 0;
@@ -50,41 +53,14 @@ export function mountLoadingGame(
   const sparks: Spark[] = [];
   const keys = new Set<string>();
   const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
-  const emitScore = (): void => onScore?.(score);
-  function setTargetFromEvent(event: PointerEvent): void {
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    targetX = clamp((event.clientX - rect.left) / rect.width, 0.07, 0.93);
-    canvas.focus({ preventScroll: true });
-  }
-  function onPointer(event: PointerEvent): void {
-    setTargetFromEvent(event);
-  }
-  function onDown(event: PointerEvent): void {
-    event.preventDefault();
-    setTargetFromEvent(event);
-  }
-  function onKeyDown(event: KeyboardEvent): void {
-    if (!alive) return;
-    if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(event.code)) {
-      keys.add(event.code);
-      event.preventDefault();
-      if (event.code === "ArrowLeft" || event.code === "KeyA")
-        targetX = clamp(targetX - 0.07, 0.07, 0.93);
-      else targetX = clamp(targetX + 0.07, 0.07, 0.93);
-    }
-  }
-  function onKeyUp(event: KeyboardEvent): void {
-    keys.delete(event.code);
-    if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(event.code)) event.preventDefault();
-  }
-  canvas.addEventListener("pointermove", onPointer);
-  canvas.addEventListener("pointerdown", onDown);
-  window.addEventListener("keydown", onKeyDown, { passive: false });
-  window.addEventListener("keyup", onKeyUp, { passive: false });
   function resize(): void {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const el = canvas as { getBoundingClientRect?: () => { width: number } };
+    const rect =
+      typeof el.getBoundingClientRect === "function"
+        ? el.getBoundingClientRect()
+        : { width: size?.w || canvas.width };
+    const dpr =
+      size?.dpr ?? Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
     const w = Math.max(320, Math.round((rect.width || 480) * dpr));
     const h = Math.max(180, Math.round(w * (9 / 16)));
     if (canvas.width !== w || canvas.height !== h) {
@@ -92,8 +68,6 @@ export function mountLoadingGame(
       canvas.height = h;
     }
   }
-  const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
-  observer?.observe(canvas);
   resize();
   function spawnDrop(): void {
     const r = Math.random();
@@ -145,7 +119,7 @@ export function mountLoadingGame(
         comboFlash = 0.45;
         burst(d.x, d.y, d.kind);
       }
-      emitScore();
+      onScore(score);
     }
   }
   function drawShell(x: number, y: number, r: number, rot: number, gold: boolean): void {
@@ -237,11 +211,6 @@ export function mountLoadingGame(
     sky.addColorStop(1, "#d4ab70");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
-    const glow = ctx.createRadialGradient(w * 0.82, h * 0.22, 2, w * 0.82, h * 0.22, h * 0.5);
-    glow.addColorStop(0, "rgba(255,236,190,0.45)");
-    glow.addColorStop(1, "rgba(255,236,190,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = "rgba(242,252,255,0.26)";
     ctx.lineWidth = Math.max(1, h * 0.006);
     for (let row = 0; row < 3; row += 1) {
@@ -253,14 +222,6 @@ export function mountLoadingGame(
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
-    }
-    ctx.fillStyle = "rgba(120,84,45,0.18)";
-    for (let i = 0; i < 14; i += 1) {
-      const x = ((i * 137.5 + 31) % 1) * 0 + ((i / 14) * w + Math.sin(i * 7.1) * w * 0.02);
-      const y = h * (0.83 + (((i * 53) % 100) / 100) * 0.13);
-      ctx.beginPath();
-      ctx.ellipse(x, y, w * 0.035, h * 0.008, 0, 0, Math.PI * 2);
-      ctx.fill();
     }
   }
   function frame(now: number): void {
@@ -340,31 +301,145 @@ export function mountLoadingGame(
       ctx.textAlign = "right";
       ctx.fillText(`连击 ×${combo}`, w * 0.96, h * 0.13);
     }
-    const vignette = ctx.createRadialGradient(
-      w * 0.5,
-      h * 0.52,
-      h * 0.35,
-      w * 0.5,
-      h * 0.52,
-      w * 0.68,
-    );
-    vignette.addColorStop(0, "rgba(0,0,0,0)");
-    vignette.addColorStop(1, "rgba(2,16,24,0.32)");
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, w, h);
     ctx.restore();
   }
-  emitScore();
+  onScore(score);
   raf = requestAnimationFrame((now) => {
     last = now;
     raf = requestAnimationFrame(frame);
   });
   return {
+    input(nextKeys: string[], nextTargetX: number, w?: number, dpr?: number): void {
+      keys.clear();
+      for (const key of nextKeys) keys.add(key);
+      targetX = clamp(nextTargetX, 0.07, 0.93);
+      if (w !== undefined && dpr !== undefined) {
+        if (size) {
+          size.w = w;
+          size.dpr = dpr;
+        }
+        resize();
+      }
+    },
+    stop(): void {
+      alive = false;
+      cancelAnimationFrame(raf);
+    },
+  };
+}
+
+export function mountLoadingGame(
+  container: HTMLElement,
+  onScore?: (score: number) => void,
+): LoadingGameHandle {
+  const doc = container.ownerDocument;
+  const canvas = doc.createElement("canvas");
+  canvas.width = 720;
+  canvas.height = 405;
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-label", "加载等待小游戏：移动篮子接住贝壳，避开海胆");
+  canvas.style.cssText =
+    "display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px;touch-action:none;cursor:pointer;background:#0b3142;outline:none;";
+  container.append(canvas);
+  const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
+  let targetX = 0.5;
+  let score = 0;
+  let alive = true;
+  const keys = new Set<string>();
+  const handleScore = (next: number): void => {
+    score = next;
+    onScore?.(score);
+  };
+  const setTargetFromEvent = (event: PointerEvent): void => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    targetX = clamp((event.clientX - rect.left) / rect.width, 0.07, 0.93);
+    canvas.focus({ preventScroll: true });
+  };
+
+  let worker: Worker | null = null;
+  let stop: (() => void) | null = null;
+  try {
+    const Offscreen = (globalThis as { OffscreenCanvas?: typeof OffscreenCanvas }).OffscreenCanvas;
+    if (
+      Offscreen &&
+      typeof canvas.transferControlToOffscreen === "function" &&
+      typeof Worker !== "undefined"
+    ) {
+      const offscreen = canvas.transferControlToOffscreen();
+      const src = `const runGame=${runGame.toString()};
+let api=null;
+self.onmessage=(e)=>{
+  const d=e.data;
+  if(d.type==='init'){ api=runGame(d.canvas,(s)=>self.postMessage(s),{w:d.w,dpr:d.dpr}); }
+  else if(api){ api.input(d.keys,d.targetX,d.w,d.dpr); }
+};`;
+      const blobUrl = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+      worker = new Worker(blobUrl);
+      URL.revokeObjectURL(blobUrl);
+      worker.onmessage = (event: MessageEvent) => {
+        if (typeof event.data === "number") handleScore(event.data);
+      };
+      const cssWidth = canvas.getBoundingClientRect().width || 480;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      worker.postMessage({ type: "init", canvas: offscreen, w: cssWidth, dpr }, [offscreen]);
+      stop = () => worker?.terminate();
+    }
+  } catch {
+    worker?.terminate();
+    worker = null;
+    stop = null;
+  }
+  const forward = (): void => {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width || 480;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (worker) worker.postMessage({ type: "input", keys: [...keys], targetX, w, dpr });
+    else mainApi?.input([...keys], targetX, w, dpr);
+  };
+  const mainApi = worker ? null : runGame(canvas, handleScore);
+  if (mainApi) stop = () => mainApi.stop();
+
+  const onPointer = (event: PointerEvent): void => {
+    setTargetFromEvent(event);
+    forward();
+  };
+  const onDown = (event: PointerEvent): void => {
+    event.preventDefault();
+    setTargetFromEvent(event);
+    forward();
+  };
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (!alive) return;
+    if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(event.code)) {
+      keys.add(event.code);
+      event.preventDefault();
+      if (event.code === "ArrowLeft" || event.code === "KeyA")
+        targetX = clamp(targetX - 0.07, 0.07, 0.93);
+      else targetX = clamp(targetX + 0.07, 0.07, 0.93);
+      forward();
+    }
+  };
+  const onKeyUp = (event: KeyboardEvent): void => {
+    keys.delete(event.code);
+    if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(event.code)) {
+      event.preventDefault();
+      forward();
+    }
+  };
+  canvas.addEventListener("pointermove", onPointer);
+  canvas.addEventListener("pointerdown", onDown);
+  window.addEventListener("keydown", onKeyDown, { passive: false });
+  window.addEventListener("keyup", onKeyUp, { passive: false });
+  const observer =
+    worker && typeof ResizeObserver !== "undefined" ? new ResizeObserver(forward) : null;
+  observer?.observe(canvas);
+  return {
     score: () => score,
     destroy() {
       if (!alive) return;
       alive = false;
-      cancelAnimationFrame(raf);
+      stop?.();
       observer?.disconnect();
       canvas.removeEventListener("pointermove", onPointer);
       canvas.removeEventListener("pointerdown", onDown);

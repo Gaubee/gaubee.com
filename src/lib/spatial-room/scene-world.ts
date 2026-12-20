@@ -4,7 +4,6 @@ import type { FishingSimState } from "./fishing";
 import {
   ACESFilmicToneMapping,
   RoundedBoxGeometry,
-  BackSide,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
@@ -29,7 +28,6 @@ import {
   Quaternion,
   RepeatWrapping,
   Scene,
-  SphereGeometry,
   SRGBColorSpace,
   Texture,
   Vector3,
@@ -80,7 +78,6 @@ export interface ReadingAnchor {
 
 export interface RoomWorld {
   root: Group;
-  skyDome: Mesh;
   ocean: Mesh;
   coast: CoastScene;
   sun: DirectionalLight;
@@ -576,31 +573,14 @@ export function createRoomWorld(
   scene.add(root);
 
   scene.environmentIntensity = 0.95;
-  scene.fog = new FogExp2(0xa9c6d6, 0.0012);
+  scene.fog = new FogExp2(0xa9c6d6, 0.0005);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = VSMShadowMap;
 
-  // ---- Sky panorama dome -------------------------------------------------
-  const skyMaterial = trackMaterial(
-    disposables,
-    new MeshBasicMaterial({
-      map: assets.background,
-      side: BackSide,
-      fog: false,
-      depthWrite: false,
-      toneMapped: true,
-    }),
-  );
-  const skyGeometry = trackGeometry(disposables, new SphereGeometry(620, 64, 32));
-  const skyDome = new Mesh(skyGeometry, skyMaterial);
-  skyDome.rotation.y = Math.PI - 0.95;
-  skyDome.renderOrder = -20;
-  skyDome.frustumCulled = false;
-  root.add(skyDome);
-
+  // ---- Sky：由引擎 coastal 程序化大气 + 场景太阳统一生成（不再叠加 4K 全景球） --
   // ---- Sun and soft shadows ---------------------------------------------
   const sunTarget = new Object3D();
   sunTarget.position.set(0, 0.4, 1.2);
@@ -1146,10 +1126,7 @@ export function createRoomWorld(
   });
 
   // ---- Wildlife, fishing gear, wind chimes --------------------------------
-  const wildlife = createWildlifeScene({
-    software,
-    models: { albatross: assets.models.albatross, seagull: assets.models.seagull },
-  });
+  const wildlife = createWildlifeScene({ software });
   root.add(wildlife.root);
   const addGearShadow = (
     x: number,
@@ -1255,7 +1232,6 @@ export function createRoomWorld(
 
   return {
     root,
-    skyDome,
     ocean,
     coast,
     sun,

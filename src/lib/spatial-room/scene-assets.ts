@@ -11,12 +11,9 @@ export type ModelKey =
   | "sideTable"
   | "plant"
   | "fern"
-  | "seagull"
-  | "albatross"
   | "windChime";
 
 export interface RoomAssets {
-  background: Texture;
   deckDiff: Texture;
   deckNormal: Texture;
   deckArm: Texture;
@@ -26,7 +23,6 @@ export interface RoomAssets {
   rugDiff: Texture;
   rugNormal: Texture;
   rugArm: Texture;
-  waterNormals: Texture;
   brandLogo: Texture;
   models: Record<ModelKey, Group>;
   dispose(): void;
@@ -40,8 +36,6 @@ const MODEL_URLS: Record<ModelKey, string> = {
   sideTable: "/reader3d/models/side_table_01/side_table_01.gltf",
   plant: "/reader3d/models/potted_plant_02/potted_plant_02.gltf",
   fern: "/reader3d/models/fern_02/fern_02.gltf",
-  seagull: "/reader3d/models/mint_seagull/mint_seagull.glb",
-  albatross: "/reader3d/models/mint_albatross/mint_albatross.glb",
   windChime: "/reader3d/models/mint_wind_chimes/mint_wind_chimes.glb",
 };
 
@@ -70,7 +64,6 @@ export async function loadRoomAssets(
 ): Promise<RoomAssets> {
   abortIfNeeded(signal);
   const textureUrls = {
-    background: "/reader-environment/hawaii_lava_beach_4k.avif",
     deckDiff: "/reader3d/textures/deck_diff.avif",
     deckNormal: "/reader3d/textures/deck_normal.avif",
     deckArm: "/reader3d/textures/deck_arm.avif",
@@ -80,7 +73,6 @@ export async function loadRoomAssets(
     rugDiff: "/reader3d/textures/rug_diff.avif",
     rugNormal: "/reader3d/textures/rug_normal.avif",
     rugArm: "/reader3d/textures/rug_arm.avif",
-    waterNormals: "/reader3d/textures/waternormals.avif",
     brandLogo: "/logo.png",
   } as const;
   const textureEntries = Object.entries(textureUrls) as Array<[keyof typeof textureUrls, string]>;

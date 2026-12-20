@@ -16,6 +16,7 @@ import {
 } from "./bookshelf";
 import { clampSphereToBounds, resolveSphereMotion, type Aabb } from "./camera-collision";
 import { pageForChapterTarget, resolveChapterPages, type ChapterTarget } from "./chapter-map";
+import { attachAnimalPasses } from "./coast-animal-pass";
 import { coastHeightAt, SEA_LEVEL } from "./coast-terrain";
 import {
   advanceFishing,
@@ -139,8 +140,8 @@ const WHEEL_STEP = 0.006;
 const TAP_MOVE_LIMIT = 6;
 const MAX_BODY_CACHE = 4;
 const MAX_LAYOUT_CACHE = 4;
-const HARDWARE_DPR_INITIAL = 1.75;
-const ADAPTIVE_MIN_DPR = 0.85;
+// 渲染分辨率与设备 DPR 精确对齐（截至设备像素比上限 3），不再做起始降档或慢帧自动降分辨率。
+const DPR_FLOOR = 1;
 
 const BOOK_ANIM = {
   taking: 700,
@@ -499,11 +500,7 @@ class GelatinRoomEngine implements RoomEngine {
   private measuredDpr = 1;
   private software = false;
   private antialiasMode = "off";
-  private hardwareDprLimit = HARDWARE_DPR_INITIAL;
-  private framesSettled = 0;
   private frameMsAvg = 16.7;
-  private slowFrames = 0;
-  private fastFrames = 0;
   private ownedGeometries = new Set<BufferGeometry>();
   private ownedMaterials = new Set<Material>();
   private ownedTextures = new Set<Texture>();
@@ -797,7 +794,7 @@ class GelatinRoomEngine implements RoomEngine {
     this.nativePages = supportsNativeHtmlCanvas();
     this.updatePageDomCss();
     this.createOverlayLayer();
-    this.host.dataset.roomEnvironment = "ultra-water-coast-hdr-1k";
+    this.host.dataset.roomEnvironment = "procedural-coastal-atmo-v203";
     this.host.dataset.roomScene = "world";
     this.host.dataset.roomWorld = "world";
     this.host.dataset.roomRenderer = "webgpu";
@@ -822,7 +819,7 @@ class GelatinRoomEngine implements RoomEngine {
     this.host.dataset.roomInteraction = this.interactionModeState;
     this.host.dataset.roomFps = "false";
     this.host.dataset.roomWalk = "idle";
-    this.host.dataset.roomDpr = this.dpr.toFixed(2);
+    this.host.dataset.roomDpr = this.dpr.toFixed(4);
     this.host.dataset.roomAntialias = this.antialiasMode;
     this.host.dataset.roomPageProfile = this.layoutProfile;
     this.host.dataset.roomPageInteraction = this.nativePages
@@ -839,14 +836,15 @@ class GelatinRoomEngine implements RoomEngine {
     throwIfAborted(this.options.signal);
     try {
       await this.renderer!.mount(this.canvas, this.scene!, this.camera!, {
-        hdriUrl: "/reader-environment/hawaii_lava_beach_1k.hdr",
-        hdriIntensity: this.scene.environmentIntensity,
         ocean: {
           waterLevel: SEA_LEVEL,
           heightAt: coastHeightAt,
           shoreExtent: 420,
           shoreResolution: 256,
           shoreCenter: [0, 34],
+        },
+        attachPasses: (viewer) => {
+          attachAnimalPasses(viewer);
         },
         signal: this.options.signal,
         onContextLost: () => {
@@ -881,9 +879,9 @@ class GelatinRoomEngine implements RoomEngine {
     }
   }
 
-  private renderFrame(): void {
+  private renderFrame(dt = 0): void {
     if (!this.renderer || !this.scene || !this.camera) return;
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.camera, dt);
     this.syncPageOverlays();
   }
 
@@ -941,13 +939,9 @@ class GelatinRoomEngine implements RoomEngine {
 
   private pixelRatio(): number {
     if (!this.software) {
-      // Retina displays start slightly below native DPR; the adaptive loop raises or
-      // lowers this cap based on measured frame time to hold 60 fps on integrated GPUs.
-      return clamp(
-        Math.min(this.measuredDpr, this.maxPixelRatio, this.hardwareDprLimit),
-        ADAPTIVE_MIN_DPR,
-        this.maxPixelRatio,
-      );
+      // 1:1 对齐设备 devicePixelRatio（1440×900@2x → 2880×1800 画布），
+      // 上限为配置的 maxPixelRatio（默认 2），保证 canvas 不被内部降采样拉伸。
+      return clamp(Math.min(this.measuredDpr, this.maxPixelRatio), DPR_FLOOR, this.maxPixelRatio);
     }
     // 1x displays use a lighter internal resolution for software WebGL; high-DPR visual
     // receipts keep a crisper 1x canvas (still bounded below the configured device DPR).
@@ -963,43 +957,16 @@ class GelatinRoomEngine implements RoomEngine {
     this.dpr = ratio;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(this.width, this.height, false);
-    this.framesSettled = 0;
-    this.frameMsAvg = 16.7;
-    this.slowFrames = 0;
-    this.fastFrames = 0;
-    this.host.dataset.roomDpr = ratio.toFixed(2);
+    this.host.dataset.roomDpr = ratio.toFixed(4);
     this.refreshSelectionFrame();
     this.updateHostStats();
   }
 
   private adaptResolution(rawMs: number): void {
+    // DPR 与设备精确对齐后不再自动降低渲染分辨率；仅记录平滑帧时间用于诊断。
     if (this.software || this.reducedMotion || this.destroyedState) return;
     if (rawMs > 250) return;
-    if (this.framesSettled < 45) {
-      this.framesSettled += 1;
-      return;
-    }
     this.frameMsAvg = this.frameMsAvg * 0.9 + rawMs * 0.1;
-    if (this.frameMsAvg > 23.5) {
-      this.slowFrames += 1;
-      this.fastFrames = 0;
-    } else if (this.frameMsAvg < 17.4) {
-      this.fastFrames += 1;
-      this.slowFrames = 0;
-    } else {
-      this.slowFrames = 0;
-      this.fastFrames = 0;
-    }
-    if (this.slowFrames > 36 && this.hardwareDprLimit > ADAPTIVE_MIN_DPR) {
-      this.hardwareDprLimit = Math.max(ADAPTIVE_MIN_DPR, this.hardwareDprLimit - 0.2);
-      this.applyPixelRatio();
-      return;
-    }
-    const ceiling = Math.min(this.measuredDpr, this.maxPixelRatio);
-    if (this.fastFrames > 420 && this.hardwareDprLimit < ceiling - 0.01) {
-      this.hardwareDprLimit = Math.min(ceiling, this.hardwareDprLimit + 0.15);
-      this.applyPixelRatio();
-    }
   }
 
   private fovForViewport(): number {
@@ -1091,11 +1058,8 @@ class GelatinRoomEngine implements RoomEngine {
       this.renderer.setPixelRatio(ratio);
     }
     this.renderer.setSize(this.width, this.height, false);
-    this.framesSettled = 0;
     this.frameMsAvg = 16.7;
-    this.slowFrames = 0;
-    this.fastFrames = 0;
-    this.host.dataset.roomDpr = this.dpr.toFixed(2);
+    this.host.dataset.roomDpr = this.dpr.toFixed(4);
     this.camera.aspect = this.width / Math.max(1, this.height);
     this.camera.fov = this.fovForViewport();
     this.camera.updateProjectionMatrix();
@@ -1576,7 +1540,7 @@ class GelatinRoomEngine implements RoomEngine {
       this.updateHostStats();
       this.host.dispatchEvent(new Event("roomchimechange"));
     }
-    this.renderFrame();
+    this.renderFrame(dt);
     this.syncComputerQuad();
     if (this.cameraDirty) {
       this.cameraDirty = false;
@@ -4472,10 +4436,7 @@ class GelatinRoomEngine implements RoomEngine {
   resume(): void {
     if (this.destroyedState) return;
     this.userPaused = false;
-    this.framesSettled = 0;
     this.frameMsAvg = 16.7;
-    this.slowFrames = 0;
-    this.fastFrames = 0;
     this.setInteractive(!this.contextLost);
     if (this.reducedMotion) {
       this.renderNow();
@@ -4896,15 +4857,15 @@ class GelatinRoomEngine implements RoomEngine {
       this.host.dataset.roomMagazineScroll = this.magazineScroll.toFixed(1);
     }
     this.host.dataset.roomReadingZoom = this.readingZoom.toFixed(2);
-    this.host.dataset.roomEnvironment = "ultra-water-coast-hdr-1k";
-    this.host.dataset.roomLighting = "hdri-pmrem-ibl+sun-shadow+contact-ao";
+    this.host.dataset.roomEnvironment = "procedural-coastal-atmo-v203";
+    this.host.dataset.roomLighting = "coastal-atmo-ibl+csm-shadow+ssr";
     this.host.dataset.roomPageBackend = this.pageRenderBackend;
     this.host.dataset.roomPageProfile = this.layoutProfile;
     this.host.dataset.roomPageInteraction = this.nativePages
       ? "native-html-canvas"
       : "dom-fallback";
     this.host.dataset.roomPageOverlay = this.overlayActive ? "active" : "hidden";
-    this.host.dataset.roomDpr = this.dpr.toFixed(2);
+    this.host.dataset.roomDpr = this.dpr.toFixed(4);
     this.host.dataset.roomAntialias = this.antialiasMode;
     this.host.dataset.roomFishing = this.fishingSim.phase;
     this.host.dataset.roomFishingState = this.fishingSim.phase;

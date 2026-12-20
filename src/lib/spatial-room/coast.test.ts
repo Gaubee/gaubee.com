@@ -102,3 +102,47 @@ describe("融合海岸地形与植被（Ultra Water 移植）", () => {
     expect(c[0]).not.toBe(a[0]);
   });
 });
+
+describe("上游 v2.0.3 程序化海鸥与鱼群", () => {
+  it("海鸥网格与鱼群网格规模、范围和索引有效", async () => {
+    const { buildGullMesh } = await import("./coast-gull-mesh");
+    const { buildShoalMesh } = await import("./coast-shoal");
+    const gull = buildGullMesh();
+    expect(gull.vertexCount).toBe(10647);
+    expect(gull.triangleCount).toBe(17862);
+    expect(gull.indices.length % 3).toBe(0);
+    expect(gull.vertices.byteLength).toBe(gull.vertexCount * 20);
+    let gullMax = 0;
+    for (let i = 0; i < gull.indices.length; i += 1) gullMax = Math.max(gullMax, gull.indices[i]!);
+    expect(gullMax).toBeLessThan(gull.vertexCount);
+
+    const shoal = buildShoalMesh();
+    expect(shoal.vertexCount).toBe(570);
+    expect(shoal.triangleCount).toBe(932);
+    expect(shoal.indices.length % 3).toBe(0);
+    let fishMax = 0;
+    for (let i = 0; i < shoal.indices.length; i += 1)
+      fishMax = Math.max(fishMax, shoal.indices[i]!);
+    expect(fishMax).toBeLessThan(shoal.vertexCount);
+    for (const value of shoal.vertices) expect(Number.isFinite(value)).toBe(true);
+  });
+
+  it("鱼群采样覆盖 3 群 45 尾且确定性、位于海面下", async () => {
+    const { sampleCoastShoal, COAST_SHOAL_COUNT, COAST_SHOAL_SCHOOLS, SHOAL_SCHOOL_FISH } =
+      await import("./coast-shoal");
+    expect(COAST_SHOAL_SCHOOLS.length).toBe(3);
+    expect(COAST_SHOAL_COUNT).toBe(45);
+    const a = sampleCoastShoal(7.25);
+    const b = sampleCoastShoal(7.25);
+    expect(a.length).toBe(COAST_SHOAL_COUNT * 8);
+    expect(Array.from(a)).toEqual(Array.from(b));
+    for (let i = 0; i < a.length; i += 8) {
+      expect(Number.isFinite(a[i]! + a[i + 1]! + a[i + 2]! + a[i + 3]!)).toBe(true);
+      expect(Math.abs(a[i + 3]!)).toBeGreaterThan(0.1);
+      expect(a[i + 1]!).toBeLessThan(-0.6);
+    }
+    const c = sampleCoastShoal(8.4);
+    expect(c[0]).not.toBe(a[0]);
+    expect(COAST_SHOAL_COUNT).toBe(COAST_SHOAL_SCHOOLS.length * SHOAL_SCHOOL_FISH);
+  });
+});

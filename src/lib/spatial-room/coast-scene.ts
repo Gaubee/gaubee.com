@@ -5,6 +5,7 @@ import {
   type CoastPlantGeometry,
 } from "./coast-flora";
 import { buildCoastRock, type CoastRockGeometry } from "./coast-rocks";
+import { COAST_SHOAL_COUNT } from "./coast-shoal";
 import { buildCoastTerrain, coastHeightAt, SEA_LEVEL } from "./coast-terrain";
 /**
  * 融合海岸世界（单一场景、单一 WebGPU 画布）：
@@ -238,7 +239,7 @@ function buildOceanGrid(): BufferGeometry {
 }
 
 function createTerrainDetailTexture(): CanvasTexture {
-  const size = 128;
+  const size = 512;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -271,7 +272,7 @@ function createTerrainDetailTexture(): CanvasTexture {
 }
 
 function createTerrainNormalTexture(): CanvasTexture {
-  const size = 128;
+  const size = 512;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -309,128 +310,6 @@ function createTerrainNormalTexture(): CanvasTexture {
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
   return texture;
-}
-
-// ---- Ultra Water fish geometry (MIT, src/scene/shoal.js) --------------------
-function buildCoastFishGeometry(): BufferGeometry {
-  type ProfileRow = [number, number, number, number];
-  const profile: ProfileRow[] = [
-    [0.46, -0.014, 0.014, 0.014],
-    [0.417, -0.002, 0.059, 0.04],
-    [0.302, 0.006, 0.103, 0.061],
-    [0.19, 0.009, 0.128, 0.07],
-    [0.05, 0.006, 0.127, 0.065],
-    [-0.086, 0.007, 0.103, 0.048],
-    [-0.21, 0.003, 0.058, 0.027],
-    [-0.312, 0, 0.022, 0.014],
-    [-0.36, 0, 0.023, 0.009],
-  ];
-  const verts: number[] = [];
-  const indices: number[] = [];
-  const vertex = (x: number, y: number, z: number, nx: number, ny: number, nz: number): number => {
-    const k = 1 / (Math.hypot(nx, ny, nz) || 1);
-    verts.push(x, y, z, nx * k, ny * k, nz * k);
-    return verts.length / 6 - 1;
-  };
-  const n = 12;
-  profile.forEach(([x, y, h, w], j) => {
-    const a = profile[Math.max(j - 1, 0)]!;
-    const b = profile[Math.min(j + 1, profile.length - 1)]!;
-    for (let i = 0; i < n; i += 1) {
-      const t = (2 * Math.PI * i) / n;
-      const c = Math.cos(t);
-      const s = Math.sin(t);
-      const ny = c / h;
-      const nz = s / w;
-      const nx = (ny * (b[1] - a[1] + c * (b[2] - a[2])) + nz * s * (b[3] - a[3])) / (a[0] - b[0]);
-      const p = vertex(x, y + h * c, w * s, nx, ny, nz);
-      if (j) {
-        const q = j * n + ((i + 1) % n);
-        indices.push(p - n, p, q, p - n, q, q - n);
-      }
-    }
-  });
-  const end = (profile.length - 1) * n;
-  for (let i = 1; i < n - 1; i += 1) indices.push(0, i, i + 1, end, end + i + 1, end + i);
-  const fan = (points: Array<[number, number, number?]>, side = 1): void => {
-    const start = verts.length / 6;
-    for (const [x, y, z = 0] of points) {
-      vertex(x, y, z * side, 0, 0, side);
-    }
-    for (let i = 2; i < points.length; i += 1) indices.push(start, start + i - 1, start + i);
-  };
-  for (const s of [1, -1]) {
-    fan(
-      [
-        [-0.339, 0],
-        [-0.362, s * 0.028],
-        [-0.403, s * 0.071],
-        [-0.459, s * 0.119],
-        [-0.54, s * 0.158],
-        [-0.476, s * 0.063],
-        [-0.436, s * 0.016],
-        [-0.428, 0],
-      ],
-      s,
-    );
-    fan(
-      [
-        [0.222, 0.002, 0.058],
-        [0.187, -0.026, 0.076],
-        [0.133, -0.044, 0.108],
-        [0.035, -0.039, 0.139],
-        [0.085, -0.018, 0.119],
-        [0.17, 0.016, 0.065],
-      ],
-      s,
-    );
-    fan(
-      [
-        [0.13, -0.09, 0.027],
-        [0.081, -0.116, 0.047],
-        [0.018, -0.131, 0.057],
-        [0.046, -0.096, 0.036],
-      ],
-      s,
-    );
-  }
-  fan([
-    [0.119, 0.105],
-    [0.066, 0.195],
-    [0.019, 0.168],
-    [-0.023, 0.133],
-    [-0.032, 0.103],
-  ]);
-  fan([
-    [-0.015, 0.102],
-    [-0.064, 0.158],
-    [-0.128, 0.128],
-    [-0.21, 0.078],
-    [-0.247, 0.043],
-    [-0.192, 0.022],
-  ]);
-  fan([
-    [-0.072, -0.067],
-    [-0.138, -0.121],
-    [-0.21, -0.089],
-    [-0.283, -0.049],
-    [-0.211, -0.025],
-  ]);
-  const positions = new Float32Array((verts.length / 6) * 3);
-  const normals = new Float32Array((verts.length / 6) * 3);
-  for (let i = 0; i < verts.length / 6; i += 1) {
-    positions[i * 3] = verts[i * 6]!;
-    positions[i * 3 + 1] = verts[i * 6 + 1]!;
-    positions[i * 3 + 2] = verts[i * 6 + 2]!;
-    normals[i * 3] = verts[i * 6 + 3]!;
-    normals[i * 3 + 1] = verts[i * 6 + 4]!;
-    normals[i * 3 + 2] = verts[i * 6 + 5]!;
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
-  geometry.setIndex(new Uint32Array(indices));
-  return geometry;
 }
 
 function transformPlant(data: CoastPlantGeometry): GeometryPart {
@@ -758,101 +637,8 @@ export function createCoastScene(options: {
   farTrees.frustumCulled = false;
   root.add(farTrees);
 
-  // ---- reef fish schools in the shallows -----------------------------------
-  const fishGeometry = trackGeometry(buildCoastFishGeometry());
-  const fishMaterial = trackMaterial(
-    new MeshStandardMaterial({
-      color: 0x8fb7c0,
-      roughness: 0.32,
-      metalness: 0.45,
-      side: DoubleSide,
-    }),
-  );
-  const fishGoldMaterial = trackMaterial(
-    new MeshStandardMaterial({
-      color: 0xe0b75e,
-      roughness: 0.38,
-      metalness: 0.35,
-      side: DoubleSide,
-    }),
-  );
-  interface FishSpec {
-    mesh: Mesh;
-    centerX: number;
-    centerZ: number;
-    centerY: number;
-    radiusX: number;
-    radiusZ: number;
-    phase: number;
-    speed: number;
-    scale: number;
-    bob: number;
-    leap?: {
-      ax: number;
-      az: number;
-      bx: number;
-      bz: number;
-      period: number;
-      offset: number;
-      apex: number;
-    };
-  }
-  const fish: FishSpec[] = [];
-  const fishCountTotal = software ? 12 : 26;
-  for (let i = 0; i < fishCountTotal; i += 1) {
-    const school = i % 3;
-    const mesh = new Mesh(fishGeometry, school === 2 ? fishGoldMaterial : fishMaterial);
-    mesh.name = `ultra-water-fish-${i}`;
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    mesh.frustumCulled = false;
-    root.add(mesh);
-    const baseX = school === 0 ? 9.5 : school === 1 ? -11 : 15;
-    const baseZ = school === 0 ? 22 : school === 1 ? 25 : 31;
-    fish.push({
-      mesh,
-      centerX: baseX + Math.sin(i * 2.39996) * 2.4,
-      centerZ: baseZ + Math.cos(i * 2.39996) * 1.8,
-      centerY: SEA_LEVEL - 0.14 + (i % 4) * 0.035,
-      radiusX: 1.5 + (i % 5) * 0.26,
-      radiusZ: 1.05 + (i % 4) * 0.22,
-      phase: i * 0.82 + school * 2.1,
-      speed: 0.42 + (i % 3) * 0.07,
-      scale: 0.38 + (i % 5) * 0.04,
-      bob: i * 1.9,
-    });
-  }
-
-  // 近岸跃出水面的鱼群：确保在浅水反光下也能清楚看到鱼的存在。
-  const leapingFish: Array<[number, number, number, number, number, number, number, number]> = [
-    [3.5, 14.0, 9.5, 17.2, 0.36, 3.6, 0.18, 0.9],
-    [-6.2, 15.5, -1.2, 19.4, 0.33, 4.1, 0.62, 1.05],
-    [10.5, 20.5, 15.8, 24.0, 0.38, 4.6, 0.15, 0.85],
-    [-11.8, 21.0, -6.0, 25.0, 0.34, 4.9, 0.74, 0.95],
-  ];
-  for (let i = 0; i < leapingFish.length; i += 1) {
-    const [ax, az, bx, bz, scale, period, offset, apex] = leapingFish[i]!;
-    const mesh = new Mesh(fishGeometry, i % 2 === 0 ? fishMaterial : fishGoldMaterial);
-    mesh.name = `ultra-water-leaping-fish-${i}`;
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    mesh.frustumCulled = false;
-    mesh.visible = false;
-    root.add(mesh);
-    fish.push({
-      mesh,
-      centerX: ax,
-      centerZ: az,
-      centerY: SEA_LEVEL,
-      radiusX: 0,
-      radiusZ: 0,
-      phase: 0,
-      speed: 0,
-      scale,
-      bob: i,
-      leap: { ax, az, bx, bz, period, offset, apex },
-    });
-  }
+  // ---- reef fish schools（由 coast-animal-pass 自定义 WebGPU pass 绘制） ------
+  const fishCount = COAST_SHOAL_COUNT;
 
   const stats: CoastSceneStats = {
     terrainTriangles: terrainData.triangleCount,
@@ -860,45 +646,11 @@ export function createCoastScene(options: {
     palmCount,
     bushCount,
     treeCount,
-    fishCount: fish.length,
+    fishCount,
   };
 
-  // Height-aware static transforms are baked above; per-frame only fish swim.
-  function update(time: number, _dt: number): void {
-    for (const f of fish) {
-      if (f.leap) {
-        const u = (((time / f.leap.period + f.leap.offset) % 1) + 1) % 1;
-        const active = u < 0.22;
-        f.mesh.visible = active;
-        if (!active) continue;
-        const t = u / 0.22;
-        const x = f.leap.ax + (f.leap.bx - f.leap.ax) * t;
-        const z = f.leap.az + (f.leap.bz - f.leap.az) * t;
-        const y = SEA_LEVEL - 0.12 + Math.sin(t * Math.PI) * f.leap.apex;
-        const dx = f.leap.bx - f.leap.ax;
-        const dz = f.leap.bz - f.leap.az;
-        const yaw = Math.atan2(-dz, dx);
-        f.mesh.position.set(x, y, z);
-        f.mesh.rotation.set(0, yaw, Math.sin(t * Math.PI) * -0.55 + (t - 0.5) * 0.3);
-        f.mesh.scale.set(f.scale, f.scale, f.scale);
-        continue;
-      }
-      const angle = f.phase + time * f.speed;
-      const x = f.centerX + Math.cos(angle) * f.radiusX;
-      const z = f.centerZ + Math.sin(angle) * f.radiusZ;
-      const y = f.centerY + Math.sin(time * 1.3 + f.bob) * 0.08;
-      const dx = -Math.sin(angle) * f.radiusX;
-      const dz = Math.cos(angle) * f.radiusZ;
-      const yaw = Math.atan2(-dz, dx);
-      f.mesh.position.set(x, y, z);
-      f.mesh.rotation.set(
-        0,
-        yaw + Math.sin(time * 3.2 + f.bob) * 0.14,
-        Math.sin(time * 2.1 + f.bob) * 0.08,
-      );
-      f.mesh.scale.set(f.scale, f.scale, f.scale);
-    }
-  }
+  // 静态几何与海底鱼群变换均已烘焙；动态鱼群在 WebGPU 自定义 pass 中按引擎时钟推进。
+  function update(_time: number, _dt: number): void {}
 
   function dispose(): void {
     root.removeFromParent();

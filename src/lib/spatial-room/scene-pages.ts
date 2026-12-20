@@ -20,7 +20,7 @@ import { CanvasTexture, LinearFilter, SRGBColorSpace } from "./gelatin-runtime";
 /** 画布内部分辨率高于 720×980 布局坐标系，放大阅读时仍保持文字清晰。 */
 export const PAGE_LAYOUT_WIDTH = 720;
 export const PAGE_LAYOUT_HEIGHT = 980;
-export const PAGE_CANVAS_SCALE = 1.5;
+export const PAGE_CANVAS_SCALE = 2;
 
 const SANS_STACK =
   '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Helvetica Neue", Arial, sans-serif';

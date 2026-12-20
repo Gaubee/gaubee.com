@@ -11,7 +11,7 @@ allowBuilds:
 
 # pnpm 10（CI/Docker）从这里读构建脚本白名单；pnpm >= 12 忽略本段
 minimumReleaseAgeExclude:
-  - "@gelatin/engine@1.7.3"
+  - "@gelatin/engine@1.7.3 || 1.7.4"
 
 onlyBuiltDependencies:
   - "@tailwindcss/oxide"
