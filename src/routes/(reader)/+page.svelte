@@ -113,6 +113,8 @@
           <button type="button" data-room-action="sensor-off" aria-label="关闭姿态控制">关闭姿态</button>
           <button type="button" data-room-action="chime-nudge" aria-label="轻摇风铃">轻摇风铃</button>
           <button type="button" data-room-action="look-sea" aria-label="看向海景">看海</button>
+          <button type="button" data-room-action="look-waterfall" aria-label="看向瀑布">看瀑布</button>
+          <button type="button" data-room-action="ambient-audio" data-room-ambient-audio aria-pressed="true" aria-label="海岸环境音景">环境音景</button>
           <button type="button" data-room-action="focus-reading" aria-label="专注阅读">专注</button>
         </div>
         <p class="spatial-hud-status" data-room-share-status role="status" hidden></p>

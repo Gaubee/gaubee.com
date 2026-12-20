@@ -296,7 +296,10 @@ export class RoomRenderer {
       const effectiveVisible = visible && object.visible;
       if (object.isMesh) {
         const mesh = object as Mesh;
-        if (mesh.isInstancedMesh) {
+        // 书页由 page-surface-pass 自绘（绕过引擎材质纹理数组的三线性 mip 降采样）。
+        if (mesh.userData.gelatinSkipRender === true) {
+          // skip
+        } else if (mesh.isInstancedMesh) {
           const instanced = mesh as InstancedMesh;
           for (let index = 0; index < instanced.count; index += 1) {
             const world = new Matrix4().multiplyMatrices(
@@ -612,6 +615,9 @@ export class RoomRenderer {
       tex(m.metalnessMap),
       tex(m.emissiveMap),
       m.needsUpdate,
+      (m as { fieldGraph?: { hash?: string } }).fieldGraph?.hash ?? "",
+      m.wind ?? "",
+      m.windFreq ?? "",
     ].join("|");
   }
 
@@ -656,6 +662,13 @@ export class RoomRenderer {
       for (let i = 0; i < vertexCount; i += 1) indices[i] = i;
     }
     const attributes = new Float32Array(vertexCount * 4);
+    // attr.y 保持 1（无 cavity 压暗）；attr.z 读取 `sway` 属性驱动引擎 wSway 风摆权重。
+    const swayAttr = geometry.getAttribute("sway");
+    for (let i = 0; i < vertexCount; i += 1) {
+      attributes[i * 4 + 1] = 1;
+      attributes[i * 4 + 3] = 1;
+      if (swayAttr) attributes[i * 4 + 2] = swayAttr.getX(i);
+    }
     let colors: Float32Array | undefined;
     const colorAttr = geometry.getAttribute("color");
     if (colorAttr) {
@@ -701,7 +714,8 @@ export class RoomRenderer {
     const normal = geometry.getAttribute("normal");
     const uv = geometry.getAttribute("uv");
     const color = geometry.getAttribute("color");
-    return `${geometry.version}:${pos?.version ?? -1}:${normal?.version ?? -1}:${uv?.version ?? -1}:${color?.version ?? -1}`;
+    const sway = geometry.getAttribute("sway");
+    return `${geometry.version}:${pos?.version ?? -1}:${normal?.version ?? -1}:${uv?.version ?? -1}:${color?.version ?? -1}:${sway?.version ?? -1}`;
   }
 
   private addEntry(entry: ScanEntry, target: Map<string, ActiveEntry>): boolean {

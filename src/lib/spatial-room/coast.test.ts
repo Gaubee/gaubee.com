@@ -146,3 +146,189 @@ describe("上游 v2.0.3 程序化海鸥与鱼群", () => {
     expect(COAST_SHOAL_COUNT).toBe(COAST_SHOAL_SCHOOLS.length * SHOAL_SCHOOL_FISH);
   });
 });
+
+describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
+  it("FieldMaterial 输出可被引擎字段路径消费的手写 WGSL 与唯一 hash", async () => {
+    const { FieldMaterial } = await import("./coast-materials");
+    const plain = new FieldMaterial({ id: "plain", roughness: 0.7 });
+    const detailed = new FieldMaterial({
+      id: "detail",
+      roughness: 0.86,
+      metallic: 0.1,
+      doubleSided: true,
+      wind: 0.34,
+      windFreq: 1.2,
+      detail: { scale: 0.5, colorAmount: 0.2, roughness: 0.9, bump: 0.04, tint: [0.9, 0.8, 0.7] },
+    });
+    const a = plain.toGelatin();
+    const b = detailed.toGelatin();
+    expect(a.fieldGraph).toBeTruthy();
+    expect(b.fieldGraph).toBeTruthy();
+    expect((a.fieldGraph as { hash: string }).hash).not.toBe(
+      (b.fieldGraph as { hash: string }).hash,
+    );
+    expect((b.fieldGraph as { wgsl: string }).wgsl).toContain("fn g4_eval_material");
+    expect((b.fieldGraph as { wgsl: string }).wgsl).toContain("height: f32");
+    expect((b.fieldGraph as { wgsl: string }).wgsl).toContain("0.9");
+    expect(b.wind).toBe(0.34);
+    expect(b.windFreq).toBe(1.2);
+    expect(b.doubleSided).toBe(true);
+    expect(b.roughness).toBe(0.86);
+    expect(b.metallic).toBe(0.1);
+    expect(plain.textureSlots()).toEqual([]);
+  });
+
+  it("完整植被模板：棕榈三级 LOD、滨岸灌丛/海葡萄/沙丘草/高地灌木/海岸树/云林 LOD", async () => {
+    const flora = await import("./coast-flora");
+    const meshes = {
+      palmClose: flora.buildCoastPalm(true, true),
+      palmMid: flora.buildCoastPalm(true, false),
+      palmLow: flora.buildCoastPalm(false, false),
+      bush: flora.buildCoastBush(true),
+      seaGrape: flora.buildCoastSeaGrape(true),
+      grassNear: flora.buildCoastDuneGrass(true),
+      grassFar: flora.buildCoastDuneGrass(false),
+      upland: flora.buildCoastUplandBrush(true),
+      coastalNear: flora.buildCoastCoastalTree(true),
+      cloud0: flora.buildCoastCloudForest(0),
+      cloud1: flora.buildCoastCloudForest(1),
+      cloud2: flora.buildCoastCloudForest(2),
+    };
+    const counts: Record<string, number> = {};
+    for (const [name, mesh] of Object.entries(meshes)) {
+      counts[name] = mesh.positions.length / 3;
+      expect(mesh.positions.length % 3, name).toBe(0);
+      expect(mesh.indices.length % 3, name).toBe(0);
+      expect(mesh.sway, `${name} sway`).toBeTruthy();
+      expect(mesh.sway!.length, `${name} sway length`).toBe(mesh.positions.length / 3);
+      expect(mesh.colors.length).toBe(mesh.positions.length);
+      for (let i = 0; i < mesh.positions.length; i += 1) {
+        expect(Number.isFinite(mesh.positions[i]!), `${name} pos`).toBe(true);
+        expect(Number.isFinite(mesh.normals[i]!), `${name} normal`).toBe(true);
+        expect(mesh.colors[i]!, `${name} color`).toBeGreaterThanOrEqual(0);
+        expect(mesh.colors[i]!, `${name} color`).toBeLessThanOrEqual(1);
+      }
+      for (let i = 1; i < mesh.sway!.length; i += 11) {
+        expect(mesh.sway![i]!).toBeGreaterThanOrEqual(0);
+        expect(mesh.sway![i]!).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(counts.palmClose!).toBeGreaterThan(counts.palmMid!);
+    expect(counts.palmMid!).toBeGreaterThan(counts.palmLow!);
+    expect(counts.cloud2!).toBeGreaterThan(counts.cloud1! * 10);
+    expect(counts.cloud1!).toBeGreaterThan(counts.cloud0!);
+    expect(counts.cloud2!).toBeGreaterThan(10_000);
+  });
+
+  it("钓鱼栈桥（上游 pier 移植）：简化/完整模式、正向色与弧形桥轴", async () => {
+    const pier = await import("./coast-pier");
+    const simple = pier.buildCoastPier(coastHeightAt, true);
+    const full = pier.buildCoastPier(coastHeightAt, false);
+    expect(simple.positions.length / 3).toBe(4454);
+    expect(full.positions.length / 3).toBeGreaterThan(25_000);
+    expect(full.indices.length % 3).toBe(0);
+    for (const geometry of [simple, full]) {
+      expect(Math.min(...geometry.colors)).toBeGreaterThan(0);
+      expect(Math.max(...geometry.colors)).toBeLessThanOrEqual(1);
+      expect(Array.from(geometry.positions.subarray(0, 300)).every(Number.isFinite)).toBe(true);
+      expect(Math.min(...geometry.positions)).toBeGreaterThan(-30);
+    }
+    expect(pier.coastPierPiles.length).toBe(22);
+    const start = pier.pierFrame(0);
+    const end = pier.pierFrame(1);
+    expect(start.z).toBe(-10);
+    expect(end.z).toBe(29);
+    expect(end.x).toBeGreaterThan(start.x);
+    expect(pier.coastPierDistance(end.x, end.z)).toBeCloseTo(0, 3);
+    expect(pier.coastPierDistance(30, -10)).toBeGreaterThan(15);
+  });
+
+  it("瀑布水帘/水雾网格与着色器有效", async () => {
+    const wf = await import("./coast-waterfall");
+    const mesh = wf.buildCoastWaterfallMesh();
+    expect(mesh.vertexCount).toBe(353);
+    expect(mesh.triangleCount).toBe(548);
+    expect(mesh.curtainTriangles).toBe(520);
+    expect(mesh.mistTriangles).toBe(28);
+    expect(mesh.indices.length).toBe(mesh.triangleCount * 3);
+    for (let i = 0; i < mesh.indices.length; i += 1) {
+      expect(mesh.indices[i]!).toBeLessThan(mesh.vertexCount);
+    }
+    for (const value of mesh.vertices) expect(Number.isFinite(value)).toBe(true);
+    expect(mesh.bounds.min[0]).toBeGreaterThanOrEqual(wf.COAST_WATERFALL.centerX - 1.8);
+    expect(mesh.bounds.max[0]).toBeLessThanOrEqual(wf.COAST_WATERFALL.centerX + 1.8);
+    expect(mesh.bounds.min[1]).toBeGreaterThanOrEqual(wf.COAST_WATERFALL.baseY - 0.05);
+    expect(mesh.bounds.max[1]).toBeLessThanOrEqual(wf.COAST_WATERFALL.lipY + 0.05);
+    expect(mesh.bounds.max[2]).toBeLessThan(25.5);
+    expect(wf.WATERFALL_WGSL).toContain("vs_wf");
+    expect(wf.WATERFALL_WGSL).toContain("fs_wf");
+    // 导览视角站位必须留在露台相机允许范围内。
+    expect(wf.COAST_WATERFALL.view.position[0]).toBeGreaterThanOrEqual(-5.2);
+    expect(wf.COAST_WATERFALL.view.position[2]).toBeLessThanOrEqual(5);
+  });
+
+  it("环境音五层循环确定性合成、有限且具有可闻能量", async () => {
+    const audio = await import("./coast-ambient-audio");
+    expect(audio.AMBIENT_LAYER_NAMES).toEqual(["surf", "wind", "grove", "gull", "falls"]);
+    let totalSamples = 0;
+    for (const name of audio.AMBIENT_LAYER_NAMES) {
+      const [left, right] = audio.buildAmbientLayer(name);
+      expect(left.length, name).toBe(right.length);
+      expect(left.length).toBeGreaterThan(100_000);
+      totalSamples += left.length;
+      let sum = 0;
+      let peak = 0;
+      for (let i = 0; i < left.length; i += 13) {
+        const l = left[i]!;
+        const r = right[i]!;
+        expect(Number.isFinite(l) && Number.isFinite(r), name).toBe(true);
+        sum += l * l;
+        peak = Math.max(peak, Math.abs(l), Math.abs(r));
+      }
+      const rms = Math.sqrt(sum / Math.ceil(left.length / 13));
+      expect(rms, `${name} rms`).toBeGreaterThan(0.006);
+      expect(peak, `${name} peak`).toBeLessThanOrEqual(1);
+    }
+    expect(totalSamples).toBeGreaterThan(800_000);
+    const [a] = audio.buildAmbientLayer("grove");
+    const [b] = audio.buildAmbientLayer("grove");
+    expect(a[200]).toBe(b[200]);
+    expect(a[50_000]).toBe(b[50_000]);
+  });
+
+  it("书页自定义 pass 含单 mip 采样与两点/四点足迹着色器", async () => {
+    const pass = await import("./page-surface-pass");
+    expect(pass.PAGE_SURFACE_WGSL).toContain("fn vs_page");
+    expect(pass.PAGE_SURFACE_WGSL).toContain("fn fs_page");
+    expect(pass.PAGE_SURFACE_WGSL.match(/textureSample\(/g)?.length).toBe(4);
+    expect(pass.PAGE_SURFACE_WGSL).not.toContain("textureSampleLevel");
+  });
+
+  it("软件档海岸场景包含完整景观组且规模可控", async () => {
+    const scene = await import("./coast-scene");
+    const coast = scene.createCoastScene({ software: true });
+    expect(coast.stats.rockCount).toBe(12);
+    expect(coast.stats.palmCount).toBeGreaterThan(30);
+    expect(coast.stats.bushCount).toBeGreaterThan(80);
+    expect(coast.stats.treeCount).toBeGreaterThan(20);
+    const names = coast.root.children.map((child) => child.name);
+    expect(names).toContain("ultra-water-fishing-pier");
+    expect(names).toContain("ultra-water-flora-near");
+    expect(names).toContain("ultra-water-flora-far");
+    let triangles = 0;
+    for (const child of coast.root.children) {
+      const mesh = child as unknown as {
+        geometry?: {
+          index?: { count: number };
+          getAttribute?: (name: string) => { count: number };
+        };
+      };
+      const geometry = mesh.geometry;
+      if (!geometry?.getAttribute) continue;
+      const index = geometry.index;
+      triangles += index ? index.count / 3 : geometry.getAttribute("position").count / 3;
+    }
+    expect(triangles).toBeLessThan(160_000);
+    coast.dispose();
+  });
+});

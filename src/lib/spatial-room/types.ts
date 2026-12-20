@@ -305,6 +305,10 @@ export interface RoomEngine {
   readonly fishingLastCatch: FishingCatch | null;
   /** Whether synthesized wind-chime audio is enabled. */
   readonly chimeAudioEnabled: boolean;
+  /** Whether the procedural coastal soundscape is enabled (wet/weather noise, birds, gulls, falls). */
+  readonly ambientAudioEnabled: boolean;
+  /** Ambient soundscape state: `off` | `locked` (awaiting first gesture) | `on`. */
+  readonly ambientAudioState: string;
   updateItems(items: readonly RoomItem[]): void;
   setTheme(dark: boolean): void;
   setSelected(id: string | null): void;
@@ -345,6 +349,10 @@ export interface RoomEngine {
   cancelFishing(): void;
   toggleChimeAudio(): void;
   nudgeChime(): void;
+  /** Toggles the synthesized coastal soundscape (unlocks browser audio on first gesture). */
+  toggleAmbientAudio(): void;
+  /** Turns the camera (or returns from a book) toward the waterfall crag in the bay. */
+  lookAtWaterfall(): void;
   /** Goes back one readable step. */
   prevPage(): boolean;
   /** Jumps to a zero-based page index while reading and commits any in-flight leaf. */

@@ -1,4 +1,5 @@
 import type { Aabb } from "./camera-collision";
+import { CoastAmbientAudio } from "./coast-ambient-audio";
 import { createCoastScene, type CoastScene } from "./coast-scene";
 import type { FishingSimState } from "./fishing";
 import {
@@ -102,6 +103,7 @@ export interface RoomWorld {
   fishing: FishingScene;
   wildlife: WildlifeScene;
   chime: WindChimeRig;
+  ambient: CoastAmbientAudio;
   colliders: Aabb[];
   bounds: Aabb;
   update(
@@ -1143,6 +1145,7 @@ export function createRoomWorld(
   chime.root.position.set(1.45, 3.02, 2.02);
   chime.root.scale.setScalar(1.15);
   root.add(chime.root);
+  const ambient = new CoastAmbientAudio();
 
   // ---- Collision boxes ----------------------------------------------------
   const colliders: Aabb[] = [
@@ -1207,7 +1210,7 @@ export function createRoomWorld(
   function update(
     time: number,
     dt: number,
-    _camera: PerspectiveCamera,
+    camera: PerspectiveCamera,
     _softwareNow: boolean,
     fishingState: FishingSimState = idleFishingState,
   ): void {
@@ -1215,6 +1218,7 @@ export function createRoomWorld(
     wildlife.update(time, dt);
     fishing.update(dt, time, fishingState);
     chime.update(dt);
+    ambient.update(time, dt, { x: camera.position.x, y: camera.position.y, z: camera.position.z });
   }
 
   function dispose(): void {
@@ -1222,6 +1226,7 @@ export function createRoomWorld(
     wildlife.dispose();
     fishing.dispose();
     chime.dispose();
+    ambient.dispose();
     scene.remove(root);
     scene.environment = null;
     scene.fog = null;
@@ -1256,6 +1261,7 @@ export function createRoomWorld(
     fishing,
     wildlife,
     chime,
+    ambient,
     colliders,
     bounds,
     update,

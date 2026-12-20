@@ -581,6 +581,14 @@ function mountRoom(
       audioButton.setAttribute("aria-pressed", String(enabled));
       audioButton.textContent = enabled ? "风铃" : "风铃静音";
     }
+    for (const ambientButton of home.querySelectorAll<HTMLButtonElement>(
+      '[data-room-action="ambient-audio"]',
+    )) {
+      const enabled = room?.ambientAudioEnabled ?? true;
+      ambientButton.setAttribute("aria-pressed", String(enabled));
+      ambientButton.textContent = enabled ? "环境音景" : "环境音景静音";
+      ambientButton.dataset.roomAmbientState = room?.ambientAudioState ?? "off";
+    }
     if (room) {
       const state = room.fishingState ?? "idle";
       const label =
@@ -634,6 +642,10 @@ function mountRoom(
         studyControls?.showComputer("library");
       } else if (action === "sea" || action === "look-sea") {
         engine?.lookAtSea();
+      } else if (action === "look-waterfall") {
+        engine?.lookAtWaterfall();
+      } else if (action === "ambient-audio") {
+        engine?.toggleAmbientAudio();
       } else if (action === "fps") {
         engine?.toggleFpsControl();
         syncModeControls();
@@ -737,6 +749,7 @@ function mountRoom(
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   host.addEventListener("roomfishingchange", syncRoomTools, options);
   host.addEventListener("roomchimechange", syncRoomTools, options);
+  host.addEventListener("roomambientchange", syncRoomTools, options);
   syncEnterButton();
   syncModeControls();
   syncRoomTools();
@@ -797,6 +810,8 @@ export function openArticleRoom(
             <button type="button" data-room-action="fps" aria-pressed="false">FPS 视角</button>
             <button type="button" data-room-action="chime-nudge">轻摇风铃</button>
             <button type="button" data-room-action="look-sea">看海</button>
+            <button type="button" data-room-action="look-waterfall">看瀑布</button>
+            <button type="button" data-room-action="ambient-audio" data-room-ambient-audio aria-pressed="true">环境音景</button>
             <button type="button" data-room-action="focus-reading">专注</button>
             <button type="button" data-room-action="sensor">启用姿态</button>
             <button type="button" data-room-action="sensor-calibrate">校准</button>

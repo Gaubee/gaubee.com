@@ -18,6 +18,7 @@ import { clampSphereToBounds, resolveSphereMotion, type Aabb } from "./camera-co
 import { pageForChapterTarget, resolveChapterPages, type ChapterTarget } from "./chapter-map";
 import { attachAnimalPasses } from "./coast-animal-pass";
 import { coastHeightAt, SEA_LEVEL } from "./coast-terrain";
+import { COAST_WATERFALL, attachWaterfallPass } from "./coast-waterfall";
 import {
   advanceFishing,
   cancelFishing as cancelFishingSim,
@@ -85,6 +86,7 @@ import {
   type LeafTurnDirection,
 } from "./page-leaf";
 import { overlayMatrix3d, supportsNativeHtmlCanvas } from "./page-overlay";
+import { attachPageSurfacePass } from "./page-surface-pass";
 import { createPageTurnState, spreadStartOf, type PageTurnState } from "./page-turn";
 import { fitReadingCamera } from "./reading-fit";
 import { loadRoomAssets, type ModelKey, type RoomAssets } from "./scene-assets";
@@ -209,6 +211,7 @@ const HOST_STATS_KEYS = [
   "roomFishingCatch",
   "roomChimeAudio",
   "roomChimeHits",
+  "roomAmbientAudio",
   "roomBirds",
   "roomBirdIslands",
   "roomLaptopHit",
@@ -845,6 +848,17 @@ class GelatinRoomEngine implements RoomEngine {
         },
         attachPasses: (viewer) => {
           attachAnimalPasses(viewer);
+          attachWaterfallPass(viewer);
+          attachPageSurfacePass(
+            viewer,
+            [this.leftPage, this.rightPage, this.leafFront, this.leafBack]
+              .filter((surface): surface is NonNullable<typeof surface> => Boolean(surface))
+              .map((surface) => ({
+                canvas: surface.canvas,
+                mesh: surface.mesh,
+                revision: () => surface.texture.version,
+              })),
+          );
         },
         signal: this.options.signal,
         onContextLost: () => {
@@ -1217,6 +1231,7 @@ class GelatinRoomEngine implements RoomEngine {
   private handlePointerDown = (event: PointerEvent): void => {
     if (this.destroyedState || this.contextLost || event.button !== 0) return;
     this.world?.chime.unlockAudio();
+    this.world?.ambient.unlock();
     this.dragActive = true;
     this.dragPointerId = event.pointerId;
     this.dragStartX = event.clientX;
@@ -1352,6 +1367,7 @@ class GelatinRoomEngine implements RoomEngine {
   private handleKeyDown = (event: KeyboardEvent): void => {
     if (this.destroyedState || this.contextLost || !this.keyboardEnabled) return;
     this.world?.chime.unlockAudio();
+    this.world?.ambient.unlock();
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.code === "Escape" && this.pointerLocked) {
       event.preventDefault();
@@ -2179,6 +2195,8 @@ class GelatinRoomEngine implements RoomEngine {
     const mesh = new Mesh(geometry, material);
     mesh.name = `reading-page-${kind}`;
     mesh.frustumCulled = false;
+    // 由 page-surface-pass 独立绘制，避免引擎纹理数组的 mip 采样让翻页发糊。
+    mesh.userData.gelatinSkipRender = true;
 
     let overlay: HTMLElement;
     let pageDom: HTMLElement;
@@ -4128,6 +4146,43 @@ class GelatinRoomEngine implements RoomEngine {
     this.host.dispatchEvent(new Event("roomchimechange"));
   }
 
+  get ambientAudioEnabled(): boolean {
+    return this.world?.ambient.enabled ?? true;
+  }
+
+  get ambientAudioState(): string {
+    return this.world?.ambient.state ?? "off";
+  }
+
+  toggleAmbientAudio(): void {
+    if (this.destroyedState || this.contextLost) return;
+    const ambient = this.world?.ambient;
+    if (!ambient) return;
+    ambient.toggle();
+    this.updateHostStats();
+    this.host.dispatchEvent(new Event("roomambientchange"));
+  }
+
+  lookAtWaterfall(): void {
+    if (this.destroyedState || this.contextLost || !this.world) return;
+    const [px, py, pz] = COAST_WATERFALL.view.position;
+    const [tx, ty, tz] = COAST_WATERFALL.view.target;
+    const targetPose = lookPose(new Vector3(px, py, pz), new Vector3(tx, ty, tz));
+    if (this.isReadingPhase()) {
+      // 合书返回时把相机落到瀑布视角（closing 阶段按 revertPose 过渡）。
+      this.revertPose = targetPose;
+      this.closeBook();
+      return;
+    }
+    if (this.motionState.phase !== "shelf" || this.computerFocused) return;
+    this.cancelNavigation();
+    this.cameraTransition = null;
+    this.fishingReturnPose = null;
+    this.startCameraTransition(targetPose, 620);
+    this.updateHostStats();
+    this.renderNow();
+  }
+
   nudgeChime(): void {
     if (this.destroyedState || this.contextLost) return;
     const chime = this.world?.chime;
@@ -4878,6 +4933,7 @@ class GelatinRoomEngine implements RoomEngine {
     }
     this.host.dataset.roomChimeAudio = this.world?.chime.audioEnabled ? "on" : "off";
     this.host.dataset.roomChimeHits = String(this.world?.chime.hits ?? 0);
+    this.host.dataset.roomAmbientAudio = this.world?.ambient.state ?? "off";
     this.host.dataset.roomBirds = String(this.world?.wildlife.birdCount ?? 0);
     this.host.dataset.roomBirdIslands = String(this.world?.wildlife.islandCount ?? 0);
     this.host.dataset.roomOcean = this.renderer?.oceanBackend ?? "none";
@@ -4889,7 +4945,7 @@ class GelatinRoomEngine implements RoomEngine {
     if (laptopHit) this.host.dataset.roomLaptopHit = JSON.stringify(laptopHit);
     else delete this.host.dataset.roomLaptopHit;
     this.host.dataset.roomDecor =
-      "fused-coast-study,ultra-water-terrain,iffth-ocean,basalt-sea-stacks,palms,understory,cloud-forest,reef-fish,semi-open-hawaii-room,teak-deck,louver-roof,shelf,reading-lounge,desk,macbook,plants,seabirds,fishing-gear,wind-chimes";
+      "fused-coast-study,ultra-water-terrain,iffth-ocean,basalt-sea-stacks,palms,understory,cloud-forest,reef-fish,semi-open-hawaii-room,teak-deck,louver-roof,shelf,reading-lounge,desk,macbook,plants,seabirds,fishing-gear,wind-chimes,fishing-pier,waterfall,ambient-soundscape";
     this.host.dataset.roomSpineTextures = String(records.length);
     if (reading) {
       this.host.dataset.roomReadingBounds = JSON.stringify(reading);
