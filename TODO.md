@@ -11,7 +11,8 @@
 - [x] 环境音景 `coast-ambient-audio.ts`：24kHz 五层无缝循环纯 Web Audio 合成（海浪/风/林鸟虫鸣/海鸥/瀑布，约 30ms 合成）；首次 pointerdown/keydown 惰性解锁 `AudioContext`，`off|locked|on` 写 `data-room-ambient-audio`；HUD 指引「环境音景」开关，瀑布声随相机距离衰减。
 - [x] 翻页发糊修复 `page-surface-pass.ts`：四张页面网格从引擎主场景跳过（`userData.gelatinSkipRender`），以 2× 画布独立单 mip sRGB 纹理 + 片元 2×2 像素足迹四点采样在 `postOpaque`（MSAA 4x + 深度写入）自绘，消除引擎 2048² 纹理数组三线性 mip 在翻页时导致整页发糊（静止页仍由 HTML-in-canvas DOM 覆盖层保持锐利）。
 - [x] 验证：`pnpm -w run check` 0 errors/3 既有 warnings；空间单测 153/153（24 文件；`coast.test.ts` 13 项）；空间 E2E 40 passed / 8 skipped（2.2m）；最终构建预算 HTML 48,671/51,200、CSS gzip 23,538/25,600、入口 gzip 7,863/8,192、递归 gzip 944,493/1,048,576；1440×900@2x 预览 60.16 fps（p50 16.7ms/p95 18.2ms/max 18.7ms）、画布 2880×1800、本地暖缓存就绪 1.22s、0 console/page error；`data-room-coast` 见上、`data-room-decor` 含 `fishing-pier,waterfall,ambient-soundscape`、`data-room-ambient-audio` 初始 `locked`、手势后 `on`。
-- [ ] 提交推送、CI/watchtower 上线与生产冒烟
+- [x] 提交：`b7b3e97e`（代码/测试）+ `9314661b`（文档）+ `33fd35c5`（环境音解锁状态同步修复+单测）；推送 main 触发 `deploy-docker.yml`（CI run `50663658612` / `50664877790` 成功，GHCR 与 Docker Hub 双推）。
+- [x] 上线与生产冒烟（2026-12-21）：watchtower 已更新香港源站（`reader/spatial-room.js` last-modified Sun, 20 Dec 2026 18:47:01 GMT）；1440×900@2x 生产实测就绪 8.5s、60.10 fps、画布 2880×1800、0 console/page error；`ocean=webgpu-iffth-shore`、`environment=procedural-coastal-atmo-v203`、`lighting=coastal-atmo-ibl+csm-shadow+ssr`、`coast=terrain:61952,rocks:12,palms:172,bushes:391,trees:114,fish:45`、`decor` 含 `fishing-pier,waterfall,ambient-soundscape`；首次手势后 `data-room-ambient-audio` 由 `locked`→`on`；「看瀑布」相机过渡到位且水帘/水雾可见。
 
 ## 渲染光影/清晰度、DPR 对齐、Worker 小游戏与上游 v2.0.3 动物替换（2026-12-20）
 
