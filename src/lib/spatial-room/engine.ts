@@ -1550,6 +1550,12 @@ class GelatinRoomEngine implements RoomEngine {
       }
     }
     this.world?.update(time, dt, this.camera!, this.software, this.fishingSim);
+    // AudioContext.resume() 是异步的：环境音状态从 locked→on 时同步诊断与按钮。
+    const ambientState = this.world?.ambient.state ?? "off";
+    if (this.ready && this.host.dataset.roomAmbientAudio !== ambientState) {
+      this.host.dataset.roomAmbientAudio = ambientState;
+      this.host.dispatchEvent(new Event("roomambientchange"));
+    }
     const chimeHits = this.world?.chime.hits ?? 0;
     if (chimeHits !== this.lastChimeHits) {
       this.lastChimeHits = chimeHits;

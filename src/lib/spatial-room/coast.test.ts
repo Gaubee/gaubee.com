@@ -294,6 +294,16 @@ describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
     const [b] = audio.buildAmbientLayer("grove");
     expect(a[200]).toBe(b[200]);
     expect(a[50_000]).toBe(b[50_000]);
+    const player = new audio.CoastAmbientAudio();
+    expect(player.enabled).toBe(true);
+    expect(player.state).toBe("locked");
+    expect(player.toggle()).toBe(false);
+    expect(player.state).toBe("off");
+    player.unlock();
+    expect(player.state).toBe("off");
+    expect(player.toggle()).toBe(true);
+    expect(player.enabled).toBe(true);
+    player.dispose();
   });
 
   it("书页自定义 pass 含单 mip 采样与两点/四点足迹着色器", async () => {
