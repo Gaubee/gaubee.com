@@ -29,7 +29,7 @@
 - 海岸内容：云林冠层树 `buildCoastCanopyTree(detailed)` 加入近景与远景两个合并网格，共 58 棵；棕榈 30、灌木 46、礁石 11、地形 61,952 tris、鱼 30；玄武岩采用矿物分层 + 潮线苔藓顶点色（材质 `color:0xffffff` 全烘焙）。
 - 海鸥：`coast-gulls.ts` 移植上游 v2 `scripts/island/gull-flight.mjs` 的连续滑翔—扑翼/向心 bank/高度微分公式，生成 9 条本地跨海航线；`scene-wildlife.ts` 以 `mint_seagull` 几何实例化 `coast-soaring-gulls`，总鸟数 47。
 - 诊断：`data-room-coast="terrain:<tris>,rocks:<n>,palms:<n>,bushes:<n>,trees:<n>,fish:<n>"`；`data-room-decor` 含 `cloud-forest`。
-- 加载屏：仅当 WebGPU adapter 探测通过后动态加载 `loading-screen.ts`；`RoomEngineOptions.onProgress` 驱动单调 0..100 的真实阶段进度（5/11/19/27 → 32/34..82/87/90/98 → 100），资源阶段显示 `done/total`（17 项）；两处 rAF 让帧避免阻塞首绘；成功、失败或停止都调用 `destroy()` 移除 DOM 并销毁游戏。
+- 加载屏：仅当 WebGPU adapter 探测通过后动态加载 `loading-screen.ts`；`RoomEngineOptions.onProgress` 驱动单调 0..100 的真实阶段进度（5/11/19/27 → 32/34..82/87/90/98 → 100），资源阶段显示 `done/total`（18 项）；两处 rAF 让帧避免阻塞首绘；成功、失败或停止都调用 `destroy()` 移除 DOM 并销毁游戏。
 - 小游戏：`loading-game.ts` 提供 Canvas 2D「潮汐拾贝」（篮子接贝壳 +1 / 金贝壳 +3、躲海胆 -1 并清连击，连击奖励，粒子/震动，pointer/触摸/方向键或 A/D，ResizeObserver + DPR）；关闭时回收 rAF、事件监听与 ResizeObserver。加载屏与游戏为独立动态 chunk：raw 4,638 B / 8,901 B（gzip 2,150 B / 3,244 B），均 ≤ 10 KiB，不占入口 HTML/CSS 预算。
 - 回退约束：缺失 WebGPU、adapter 拒绝、目录 404 时都不加载书房引擎 chunk；目录 404 允许出现加载屏/小游戏小 chunk 与加载进度，但不得下载含 `webgpu-iffth-shore` 的引擎 chunk，也不得重试目录请求。
 
