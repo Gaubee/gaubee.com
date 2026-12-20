@@ -14,7 +14,7 @@
   - 鱼群：移植 `src/scene/shoal.js` 变换终稿的 570 顶点/932 tris 网格与 `sampleShoal`；3 群 45 尾本地浅湾鱼群，顶点着色器脊柱波动/胸鳍/尾鳍，片元着色器鳞片/眼/鳍膜/水体吸收/焦散/阴影；注册为 `postOpaque` 自定义渲染 pass。
   - 移除 `mint_seagull`/`mint_albatross` GLB（2.9MB）、`hawaii_lava_beach_1k.hdr`/`4k.avif`（2.4MB）与未用 `waternormals.avif`；`scene-wildlife.ts` 退为诊断根节点（`birdCount=12`、`fish=45`）；诊断 `data-room-environment=procedural-coastal-atmo-v203`、`data-room-lighting=coastal-atmo-ibl+csm-shadow+ssr`。
 - [x] 验收：`pnpm -w run check` 0 errors/3 既有 warnings；空间单测 146/146（含新增海鸥/鱼群网格与采样 2 项）；空间 E2E 40 passed / 8 skipped（2.3m）；SSG E2E 76/76；全量单测 1015 passed / 4 既有无关失败（EventView 2 + publish-helper 2）；Rust 113/113；构建预算 HTML 48,361/51,200、CSS gzip 23,538/25,600、入口 gzip 7,761/8,192、递归 gzip 925,516/1,048,576；生产产物预览 1440×900 60.20 fps、0 console/page error、画布 2880×1800。
-- [x] 提交：`93bd2acd`（代码/资源/依赖/测试）；待文档提交推送 main 触发 `deploy-docker.yml`，watchtower 更新香港源站 `gaubeeos` 后做生产冒烟。
+- [x] 提交：`82ff6db6`（代码/资源/依赖/测试）；文档提交并推送 main 触发 `deploy-docker.yml`，watchtower 更新香港源站 `gaubeeos` 后做生产冒烟。
 
 ## 书房渲染升级、Ultra Water v2.0.2 跟进与加载小游戏（2026-12-19）
 
