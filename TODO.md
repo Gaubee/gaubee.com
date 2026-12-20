@@ -2,6 +2,17 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 展示级生态（植被/钓鱼栈桥/瀑布/鸟叫音景）与翻页清晰度修复（2026-12-21）
+
+- [x] 字段顶点色材质 `coast-materials.ts`：手写小型 `fieldGraph` WGSL（不引入约 37KB gzip 字段编译器）让地形/礁石/植被/栈桥烘焙顶点色进入字段 PBR 片元 `fo.color * i.vCol.rgb`；地形/礁石加程序化噪声细节、粗糙度与凹凸；植被风摆 `wind:0.34,wFreq:1.35`。`gelatin-renderer.ts` 的 `meshDataFor` 默认 `attr.y=attr.w=1` 并把 `sway` 写入 `attr.z`，`geometrySignature`/`materialSignature` 纳入 sway 与 fieldGraph/wind。
+- [x] 完整上游 v2.0.3 植被模板 `coast-flora.ts` + 密植布局 `coast-scene.ts`：棕榈 close/mid/low（3,022/2,086/338 tris）、滨岸扇叶/海葡萄、沙丘草、高地灌木、海岸树、云林 LOD0/1/2（344/588/11,550v，编码色解码为线性 RGB），全模板烘焙 `sway`；确定性避让水线/露台/栈桥走廊/礁石与亭体树冠净空（修复枝叶穿进墙面/屋顶）；近景合并网格投影、远景不投影。全量 `data-room-coast=terrain:61952,rocks:12,palms:172,bushes:391,trees:114,fish:45`（软件档 129k tris）。
+- [x] 钓鱼栈桥 `coast-pier.ts`：上游 `pier.js` 蓝图移植（10 跨弧形轴 x0=9.4→13,z=-10→29、22 桩、横纵梁/膝撑/桥板/螺栓、缆绳、救生圈、泳梯、贝类），负红材质 mask 改正向线性色；完整 25,045v/25,074t、软件档 4,454v/3,484t，投/接阴影；移开冲突礁石。
+- [x] 瀑布 `coast-waterfall.ts`：左前海湾新增瀑布礁石岩柱（第 12 座礁石），水帘贴朝向露台岩面（26×10 网格 + 14 片水雾公告板，353v/548t），`postOpaque` 自定义 pass（MSAA 4x、alpha 混合、深度测试不写深度）流动条纹/泡沫/水雾着色；HUD 指引「看瀑布」620ms 相机过渡（阅读中合书落到该视角，站位在露台 bounds 内）。
+- [x] 环境音景 `coast-ambient-audio.ts`：24kHz 五层无缝循环纯 Web Audio 合成（海浪/风/林鸟虫鸣/海鸥/瀑布，约 30ms 合成）；首次 pointerdown/keydown 惰性解锁 `AudioContext`，`off|locked|on` 写 `data-room-ambient-audio`；HUD 指引「环境音景」开关，瀑布声随相机距离衰减。
+- [x] 翻页发糊修复 `page-surface-pass.ts`：四张页面网格从引擎主场景跳过（`userData.gelatinSkipRender`），以 2× 画布独立单 mip sRGB 纹理 + 片元 2×2 像素足迹四点采样在 `postOpaque`（MSAA 4x + 深度写入）自绘，消除引擎 2048² 纹理数组三线性 mip 在翻页时导致整页发糊（静止页仍由 HTML-in-canvas DOM 覆盖层保持锐利）。
+- [x] 验证：`pnpm -w run check` 0 errors/3 既有 warnings；空间单测 153/153（24 文件；`coast.test.ts` 13 项）；空间 E2E 40 passed / 8 skipped（2.2m）；最终构建预算 HTML 48,671/51,200、CSS gzip 23,538/25,600、入口 gzip 7,863/8,192、递归 gzip 944,493/1,048,576；1440×900@2x 预览 60.16 fps（p50 16.7ms/p95 18.2ms/max 18.7ms）、画布 2880×1800、本地暖缓存就绪 1.22s、0 console/page error；`data-room-coast` 见上、`data-room-decor` 含 `fishing-pier,waterfall,ambient-soundscape`、`data-room-ambient-audio` 初始 `locked`、手势后 `on`。
+- [ ] 提交推送、CI/watchtower 上线与生产冒烟
+
 ## 渲染光影/清晰度、DPR 对齐、Worker 小游戏与上游 v2.0.3 动物替换（2026-12-20）
 
 - [x] 上游基线跟进 Ultra Water v2.0.3（`4f11734cd73b21addfb4a523631e9d019a16d1d4`）与 `@gelatin/engine@1.7.4`（Safari 26 WGSL 常量过滤、half-float carry 修复等）；`coast-upstream/LICENSE` 与 `THIRD_PARTY_NOTICES.md` 核对与上游一致。

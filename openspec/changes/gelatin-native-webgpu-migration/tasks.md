@@ -51,3 +51,14 @@
 - [x] 小游戏：OffscreenCanvas+Worker（回退主线程），chunk 10,009 B ≤ 10 KiB；E2E 加载屏用例通过
 - [x] 动物：上游程序化海鸥（10,647 verts/17,862 tris、`bendGullWing`、12 航线）+ shoal 鱼群（570 verts/932 tris、3 群 45 尾）自定义 postOpaque pass；移除 Mint seagull/albatross GLB、HDRI、4K 全景、waternormals；诊断 environment=procedural-coastal-atmo-v203、birds=12、fish=45
 - [x] 验证：`pnpm check` 0 errors；空间单测 146/146；空间 E2E 40 passed/8 skipped；SSG E2E 76/76；全量单测 1015 passed/4 既有失败；Rust 113/113；预算 HTML 48,361/51,200、CSS 23,538/25,600、入口 7,761/8,192、递归 925,516/1,048,576；生产预览 60.20fps、0 errors
+
+## 展示级生态（植被/钓鱼栈桥/瀑布/鸟叫音景）与翻页清晰度修复（2026-12-21）
+
+- [x] 字段顶点色材质 `coast-materials.ts`：手写小型 `fieldGraph` WGSL（无字段编译器开销）让地形/礁石/植被/栈桥顶点色进入字段 PBR 片元；地形/礁石程序化噪声细节、粗糙度与凹凸，植被风摆；`gelatin-renderer.ts` 的 `meshDataFor` 默认 `attr.y=attr.w=1` 写入 `sway→attr.z`，签名纳入 sway/fieldGraph/wind。
+- [x] 完整上游 v2.0.3 植被模板 `coast-flora.ts` + 密植布局 `coast-scene.ts`：棕榈 close/mid/low、滨岸扇叶/海葡萄、沙丘草、高地灌木、海岸树、云林 LOD0/1/2（云林编码色转线性 RGB、全模板 `sway`）；确定性地形避让水线/露台/栈桥走廊/礁石/亭体树冠净空；近景合并网格投影、远景不投影；全量 `data-room-coast=terrain:61952,rocks:12,palms:172,bushes:391,trees:114,fish:45`（软件档 129k tris）。
+- [x] 钓鱼栈桥 `coast-pier.ts`：上游 `pier.js` 移植（10 跨弧形轴、22 桩、横纵梁/膝撑/桥板/螺栓/缆绳/救生圈/泳梯/贝类），负红材质 mask 改正向色；完整 25,045v/25,074t、简化 4,454v/3,484t，投/接阴影；移除/挪开冲突礁石。
+- [x] 瀑布 `coast-waterfall.ts`：左前海湾新增礁石岩柱，水帘 26×10 网格 + 14 片水雾公告板（353v/548t），`postOpaque` 自定义 pass（MSAA 4x、alpha 混合、深度测试不写深度）流动条纹/泡沫/水雾着色；HUD 指引「看瀑布」620ms 相机过渡（阅读中合书返回该视角）。
+- [x] 环境音景 `coast-ambient-audio.ts`：24 kHz 五层无缝循环纯 Web Audio 合成（海浪/风/林鸟虫鸣/海鸥/瀑布，约 30 ms）；首次 pointerdown/keydown 惰性解锁 `AudioContext`，`off|locked|on` 状态写 `data-room-ambient-audio`；HUD 指引「环境音景」开关，瀑布声按相机距离衰减。
+- [x] 翻页发糊修复 `page-surface-pass.ts`：四张页面网格跳过引擎主渲染（`userData.gelatinSkipRender`），以 2× 画布独立单 mip sRGB 纹理 + 片元 2×2 像素足迹四点采样在 `postOpaque`（MSAA 4x + 深度写入）自绘，消除引擎 2048² 纹理数组三线性 mip 在翻页时导致的整页发糊（静止页仍由 HTML-in-canvas DOM 覆盖层保持锐利）。
+- [x] 测试：`coast.test.ts` 13 项（新增 FieldMaterial、完整植被模板/sway/色域、栈桥、瀑布网格、音景、书页 pass、软件档景观组）；空间单测 153/153（24 文件）。
+- [x] 完整验证：`pnpm -w run check` 0 errors/3 既有 warnings；空间单测 153/153；空间 E2E 40 passed / 8 skipped（2.2m，含融合首页、加载屏/≤10KW 小游戏、目录 404、翻页双向、原生页、钓鱼/风铃、深链与 2D 恢复）；预算 HTML 48,671/51,200、CSS gzip 23,538/25,600、入口 gzip 7,863/8,192、递归 gzip 944,493/1,048,576；1440×900@2x 预览 60.16 fps（p50 16.7ms/p95 18.2ms/max 18.7ms）、画布 2880×1800、本地暖缓存就绪 1.22s、0 console/page error；`data-room-coast=terrain:61952,rocks:12,palms:172,bushes:391,trees:114,fish:45`，`data-room-decor` 含 `fishing-pier,waterfall,ambient-soundscape`，`data-room-ambient-audio` 初始 `locked`、手势后 `on`；「看瀑布」视角已目视验收（水帘+水雾居中岩面），翻页时静态页/纸叶清晰度恢复至 DOM 覆盖层水平。

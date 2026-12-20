@@ -71,3 +71,15 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 - `coast-animal-pass.ts`：两个 `postOpaque` 自定义 pass 挂到引擎主场景帧 uniform，按真实帧时间驱动。
 - 光影：coastal 程序化大气（天空/IBL/反射/水面共享太阳），CSM 2048 单/双级联，`ssr` + SSAO，AgX；书页画布倍率 2.0、地形 detail/normal 512²。
 - 加载体验：小游戏在 `OffscreenCanvas + Worker` 中运行（主线程仅转发输入/分数，回退主线程）；加载屏与游戏仍为独立动态 chunk（10,009 B ≤ 10 KiB）。
+
+## 展示级生态（植被/钓鱼栈桥/瀑布/环境音景）与书页翻页清晰度（2026-12-21）
+
+仍基于 Ultra Water v2.0.3（MIT）。新增内容均在 `src/lib/spatial-room/` 内程序化生成，无外部音频/模型文件：
+
+- **字段顶点色材质**（`coast-materials.ts`）：手写小型 `fieldGraph` WGSL（不引入约 37KB gzip 的字段编译器），地形/礁石/植被/栈桥的烘焙顶点色经字段 PBR 片元 `fo.color * i.vCol.rgb` 真正参与渲染；地形与礁石带程序化噪声细节/粗糙度/凹凸，植被带风摆（`wind:0.34, windFreq:1.35`）。`gelatin-renderer.ts` 的 `meshDataFor` 为每个顶点补默认 `attr.y=attr.w=1` 并从 `sway` 属性写入 `attr.z`，`geometrySignature`/`materialSignature` 纳入 sway 与 `fieldGraph/wind`。
+- **完整植被模板与密植布局**（`coast-flora.ts`、`coast-scene.ts`）：棕榈三级 LOD（close 2,982v/3,022t、mid 2,352v/2,086t、low 338t）、滨岸扇叶灌丛/海葡萄（`littoralLeaves`）、沙丘草、高地灌木、海岸树、云林 LOD 0/1/2（344/588/11,550v；编码色已解码为线性 RGB），全部带按高度烘焙的 `sway` 权重。确定性地形避让（水线/露台/栈桥走廊/礁石/亭体树冠净空），近景植被合并网格投射阴影、远景不投射；全量 `data-room-coast=terrain:61952,rocks:12,palms:172,bushes:391,trees:114,fish:45`，软件档 129k tris。
+- **钓鱼栈桥**（`coast-pier.ts`）：上游 `src/scene/pier.js` 蓝图移植（10 跨弧形轴、22 根桩柱、横纵梁/膝撑/桥板/螺栓、缆绳、救生圈、泳梯、潮带贝类）；负红材质 mask 改为全正向线性色；完整 25,045v/25,074t、软件档 4,454v/3,484t，投射/接收阴影。
+- **瀑布**（`coast-waterfall.ts`）：左前海湾新增礁石岩柱（12 座礁石之一），水帘贴岩面 353v/548t（26×10 网格 + 14 片水雾公告板），`postOpaque` 自定义 pass（MSAA 4x、alpha 混合、深度测试不写深度）以流动条纹/泡沫/水雾着色；HUD 指引内「看瀑布」按钮走 620ms 相机过渡（阅读中则合书返回该视角）。
+- **环境音景**（`coast-ambient-audio.ts`）：五层 24kHz 无缝循环纯 Web Audio 合成（海浪/风/林间鸟鸣虫鸣/海鸥/瀑布，约 30ms 合成耗时）；首次 pointerdown/keydown 惰性解锁 `AudioContext`，状态 `off | locked | on`（`data-room-ambient-audio`），HUD 指引「环境音景」开关；瀑布声随相机距离衰减。
+- **书页自定义 pass**（`page-surface-pass.ts`）：修复翻页发糊——引擎材质纹理走 2048² 纹理数组 + 三线性 mip，静止时被 HTML-in-canvas DOM 覆盖层遮住，翻页覆盖层隐藏后页面被降 mip 采样而变糊。现将四张页面网格（左右静态页 + 纸叶正反）从主场景跳过（`userData.gelatinSkipRender`），直接上传 2× 画布为独立单 mip sRGB 纹理，并在片元中做 2×2 像素足迹四点采样；`postOpaque`、MSAA 4x + 深度写入，纸叶弯曲与朝向仍逐帧由本地矩阵/几何驱动。
+- **诊断**：`data-room-decor` 追加 `fishing-pier,waterfall,ambient-soundscape`；HUD 指引新增 `看瀑布` 与 `环境音景`（留在折叠面板内，不动书架可见 quick tools 白名单）。
