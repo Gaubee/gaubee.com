@@ -3552,5 +3552,10 @@
   "2133808447627907503": "在这里玩：…\nhttps://afterlight-\npiscine-des-ormes.openai.chatgpt.site/?start=grand-l\narge\n…",
   "2133803767246275050": "Afterlight 的新场景烘焙完了，GPT-6.3 Astra 又一次封神。我们居然已经到了这种地步：任何概念都能做出几乎照片级的版本，以前这只有 imagen 能做到。",
   "2134135250393378888": "*MIT，开源*\n\n好吧，我已经把它打磨到极致了，有时候你得知道什么时候该停，不然可能会改一整晚 :D\n\n亮点：\n\n视觉和音效全面大升级\n\n100% 用我的 3D 引擎 Gelatin 以代码构建（同样开源）\n\n在 RTX 3060 上平均 180 FPS，留出了充裕的余量，真正能拿去用\n\n现在试的话，你会从一架无人机开始，用 WASD 飞行探索这座岛。按 J 就能控制摩托艇 :D\n\n链接和仓库在下面的回复里 👇",
-  "2057615663741493361": "<genie-dialog> 🧞\n\n一个 shader：两条缓动曲线控制顶点的错峰挤压与平移"
+  "2057615663741493361": "<genie-dialog> 🧞\n\n一个 shader：两条缓动曲线控制顶点的错峰挤压与平移",
+  "2134642529807303011": "介绍给 @threejs 的 ThreeRT HybridRenderer。\n\n我们想要的是：让大多数 AI 模型用标准材质就能搭出的场景，获得电影级光照，而不必依赖前沿模型去写自定义 shader。\n\n它是 WebGPURenderer 的插件。游戏代码原样不动！现在就试 demo 👇",
+  "2134554257424564351": "每月花 50 美元以上买 AI 视频工具的时代正式结束了 🙅🏻\n\n有人刚放出一个开源 Higgsfield 替代品，直接跑在你的笔记本上\n\n它带： \n→ AI 图像与视频生成 \n→ 声音克隆与口型同步 \n→ 240+ 模型，包括 Veo 3.1、Kling 4.0、Flux.3 与 Seedance 2.5\n\n用你自己的 API key，或者在 GPU 上本地跑模型，零 API 成本\n\n不用注册\n没有订阅\n文件留在你自己的机器上\n\n存下这条",
+  "2134596184086110660": "一个语音识别模型只有 36MB，连韩语都能转写。\n\nTelegram 在 12 月 17 日把 TinyASR 放上了 Hugging Face。这是把模型压到 INT4 的听写模型，支持 75 种语言。每种语言的文件大约 30–38MB，韩语模型是 36.0MB。同一张基准表上，Whisper large-v3 是 3.1GB，Apple 听写约 540MB。\n\n说话时会实时转写，录音结束后再把整段读一遍做修正。这个模型的目标是在手机、桌面和浏览器上端侧运行。\n\n这是 TinyASR 自己公开的基准里的韩语字错率。\n\nFLEURS 上 TinyASR 5.51，Apple 语音识别 5.34，Apple 听写 8.47，Whisper large-v3 4.91。\nCommon Voice 17 上 TinyASR 5.06，Apple 语音识别 6.37，Apple 听写 15.90，Whisper large-v3 6.17。\nZeroth-Korean 上 TinyASR 5.68，Apple 语音识别 6.09，Whisper large-v3 4.24。比 Apple 语音识别略好，但不如大号 Whisper。\n\n听写这件事，不瞎写比写得快更重要，所以别只看体积，韩语错误率也要一起看。\n\n它还会给标点与逐词时间戳，超过 300 字的文本会分段。许可证是 GPL v3，把这个模型或库打进 App 发布，App 源码也得公开。",
+  "2134642478619742567": "TypeScript 7.1 悄悄砍掉了一个功能，终结了前端十年的绕路：Content Mapper API。\n\ntsc 终于有了真正的第一方插件系统。\n\n十年来，因为 tsc 只懂 .ts、.js 和 .json，生态靠三个痛苦的 hack 活着：\n• 代码生成 watcher 往磁盘上吐 .d.ts 文件（你好，合并冲突）\n• vue-tsc 与 svelte-check 这类包装编译器给 tsc 打猴子补丁（TS 7 转 Go 之后这些全坏了）\n• 把 SQL、CSS 和配置塞进 TS DSL，只为了保住类型安全\n\n那个时代结束了。\n\n在 tsconfig.json 里注册一个 mapper，就能把 .sql、.vue、.graphql、.toml 或 .module.css 直接 import 进 .ts 文件。\n\n改文件、保存，类型立刻更新。悬停、跳转定义和诊断都能在 tsc 与编辑器里原生工作。\n\n没有生成文件。没有后台 watcher。你一半的胶水代码直接过时了。",
+  "2134644472851906618": "终于从中国团队那边听到好消息。我们被告知 HackiOS 已获准在中国大陆继续推进。🇨🇳\n\n细节还不方便多说，但这对我们是很大的一步。\n\n12 月 31 日见 :)"
 }

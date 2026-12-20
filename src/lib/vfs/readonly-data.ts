@@ -39029,5 +39029,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01985.github-daily-2026-12-19.md",
+    "collection": "events",
+    "filename": "01985.github-daily-2026-12-19.md",
+    "id": {
+      "seq": "01985",
+      "slug": "github-daily-2026-12-19",
+      "stem": "01985.github-daily-2026-12-19"
+    },
+    "title": "GitHub 日报：2026-12-19",
+    "date": "2026-12-19T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 2 个（总数 1925）。 anthropics/rattle — Anthropic 的依赖类型语言研究预览：Rust 风格，能对通用程序做端到端验证，目标是调试构建比 Rust 快 10 倍。 Zicore/swash — 浏览器里的实时海面、浪花与沙滩模拟，基于 three.js 与 WebGPU…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-19",
+      "date": "2026-12-19T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01986.x-daily-2026-12-19.md",
+    "collection": "events",
+    "filename": "01986.x-daily-2026-12-19.md",
+    "id": {
+      "seq": "01986",
+      "slug": "x-daily-2026-12-19",
+      "stem": "01986.x-daily-2026-12-19"
+    },
+    "title": "X 日报：2026-12-19",
+    "date": "2026-12-19T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "<genie-dialog> 🧞 一个 shader：两条缓动曲线控制顶点的错峰挤压与平移 Afterlight 的新场景烘焙完了，GPT-6.3 Astra 又一次封神。我们居然已经到了这种地步：任何概念都能做出几乎照片级的版本，以前这只有 imagen 能做到。 在这里玩：… https:…",
+    "metadata": {
+      "title": "X 日报：2026-12-19",
+      "date": "2026-12-19T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

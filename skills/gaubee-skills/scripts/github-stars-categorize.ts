@@ -134,6 +134,8 @@ export const CATEGORIES: Category[] = [
         // 移动端实时视频理解 / 模型目录数据（2026-12-16）
         "streaming video understanding",
         "openrouter-models-json",
+        // 端侧大模型跑在手机 NPU 上（2026-12-21：IPADS-SAI/Mobiinfer-Android）
+        "hexagon npu",
       ),
   },
   {
@@ -266,7 +268,7 @@ export const CATEGORIES: Category[] = [
     name: "Web 工程化与工具链",
     hint: "构建、打包、monorepo、测试、lint、包管理、AI 代码评审——kzf 的 viteplus 主场",
     match: (r) =>
-      inTopics(
+      (inTopics(
         r,
         "vite",
         "webpack",
@@ -303,7 +305,9 @@ export const CATEGORIES: Category[] = [
         "package manager",
         "code review tool",
         "开发工具链",
-      ),
+      )) &&
+      // 系统项目常带 testing 标签，别被 Web 工程化截走（2026-12-21：goccy/go-linux）
+      !inText(r, "linux kernel translated to go"),
   },
   {
     name: "终端与 CLI",
@@ -382,6 +386,8 @@ export const CATEGORIES: Category[] = [
         "hole-punching",
         "decentralized",
         "federation",
+        // 代理组网（2026-12-21：zuoxinyu/xrose）
+        "mesh-network",
       ) ||
       inText(
         r,
@@ -392,6 +398,10 @@ export const CATEGORIES: Category[] = [
         "real-time sync",
         "hole punching",
         "局域网",
+        // 代理 + 组网客户端（2026-12-21：zuoxinyu/xrose）
+        "proxy and mesh client",
+        // 软件定义无线电/无模组 LTE（2026-12-21：jonathanmuller/NoModem）
+        "software-defined lte",
       ),
   },
   {
@@ -402,7 +412,9 @@ export const CATEGORIES: Category[] = [
       (inLang(r, "Rust", "Zig") && inText(r, "rust", "wasm", "webassembly", "系统编程")) ||
       (inLang(r, "C", "C++") && inText(r, "wasm", "webassembly")) ||
       // 无 topics 的「内核/WASM」项目（2026-12-06：pithings/unkernel、lucasgelfond/xnu-metal-unkernel）
-      inText(r, "compiled to webassembly", "run macos", " in wasm"),
+      inText(r, "compiled to webassembly", "run macos", " in wasm") ||
+      // 把 Linux 内核翻译成 Go 的系统项目（2026-12-21：goccy/go-linux）
+      inText(r, "linux kernel translated to go"),
   },
   {
     name: "浏览器与 Web 平台",
@@ -458,7 +470,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的跨系统子系统移植（2026-12-09：janoschbl/LSM，Linux 桌面跑 macOS 应用）
       inText(r, "linux subsystem", "subsystem for macos") ||
       // 跨平台移植系统（2026-12-16：melvincarroz/ios-hyper，小米旗舰跑 iOS 27）
-      inText(r, "ios 27 on the"),
+      inText(r, "ios 27 on the") ||
+      // 无 topics 的 iOS 签名/IPA 工具（2026-12-21：khanhduytran0/3uFPSync、DrWhax/unfairplay）
+      inText(r, "permasigning", "decrypt ipa"),
   },
   {
     name: "业务系统与中文生态",
