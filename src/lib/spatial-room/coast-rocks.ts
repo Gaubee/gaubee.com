@@ -43,7 +43,68 @@ export function computeCoastNormals(positions: Float32Array, indices: Uint32Arra
   return normals;
 }
 
-export function buildCoastRock(detail = 19, weathered = true): CoastRockGeometry {
+/**
+ * 上游 v2.0.3 的 refineJoints：只在两类近景大礁石的层理/节理缝附近细分。
+ * 共享中点（Map 跨面查找）保证细分后网格仍水密，顺序稳定的 1→2/1→3/1→4 裂分。
+ */
+function refineJoints(
+  verts: Array<[number, number, number]>,
+  tris: Array<[number, number, number]>,
+): Array<[number, number, number]> {
+  const split = verts.map(([x, y, z]) => {
+    const n = fbm(x * 1.4 + 3, z * 1.4 + y * 0.7, 5, 21);
+    const bed = y + 0.24 * x - 0.17 * z + 0.11 * n;
+    const joint = 0.89 * x + 0.51 * z + 0.11 * y + 0.08 * n;
+    return (
+      Math.min(
+        Math.abs(bed - 0.56),
+        Math.abs(bed - 0.23),
+        Math.abs(bed + 0.22),
+        Math.abs(joint + 0.29),
+        Math.abs(joint - 0.41),
+      ) < 0.062
+    );
+  });
+  const edges = new Map<number, number>();
+  const faces: Array<[number, number, number]> = [];
+  const mid = (a: number, b: number): number => {
+    const key = Math.min(a, b) * split.length + Math.max(a, b);
+    const cached = edges.get(key);
+    if (cached !== undefined) return cached;
+    const u = verts[a]!;
+    const v = verts[b]!;
+    const x = u[0] + v[0];
+    const y = u[1] + v[1];
+    const z = u[2] + v[2];
+    const s = 1 / Math.hypot(x, y, z);
+    const m = verts.length;
+    verts.push([x * s, y * s, z * s]);
+    edges.set(key, m);
+    return m;
+  };
+  for (const tri of tris) {
+    const [i, j, k] = tri;
+    const n = Number(split[i]) + Number(split[j]) + Number(split[k]);
+    if (n < 2) {
+      faces.push(tri);
+      continue;
+    }
+    const a = !split[i] ? j : !split[j] ? k : i;
+    const b = !split[i] ? k : !split[j] ? i : j;
+    const c = !split[i] ? i : !split[j] ? j : k;
+    const ab = mid(a, b);
+    if (n === 2) {
+      faces.push([a, ab, c], [ab, b, c]);
+      continue;
+    }
+    const bc = mid(b, c);
+    const ca = mid(c, a);
+    faces.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]);
+  }
+  return faces;
+}
+
+export function buildCoastRock(detail = 19, weathered = true, refine = false): CoastRockGeometry {
   const t = (1 + Math.sqrt(5)) / 2;
   const baseVerts: Array<[number, number, number]> = [
     [-1, t, 0],
@@ -145,6 +206,11 @@ export function buildCoastRock(detail = 19, weathered = true): CoastRockGeometry
     }
   }
 
+  // 上游 v2.0.3 refineJoints：沿层理/节理缝（bed/joint 两侧阈值内）对边做
+  // 1→2/1→3/1→4 细分并跨面共享中点，让近景大礁石在裂缝处有足够顶点
+  // 吃下 refine 风化（缺口/岩台/空洞）。
+  if (refine) tris = refineJoints(verts, tris);
+
   const count = verts.length;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -168,6 +234,31 @@ export function buildCoastRock(detail = 19, weathered = true): CoastRockGeometry
       const cleft = Math.max(0, 1 - split / 0.053);
       pocket = Math.max(seam * (0.58 + 0.42 * facet), cleft * (0.64 + 0.36 * crack));
       d += 0.018 * grit - 0.045 * seam * seam - 0.056 * cleft * cleft;
+      if (refine) {
+        // 每个层理缝一侧崩出缺口：交错的岩屑与裂缝交点形成受光/落影。
+        const chip = fbm(37 * vx + 17 * vz, 39 * vy - 13 * vz, 2, 72);
+        const notch = Math.min(1, Math.max(0, (Math.max(seam, cleft) - 0.46 + 0.32 * chip) * 3.5));
+        const wear = Math.max(seam, cleft);
+        d -= notch * (0.014 + 0.019 * Math.max(0, grit) + 0.018 * Math.min(seam, cleft));
+        d += wear * (0.012 * chip - 0.008 * Math.abs(grit));
+        pocket += notch * 0.44;
+        // 相邻层理各自退回不同岩面：硬岩檐在软缝上方向外探出，
+        // 浪蚀栈台处凹得最深；保持射线单值，水面/阴影/附着物一致。
+        const course = Math.floor((bed + 0.22) * 2.5);
+        const rake = 0.19 * Math.sin(course * 3.7 + 0.8);
+        const cut = Math.max(
+          Math.abs(vx + rake * vz - 0.21 * vy),
+          Math.abs(vz - 0.16 * vx + rake * vy),
+          0.96 * vy - 0.13 * vx,
+        );
+        const edge =
+          (0.75 + 0.05 * Math.cos(6 * joint + course) + 0.021 * grit) / Math.max(0.3, cut);
+        const excess = Math.max(0, d - edge);
+        const bench = Math.max(0, 1 - Math.abs(bed + 0.095 + 0.043 * grit) / 0.14);
+        const voids = Math.max(0, 0.46 - Math.abs(grit + 0.28 * chip));
+        d -= 0.66 * excess + bench * (0.044 + 0.068 * voids) + 0.016 * Math.abs(chip);
+        pocket += bench * (0.18 + 0.46 * voids);
+      }
     }
     vx *= d;
     vy *= d;

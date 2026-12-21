@@ -1,3 +1,4 @@
+import { BookAtlasManager } from "./book-atlas";
 import type { BookLayoutProfile, BookLayoutSettings, BookPage } from "./book-layout";
 import {
   advanceBookMotion,
@@ -91,10 +92,8 @@ import { createPageTurnState, spreadStartOf, type PageTurnState } from "./page-t
 import { fitReadingCamera } from "./reading-fit";
 import { loadRoomAssets, type ModelKey, type RoomAssets } from "./scene-assets";
 import {
-  createCoverTexture,
   createDummySpineTextures,
   createPageTexture,
-  createSpineTexture,
   DARK_PAGE,
   LIGHT_PAGE,
   PAGE_CANVAS_SCALE,
@@ -243,8 +242,8 @@ interface BookRecord {
   spineMesh: Mesh;
   spineMaterial: MeshStandardMaterial;
   coverMaterial: MeshStandardMaterial;
-  spineTexture: CanvasTexture;
-  coverTexture: CanvasTexture;
+  spineTexture: Texture;
+  coverTexture: Texture;
   geometry: BoxGeometry;
   dims: { width: number; height: number; thickness: number };
   coverOut: boolean;
@@ -616,8 +615,9 @@ class GelatinRoomEngine implements RoomEngine {
   private selectionMaterial?: LineBasicMaterial;
 
   private dummyRoot?: Group;
-  private dummyTextures: CanvasTexture[] = [];
+  private dummyTextures: Texture[] = [];
   private dummyMaterials: MeshStandardMaterial[] = [];
+  private readonly bookAtlas = new BookAtlasManager();
   private pageTurnPublished: PageTurnState = createPageTurnState();
 
   private readonly screenSubscribers = new Set<(quad: ComputerScreenQuad | null) => void>();
@@ -3594,8 +3594,8 @@ class GelatinRoomEngine implements RoomEngine {
   ): BookRecord {
     const dims = this.bookDims(entry);
     const coverOut = entry.bookKind === "volume";
-    const spineTexture = this.trackTexture(createSpineTexture(entry));
-    const coverTexture = this.trackTexture(createCoverTexture(entry));
+    const spineTexture = this.bookAtlas.textureFor("spine", item.id, entry);
+    const coverTexture = this.bookAtlas.textureFor("cover", item.id, entry);
     const anisotropy = Math.min(8, this.renderer?.getMaxAnisotropy?.() ?? 4);
     spineTexture.anisotropy = anisotropy;
     coverTexture.anisotropy = anisotropy;
@@ -3675,13 +3675,11 @@ class GelatinRoomEngine implements RoomEngine {
   }
 
   private refreshRecordMaterials(record: BookRecord): void {
-    const spine = this.trackTexture(createSpineTexture(record.entry));
-    const cover = this.trackTexture(createCoverTexture(record.entry));
+    const spine = this.bookAtlas.textureFor("spine", record.id, record.entry);
+    const cover = this.bookAtlas.textureFor("cover", record.id, record.entry);
     const anisotropy = Math.min(8, this.renderer?.getMaxAnisotropy?.() ?? 4);
     spine.anisotropy = anisotropy;
     cover.anisotropy = anisotropy;
-    record.spineTexture.dispose();
-    record.coverTexture.dispose();
     this.ownedTextures.delete(record.spineTexture);
     this.ownedTextures.delete(record.coverTexture);
     record.spineTexture = spine;
@@ -3703,10 +3701,8 @@ class GelatinRoomEngine implements RoomEngine {
       material.dispose();
       this.ownedMaterials.delete(material);
     }
-    record.spineTexture.dispose();
-    record.coverTexture.dispose();
-    this.ownedTextures.delete(record.spineTexture);
-    this.ownedTextures.delete(record.coverTexture);
+    this.bookAtlas.release("spine", record.id);
+    this.bookAtlas.release("cover", record.id);
     this.records.delete(record.id);
   }
 

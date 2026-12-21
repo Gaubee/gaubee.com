@@ -257,7 +257,9 @@ function axisCoordinate(
 }
 
 export function buildCoastTerrain(software: boolean): CoastTerrainResult {
-  const segments = software ? 112 : 176;
+  // 上游默认 buildTerrain(segments=320)；这里取 256 平衡远景山脊平滑度与首屏生成耗时
+  // （176 段时近景山坡轮廓可辨折线；256 段约 13 万三角形、生成 ~45ms）。
+  const segments = software ? 112 : 256;
   const cols = segments + 1;
   const vertexCount = cols * cols;
   const positions = new Float32Array(vertexCount * 3);

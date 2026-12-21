@@ -571,14 +571,14 @@ function littoralLeaves(round: boolean, detail: number): CoastPlantGeometry {
   return geo.mesh();
 }
 
-/** 滨岸扇叶厚丛（上游 thicket，detail true=1 / false=0）。 */
-export function buildCoastBush(detailed = true): CoastPlantGeometry {
-  return littoralLeaves(false, detailed ? 1 : 0);
+/** 滨岸扇叶厚丛（上游 thicket，detail true=1 / false=0；`dense` 为上游 photo 的 detail=2 近景版：密集分段 + 撕裂叶缘）。 */
+export function buildCoastBush(detailed = true, dense = false): CoastPlantGeometry {
+  return littoralLeaves(false, dense ? 2 : detailed ? 1 : 0);
 }
 
-/** 海葡萄（上游 seaGrape，detail true=1 / false=0）。 */
-export function buildCoastSeaGrape(detailed = true): CoastPlantGeometry {
-  return littoralLeaves(true, detailed ? 1 : 0);
+/** 海葡萄（上游 seaGrape，detail true=1 / false=0；`dense` 为 detail=2 近景版）。 */
+export function buildCoastSeaGrape(detailed = true, dense = false): CoastPlantGeometry {
+  return littoralLeaves(true, dense ? 2 : detailed ? 1 : 0);
 }
 
 /** 沙丘草（上游 duneGrass(near) / marram）：细长叶片成簇微倾。 */

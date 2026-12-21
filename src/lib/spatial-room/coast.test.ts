@@ -61,6 +61,16 @@ describe("融合海岸地形与植被（Ultra Water 移植）", () => {
     expect(Array.from(rock.normals).every(Number.isFinite)).toBe(true);
     expect(Math.max(...rock.colors)).toBeGreaterThan(0.2);
 
+    // 上游 v2.0.3 refineJoints：近景礁石沿层理/节理缝细分并叠加 refine 风化，
+    // 三角形数提升且仍为有效闭合索引（无 NaN、无越界顶点）。
+    const refined = buildCoastRock(12, true, true);
+    const plain = buildCoastRock(12, true);
+    expect(refined.indices.length / 3).toBeGreaterThan(plain.indices.length / 3);
+    expect(refined.indices.length % 3).toBe(0);
+    expect(Array.from(refined.positions).every(Number.isFinite)).toBe(true);
+    expect(Array.from(refined.normals).every(Number.isFinite)).toBe(true);
+    expect(Math.max(...refined.indices)).toBeLessThan(refined.positions.length / 3);
+
     for (const palm of [buildCoastPalm(false), buildCoastPalm(true)]) {
       expect(palm.positions.length).toBeGreaterThan(600);
       expect(palm.positions.length % 3).toBe(0);
@@ -350,7 +360,9 @@ describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
       cloud1: flora.buildCoastCloudForest(1),
       cloud2: flora.buildCoastCloudForest(2),
       bush: flora.buildCoastBush(),
+      bushNear: flora.buildCoastBush(true, true),
       seaGrape: flora.buildCoastSeaGrape(true),
+      seaGrapeNear: flora.buildCoastSeaGrape(true, true),
       grass: flora.buildCoastDuneGrass(true),
       upland: flora.buildCoastUplandBrush(true),
     };
@@ -359,6 +371,19 @@ describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
       expect(stats.total, `${name} triangles`).toBeGreaterThan(0);
       expect(stats.degenerate, `${name} degenerate triangles`).toBe(0);
     }
+    // 近景 detail=2 模板（密集分段 + 撕裂叶缘）显著密于标准 detail=1。
+    const bush = flora.buildCoastBush(true);
+    const bushNear = flora.buildCoastBush(true, true);
+    expect(bushNear.indices.length).toBeGreaterThan(bush.indices.length * 4);
+    expect(bushNear.positions.length).toBeGreaterThan(bush.positions.length * 3);
+    const grape = flora.buildCoastSeaGrape(true);
+    const grapeNear = flora.buildCoastSeaGrape(true, true);
+    expect(grapeNear.indices.length).toBeGreaterThan(grape.indices.length * 6);
+  });
+
+  it("完整档地形 256 段（约 13.1 万三角形），软件档保持低分段", () => {
+    expect(buildCoastTerrain(false).triangleCount).toBe(256 * 256 * 2);
+    expect(buildCoastTerrain(true).triangleCount).toBe(112 * 112 * 2);
   });
 
   it("渲染画质基线显式开启影院档全部基础参数，且环境更新不丢画质字段", async () => {

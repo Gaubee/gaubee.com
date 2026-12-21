@@ -15,7 +15,13 @@ import {
   type BookTextItem,
 } from "./book-layout";
 import type { ShelfEntry } from "./bookshelf";
-import { CanvasTexture, LinearFilter, SRGBColorSpace } from "./gelatin-runtime";
+import {
+  CanvasTexture,
+  ClampToEdgeWrapping,
+  LinearFilter,
+  SRGBColorSpace,
+  Texture,
+} from "./gelatin-runtime";
 
 /** 画布内部分辨率高于 720×980 布局坐标系，放大阅读时仍保持文字清晰。 */
 export const PAGE_LAYOUT_WIDTH = 720;
@@ -478,21 +484,59 @@ const BOOK_COLORS = [
   { base: "#4c3344", ink: "#f7ecdf", accent: "#e2b981" },
 ];
 
-export function createSpineTexture(entry: ShelfEntry): CanvasTexture {
+/** 书册图集：每本书一格（脊 192×720、封面 640×880），共用方形 2048 画布，大幅减少材质纹理数组层数。 */
+export const BOOK_ATLAS = {
+  size: 2048,
+  spine: { cols: 10, rows: 2, width: 192, height: 720, perPage: 20 },
+  cover: { cols: 3, rows: 2, width: 640, height: 880, perPage: 6 },
+  dummy: { size: 1024, cols: 6, rows: 1, width: 128, height: 512 },
+} as const;
+
+export interface BookAtlasCell {
+  canvas: HTMLCanvasElement;
+  /** 图集画布边长（UV 归一化分母）。 */
+  size: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export function createBookAtlasCanvas(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  canvas.width = 192;
-  canvas.height = 720;
-  const ctx = canvas.getContext("2d")!;
+  canvas.width = BOOK_ATLAS.size;
+  canvas.height = BOOK_ATLAS.size;
+  return canvas;
+}
+
+/** 每个图集格子的 UV 包装：共享同一画布，仅 repeat/offset 不同（引擎按画布对象去重到同一纹理层）。 */
+export function atlasTextureForCell(cell: BookAtlasCell): Texture {
+  const texture = new Texture(cell.canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.minFilter = LinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  texture.wrapS = ClampToEdgeWrapping;
+  texture.wrapT = ClampToEdgeWrapping;
+  texture.repeat.set(cell.width / cell.size, cell.height / cell.size);
+  // 画布顶行对应 UV v=0（引擎 flipY=false 上传），图集格按画布 y 直接偏移。
+  texture.offset.set(cell.x / cell.size, cell.y / cell.size);
+  return texture;
+}
+
+function drawSpineCell(ctx: CanvasRenderingContext2D, entry: ShelfEntry): void {
+  const canvasWidth = 192;
+  const canvasHeight = 720;
   const palette = BOOK_COLORS[Math.floor(hashString(entry.id) * BOOK_COLORS.length)]!;
-  const gradient = ctx.createLinearGradient(0, 0, 192, 0);
+  const gradient = ctx.createLinearGradient(0, 0, canvasWidth, 0);
   gradient.addColorStop(0, "rgba(0,0,0,0.22)");
   gradient.addColorStop(0.18, "rgba(255,255,255,0.06)");
   gradient.addColorStop(0.55, "rgba(255,255,255,0.1)");
   gradient.addColorStop(1, "rgba(0,0,0,0.25)");
   ctx.fillStyle = palette.base;
-  ctx.fillRect(0, 0, 192, 720);
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 192, 720);
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
   ctx.fillStyle = palette.accent;
   ctx.fillRect(18, 44, 156, 3);
   ctx.fillRect(18, 670, 156, 3);
@@ -513,23 +557,15 @@ export function createSpineTexture(entry: ShelfEntry): CanvasTexture {
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillText((entry.date || "").slice(0, 7), 96, 686);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.minFilter = LinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.generateMipmaps = false;
-  return texture;
 }
 
-export function createCoverTexture(entry: ShelfEntry): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 640;
-  canvas.height = 880;
-  const ctx = canvas.getContext("2d")!;
+function drawCoverCell(ctx: CanvasRenderingContext2D, entry: ShelfEntry): void {
+  const canvasWidth = 640;
+  const canvasHeight = 880;
   const isVolume = entry.bookKind === "volume";
   const palette = BOOK_COLORS[Math.floor(hashString(entry.id) * BOOK_COLORS.length)]!;
   ctx.fillStyle = palette.base;
-  ctx.fillRect(0, 0, 640, 880);
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
   // editorial cover composition
   ctx.save();
   ctx.globalAlpha = 0.14;
@@ -587,6 +623,58 @@ export function createCoverTexture(entry: ShelfEntry): CanvasTexture {
   ctx.fillStyle = palette.accent;
   ctx.font = `500 19px ${SANS_STACK}`;
   ctx.fillText("GAUBEE.COM", 62, 830);
+}
+
+export function drawBookAtlasSpine(
+  canvas: HTMLCanvasElement,
+  entry: ShelfEntry,
+  cell: { x: number; y: number },
+): void {
+  const ctx = canvas.getContext("2d")!;
+  ctx.save();
+  ctx.clearRect(cell.x, cell.y, 192, 720);
+  ctx.translate(cell.x, cell.y);
+  ctx.beginPath();
+  ctx.rect(0, 0, 192, 720);
+  ctx.clip();
+  drawSpineCell(ctx, entry);
+  ctx.restore();
+}
+
+export function drawBookAtlasCover(
+  canvas: HTMLCanvasElement,
+  entry: ShelfEntry,
+  cell: { x: number; y: number },
+): void {
+  const ctx = canvas.getContext("2d")!;
+  ctx.save();
+  ctx.clearRect(cell.x, cell.y, 640, 880);
+  ctx.translate(cell.x, cell.y);
+  ctx.beginPath();
+  ctx.rect(0, 0, 640, 880);
+  ctx.clip();
+  drawCoverCell(ctx, entry);
+  ctx.restore();
+}
+
+export function createSpineTexture(entry: ShelfEntry): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 192;
+  canvas.height = 720;
+  drawBookAtlasSpine(canvas, entry, { x: 0, y: 0 });
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.minFilter = LinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  return texture;
+}
+
+export function createCoverTexture(entry: ShelfEntry): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 880;
+  drawBookAtlasCover(canvas, entry, { x: 0, y: 0 });
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.minFilter = LinearFilter;
@@ -597,12 +685,21 @@ export function createCoverTexture(entry: ShelfEntry): CanvasTexture {
 
 const DUMMY_PALETTES = ["#7f6b55", "#415149", "#6d4a3b", "#29395a", "#a08163", "#493d33"];
 
-export function createDummySpineTextures(): CanvasTexture[] {
-  return DUMMY_PALETTES.map((color, index) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 512;
-    const ctx = canvas.getContext("2d")!;
+export function createDummySpineAtlas(): { canvas: HTMLCanvasElement; cells: BookAtlasCell[] } {
+  const canvas = document.createElement("canvas");
+  canvas.width = BOOK_ATLAS.dummy.size;
+  canvas.height = BOOK_ATLAS.dummy.size;
+  const ctx = canvas.getContext("2d")!;
+  const cells: BookAtlasCell[] = [];
+  for (let index = 0; index < DUMMY_PALETTES.length; index += 1) {
+    const color = DUMMY_PALETTES[index]!;
+    const x = index * 128;
+    const y = 0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.rect(0, 0, 128, 512);
+    ctx.clip();
     ctx.fillStyle = color;
     ctx.fillRect(0, 0, 128, 512);
     const shade = ctx.createLinearGradient(0, 0, 128, 0);
@@ -623,11 +720,24 @@ export function createDummySpineTextures(): CanvasTexture[] {
     ctx.fillStyle = "rgba(247,237,214,0.72)";
     ctx.fillText(index % 2 === 0 ? "ARCHIVE" : "FIELD NOTES", 0, 0);
     ctx.restore();
-    const texture = new CanvasTexture(canvas);
+    ctx.restore();
+    cells.push({ canvas, size: BOOK_ATLAS.dummy.size, x, y, width: 128, height: 512 });
+  }
+  return { canvas, cells };
+}
+
+export function createDummySpineTextures(): CanvasTexture[] {
+  const atlas = createDummySpineAtlas();
+  return atlas.cells.map((cell) => {
+    const texture = new CanvasTexture(cell.canvas);
     texture.colorSpace = SRGBColorSpace;
     texture.minFilter = LinearFilter;
     texture.magFilter = LinearFilter;
     texture.generateMipmaps = false;
+    texture.wrapS = ClampToEdgeWrapping;
+    texture.wrapT = ClampToEdgeWrapping;
+    texture.repeat.set(cell.width / cell.size, cell.height / cell.size);
+    texture.offset.set(cell.x / cell.size, cell.y / cell.size);
     return texture;
   });
 }

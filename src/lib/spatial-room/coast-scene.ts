@@ -356,13 +356,15 @@ export function createCoastScene(options: {
     sy: number;
     sz: number;
     kind: "hero" | "mid" | "small";
+    /** 近景大礁石走 refineJoints 细分网格（上游 v2.0.3 buildForegroundRock 同款）。 */
+    foreground?: boolean;
   }> = [
     // Twin Mokulua-style sea stacks out in the bay.
-    { x: 30, z: 70, yaw: 0.4, sx: 10.5, sy: 12.5, sz: 9.0, kind: "hero" },
+    { x: 30, z: 70, yaw: 0.4, sx: 10.5, sy: 12.5, sz: 9.0, kind: "hero", foreground: true },
     { x: 43, z: 78, yaw: 1.9, sx: 6.8, sy: 8.4, sz: 6.2, kind: "hero" },
     { x: -41, z: 63, yaw: 2.6, sx: 7.6, sy: 9.2, sz: 6.8, kind: "hero" },
     // Waterfall crag（左前海湾，岩顶承接瀑布水帘）。
-    { x: -21.2, z: 27.5, yaw: 0.9, sx: 4.4, sy: 6.4, sz: 4.6, kind: "hero" },
+    { x: -21.2, z: 27.5, yaw: 0.9, sx: 4.4, sy: 6.4, sz: 4.6, kind: "hero", foreground: true },
     // Nearshore rocks in the surf.
     { x: 18.9, z: 29.6, yaw: 0.8, sx: 3.4, sy: 2.0, sz: 2.8, kind: "mid" },
     { x: -15.5, z: 31, yaw: 2.1, sx: 2.7, sy: 1.8, sz: 2.3, kind: "mid" },
@@ -375,11 +377,21 @@ export function createCoastScene(options: {
     { x: 14.4, z: 6.2, yaw: 1.7, sx: 1.3, sy: 0.85, sz: 1.0, kind: "small" },
   ];
   const rockParts: GeometryPart[] = [];
-  const rockHero = buildCoastRock(software ? 12 : 22, true);
-  const rockMid = buildCoastRock(software ? 9 : 15, true);
-  const rockSmall = buildCoastRock(software ? 7 : 12, true);
+  // 30 段 + refineJoints：原 22 段在近景海蚀柱剪影与裂缝上明显棱角化；
+  // 近景双礁/瀑布岩柱用高细分 + refine 风化（缺口/岩台/空洞），其余提至 26/19/14。
+  const rockForeground = software ? null : buildCoastRock(30, true, true);
+  const rockHero = buildCoastRock(software ? 12 : 26, true);
+  const rockMid = buildCoastRock(software ? 9 : 19, true);
+  const rockSmall = buildCoastRock(software ? 7 : 14, true);
   for (const spec of rockSpecs) {
-    const base = spec.kind === "hero" ? rockHero : spec.kind === "mid" ? rockMid : rockSmall;
+    const base =
+      spec.foreground && rockForeground
+        ? rockForeground
+        : spec.kind === "hero"
+          ? rockHero
+          : spec.kind === "mid"
+            ? rockMid
+            : rockSmall;
     // 让礁石下半部埋在海床/沙地中，上半部破水而出成为醒目的海蚀柱。
     const y = SEA_LEVEL + spec.sy * 0.32;
     const matrix = transformMatrix(spec.x, y, spec.z, spec.yaw, spec.sx, spec.sy, spec.sz);
@@ -434,6 +446,9 @@ export function createCoastScene(options: {
   const palmLow = buildCoastPalm(false, false);
   const bushData = buildCoastBush(!software);
   const seaGrapeData = buildCoastSeaGrape(!software);
+  // 上游 photo 版近景模板（detail=2）：露台边前景灌木/海葡萄使用密集分段与撕裂叶缘，避免低模观感。
+  const bushNearData = software ? bushData : buildCoastBush(true, true);
+  const seaGrapeNearData = software ? seaGrapeData : buildCoastSeaGrape(true, true);
   const grassNearData = buildCoastDuneGrass(true);
   const grassFarData = buildCoastDuneGrass(false);
   const uplandData = buildCoastUplandBrush(!software);
@@ -672,7 +687,7 @@ export function createCoastScene(options: {
       const x = cx + (rng() - 0.5) * 1.5;
       const z = cz + (rng() - 0.5) * 1.3;
       const scale = 0.48 + rng() * 0.42;
-      const template = rng() < 0.55 ? bushData : seaGrapeData;
+      const template = rng() < 0.55 ? bushNearData : seaGrapeNearData;
       placePlant(
         template,
         nearFloraParts,
