@@ -39083,5 +39083,86 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01987.github-daily-2026-12-20.md",
+    "collection": "events",
+    "filename": "01987.github-daily-2026-12-20.md",
+    "id": {
+      "seq": "01987",
+      "slug": "github-daily-2026-12-20",
+      "stem": "01987.github-daily-2026-12-20"
+    },
+    "title": "GitHub 日报：2026-12-20",
+    "date": "2026-12-20T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 11 个（总数 1936）。 zuoxinyu/xrose — GPUI 写的跨平台代理与组网客户端：基于 Easytier 与 sing-box。 synvia-corp/Open-Higgsfield — Higgsfield 的开源替代：AI 图像、视频与音频工作室，内置 240+ 模型，带 CLI 与…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-20",
+      "date": "2026-12-20T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01988.x-daily-2026-12-20.md",
+    "collection": "events",
+    "filename": "01988.x-daily-2026-12-20.md",
+    "id": {
+      "seq": "01988",
+      "slug": "x-daily-2026-12-20",
+      "stem": "01988.x-daily-2026-12-20"
+    },
+    "title": "X 日报：2026-12-20",
+    "date": "2026-12-20T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "英伟达不装了，直接掀桌！老黄正式杀入 Computer Use 终极战场！ 为了狙击 Skydive，英伟达刚刚突然甩出王炸：开源 NVIDIA Open Computer Agent (NOCA)！ 这根本不是普通的工具发布，这是硬件霸主直接下场肉搏，要把“AI 操控电脑”的门槛彻底砸穿！ 什么是 NOCA…",
+    "metadata": {
+      "title": "X 日报：2026-12-20",
+      "date": "2026-12-20T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01989.signals-weekly-W51.md",
+    "collection": "events",
+    "filename": "01989.signals-weekly-W51.md",
+    "id": {
+      "seq": "01989",
+      "slug": "signals-weekly-W51",
+      "stem": "01989.signals-weekly-W51"
+    },
+    "title": "GitHub 周报：2026-12-14～2026-12-20",
+    "date": "2026-12-20T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "weekly"
+    ],
+    "excerpt": "事实骨架由 scripts/build-report.ts 生成；分析由每日维护 agent 补充。 新增：178 项 移除：7 项 元数据变化：73 项 2026-12-14 github-commits Gaubee/cdn-media.gaubee.com（1 commits） — 📦 gen 62：…",
+    "metadata": {
+      "title": "GitHub 周报：2026-12-14～2026-12-20",
+      "date": "2026-12-20T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "weekly"
+      ]
+    }
   }
 ];

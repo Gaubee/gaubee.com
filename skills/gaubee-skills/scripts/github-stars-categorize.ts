@@ -66,6 +66,8 @@ export const CATEGORIES: Category[] = [
         "ai ide",
         "computer use",
         "agent skill",
+        // 无 topics 的 agent 运行时 SDK（2026-12-22：botiverse/oar-rs）
+        "agent runtime",
         "ai sre",
         "agents",
         "skills",
@@ -216,7 +218,9 @@ export const CATEGORIES: Category[] = [
         "layout",
       ) ||
       // 无 topics 的 Native UI 框架（2026-12-14：anomalyco/rune）
-      inText(r, "rune: native ui framework"),
+      inText(r, "rune: native ui framework") ||
+      // 无 topics 的 UIKit 风格跨端 UI 框架（2026-12-22：ktiays/UiUi）
+      inText(r, "uikit-style"),
   },
   {
     name: "样式、动效与可视化",
@@ -542,7 +546,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的学习/效率 Web 应用（2026-12-14：zyronon/TypeWords）
       inText(r, "practice english") ||
       // 无匹配 topics 的开源邮件服务（2026-12-15：coworkinc/mailflare）
-      inText(r, "email and workspace"),
+      inText(r, "email and workspace") ||
+      // 无 topics 的嵌入修复服务（2026-12-22：FxEmbed/FxEmbed）
+      inText(r, "fix x/twitter and bluesky embeds"),
   },
   {
     name: "知识管理、Markdown 与编辑器",

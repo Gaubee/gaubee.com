@@ -3557,5 +3557,10 @@
   "2134554257424564351": "每月花 50 美元以上买 AI 视频工具的时代正式结束了 🙅🏻\n\n有人刚放出一个开源 Higgsfield 替代品，直接跑在你的笔记本上\n\n它带： \n→ AI 图像与视频生成 \n→ 声音克隆与口型同步 \n→ 240+ 模型，包括 Veo 3.1、Kling 4.0、Flux.3 与 Seedance 2.5\n\n用你自己的 API key，或者在 GPU 上本地跑模型，零 API 成本\n\n不用注册\n没有订阅\n文件留在你自己的机器上\n\n存下这条",
   "2134596184086110660": "一个语音识别模型只有 36MB，连韩语都能转写。\n\nTelegram 在 12 月 17 日把 TinyASR 放上了 Hugging Face。这是把模型压到 INT4 的听写模型，支持 75 种语言。每种语言的文件大约 30–38MB，韩语模型是 36.0MB。同一张基准表上，Whisper large-v3 是 3.1GB，Apple 听写约 540MB。\n\n说话时会实时转写，录音结束后再把整段读一遍做修正。这个模型的目标是在手机、桌面和浏览器上端侧运行。\n\n这是 TinyASR 自己公开的基准里的韩语字错率。\n\nFLEURS 上 TinyASR 5.51，Apple 语音识别 5.34，Apple 听写 8.47，Whisper large-v3 4.91。\nCommon Voice 17 上 TinyASR 5.06，Apple 语音识别 6.37，Apple 听写 15.90，Whisper large-v3 6.17。\nZeroth-Korean 上 TinyASR 5.68，Apple 语音识别 6.09，Whisper large-v3 4.24。比 Apple 语音识别略好，但不如大号 Whisper。\n\n听写这件事，不瞎写比写得快更重要，所以别只看体积，韩语错误率也要一起看。\n\n它还会给标点与逐词时间戳，超过 300 字的文本会分段。许可证是 GPL v3，把这个模型或库打进 App 发布，App 源码也得公开。",
   "2134642478619742567": "TypeScript 7.1 悄悄砍掉了一个功能，终结了前端十年的绕路：Content Mapper API。\n\ntsc 终于有了真正的第一方插件系统。\n\n十年来，因为 tsc 只懂 .ts、.js 和 .json，生态靠三个痛苦的 hack 活着：\n• 代码生成 watcher 往磁盘上吐 .d.ts 文件（你好，合并冲突）\n• vue-tsc 与 svelte-check 这类包装编译器给 tsc 打猴子补丁（TS 7 转 Go 之后这些全坏了）\n• 把 SQL、CSS 和配置塞进 TS DSL，只为了保住类型安全\n\n那个时代结束了。\n\n在 tsconfig.json 里注册一个 mapper，就能把 .sql、.vue、.graphql、.toml 或 .module.css 直接 import 进 .ts 文件。\n\n改文件、保存，类型立刻更新。悬停、跳转定义和诊断都能在 tsc 与编辑器里原生工作。\n\n没有生成文件。没有后台 watcher。你一半的胶水代码直接过时了。",
-  "2134644472851906618": "终于从中国团队那边听到好消息。我们被告知 HackiOS 已获准在中国大陆继续推进。🇨🇳\n\n细节还不方便多说，但这对我们是很大的一步。\n\n12 月 31 日见 :)"
+  "2134644472851906618": "终于从中国团队那边听到好消息。我们被告知 HackiOS 已获准在中国大陆继续推进。🇨🇳\n\n细节还不方便多说，但这对我们是很大的一步。\n\n12 月 31 日见 :)",
+  "2134752020590461359": "WinRust 用原生 Rust 重写 Windows shell 的组件：全盘搜索快 185 倍，shell 内存占用低 8 倍，插件可独立安装、可回退。\n\n\nhttps://\ngithub.com/Lemxy/WinRust",
+  "2134934535095595362": "用纯 C++ 和 CUDA 写了一个开源的 30 FPS 本地屏幕 agent——服务链路里没有一点 Python。\n\n单遍融合加 3 GPU 交错把 p50 从 1,745 ms 压到 18.4 ms，一台机器上跑完 6/6 个爆款 Skydive 任务。\n\n本地 AI 笔记：",
+  "2135036069767008352": "这个 UI 框架现在开源了。\n能跑在 iOS、macOS、Android 和 Web 上。\n\nhttps://\ngithub.com/ktiays/UiUi",
+  "2135051479862178092": "你也一定会希望你的应用有这样的 CPU/内存开销。\n\n它们由 https://\nnsh.dev 驱动。",
+  "2135000220962333154": "用 CSS 滚动驱动动画做的一个好玩的东西 ↓\n\n再配上 SVG 滤镜 ✨\n\n不敢相信这是 2024 年的\n现在浏览器支持更好了，也许值得重新翻出来"
 }
