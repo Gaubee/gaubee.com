@@ -282,7 +282,7 @@ function palmStem(
       (3.45 - 2.68 * t + 1.351 * Math.cos(t * Math.PI) - 0.49 * Math.cos(t * 2 * Math.PI)) / 11.5;
     const light = j ? 0.82 + 0.177 * Math.min(1, h * 0.95) - 0.36 * t ** 7 : 0.28;
     const count = detailed && j < 2 ? 2 * sides : sides;
-    const start = prior;
+    let start = 0;
     for (let i = 0; i <= count; i += 1) {
       const a = (2 * Math.PI * (i % count)) / count;
       const x = Math.cos(a);
@@ -301,6 +301,7 @@ function palmStem(
       const ageTone = 0.083 * Math.sin(a * 2.0 + 1.54 * h) + 0.061 * Math.cos(3 * a - 0.82 * h);
       const k = light * (1 - 0.24 * chip * Number(groove) + 0.073 * chip * Number(lip) + ageTone);
       const p = geo.point(center + x * r, y, z * r, x, ny, z, tone, k);
+      if (i === 0) start = p;
       if (i && j) {
         if (detailed && j === 2) {
           const mid = prior + 2 * i - 1;
@@ -312,7 +313,7 @@ function palmStem(
         }
       }
     }
-    prior = start + count + 1;
+    prior = start;
   }
   if (close) rootCollar(geo.point, geo, bend);
 }

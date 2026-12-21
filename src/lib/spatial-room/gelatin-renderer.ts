@@ -18,6 +18,7 @@ import {
   type Object3D,
   type PerspectiveCamera,
 } from "./gelatin-scene";
+import { ROOM_RENDER_QUALITY, coastEnvironment } from "./render-quality";
 
 interface ScanEntry {
   id: string;
@@ -107,6 +108,7 @@ export class RoomRenderer {
   private environmentSignature = "";
   private lastWarnings = new Set<string>();
   private oceanReady = false;
+  private waterLevel = -0.62;
 
   toneMapping = 0;
   toneMappingExposure = 1;
@@ -126,6 +128,17 @@ export class RoomRenderer {
 
   get oceanBackend(): string {
     return this.oceanReady ? "webgpu-iffth-shore" : "none";
+  }
+
+  /** 运行时真实抗锯齿档：读取 viewer 的 MSAA 采样数（4× → "msaa"，1× → "off"）。 */
+  get antialias(): "msaa" | "off" {
+    const viewer = this.viewer as unknown as { getMsaaCount?: () => number } | null;
+    return (viewer?.getMsaaCount?.() ?? 1) >= 2 ? "msaa" : "off";
+  }
+
+  get msaaCount(): number {
+    const viewer = this.viewer as unknown as { getMsaaCount?: () => number } | null;
+    return viewer?.getMsaaCount?.() ?? 1;
   }
 
   setPixelRatio(ratio: number): void {
@@ -160,6 +173,7 @@ export class RoomRenderer {
     this.canvas = canvas;
     this.wrapperScene = scene;
     this.wrapperCamera = camera;
+    this.waterLevel = options.ocean?.waterLevel ?? -0.62;
     scene.updateMatrixWorld(true);
     camera.updateMatrixWorld(true);
     const scan = this.scanScene(scene);
@@ -173,20 +187,7 @@ export class RoomRenderer {
       canvas,
       source as never,
       {
-        preferredBackend: "webgpu",
-        strictBackend: true,
-        quality: "high",
-        msaa: 4,
-        ssr: true,
-        ssgi: false,
-        maxDpr: 2,
-        interactive: false,
-        continuous: false,
-        autoFrame: false,
-        drs: false,
-        shadows: true,
-        shadowSize: 2048,
-        toneMapping: "agx",
+        ...ROOM_RENDER_QUALITY,
         environment: source.environment as never,
         camera: {
           eye: camera.position.toArray(),
@@ -374,41 +375,13 @@ export class RoomRenderer {
     }
     const lights = this.buildLights(scene);
     const sun = this.sceneSun(scene);
-    const environment = {
-      preset: "coastal",
-      sunIntensity: sun.intensity,
-      sunColor: sun.color,
-      sunDir: sun.dir,
+    const environment = coastEnvironment({
+      sun,
       ambientIntensity: BASE_AMBIENT * (scene.environmentIntensity ?? 1),
-      softboxes: [],
-      cloudCoverage: 0.36,
       fogDensity: 0.0011,
-      fogHeightFalloff: 0.035,
-      skyZenith: [0.065, 0.22, 0.56],
-      skyHorizon: [0.58, 0.74, 0.88],
-      groundColor: [0.14, 0.19, 0.16],
       waterLevel: options.ocean?.waterLevel ?? -0.62,
-      windSpeed: 11.5,
-      windDir: [0.85, 0.52],
-      ssrStrength: 0.95,
-      ssaoStrength: 0.85,
-      ssgiStrength: 0.22,
-      shadowStrength: 1.05,
-      shadowRange: 0,
       exposure: this.toneMappingExposure,
-      shadowAutoUpdate: false,
-      shadowBounds: {
-        center: [0, 1.2, 14],
-        left: -30,
-        right: 30,
-        bottom: -30,
-        top: 30,
-        back: 42,
-        near: 0.5,
-        far: 96,
-        singleCascade: true,
-      },
-    };
+    });
     return {
       objects,
       materials: [],
@@ -489,15 +462,16 @@ export class RoomRenderer {
     this.environmentSignature = signature;
     const sun = this.sceneSun(scene);
     const fog = (scene.fog as { density?: number } | null)?.density ?? 0.0012;
-    this.viewer.setEnvironment({
-      preset: "coastal",
-      sunIntensity: sun.intensity,
-      sunColor: sun.color,
-      sunDir: sun.dir,
-      ambientIntensity: BASE_AMBIENT * (scene.environmentIntensity ?? 1),
-      fogDensity: fog,
-      exposure: this.toneMappingExposure,
-    } as never);
+    // 每次写环境都必须带全量画质字段：引擎的 setEnvironment 不传的字段会按 coastal 预设重置。
+    this.viewer.setEnvironment(
+      coastEnvironment({
+        sun,
+        ambientIntensity: BASE_AMBIENT * (scene.environmentIntensity ?? 1),
+        fogDensity: fog,
+        waterLevel: this.waterLevel,
+        exposure: this.toneMappingExposure,
+      }) as never,
+    );
   }
 
   private materialInput(material: AnyMaterial, create = false): Record<string, unknown> | null {

@@ -649,7 +649,7 @@ class GelatinRoomEngine implements RoomEngine {
   // ----- RoomEngine properties ----------------------------------------------
 
   get qualityState(): RoomQuality {
-    return this.software ? "standard" : "high";
+    return this.software ? "standard" : "cinema";
   }
   get quality(): RoomQuality {
     return this.qualityState;
@@ -879,6 +879,8 @@ class GelatinRoomEngine implements RoomEngine {
       this.renderer?.dispose();
       throw new RoomEngineError("aborted", "spatial room initialization was aborted");
     }
+    // 诊断以 viewer 实际 MSAA 采样数为准（而非预设字符串）。
+    this.antialiasMode = this.renderer?.antialias ?? "off";
     if (this.reducedMotion) this.renderNow();
     else this.startTicker();
     report(98, "渲染第一帧");
@@ -4919,7 +4921,7 @@ class GelatinRoomEngine implements RoomEngine {
     }
     this.host.dataset.roomReadingZoom = this.readingZoom.toFixed(2);
     this.host.dataset.roomEnvironment = "procedural-coastal-atmo-v203";
-    this.host.dataset.roomLighting = "coastal-atmo-ibl+csm-shadow+ssr";
+    this.host.dataset.roomLighting = "coastal-atmo-ibl+csm-shadow+ssr+ssao+ssgi+msaa4";
     this.host.dataset.roomPageBackend = this.pageRenderBackend;
     this.host.dataset.roomPageProfile = this.layoutProfile;
     this.host.dataset.roomPageInteraction = this.nativePages
@@ -4927,6 +4929,7 @@ class GelatinRoomEngine implements RoomEngine {
       : "dom-fallback";
     this.host.dataset.roomPageOverlay = this.overlayActive ? "active" : "hidden";
     this.host.dataset.roomDpr = this.dpr.toFixed(4);
+    this.antialiasMode = this.renderer?.antialias ?? this.antialiasMode;
     this.host.dataset.roomAntialias = this.antialiasMode;
     this.host.dataset.roomFishing = this.fishingSim.phase;
     this.host.dataset.roomFishingState = this.fishingSim.phase;

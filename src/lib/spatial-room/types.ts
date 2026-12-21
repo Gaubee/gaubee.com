@@ -32,7 +32,7 @@ export type RoomCoordinateSpace = "host" | "viewport" | "document";
 /** Projection used by the 3D camera. */
 export type RoomCameraMode = "perspective" | "orthographic";
 export type RoomBackend = "webgpu";
-export type RoomQuality = "high" | "standard";
+export type RoomQuality = "cinema" | "standard";
 /** Single FPS-style free-look interaction; the old click-only immersive mode was removed. */
 export type RoomInteractionMode = "free";
 
@@ -268,7 +268,8 @@ export interface RoomEngineOptions {
  * - `data-room-fishing` / `data-room-fishing-state`: `idle|casting|waiting|bite|reeling|caught|escaped`
  * - `data-room-fishing-catches` / `data-room-fishing-catch`: session count and last catch summary
  * - `data-room-chime-audio`: `on|off`; `data-room-chime-hits`: physical collision count
- * - `data-room-antialias`: `msaa|off`; `data-room-dpr`: active renderer pixel ratio
+ * - `data-room-antialias`: `msaa|off`（读取 viewer 实际 MSAA 采样数）；`data-room-dpr`: active renderer pixel ratio
+ * - `data-room-quality`: `cinema`（WebGPU 最高画质档）；`data-room-lighting`: 光照与后处理组合诊断
  * - `data-room-paper` / `data-room-book` / `data-room-date`: category counts (auxiliary only;
  *   use `data-room-items` / `data-room-surfaces` for the real spatial content count)
  */

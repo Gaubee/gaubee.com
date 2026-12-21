@@ -314,6 +314,130 @@ describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
     expect(pass.PAGE_SURFACE_WGSL).not.toContain("textureSampleLevel");
   });
 
+  it("植被模板无退化三角形：棕榈/云林/海岸树/灌木几何完整", async () => {
+    const degenerateCount = (mesh: {
+      positions: Float32Array;
+      indices: Uint32Array;
+    }): { total: number; degenerate: number } => {
+      const { positions: p, indices } = mesh;
+      let degenerate = 0;
+      const total = indices.length / 3;
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = indices[i]! * 3;
+        const b = indices[i + 1]! * 3;
+        const c = indices[i + 2]! * 3;
+        const ux = p[b]! - p[a]!;
+        const uy = p[b + 1]! - p[a + 1]!;
+        const uz = p[b + 2]! - p[a + 2]!;
+        const vx = p[c]! - p[a]!;
+        const vy = p[c + 1]! - p[a + 1]!;
+        const vz = p[c + 2]! - p[a + 2]!;
+        const cx = uy * vz - uz * vy;
+        const cy = uz * vx - ux * vz;
+        const cz = ux * vy - uy * vx;
+        if (Math.hypot(cx, cy, cz) < 1e-9) degenerate += 1;
+      }
+      return { total, degenerate };
+    };
+    const flora = await import("./coast-flora");
+    const templates = {
+      palmLow: flora.buildCoastPalm(false),
+      palmMid: flora.buildCoastPalm(true),
+      palmClose: flora.buildCoastPalm(true, true),
+      coastalNear: flora.buildCoastCoastalTree(true),
+      coastalFar: flora.buildCoastCoastalTree(false),
+      cloud0: flora.buildCoastCloudForest(0),
+      cloud1: flora.buildCoastCloudForest(1),
+      cloud2: flora.buildCoastCloudForest(2),
+      bush: flora.buildCoastBush(),
+      seaGrape: flora.buildCoastSeaGrape(true),
+      grass: flora.buildCoastDuneGrass(true),
+      upland: flora.buildCoastUplandBrush(true),
+    };
+    for (const [name, mesh] of Object.entries(templates)) {
+      const stats = degenerateCount(mesh);
+      expect(stats.total, `${name} triangles`).toBeGreaterThan(0);
+      expect(stats.degenerate, `${name} degenerate triangles`).toBe(0);
+    }
+  });
+
+  it("渲染画质基线显式开启影院档全部基础参数，且环境更新不丢画质字段", async () => {
+    const quality = await import("./render-quality");
+    expect(quality.ROOM_RENDER_QUALITY).toMatchObject({
+      preferredBackend: "webgpu",
+      strictBackend: true,
+      quality: "cinema",
+      antialias: true,
+      msaa: 4,
+      taa: false,
+      ssao: true,
+      ssgi: true,
+      ssr: true,
+      shadows: true,
+      shadowSize: 2048,
+      maxDpr: 2,
+      drs: false,
+      toneMapping: "agx",
+    });
+    const env = quality.coastEnvironment({
+      sun: { dir: [-0.343, 0.597, 0.727], color: [1, 0.93, 0.82], intensity: 2.55 },
+      ambientIntensity: 0.8075,
+      fogDensity: 0.0011,
+      waterLevel: -0.62,
+      exposure: 0.62,
+    });
+    expect(env).toMatchObject({
+      preset: "coastal",
+      ssrStrength: 0.95,
+      ssaoStrength: 0.85,
+      ssgiStrength: 0.35,
+      shadowStrength: 1.05,
+      shadowAutoUpdate: false,
+      exposure: 0.62,
+      ambientIntensity: 0.8075,
+      cloudCoverage: 0.36,
+      fogDensity: 0.0011,
+      fogHeightFalloff: 0.035,
+    });
+    expect(env.shadowBounds).toMatchObject({
+      center: [0, 1.2, 14],
+      left: -30,
+      right: 30,
+      bottom: -30,
+      top: 30,
+      back: 42,
+      near: 0.5,
+      far: 96,
+      singleCascade: true,
+    });
+    expect(env.softboxes).toEqual([]);
+    expect(env.windSpeed).toBe(11.5);
+    // 暗色主题更新环境（仅变曝光/环境强度/太阳强度）也必须保留同一套画质常量。
+    const dark = quality.coastEnvironment({
+      sun: { dir: [-0.343, 0.597, 0.727], color: [1, 0.93, 0.82], intensity: 1.15 },
+      ambientIntensity: 0.306,
+      fogDensity: 0.0011,
+      waterLevel: -0.62,
+      exposure: 0.62,
+    });
+    for (const key of [
+      "ssrStrength",
+      "ssaoStrength",
+      "ssgiStrength",
+      "shadowStrength",
+      "shadowAutoUpdate",
+      "shadowBounds",
+      "cloudCoverage",
+      "skyZenith",
+      "skyHorizon",
+      "groundColor",
+      "windSpeed",
+      "windDir",
+    ]) {
+      expect(dark[key], key).toEqual(env[key]);
+    }
+  });
+
   it("软件档海岸场景包含完整景观组且规模可控", async () => {
     const scene = await import("./coast-scene");
     const coast = scene.createCoastScene({ software: true });

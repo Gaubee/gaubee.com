@@ -898,7 +898,7 @@ for (const viewport of VIEWPORTS) {
       expect(state.width).toBeGreaterThan(0);
       expect(state.height).toBeGreaterThan(0);
       expect(state.renderer).toBe("webgpu");
-      expect(state.quality).toBe("high");
+      expect(state.quality).toBe("cinema");
       expect(state.antialias).toBe("msaa");
       expect(await readPhase(page)).toBe("shelf");
       expect(items.length, "SSG fallback shelf must still expose recent books").toBeGreaterThan(1);
