@@ -41,3 +41,11 @@
 - 性能：修复材质缓存绕过造成的 352 条目重复转换主线程长任务；`mountViewer` 使用 CSM、关闭 SSGI，2880×1800 MSAA4 下实测约 60fps。
 - 小游戏：`loading-game.ts` 在 `OffscreenCanvas + Worker` 中运行（主线程仅输入转发/分数回显，失败回退主线程）；游戏 chunk ≤ 10 KiB（10,009 B raw）。
 - 动物：海鸥为上游程序化网格（10,647 顶点/17,862 tris、`bendGullWing` 翼关节弯曲、12 条航线）自定义 `postOpaque` pass；鱼群为上游 `shoal`（570 顶点/932 tris、3 群 45 尾、脊柱/胸鳍/尾鳍+鳞片/焦散/阴影）自定义 `postOpaque` pass；移除 Mint 海鸥/信天翁 GLB、1K HDRI 与 4K 天空全景；诊断 `data-room-birds=12`、`data-room-coast` 含 `fish:45`。
+
+## R5 渲染精度：2048² 纹理数组、前景 detail=2、礁石 refine 与地形 256 段（2026-12-21）
+
+- 书册图集：书脊（192×720，10×2）、封面（640×880，3×2）与伴书假书（128×512，6×1）共享 2048²（假书 1024²）画布，每本只用 UV `repeat/offset` 窗口；`BookAtlasManager` 负责分格/重绘/释放复用（`book-atlas.ts`）。材质纹理层数 56 → 31（23 sets），引擎 `MaterialTextures.wantedSize()` 的 512² 降档不再触发：运行时 `arrays.size=2048`、`layerCount=31`、`rebuildCount=1`，书册刷新/销毁不触发重建。
+- 前景灌木：`buildCoastBush(detailed, dense)` / `buildCoastSeaGrape(detailed, dense)` 支持上游 photo 的 detail=2 模板（密集分段 + 撕裂叶缘 + 中脉）；露台边 `foregroundClusters` 用近景模板（bush 426v/549t、seaGrape 339v/432t），其余保持 detail=1。
+- 礁石：`buildCoastRock(detail, weathered, refine)` 移植上游 v2.0.3 `refineJoints`（bed/joint 缝 `<0.062` 边 1→2/1→3/1→4 跨面共享中点）与 refine 风化（chip/notch、excess、bench、voids/pocket）；近景双子海蚀柱与瀑布岩柱 30 段 refine（32,646 tris/个），其余 hero/mid/small 26/19/14 段（软件档 12/9/7），礁石合计 144,452 tris。
+- 地形：完整档 176 → 256 段（131,072 tris，生成约 45ms；软件档 112 段），`data-room-coast=terrain:131072,rocks:12,palms:172,bushes:391,trees:114,fish:45`。
+- 验收：空间单测 161/161（`coast.test.ts` 16 项 + `book-atlas.svelte.test.ts` 5 项）；dev 1440×900@2x rAF 60.03-60.79 fps、`frameMsP50 16.8 / p95 18.3`、`vram 2148MB`、`triangles 741,245`、`drawCalls 446`、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、0 console/page error；保留 M6 60fps 红线、原生 MSAA、静态 CSM 阴影与 SSR。

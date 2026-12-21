@@ -63,6 +63,15 @@
 - [x] 测试：`coast.test.ts` 13 项（新增 FieldMaterial、完整植被模板/sway/色域、栈桥、瀑布网格、音景、书页 pass、软件档景观组）；空间单测 153/153（24 文件）。
 - [x] 发布：`b7b3e97e`（代码）+ `9314661b`（文档）+ `33fd35c5`（手势解锁后同步 `data-room-ambient-audio` 与按钮状态）推送 main；`deploy-docker.yml` CI run `50663658612`、`50664877790` 均成功；watchtower 更新香港源站（`spatial-room.js` last-modified 18:47:01 GMT）；生产 1440×900@2x 就绪 8.5s、60.10 fps、0 console/page errors，coast/decor 诊断如上、手势后 ambient `on`、「看瀑布」视角到位。
 
+## 渲染精度修复：2048² 纹理数组、前景 detail=2、礁石 refine 与地形 256 段（2026-12-21）
+
+- [x] 书册图集 `book-atlas.ts` + `scene-pages.ts` + `engine.ts`：书脊 10×2（192×720）、封面 3×2（640×880）、伴书假书 6×1（128×512）共用 2048²（假书 1024²）画布，每本只带 UV `repeat/offset`（画布顶行 = v=0）；材质纹理层数由 56 降至 31（23 sets），引擎 `wantedSize()` 自动启用 2048² 纹理数组（此前 56 层触发 512² 降档），家具/地板 PBR 与书脊封面恢复原生清晰度；书本刷新/销毁回收图集格而不重建数组。
+- [x] 前景灌木 detail=2 `coast-flora.ts` / `coast-scene.ts`：`buildCoastBush(detailed, dense)`、`buildCoastSeaGrape(detailed, dense)` 支持上游 photo 的 detail=2（密集行分段 + 撕裂叶缘 + 中脉，bush 426v/549t、grape 339v/432t）；露台边 `foregroundClusters` 改用近景模板，其余保持 detail=1。
+- [x] 礁石 refine `coast-rocks.ts` / `coast-scene.ts`：移植上游 v2.0.3 `refineJoints`（bed/joint 缝 `<0.062` 边 1→2/1→3/1→4 跨面共享中点细分）与 refine 风化（chip/notch、岩檐 excess、浪蚀栈台 bench、voids/pocket）；`buildCoastRock(detail, weathered, refine)`；近景双子海蚀柱与瀑布岩柱 30 段 refine（32,646 tris/个），其余 hero/mid/small 26/19/14 段（软件档 12/9/7）；礁石合计 144,452 tris。
+- [x] 地形 `coast-terrain.ts`：完整档 176 → 256 段（131,072 tris、生成 ~45ms），软件档保持 112 段；`data-room-coast=terrain:131072,rocks:12,palms:172,bushes:391,trees:114,fish:45`。
+- [x] 测试：`coast.test.ts` 16 项（refine 礁石、detail=2 模板、256 段地形）；`book-atlas.svelte.test.ts` 5 项（格位 UV/画布去重/释放复用/重绘）；空间单测 161/161（25 文件）。
+- [x] 验证：`pnpm -w run check` 0 errors/3 既有 warnings；dev 1440×900@2x：`arrays {size:2048, layerCount:31, rebuildCount:1}`、`vram 2148MB`、`triangles 741,245`、`drawCalls 446`、rAF 3s 60.03-60.79 fps（p50 16.8/p95 18.3）、0 console/page error；书册全量刷新后 `rebuildCount` 仍为 1。
+
 ## 树干修复与影院档基础画质（2026-12-21）
 
 - [x] 棕榈树干修复：`coast-flora.ts` `palmStem` 环索引 bug（同环 `prior+i-1` 与 `p-1` 重合生成退化三角形）改为每环记录 `start`（`if (i===0) start=p`、`prior=start`，对齐上游 `native/photo/bark.mjs`）；palmLow/Mid/Close 退化率 → 0，顶点数保持 486/2,352/2,982，树干面积 28.98/31.90/34.80；`coast.test.ts` 覆盖全部植被模板退化三角形为 0。

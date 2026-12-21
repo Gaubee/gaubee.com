@@ -2,6 +2,15 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 渲染精度修复：2048² 纹理数组、前景 detail=2、礁石 refine 与地形 256 段（2026-12-21）
+
+- [x] 书册图集 `book-atlas.ts` + `scene-pages.ts`：书脊（192×720，10×2/页）、封面（640×880，3×2/页）、伴书假书（128×512，6/页）改为共享 2048²（假书 1024²）画布的不同 UV 格（`repeat`/`offset`，画布顶行 = v=0，引擎 `flipY:false`）。此前 18 本书 + 假书 + 家具/房间 PBR 共 56 层材质纹理触发引擎 `wantedSize()`（`layers>32 && layers*size²*16>512MB`）把整套纹理数组（含 2K 家具/地板）降到 512²；改后 23 sets / 31 层，引擎自动启用 **2048² 纹理数组**（`rebuilds=1`、VRAM 2148MB、60 fps、0 errors），书脊/封面文字与家具 PBR 恢复原生分辨率。`engine.ts` 记录不再自有独立书册纹理，释放时仅回收图集格。
+- [x] 前景灌木 detail=2 `coast-flora.ts`：`buildCoastBush(detailed, dense)` / `buildCoastSeaGrape(detailed, dense)` 支持上游 photo 的 detail=2 近景模板（密集行分段 + 撕裂叶缘/扇贝缺口 + 中脉）；`coast-scene.ts` 露台边 `foregroundClusters` 改用 `bushNearData`（426v/549t）/`seaGrapeNearData`（339v/432t），消除扇叶厚丛"龙舌兰"低模观感；远/中景保持 detail=1 控制规模。
+- [x] 礁石精度 `coast-rocks.ts`：移植上游 v2.0.3 `refineJoints`（沿 bed/joint 缝 `<0.062` 的边 1→2/1→3/1→4 细分、跨面共享中点）与 refine 风化（层理缺口 chip/notch、岩檐回退 excess、浪蚀栈台 bench、空洞 voids 与 pocket）；`buildCoastRock(detail, weathered, refine)`。`coast-scene.ts` 近景双子海蚀柱与瀑布岩柱用 30 段 refine（32,646 tris/个），其余 hero/mid/small 提至 26/19/14 段（软件档保持 12/9/7）；场景礁石合计 144,452 tris。
+- [x] 地形 `coast-terrain.ts`：完整档段数 176 → 256（131,072 tris，约 45ms 生成；软件档保持 112 段 25,088 tris），远景山脊/崖壁折线明显改善。
+- [x] 测试：`coast.test.ts` 新增 refine 礁石三角形提升/索引有效、detail=2 灌木/海葡萄无退化且显著加密、256 段地形断言（`coast.test.ts` 16 项）；新增 `book-atlas.svelte.test.ts` 5 项（格位 UV/去重/释放复用/空页不新增/画布非空）。空间单测 161/161（25 文件）。
+- [x] 验证（dev 5199，1440×900@2x）：`arrays {size:2048, layerCount:31, rebuildCount:1}`、`vram 2148MB`、`triangles 741,245`、`drawCalls 446`、`frameMsP50 16.8 / p95 18.3`、rAF 3s 60.03-60.79 fps、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、`data-room-coast=terrain:131072,rocks:12,palms:172,bushes:391,trees:114,fish:45`、0 console/page error；书册刷新（`refreshRecordMaterials` 全量）后 `rebuildCount` 仍为 1、层数不变、`atlas {spinePages:1,coverPages:3,spineCount:18,coverCount:18}`；截图确认前景灌木叶片撕裂/中脉清晰、海蚀柱与瀑布岩柱裂缝/岩层细节、书脊/家具贴图锐利。
+
 ## 树干修复与影院档画质基线（2026-12-21）
 
 - [x] 修复棕榈树干面片丢失（树没有树干）：`coast-flora.ts` 的 `palmStem` 环索引沿用旧上游移植 bug（`prior = start + count + 1` 使同环 `prior+i-1` 与 `p-1` 重合，生成退化三角形），改为每环记录环首 `start`（`if (i===0) start=p`、环末 `prior=start`），与上游 `native/photo/bark.mjs` 一致；修复后 palmLow/Mid/Close 退化三角形 14.8%/28.3%/19.6% → 0%，顶点数不变（486/2,352/2,982），树干面积 28.98/31.90/34.80；`coast.test.ts` 新增全部植被模板（棕榈三级 LOD、云林 0/1/2、海岸树、灌木/海葡萄/沙丘草/高地灌木）退化三角形断言。
