@@ -71,6 +71,7 @@
 - [x] 地形 `coast-terrain.ts`：完整档 176 → 256 段（131,072 tris、生成 ~45ms），软件档保持 112 段；`data-room-coast=terrain:131072,rocks:12,palms:172,bushes:391,trees:114,fish:45`。
 - [x] 测试：`coast.test.ts` 16 项（refine 礁石、detail=2 模板、256 段地形）；`book-atlas.svelte.test.ts` 5 项（格位 UV/画布去重/释放复用/重绘）；空间单测 161/161（25 文件）。
 - [x] 验证：`pnpm -w run check` 0 errors/3 既有 warnings；dev 1440×900@2x：`arrays {size:2048, layerCount:31, rebuildCount:1}`、`vram 2148MB`、`triangles 741,245`、`drawCalls 446`、rAF 3s 60.03-60.79 fps（p50 16.8/p95 18.3）、0 console/page error；书册全量刷新后 `rebuildCount` 仍为 1。
+- [x] 构建/E2E/上线：`pnpm build` 预算 48,699/51,200 HTML、23,471/25,600 CSS gzip、7,861/8,192 入口 gzip、945,417/1,048,576 递归 gzip；本地 43234 预览就绪 1.6s、60.13 fps；空间 E2E 40 passed/8 skipped；提交 `cf64289b`+`ad4bc4e6`，CI run `50782579550` 成功，watchtower 更新香港源站（线上入口与引擎 chunk 与本地逐字节一致）；生产 1440×900@2x 冒烟就绪 9.4s、60.26 fps、0 console/page error、`coast=terrain:131072,...`、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、ambient 手势后 `on`。
 
 ## 树干修复与影院档基础画质（2026-12-21）
 

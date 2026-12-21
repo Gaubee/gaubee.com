@@ -10,6 +10,8 @@
 - [x] 地形 `coast-terrain.ts`：完整档段数 176 → 256（131,072 tris，约 45ms 生成；软件档保持 112 段 25,088 tris），远景山脊/崖壁折线明显改善。
 - [x] 测试：`coast.test.ts` 新增 refine 礁石三角形提升/索引有效、detail=2 灌木/海葡萄无退化且显著加密、256 段地形断言（`coast.test.ts` 16 项）；新增 `book-atlas.svelte.test.ts` 5 项（格位 UV/去重/释放复用/空页不新增/画布非空）。空间单测 161/161（25 文件）。
 - [x] 验证（dev 5199，1440×900@2x）：`arrays {size:2048, layerCount:31, rebuildCount:1}`、`vram 2148MB`、`triangles 741,245`、`drawCalls 446`、`frameMsP50 16.8 / p95 18.3`、rAF 3s 60.03-60.79 fps、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、`data-room-coast=terrain:131072,rocks:12,palms:172,bushes:391,trees:114,fish:45`、0 console/page error；书册刷新（`refreshRecordMaterials` 全量）后 `rebuildCount` 仍为 1、层数不变、`atlas {spinePages:1,coverPages:3,spineCount:18,coverCount:18}`；截图确认前景灌木叶片撕裂/中脉清晰、海蚀柱与瀑布岩柱裂缝/岩层细节、书脊/家具贴图锐利。
+- [x] 构建与 E2E：`pnpm build` 预算 HTML 48,699/51,200、CSS gzip 23,471/25,600、入口 gzip 7,861/8,192、递归 gzip 945,417/1,048,576；本地 43234 生产预览就绪 1.6s、60.13 fps、0 errors；空间 E2E 40 passed / 8 skipped（2.3m）。
+- [x] 提交与上线：`cf64289b`（代码/测试）+ `ad4bc4e6`（文档）；`deploy-docker.yml` CI run `50782579550` 成功；线上 `spatial-room.js` 与引擎 chunk `chunk-BeTWKcHx.js` 与本地构建逐字节一致（watchtower 已更新香港源站）。生产 1440×900@2x 冒烟：就绪 9.4s、60.26 fps、画布 2880×1800、`coast=terrain:131072,rocks:12,palms:172,bushes:391,trees:114,fish:45`、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、首次手势后 ambient `on`、0 console/page error。
 
 ## 树干修复与影院档画质基线（2026-12-21）
 
