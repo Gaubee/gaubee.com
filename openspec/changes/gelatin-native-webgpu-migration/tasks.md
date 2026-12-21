@@ -12,7 +12,7 @@
 
 - [x] 排查“线上仍是原版”：源站 `/`、`/coast/` 与 `spatial-room.js` 均已更新；根因是 Service Worker v9 将 `/` 以 stale-while-revalidate 缓存，旧头版 HTML 缺新「海岸」入口与旧 HUD
 - [x] `static/sw.js` 升级 `gaubee-sw-v10`，将 `/` 从 SSG 缓存与预缓存中移除（直连网络），清理旧缓存；`/pages/**` 等静态阅读页保留离线加速；更新 `sw-routing.test.ts`
-- [ ] 重新构建、运行 SW/SSG 测试、提交推送、CI 与生产验证（`/sw.js` v10 已上线、新会话无旧缓存的首页包含海岸入口）
+- [x] 重新构建、运行 SW/SSG 测试、提交推送、CI 与生产验证（`/sw.js` v10 已上线（线上 `gaubee-sw-v10`）、新会话无旧缓存的首页包含海岸入口；`sw-routing.test.ts` 7/7 通过；2026-12-21 复核生产首页含 `data-room-enter`「进入 3D 海景书房」与 `data-room-guide`）
 
 ## 首页默认海岸主体验（2026-12-19）
 

@@ -69,7 +69,7 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 - `coast-gull-mesh.ts` / `coast-gull-shader.ts`：上游 `gull-body.mjs`/`gull-wing.mjs`/`gull-light.mjs` 的网格与着色器移植（10,647 顶点、17,862 tris；20B 顶点布局、uint16 索引；顶点着色器肩—肘—腕关节链弯曲，片元着色器按羽毛材质绘制并接引擎阴影/HDRI）。
 - `coast-shoal.ts` / `coast-shoal-shader.ts`：上游 `shoal.js` 变换终稿移植（570 顶点、932 tris、3 群 45 尾；脊柱波动、胸鳍拍动、尾鳍摆动、鳞片/眼/鳍膜、水体吸收、焦散与 CSM 阴影）。
 - `coast-animal-pass.ts`：两个 `postOpaque` 自定义 pass 挂到引擎主场景帧 uniform，按真实帧时间驱动。
-- 光影：coastal 程序化大气（天空/IBL/反射/水面共享太阳），CSM 2048 单/双级联，`ssr` + SSAO，AgX；书页画布倍率 2.0、地形 detail/normal 512²。
+- 光影：coastal 程序化大气（天空/IBL/反射/水面共享太阳），CSM 2048 单/双级联，`ssr` + SSAO，AgX；书页画布倍率 2.0、地形 detail/normal 512²（2026-12-21 起由字段材质的程序化噪声细节/凹凸替代，见下节）。
 - 加载体验：小游戏在 `OffscreenCanvas + Worker` 中运行（主线程仅转发输入/分数，回退主线程）；加载屏与游戏仍为独立动态 chunk（10,009 B ≤ 10 KiB）。
 
 ## 展示级生态（植被/钓鱼栈桥/瀑布/环境音景）与书页翻页清晰度（2026-12-21）
