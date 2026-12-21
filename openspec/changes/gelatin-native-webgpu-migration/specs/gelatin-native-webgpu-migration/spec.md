@@ -2,8 +2,8 @@
 
 ## R1 书房零 Three.js / 原生 Gelatin WebGPU
 
-- package.json、lockfile 与源码不再依赖或导入 `three` / `@types/three`；渲染全部经过 `@gelatin/engine` `mountViewer({preferredBackend:'webgpu',strictBackend:true,quality:'high',msaa:4})`。
-- 保持既有 `data-room-renderer="webgpu"`、`quality="high"`、`antialias="msaa"` 诊断、WebGPU 不可用直接 2D、无 WebGL 回退。
+- package.json、lockfile 与源码不再依赖或导入 `three` / `@types/three`；渲染全部经过 `@gelatin/engine` `mountViewer({preferredBackend:'webgpu',strictBackend:true,quality:'cinema',antialias:true,msaa:4,taa:false,ssao:true,ssgi:true,ssr:true,shadows:true,shadowSize:2048})`。
+- 保持既有 `data-room-renderer="webgpu"`、`quality="cinema"`、`antialias="msaa"` 诊断、WebGPU 不可用直接 2D、无 WebGL 回退。
 - 保持书架、取书/放回、3D 纸页 CanvasTexture、4 开 3 列杂志滚动镜头、年卷、双向翻页、HTML-in-Canvas/SVG 回退、OS 电脑（点击/写作/搜索/浏览器）、钓鱼、风铃物理、鸟群/鸟岛、A* 地标、主题与移动端布局功能；全部既有空间 E2E 通过。
 - 硬件 M6 1440×900 60fps、0 GPU 校验错误、0 页面错误。
 

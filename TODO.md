@@ -2,6 +2,14 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 树干修复与影院档画质基线（2026-12-21）
+
+- [x] 修复棕榈树干面片丢失（树没有树干）：`coast-flora.ts` 的 `palmStem` 环索引沿用旧上游移植 bug（`prior = start + count + 1` 使同环 `prior+i-1` 与 `p-1` 重合，生成退化三角形），改为每环记录环首 `start`（`if (i===0) start=p`、环末 `prior=start`），与上游 `native/photo/bark.mjs` 一致；修复后 palmLow/Mid/Close 退化三角形 14.8%/28.3%/19.6% → 0%，顶点数不变（486/2,352/2,982），树干面积 28.98/31.90/34.80；`coast.test.ts` 新增全部植被模板（棕榈三级 LOD、云林 0/1/2、海岸树、灌木/海葡萄/沙丘草/高地灌木）退化三角形断言。
+- [x] 按 `@gelatin/engine@1.7.4` 文档显式开启基础渲染画质（`render-quality.ts`）：`quality:"cinema"`（cookbook recipe 17）、`antialias:true`、`msaa:4`、`taa:false`（文档：taa 会以 1× 时间抗锯齿替代 4× MSAA）、`ssao:true`、`ssgi:true`、`ssr:true`、`shadows:true`、`shadowSize:2048`、`maxDpr:2`、`drs:false`、`toneMapping:"agx"`；`ssgiStrength:0.35`。不使用 XeGTAO/平面镜反射，保留原生 MSAA 与静态 CSM 阴影 + SSR。
+- [x] 修复主题/曝光切换悄悄重置画质：`applySceneEnvironment()` 此前只传少数字段给 `setEnvironment`，引擎按 coastal 预设把 `ssrStrength/ssaoStrength/ssgiStrength/shadowBounds/shadowAutoUpdate/天空/雾` 等重置；现全部经 `coastEnvironment()` 输出完整画质常量 + 动态太阳/曝光/雾/水位，暗色/亮色 `setTheme` 往返实测字段不丢。
+- [x] 诊断：`data-room-quality=cinema`、`data-room-lighting=coastal-atmo-ibl+csm-shadow+ssr+ssao+ssgi+msaa4`；`data-room-antialias` 改为读取 viewer 实际 MSAA 采样数（`getMsaaCount()>=2 → msaa`）；类型 `RoomQuality` 改为 `cinema | standard`，E2E 断言同步。
+- [x] 验证：`pnpm -w run check` 0 errors/3 既有 warnings；空间单测 155/155（24 文件，`coast.test.ts` 15 项）；开发服务器 1440×900@2x 实测 `quality=cinema`、`msaa=4`、`ssgi=true`、`ssao=true`、`ssr=true`、`taa=false`、画布 2880×1800、rAF 3s 实测 60.33 fps（p50 16.7ms/p95 18.2ms）、0 console/page error；截图确认树干可见、瀑布水帘/水雾、海鸥/鱼群正常。
+
 ## 展示级生态（植被/钓鱼栈桥/瀑布/鸟叫音景）与翻页清晰度修复（2026-12-21）
 
 - [x] 字段顶点色材质 `coast-materials.ts`：手写小型 `fieldGraph` WGSL（不引入约 37KB gzip 字段编译器）让地形/礁石/植被/栈桥烘焙顶点色进入字段 PBR 片元 `fo.color * i.vCol.rgb`；地形/礁石加程序化噪声细节、粗糙度与凹凸；植被风摆 `wind:0.34,wFreq:1.35`。`gelatin-renderer.ts` 的 `meshDataFor` 默认 `attr.y=attr.w=1` 并把 `sway` 写入 `attr.z`，`geometrySignature`/`materialSignature` 纳入 sway 与 fieldGraph/wind。

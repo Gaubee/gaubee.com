@@ -83,3 +83,9 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 - **环境音景**（`coast-ambient-audio.ts`）：五层 24kHz 无缝循环纯 Web Audio 合成（海浪/风/林间鸟鸣虫鸣/海鸥/瀑布，约 30ms 合成耗时）；首次 pointerdown/keydown 惰性解锁 `AudioContext`，状态 `off | locked | on`（`data-room-ambient-audio`），HUD 指引「环境音景」开关；瀑布声随相机距离衰减。
 - **书页自定义 pass**（`page-surface-pass.ts`）：修复翻页发糊——引擎材质纹理走 2048² 纹理数组 + 三线性 mip，静止时被 HTML-in-canvas DOM 覆盖层遮住，翻页覆盖层隐藏后页面被降 mip 采样而变糊。现将四张页面网格（左右静态页 + 纸叶正反）从主场景跳过（`userData.gelatinSkipRender`），直接上传 2× 画布为独立单 mip sRGB 纹理，并在片元中做 2×2 像素足迹四点采样；`postOpaque`、MSAA 4x + 深度写入，纸叶弯曲与朝向仍逐帧由本地矩阵/几何驱动。
 - **诊断**：`data-room-decor` 追加 `fishing-pier,waterfall,ambient-soundscape`；HUD 指引新增 `看瀑布` 与 `环境音景`（留在折叠面板内，不动书架可见 quick tools 白名单）。
+
+## 树干修复与影院档画质基线（2026-12-21）
+
+- **棕榈树干修复**（`coast-flora.ts`）：`palmStem` 环索引改为每环记录环首 `start`（`if (i === 0) start = p`、环末 `prior = start`，与上游 `native/photo/bark.mjs` 一致），消除同环 `prior + i - 1` 与 `p - 1` 重合产生的退化三角形；palmLow/Mid/Close 退化率由 14.8%/28.3%/19.6% 降为 0，顶点数不变（486/2,352/2,982）。
+- **影院档基础画质**（`render-quality.ts` + `gelatin-renderer.ts`）：按 `@gelatin/engine@1.7.4` 文档显式开启 `quality:"cinema"`、`antialias:true`、`msaa:4`、`taa:false`（文档：taa 会以 1× 时间抗锯齿替代 4× MSAA）、`ssao:true`、`ssgi:true`（`ssgiStrength:0.35`）、`ssr:true`、`shadows:true`、`shadowSize:2048`、`maxDpr:2`、`drs:false`、`toneMapping:"agx"`；不使用 XeGTAO/平面镜反射，保留原生 MSAA、静态 CSM 阴影与 SSR。初始场景与主题/曝光更新都经 `coastEnvironment()` 输出完整环境，避免 `setEnvironment` 的未传字段被 coastal 预设重置。
+- **诊断**：`data-room-quality=cinema`、`data-room-lighting=coastal-atmo-ibl+csm-shadow+ssr+ssao+ssgi+msaa4`；`data-room-antialias` 读取 viewer 实际 MSAA 采样数。`coast.test.ts` 新增全部植被模板退化三角形为 0 与画质基线/环境更新不丢字段两项断言。

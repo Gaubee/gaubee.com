@@ -62,3 +62,10 @@
 - [x] 翻页发糊修复 `page-surface-pass.ts`：四张页面网格跳过引擎主渲染（`userData.gelatinSkipRender`），以 2× 画布独立单 mip sRGB 纹理 + 片元 2×2 像素足迹四点采样在 `postOpaque`（MSAA 4x + 深度写入）自绘，消除引擎 2048² 纹理数组三线性 mip 在翻页时导致的整页发糊（静止页仍由 HTML-in-canvas DOM 覆盖层保持锐利）。
 - [x] 测试：`coast.test.ts` 13 项（新增 FieldMaterial、完整植被模板/sway/色域、栈桥、瀑布网格、音景、书页 pass、软件档景观组）；空间单测 153/153（24 文件）。
 - [x] 发布：`b7b3e97e`（代码）+ `9314661b`（文档）+ `33fd35c5`（手势解锁后同步 `data-room-ambient-audio` 与按钮状态）推送 main；`deploy-docker.yml` CI run `50663658612`、`50664877790` 均成功；watchtower 更新香港源站（`spatial-room.js` last-modified 18:47:01 GMT）；生产 1440×900@2x 就绪 8.5s、60.10 fps、0 console/page errors，coast/decor 诊断如上、手势后 ambient `on`、「看瀑布」视角到位。
+
+## 树干修复与影院档基础画质（2026-12-21）
+
+- [x] 棕榈树干修复：`coast-flora.ts` `palmStem` 环索引 bug（同环 `prior+i-1` 与 `p-1` 重合生成退化三角形）改为每环记录 `start`（`if (i===0) start=p`、`prior=start`，对齐上游 `native/photo/bark.mjs`）；palmLow/Mid/Close 退化率 → 0，顶点数保持 486/2,352/2,982，树干面积 28.98/31.90/34.80；`coast.test.ts` 覆盖全部植被模板退化三角形为 0。
+- [x] 基础画质显式开启（`render-quality.ts`）：按 `@gelatin/engine@1.7.4` 文档 `quality:"cinema"` + `antialias:true` + `msaa:4` + `taa:false` + `ssao:true` + `ssgi:true`（`ssgiStrength:0.35`）+ `ssr:true` + `shadows:true` + `shadowSize:2048` + `maxDpr:2` + `drs:false` + `toneMapping:"agx"`；不用 XeGTAO/平面镜。
+- [x] 修复 `applySceneEnvironment()` 写环境遗漏画质字段被 coastal 预设重置的问题：初始场景与主题/曝光更新均经 `coastEnvironment()` 输出完整环境；暗/亮主题往返实测 `ssrStrength/ssaoStrength/ssgiStrength/shadowBounds/shadowAutoUpdate/cloudCoverage` 不丢。
+- [x] 诊断/测试：`data-room-quality=cinema`、`data-room-lighting=coastal-atmo-ibl+csm-shadow+ssr+ssao+ssgi+msaa4`、`data-room-antialias` 读取 `viewer.getMsaaCount()`；`RoomQuality` 改为 `cinema|standard`；空间单测 155/155（`coast.test.ts` 15 项）；1440×900@2x rAF 3s 实测 60.33 fps、0 console/page error。
