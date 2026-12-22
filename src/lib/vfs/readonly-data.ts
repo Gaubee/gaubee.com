@@ -39164,5 +39164,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "weekly"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01990.github-daily-2026-12-21.md",
+    "collection": "events",
+    "filename": "01990.github-daily-2026-12-21.md",
+    "id": {
+      "seq": "01990",
+      "slug": "github-daily-2026-12-21",
+      "stem": "01990.github-daily-2026-12-21"
+    },
+    "title": "GitHub 日报：2026-12-21",
+    "date": "2026-12-21T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 6 个（总数 1942）。 mozilla/translations — Firefox Translations 背后的代码、训练管线与模型：端侧机器翻译。 ktiays/UiUi — UIKit 风格的跨平台 C++20 UI 框架：视图与控制器，手势，弹簧动画与玻璃材质，覆盖 iOS、macOS、…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-21",
+      "date": "2026-12-21T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01991.x-daily-2026-12-21.md",
+    "collection": "events",
+    "filename": "01991.x-daily-2026-12-21.md",
+    "id": {
+      "seq": "01991",
+      "slug": "x-daily-2026-12-21",
+      "stem": "01991.x-daily-2026-12-21"
+    },
+    "title": "X 日报：2026-12-21",
+    "date": "2026-12-21T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "🔥 今天我们宣布，7.7k stars 的 AI-Native 设计工具 OpenPencil 正式更名为 OP Studio！！！ 同时也发布了 0.10.0 版本，代号「云阙」—— 原生可编辑 3D 舞台和 GLB 导出正式上线 这次改名主要有 2 点考虑：1. 一直困扰我们的名称问题，因为被抄袭，…",
+    "metadata": {
+      "title": "X 日报：2026-12-21",
+      "date": "2026-12-21T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

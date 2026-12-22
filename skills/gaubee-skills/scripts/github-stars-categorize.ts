@@ -220,7 +220,11 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的 Native UI 框架（2026-12-14：anomalyco/rune）
       inText(r, "rune: native ui framework") ||
       // 无 topics 的 UIKit 风格跨端 UI 框架（2026-12-22：ktiays/UiUi）
-      inText(r, "uikit-style"),
+      inText(r, "uikit-style") ||
+      // 无 topics 的 NSH 组件库（2026-12-23：aimpact-inc/nsh-dev-ui）
+      inText(r, "nsh-dev-ui") ||
+      // 无 topics 的 UI 交互参考库（2026-12-23：21ar/open-ui，500+ app 的 2500+ 交互）
+      inText(r, "ui interactions from", "21ar/open-ui"),
   },
   {
     name: "样式、动效与可视化",
