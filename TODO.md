@@ -13,6 +13,7 @@
 - [x] 构建预算：`pnpm build` 通过；首页 HTML 48,699/51,200、单 CSS gzip 23,471/25,600、空间入口 gzip 7,861/8,192、空间递归依赖 gzip 947,262/1,048,576。
 - [x] 本地实测（dev 43235，1440×900@2x Chrome WebGPU）：`villa=core+annex`、`coastCull=74/189:302420/468704`、rAF 60.01 fps、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、0 console/page error；Villa 可见 104,441/396,132 tris（cull 73.63%；core-solid 90.16%、core-double 76.88%、annex-solid 96.62%、annex-double 95.9%；四包均 `forward-1x` + BVH + two-pass Hi-Z）。
 - [x] 许可记录：`static/reader3d/villa/LICENSE.txt` 与 `manifest.json` 写明 Lotlight Studio Asset licence 1.0（仅允许作为完成项目集成部分分发，不得独立分发/资产库/再许可）；`static/reader3d/README.md`、OpenSpec R6 与构建脚本同步记录；仓库公开，raw g4pack/AVIF 为集成式打包，需继续关注第三方抓取提取风险。
+- [x] 提交与上线（2026-12-23）：`6d6c7af3`（代码/资产/测试）+ `02e73382`（文档），推送 main；`deploy-docker.yml` CI run `51324518367` 成功（GHCR 推送）；watchtower 已更新香港源站（线上 `reader/villa-runtime.js` 105,691 B，last-modified 11:51:40 GMT，`/reader3d/villa/manifest.json` 200）。生产 1440×900@2x 冒烟：就绪 34.9s（跨境冷缓存）、rAF 60.05 fps、画布 2880×1800、`villa=core+annex`、`coastCull=74/189:302420/468704`、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、首次手势后 `ambient=on`、0 console/page error。
 
 ## 渲染精度修复：2048² 纹理数组、前景 detail=2、礁石 refine 与地形 256 段（2026-12-21）
 
