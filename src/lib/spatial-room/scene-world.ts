@@ -1,12 +1,17 @@
+/**
+ * 别墅（Villa Nova）交互场景世界（Gelatin 原生 WebGPU 版）。
+ *
+ * 建筑壳体与固定家具由烘焙的 Villa Nova meshlet 运行时提供（见 villa-runtime.ts）；
+ * 本模块只装配可交互的物件与生态：两组书架、阅读躺椅/边桌、书桌+笔记本、风铃、
+ * 钓具、海岸场景、碰撞盒与相机/阅读锚点。坐标约定：+X 向右、+Y 向上、+Z 面海。
+ */
 import type { Aabb } from "./camera-collision";
 import { CoastAmbientAudio } from "./coast-ambient-audio";
 import { createCoastScene, type CoastScene } from "./coast-scene";
 import type { FishingSimState } from "./fishing";
 import {
   ACESFilmicToneMapping,
-  RoundedBoxGeometry,
   BoxGeometry,
-  BufferGeometry,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -14,58 +19,43 @@ import {
   FogExp2,
   Group,
   HemisphereLight,
-  InstancedMesh,
   LinearFilter,
-  type Material,
   Matrix4,
+  type Material,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
-  VSMShadowMap,
-  PerspectiveCamera,
-  PlaneGeometry,
   PointLight,
-  Quaternion,
-  RepeatWrapping,
-  Scene,
+  PlaneGeometry,
+  RoundedBoxGeometry,
   SRGBColorSpace,
   Texture,
   Vector3,
+  type BufferGeometry,
+  type PerspectiveCamera,
   type RoomRenderer,
+  Scene,
+  VSMShadowMap,
 } from "./gelatin-runtime";
+import { BEACH_SAND_Y, READING_ANCHOR, ROOM_ANCHORS, ROOM_FLOOR_Y } from "./room-layout";
 import type { RoomAssets } from "./scene-assets";
 import { createWindChimeRig, type WindChimeRig } from "./scene-chimes";
 import { createFishingScene, type FishingScene } from "./scene-fishing";
 import { createWildlifeScene, type WildlifeScene } from "./scene-wildlife";
 
-/**
- * 海景露台建筑与真实家具布局（Gelatin 原生 WebGPU 版）。
- *
- * 坐标约定：+X 向右，+Y 向上，+Z 面海；相机默认站在露台后部朝向海面。
- * 所有尺寸为米。场景不再使用任何旧 Pixi 程序化岛屿/海面/棕榈叶。
- */
-
-export const DECK = {
-  minX: -5.55,
-  maxX: 5.55,
-  minZ: -4.75,
-  maxZ: 5.35,
-  y: 0,
-  centerZ: 0.3,
-  width: 11.1,
-  depth: 10.1,
-} as const;
-
-export const SHELF_SCALE = 1.05;
+export const SHELF_SCALE = 0.95;
 export const SHELF_CELLS = 9;
 
 export interface ShelfCell {
+  /** 书格前沿中心（世界坐标；y 为书脊中心行高）。 */
   position: Vector3;
-  /** Spine / cover should face +X (towards the room). */
+  /** 书脊朝外时的书体 rotationY。 */
   yaw: number;
-  /** Front surface x coordinate of the shelf unit (for placing book spines). */
-  frontX: number;
+  /** 书架外法线方向（水平单位向量）。 */
+  normal: { x: number; z: number };
+  /** 书架横向方向（水平单位向量，对应书架模型局部 +Z）。 */
+  lateral: { x: number; z: number };
 }
 
 export interface ReadingAnchor {
@@ -167,6 +157,7 @@ function addContactShadow(
   width: number,
   depth: number,
   opacity = 0.6,
+  y = ROOM_FLOOR_Y + 0.012,
 ): void {
   const material = trackMaterial(
     disposables,
@@ -181,7 +172,7 @@ function addContactShadow(
   const geometry = trackGeometry(disposables, new PlaneGeometry(width, depth));
   const mesh = new Mesh(geometry, material);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(x, DECK.y + 0.012, z);
+  mesh.position.set(x, y, z);
   mesh.renderOrder = 1;
   mesh.userData.noShadow = true;
   parent.add(mesh);
@@ -201,15 +192,6 @@ function addBox(
     disposables,
     new RoundedBoxGeometry(size[0], size[1], size[2], 3, radius),
   );
-  // Timber members carry grain along their longest axis so roof beams and rafters
-  // never show cross-grain stripes from an arbitrary box-UV orientation.
-  const grainAxis =
-    size[0] >= size[1] && size[0] >= size[2]
-      ? "x"
-      : size[1] >= size[0] && size[1] >= size[2]
-        ? "y"
-        : "z";
-  applyMetricBoxUV(geometry, 0.48, grainAxis);
   const mesh = new Mesh(geometry, material);
   mesh.position.set(position[0], position[1], position[2]);
   mesh.castShadow = castShadow;
@@ -355,94 +337,6 @@ function createLaptopKeyboardTexture(): CanvasTexture {
   return texture;
 }
 
-/**
- * Box-projected metric UVs keep wood grain at the same physical scale on every beam,
- * with texture U (the grain direction in teak_veneer) aligned to the member's long axis.
- */
-function applyMetricBoxUV(
-  geometry: BufferGeometry,
-  tilesPerMetre = 0.48,
-  grainAxis: "x" | "y" | "z" = "x",
-): void {
-  const positions = geometry.getAttribute("position");
-  const normals = geometry.getAttribute("normal");
-  const uvs = geometry.getAttribute("uv");
-  if (!positions || !normals || !uvs) return;
-  for (let index = 0; index < positions.count; index += 1) {
-    const x = positions.getX(index);
-    const y = positions.getY(index);
-    const z = positions.getZ(index);
-    const nx = Math.abs(normals.getX(index));
-    const ny = Math.abs(normals.getY(index));
-    const nz = Math.abs(normals.getZ(index));
-    let u: number;
-    let v: number;
-    if (nx >= ny && nx >= nz) {
-      // YZ face
-      if (grainAxis === "y") {
-        u = y;
-        v = z;
-      } else {
-        u = z;
-        v = y;
-      }
-    } else if (ny >= nx && ny >= nz) {
-      // XZ face
-      if (grainAxis === "z") {
-        u = z;
-        v = x;
-      } else {
-        u = x;
-        v = z;
-      }
-    } else {
-      // XY face
-      if (grainAxis === "y") {
-        u = y;
-        v = x;
-      } else {
-        u = x;
-        v = y;
-      }
-    }
-    uvs.setXY(index, u * tilesPerMetre, v * tilesPerMetre);
-  }
-  uvs.needsUpdate = true;
-}
-
-function createPbr(
-  disposables: Disposable,
-  maps: {
-    map: Texture;
-    normalMap: Texture;
-    arm: Texture;
-  },
-  repeat: [number, number],
-  options: { color?: number; roughness?: number; metalness?: number; normalScale?: number } = {},
-): MeshStandardMaterial {
-  const { map, normalMap, arm } = maps;
-  for (const texture of [map, normalMap, arm]) {
-    texture.wrapS = RepeatWrapping;
-    texture.wrapT = RepeatWrapping;
-    texture.repeat.set(repeat[0], repeat[1]);
-    texture.needsUpdate = true;
-  }
-  const material = new MeshStandardMaterial({
-    map,
-    normalMap,
-    roughnessMap: arm,
-    metalnessMap: arm,
-    roughness: options.roughness ?? 0.9,
-    metalness: options.metalness ?? 0,
-    color: options.color ?? 0xffffff,
-    envMapIntensity: 0.9,
-  });
-  if (options.normalScale !== undefined) {
-    material.normalScale.set(options.normalScale, options.normalScale);
-  }
-  return trackMaterial(disposables, material);
-}
-
 function setShadows(root: Object3D, cast = true, receive = true): void {
   root.traverse((object) => {
     if ("isMesh" in object && object.isMesh) {
@@ -453,8 +347,7 @@ function setShadows(root: Object3D, cast = true, receive = true): void {
 }
 
 function cloneModel(source: Group): Group {
-  const clone = source.clone(true);
-  return clone;
+  return source.clone(true);
 }
 
 function addModel(
@@ -481,85 +374,15 @@ function addModel(
   return clone;
 }
 
-function createPlasterTextures(
-  disposables: Disposable,
-  renderer: RoomRenderer,
-): { map: Texture; roughness: Texture } {
-  const size = 512;
-  const colorCanvas = document.createElement("canvas");
-  const roughCanvas = document.createElement("canvas");
-  colorCanvas.width = colorCanvas.height = size;
-  roughCanvas.width = roughCanvas.height = size;
-  const colorCtx = colorCanvas.getContext("2d");
-  const roughCtx = roughCanvas.getContext("2d");
-  if (colorCtx && roughCtx) {
-    const colorImage = colorCtx.createImageData(size, size);
-    const roughImage = roughCtx.createImageData(size, size);
-    let seed = 0x9e3779b9;
-    const nextRandom = (): number => {
-      seed ^= seed << 13;
-      seed ^= seed >>> 17;
-      seed ^= seed << 5;
-      return ((seed >>> 0) % 10000) / 10000;
-    };
-    // Two scales of mottling: broad trowel clouds and fine lime-plaster grain.
-    const coarseSize = 16;
-    const coarseGrid = new Float32Array((coarseSize + 1) * (coarseSize + 1));
-    for (let i = 0; i < coarseGrid.length; i += 1) coarseGrid[i] = nextRandom();
-    const sampleCoarse = (u: number, v: number): number => {
-      const x = u * coarseSize;
-      const y = v * coarseSize;
-      const x0 = Math.floor(x);
-      const y0 = Math.floor(y);
-      const tx = x - x0;
-      const ty = y - y0;
-      const sx = tx * tx * (3 - 2 * tx);
-      const sy = ty * ty * (3 - 2 * ty);
-      const i00 = y0 * (coarseSize + 1) + x0;
-      const i10 = i00 + 1;
-      const i01 = i00 + coarseSize + 1;
-      const i11 = i01 + 1;
-      const top = coarseGrid[i00]! * (1 - sx) + coarseGrid[i10]! * sx;
-      const bottom = coarseGrid[i01]! * (1 - sx) + coarseGrid[i11]! * sx;
-      return top * (1 - sy) + bottom * sy;
-    };
-    for (let y = 0; y < size; y += 1) {
-      for (let x = 0; x < size; x += 1) {
-        const index = y * size + x;
-        const cloud = sampleCoarse(x / size, y / size);
-        const grain = (nextRandom() - 0.5) * 10 + (nextRandom() - 0.5) * 6;
-        const streak = Math.sin((y / size) * Math.PI * 9 + cloud * Math.PI * 2) * 3;
-        const tone = (cloud - 0.5) * 14 + grain + streak;
-        const i = index * 4;
-        colorImage.data[i] = Math.max(0, Math.min(255, 238 + tone));
-        colorImage.data[i + 1] = Math.max(0, Math.min(255, 229 + tone));
-        colorImage.data[i + 2] = Math.max(0, Math.min(255, 212 + tone));
-        colorImage.data[i + 3] = 255;
-        const rough = Math.max(
-          0,
-          Math.min(255, 236 + (0.5 - cloud) * 30 + (nextRandom() - 0.5) * 18),
-        );
-        roughImage.data[i] = rough;
-        roughImage.data[i + 1] = rough;
-        roughImage.data[i + 2] = rough;
-        roughImage.data[i + 3] = 255;
-      }
-    }
-    colorCtx.putImageData(colorImage, 0, 0);
-    roughCtx.putImageData(roughImage, 0, 0);
-  }
-  const anisotropy = Math.min(4, renderer.getMaxAnisotropy());
-  const map = trackTexture(disposables, new CanvasTexture(colorCanvas));
-  map.wrapS = map.wrapT = RepeatWrapping;
-  map.colorSpace = SRGBColorSpace;
-  map.anisotropy = anisotropy;
-  map.needsUpdate = true;
-  const roughness = trackTexture(disposables, new CanvasTexture(roughCanvas));
-  roughness.wrapS = roughness.wrapT = RepeatWrapping;
-  roughness.colorSpace = SRGBColorSpace;
-  roughness.anisotropy = anisotropy;
-  roughness.needsUpdate = true;
-  return { map, roughness };
+function collider(
+  minX: number,
+  maxX: number,
+  minY: number,
+  maxY: number,
+  minZ: number,
+  maxZ: number,
+): Aabb {
+  return { min: { x: minX, y: minY, z: minZ }, max: { x: maxX, y: maxY, z: maxZ } };
 }
 
 export function createRoomWorld(
@@ -571,7 +394,7 @@ export function createRoomWorld(
   const software = options.software === true;
   const disposables: Disposable = { geometries: [], materials: [], textures: [] };
   const root = new Group();
-  root.name = "hawaii-veranda";
+  root.name = "villa-nova-interior";
   scene.add(root);
 
   scene.environmentIntensity = 0.95;
@@ -582,65 +405,70 @@ export function createRoomWorld(
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = VSMShadowMap;
 
-  // ---- Sky：由引擎 coastal 程序化大气 + 场景太阳统一生成（不再叠加 4K 全景球） --
   // ---- Sun and soft shadows ---------------------------------------------
+  // 太阳方向沿用与海岸一致的 [-0.343, 0.597, 0.727] 单位向量；位置围绕别墅目标点布置。
   const sunTarget = new Object3D();
-  sunTarget.position.set(0, 0.4, 1.2);
+  sunTarget.position.set(0, 2.6, 1.2);
   root.add(sunTarget);
   const sun = new DirectionalLight(0xfff0d8, 2.55);
-  sun.position.set(-5.8, 10.5, 13.5);
+  sun.position.set(-10.3, 20.5, 23.3);
   sun.target = sunTarget;
   sun.castShadow = true;
   const shadowSize = software ? 1024 : 2048;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
-  sun.shadow.camera.left = -7.6;
-  sun.shadow.camera.right = 7.6;
-  sun.shadow.camera.top = 7.6;
-  sun.shadow.camera.bottom = -7.6;
+  sun.shadow.camera.left = -18;
+  sun.shadow.camera.right = 18;
+  sun.shadow.camera.top = 18;
+  sun.shadow.camera.bottom = -18;
   sun.shadow.camera.near = 0.5;
-  sun.shadow.camera.far = 34;
+  sun.shadow.camera.far = 84;
   sun.shadow.bias = -0.0002;
   sun.shadow.normalBias = 0.025;
   sun.shadow.radius = 2;
   sun.shadow.blurSamples = software ? 4 : 6;
   root.add(sun);
-  // Room geometry and sun are static: VSM passes update only when content/phase changes.
   sun.shadow.autoUpdate = false;
   sun.shadow.needsUpdate = true;
-  const fill = new HemisphereLight(0xcfe4ff, 0x5b4b3b, 0.18);
+  const fill = new HemisphereLight(0xcfe4ff, 0x8a7a66, 0.22);
   root.add(fill);
+  // 室内暖色补光（对应源模型嵌灯与暖色灯带；无阴影，低强度避免过曝）。
+  const warmLiving = new PointLight(0xffd3a1, 7.5, 15, 2);
+  warmLiving.position.set(6.4, ROOM_FLOOR_Y + 3.1, -1.4);
+  warmLiving.castShadow = false;
+  root.add(warmLiving);
+  const warmDining = new PointLight(0xffd9b0, 6.0, 14, 2);
+  warmDining.position.set(-7.0, ROOM_FLOOR_Y + 3.1, -1.8);
+  warmDining.castShadow = false;
+  root.add(warmDining);
+  const warmTerrace = new PointLight(0xffd9b0, 3.2, 12, 2);
+  warmTerrace.position.set(0.0, ROOM_FLOOR_Y + 2.8, 8.5);
+  warmTerrace.castShadow = false;
+  root.add(warmTerrace);
 
-  // ---- Fused Ultra Water coast: real beach terrain, sea stacks, palms, fish,
-  // iFFT ocean (configured by RoomRenderer with shore bathymetry). The study
-  // pavilion now lives directly on this beach in the same WebGPU scene.
+  // ---- Coast -------------------------------------------------------------
   const coast = createCoastScene({ software });
   root.add(coast.root);
   const ocean = coast.water;
+  const contactShadow = createContactShadowTexture(disposables);
 
-  // ---- Materials ----------------------------------------------------------
-  const deckMat = createPbr(
+  // 简单木色材质（与 Villa 的 Teak/Walnut 色调协调；不新增贴图层）。
+  const woodMat = trackMaterial(
     disposables,
-    { map: assets.deckDiff, normalMap: assets.deckNormal, arm: assets.deckArm },
-    [5.6, 5.1],
-    { roughness: 0.72, normalScale: 0.75, color: 0xf2e6d4 },
+    new MeshStandardMaterial({
+      color: 0xb78755,
+      roughness: 0.56,
+      metalness: 0.03,
+      envMapIntensity: 0.75,
+    }),
   );
-  const teakMat = createPbr(
+  const woodDarkMat = trackMaterial(
     disposables,
-    { map: assets.teakDiff, normalMap: assets.teakNormal, arm: assets.teakArm },
-    [1, 1],
-    { roughness: 0.8, normalScale: 0.6, color: 0xead6b8 },
-  );
-  const teakDarkMat = createPbr(
-    disposables,
-    { map: assets.teakDiff, normalMap: assets.teakNormal, arm: assets.teakArm },
-    [1, 1],
-    { roughness: 0.88, normalScale: 0.6, color: 0x9a7855 },
-  );
-  const rugMaterial = createPbr(
-    disposables,
-    { map: assets.rugDiff, normalMap: assets.rugNormal, arm: assets.rugArm },
-    [2.4, 1.7],
-    { roughness: 0.98, normalScale: 0.8, color: 0xd9c4a3 },
+    new MeshStandardMaterial({
+      color: 0x7e5a39,
+      roughness: 0.64,
+      metalness: 0.03,
+      envMapIntensity: 0.7,
+    }),
   );
   const steelMat = trackMaterial(
     disposables,
@@ -669,306 +497,124 @@ export function createRoomWorld(
     }),
   );
 
-  // ---- Deck ---------------------------------------------------------------
-  const contactShadow = createContactShadowTexture(disposables);
-  addBox(
+  // ---- Reading lounge（露台开放甲板）--------------------------------------
+  const anchorReading = ROOM_ANCHORS.readingChair;
+  const anchorSideTable = ROOM_ANCHORS.readingSideTable;
+  addContactShadow(
     root,
     disposables,
-    teakDarkMat,
-    [DECK.width, 0.24, DECK.depth],
-    [0, -0.12, DECK.centerZ],
-    0.025,
-    false,
-    true,
+    contactShadow,
+    anchorReading.x,
+    anchorReading.z,
+    1.8,
+    1.8,
+    0.5,
   );
-  const deckPlane = new Mesh(
-    trackGeometry(disposables, new PlaneGeometry(DECK.width, DECK.depth)),
-    deckMat,
+  addModel(
+    root,
+    assets.models.loungeChair,
+    [anchorReading.x, ROOM_FLOOR_Y + 0.005, anchorReading.z],
+    {
+      scale: 1.04,
+      // Model front faces +Z (towards the sea); turns 0 by default.
+      rotationY: 0,
+    },
   );
-  deckPlane.rotation.x = -Math.PI / 2;
-  deckPlane.position.set(0, 0.004, DECK.centerZ);
-  deckPlane.receiveShadow = true;
-  root.add(deckPlane);
-  // perimeter fascia keeps the deck edge reading as furniture rather than a floating plane
-  addBox(
+  addContactShadow(
     root,
     disposables,
-    teakDarkMat,
-    [DECK.width + 0.08, 0.34, 0.14],
-    [0, -0.17, DECK.maxZ + 0.02],
-    0.02,
-    false,
-    true,
+    contactShadow,
+    anchorSideTable.x,
+    anchorSideTable.z,
+    1.0,
+    1.0,
+    0.42,
   );
-  addBox(
+  addModel(
     root,
-    disposables,
-    teakDarkMat,
-    [0.14, 0.34, DECK.depth + 0.08],
-    [DECK.minX - 0.02, -0.17, DECK.centerZ],
-    0.02,
-    false,
-    true,
-  );
-  addBox(
-    root,
-    disposables,
-    teakDarkMat,
-    [0.14, 0.34, DECK.depth + 0.08],
-    [DECK.maxX + 0.02, -0.17, DECK.centerZ],
-    0.02,
-    false,
-    true,
-  );
-
-  const interiorWallFrontZ = 1.85;
-  const interiorWallBackZ = -4.56;
-  const interiorWallHeight = 3.14;
-  const interiorWallX = 5.27;
-  const plasterTextures = createPlasterTextures(disposables, renderer);
-  const plasterMat = trackMaterial(
-    disposables,
-    new MeshStandardMaterial({
-      map: plasterTextures.map,
-      roughnessMap: plasterTextures.roughness,
-      roughness: 0.96,
-      metalness: 0,
-      envMapIntensity: 0.45,
-    }),
-  );
-  // ---- Semi-open Hawaiian room: plastered shell + open sea-facing front ----
-  const wallDepth = interiorWallFrontZ - interiorWallBackZ;
-  const wallMidZ = (interiorWallFrontZ + interiorWallBackZ) / 2;
-  for (const side of [-1, 1]) {
-    addBox(
-      root,
-      disposables,
-      plasterMat,
-      [0.16, interiorWallHeight, wallDepth],
-      [side * interiorWallX, interiorWallHeight / 2, wallMidZ],
-      0.022,
-      true,
-      true,
-    );
-    // teak baseboard & opening-edge jamb
-    addBox(
-      root,
-      disposables,
-      teakDarkMat,
-      [0.055, 0.18, wallDepth],
-      [side * (interiorWallX - 0.11), 0.09, wallMidZ],
-      0.008,
-      true,
-      true,
-    );
-    addBox(
-      root,
-      disposables,
-      teakMat,
-      [0.21, interiorWallHeight, 0.16],
-      [side * interiorWallX, interiorWallHeight / 2, interiorWallFrontZ],
-      0.018,
-      true,
-      true,
-    );
-  }
-  addBox(
-    root,
-    disposables,
-    plasterMat,
-    [interiorWallX * 2 + 0.16, interiorWallHeight, 0.16],
-    [0, interiorWallHeight / 2, interiorWallBackZ],
-    0.022,
-    true,
-    true,
+    assets.models.sideTable,
+    [anchorSideTable.x, ROOM_FLOOR_Y + 0.004, anchorSideTable.z],
+    {
+      scale: 1.12,
+      rotationY: Math.PI / 2,
+    },
   );
   addBox(
     root,
     disposables,
-    teakDarkMat,
-    [interiorWallX * 2 - 0.16, 0.18, 0.055],
-    [0, 0.09, interiorWallBackZ + 0.1],
+    woodMat,
+    [0.18, 0.032, 0.25],
+    [anchorSideTable.x, ROOM_FLOOR_Y + 0.63, anchorSideTable.z],
     0.008,
     true,
     true,
   );
-  // warm interior bounce fill: proxy light for sun bouncing off the teak deck
-  const interiorWarmA = new PointLight(0xffd3a1, 9, 10, 2);
-  interiorWarmA.position.set(-1.6, 2.72, 0.2);
-  interiorWarmA.castShadow = false;
-  root.add(interiorWarmA);
-  const interiorWarmB = new PointLight(0xffd9b0, 7, 9, 2);
-  interiorWarmB.position.set(2.6, 2.65, 0.25);
-  interiorWarmB.castShadow = false;
-  root.add(interiorWarmB);
-
-  // ---- Pavilion: dark steel frame + slatted teak roof --------------------
-  const roofFrontZ = 2.05;
-  const roofBackZ = -4.45;
-  const postXs = [-5.18, 5.18];
-  for (const x of postXs) {
-    for (const z of [roofBackZ, roofFrontZ]) {
-      addBox(root, disposables, steelMat, [0.13, 3.16, 0.13], [x, 1.58, z], 0.025, true, true);
-      addContactShadow(root, disposables, contactShadow, x, z, 0.7, 0.7, 0.45);
-    }
-  }
-  const roofMidZ = (roofBackZ + roofFrontZ) / 2;
-  const roofSpanZ = roofFrontZ - roofBackZ;
-  // perimeter beams
-  for (const z of [roofBackZ, roofFrontZ]) {
-    addBox(root, disposables, teakMat, [10.5, 0.22, 0.16], [0, 3.14, z], 0.025, true, true);
-  }
-  for (const x of postXs) {
-    addBox(
-      root,
-      disposables,
-      teakMat,
-      [0.16, 0.22, roofSpanZ + 0.18],
-      [x, 3.14, roofMidZ],
-      0.025,
-      true,
-      true,
-    );
-  }
-  // primary rafters along Z
-  const rafterXs = [-5.18, -2.6, 0, 2.6, 5.18];
-  for (const x of rafterXs) {
-    addBox(
-      root,
-      disposables,
-      teakMat,
-      [0.12, 0.2, roofSpanZ + 0.16],
-      [x, 3.29, roofMidZ],
-      0.022,
-      true,
-      true,
-    );
-  }
-  // louver slats across X, instanced for draw-call economy
-  const slatDepth = 0.105;
-  const slatStep = 0.295;
-  const slatStart = roofBackZ + 0.28;
-  const slatCount = Math.floor((roofSpanZ - 0.5) / slatStep) + 1;
-  const slatGeometry = trackGeometry(
-    disposables,
-    new RoundedBoxGeometry(10.25, 0.07, slatDepth, 2, 0.008),
-  );
-  applyMetricBoxUV(slatGeometry, 0.48, "x");
-  const slats = new InstancedMesh(slatGeometry, teakMat, slatCount);
-  slats.castShadow = true;
-  slats.receiveShadow = false;
-  const dummy = new Object3D();
-  for (let index = 0; index < slatCount; index += 1) {
-    dummy.position.set(0, 3.47, slatStart + index * slatStep);
-    dummy.rotation.set(0, 0, 0);
-    dummy.updateMatrix();
-    slats.setMatrixAt(index, dummy.matrix);
-  }
-  slats.instanceMatrix.needsUpdate = true;
-  root.add(slats);
-
-  // teak slatted feature screen mounted on the plastered back wall
-  const backWallZ = interiorWallBackZ + 0.15;
-  for (let index = 0; index < 24; index += 1) {
-    const x = -4.9 + index * 0.42;
-    addBox(
-      root,
-      disposables,
-      teakDarkMat,
-      [0.07, 2.3, 0.055],
-      [x, 1.15, backWallZ],
-      0.008,
-      true,
-      true,
-    );
-  }
-  // top/bottom rails for the slatted wall
-  addBox(root, disposables, teakMat, [10.1, 0.1, 0.09], [0, 2.34, backWallZ], 0.015, true, true);
-  addBox(root, disposables, teakMat, [10.1, 0.09, 0.09], [0, 0.09, backWallZ], 0.015, true, true);
-
-  // ---- Jute rug under the reading lounge ---------------------------------
-  const rug = new Mesh(trackGeometry(disposables, new PlaneGeometry(2.85, 2.05)), rugMaterial);
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(-2.08, 0.014, 1.28);
-  rug.receiveShadow = true;
-  root.add(rug);
-
-  // ---- Reading lounge -----------------------------------------------------
-  const readingEye = new Vector3(-2.12, 1.3, 0.4);
-  const readingCenter = new Vector3(-2.12, 1.04, 1.58);
-  addContactShadow(root, disposables, contactShadow, -2.1, 0.86, 1.7, 1.7, 0.55);
-  addModel(root, assets.models.loungeChair, [-2.12, 0.005, 0.86], {
-    scale: 1.04,
-    // Model front faces +Z (towards the sea); turns 0 by default.
-    rotationY: 0,
-  });
-  addContactShadow(root, disposables, contactShadow, -1.08, 0.84, 0.95, 0.95, 0.45);
-  addModel(root, assets.models.sideTable, [-1.05, 0.004, 0.84], {
-    scale: 1.12,
-    rotationY: Math.PI / 2,
-  });
-  // A small book stack on the side table (static decor; real archive books live on the shelves)
-  addBox(root, disposables, teakMat, [0.18, 0.032, 0.25], [-1.05, 0.63, 0.84], 0.008, true, true);
   addBox(
     root,
     disposables,
     trackMaterial(disposables, new MeshStandardMaterial({ color: 0x8b3a2e, roughness: 0.7 })),
     [0.16, 0.028, 0.23],
-    [-1.03, 0.66, 0.82],
+    [anchorSideTable.x, ROOM_FLOOR_Y + 0.66, anchorSideTable.z],
     0.006,
     true,
     true,
   );
 
-  // ---- Library shelves (two real wooden cubby units) ---------------------
+  // ---- Library shelves（北墙壁龛两组 × 9 格）------------------------------
   const shelfScale = SHELF_SCALE;
-  const shelfUnitCenters = [
-    { x: -4.64, z: -0.62 },
-    { x: -4.64, z: 0.71 },
-  ];
+  const shelfYaw = -Math.PI / 2;
+  const shelfNormal = { x: Math.cos(shelfYaw), z: -Math.sin(shelfYaw) };
+  const shelfLateral = { x: Math.sin(shelfYaw), z: Math.cos(shelfYaw) };
+  const shelfModelFront = 0.1857548;
   const shelfCells: ShelfCell[] = [];
   const cellColumns = [-0.36, 0, 0.36];
   const cellRows = [1.365, 0.975, 0.585]; // top → bottom, excluding the three drawer cells
-  for (const unit of shelfUnitCenters) {
-    addModel(root, assets.models.shelves, [unit.x, 0.002, unit.z], {
+  for (const unit of ROOM_ANCHORS.shelfUnits) {
+    addModel(root, assets.models.shelves, [unit.x, ROOM_FLOOR_Y + 0.002, unit.z], {
       scale: shelfScale,
-      rotationY: 0,
+      rotationY: shelfYaw,
     });
-    addContactShadow(root, disposables, contactShadow, unit.x + 0.1, unit.z, 1.9, 1.55, 0.42);
-    const frontX = unit.x + 0.19 * shelfScale;
+    addContactShadow(root, disposables, contactShadow, unit.x, unit.z - 0.05, 1.25, 0.5, 0.38);
     for (const rowY of cellRows) {
       for (const columnZ of cellColumns) {
+        const lateralOffset = columnZ * shelfScale;
+        const frontOffset = shelfModelFront * shelfScale;
         shelfCells.push({
-          position: new Vector3(frontX, rowY * shelfScale, unit.z + columnZ * shelfScale),
-          yaw: 0,
-          frontX,
+          position: new Vector3(
+            unit.x + shelfNormal.x * frontOffset + shelfLateral.x * lateralOffset,
+            ROOM_FLOOR_Y + rowY * shelfScale,
+            unit.z + shelfNormal.z * frontOffset + shelfLateral.z * lateralOffset,
+          ),
+          yaw: shelfYaw,
+          normal: shelfNormal,
+          lateral: shelfLateral,
         });
       }
     }
   }
 
-  // ---- Desk + laptop + desk chair ----------------------------------------
-  const deskX = 2.72;
-  const deskZ = 1.28;
-  const deskTopY = 0.76;
-  const deskTop = addBox(
+  // ---- Desk + laptop + desk chair（客厅南侧落地窗内）------------------------
+  const deskAnchor = ROOM_ANCHORS.desk;
+  const deskX = deskAnchor.x;
+  const deskZ = deskAnchor.z;
+  const deskTopY = ROOM_FLOOR_Y + 0.76;
+  addBox(
     root,
     disposables,
-    teakMat,
+    woodMat,
     [1.72, 0.06, 0.74],
     [deskX, deskTopY, deskZ],
     0.018,
     true,
     true,
   );
-  // side panels / legs
   for (const side of [-1, 1]) {
     addBox(
       root,
       disposables,
-      teakDarkMat,
+      woodDarkMat,
       [0.055, 0.72, 0.62],
-      [deskX + side * 0.76, 0.36, deskZ],
+      [deskX + side * 0.76, ROOM_FLOOR_Y + 0.36, deskZ],
       0.012,
       true,
       true,
@@ -977,19 +623,33 @@ export function createRoomWorld(
   addBox(
     root,
     disposables,
-    teakDarkMat,
+    woodDarkMat,
     [1.24, 0.2, 0.045],
-    [deskX, 0.63, deskZ + 0.2],
+    [deskX, ROOM_FLOOR_Y + 0.63, deskZ + 0.2],
     0.008,
     true,
     true,
   );
-  addContactShadow(root, disposables, contactShadow, deskX, deskZ, 2.1, 1.15, 0.42);
-  addModel(root, assets.models.armChair, [deskX, 0.005, 0.36], {
-    scale: 1.02,
-    rotationY: 0,
-  });
-  addContactShadow(root, disposables, contactShadow, deskX, 0.36, 1.35, 1.25, 0.45);
+  addContactShadow(root, disposables, contactShadow, deskX, deskZ, 2.2, 1.2, 0.4);
+  addModel(
+    root,
+    assets.models.armChair,
+    [ROOM_ANCHORS.deskChair.x, ROOM_FLOOR_Y + 0.005, ROOM_ANCHORS.deskChair.z],
+    {
+      scale: 1.02,
+      rotationY: 0,
+    },
+  );
+  addContactShadow(
+    root,
+    disposables,
+    contactShadow,
+    ROOM_ANCHORS.deskChair.x,
+    ROOM_ANCHORS.deskChair.z,
+    1.35,
+    1.25,
+    0.42,
+  );
 
   // Laptop: anodized unibody laptop with circular site logo (no third-party mark)
   const laptopBase = new Group();
@@ -1062,7 +722,6 @@ export function createRoomWorld(
   screenMesh.rotation.y = Math.PI;
   screenMesh.position.set(0, 0.144, -0.00485);
   lid.add(screenMesh);
-  // circular brand mark on the lid backside (visible when walking behind the desk)
   const lidLogo = new Mesh(
     trackGeometry(disposables, new PlaneGeometry(0.09, 0.09)),
     trackMaterial(
@@ -1085,48 +744,6 @@ export function createRoomWorld(
     if ((object as Mesh).isMesh) laptopHitMeshes.push(object as Mesh);
   });
 
-  // ---- Cabinet, plants and ferns -----------------------------------------
-  // The long slatted cabinet anchors the back-right corner and gives the room depth when turning.
-  addModel(root, assets.models.cabinet, [3.34, 0.004, -3.42], {
-    scale: 0.8,
-    rotationY: -Math.PI / 2,
-    cast: !software,
-  });
-  addContactShadow(root, disposables, contactShadow, 3.35, -3.25, 1.45, 3.4, 0.4);
-
-  // large potted tropical plants at the sea-facing corners
-  if (!software) {
-    addContactShadow(root, disposables, contactShadow, -4.55, 3.95, 1.45, 1.4, 0.45);
-    addModel(root, assets.models.plant, [-4.55, 0.004, 3.95], {
-      scale: 1.55,
-      rotationY: -0.4,
-      cast: true,
-    });
-  }
-  addContactShadow(root, disposables, contactShadow, 4.45, 3.9, 1.45, 1.4, 0.45);
-  addModel(root, assets.models.plant, [4.45, 0.004, 3.9], {
-    scale: 1.55,
-    rotationY: 1.15,
-    cast: !software,
-  });
-  // ferns clustered in a low planter beside the reading chair / deck edge
-  addModel(root, assets.models.fern, [-4.3, 0.03, 2.72], {
-    scale: 0.42,
-    rotationY: 0.55,
-    cast: false,
-  });
-  addModel(root, assets.models.fern, [3.9, 0.03, 4.45], {
-    scale: 0.42,
-    rotationY: -0.4,
-    cast: false,
-  });
-  // ferns around the interior back corner
-  addModel(root, assets.models.fern, [-4.2, 0.02, -4.05], {
-    scale: 0.36,
-    rotationY: 0.2,
-    cast: false,
-  });
-
   // ---- Wildlife, fishing gear, wind chimes --------------------------------
   const wildlife = createWildlifeScene({ software });
   root.add(wildlife.root);
@@ -1137,65 +754,112 @@ export function createRoomWorld(
     depth: number,
     opacity?: number,
   ): void => {
-    addContactShadow(root, disposables, contactShadow, x, z, width, depth, opacity ?? 0.4);
+    addContactShadow(
+      root,
+      disposables,
+      contactShadow,
+      x,
+      z,
+      width,
+      depth,
+      opacity ?? 0.4,
+      BEACH_SAND_Y + 0.012,
+    );
   };
   const fishing = createFishingScene({ software, addShadow: addGearShadow });
   root.add(fishing.root);
   const chime = createWindChimeRig({ software, models: { windChime: assets.models.windChime } });
-  chime.root.position.set(1.45, 3.02, 2.02);
+  const chimeAnchor = ROOM_ANCHORS.chime;
+  chime.root.position.set(chimeAnchor.x, chimeAnchor.y, chimeAnchor.z);
   chime.root.scale.setScalar(1.15);
   root.add(chime.root);
   const ambient = new CoastAmbientAudio();
 
   // ---- Collision boxes ----------------------------------------------------
+  const F = ROOM_FLOOR_Y;
   const colliders: Aabb[] = [
-    {
-      min: { x: -4.92, y: 0, z: -1.36 },
-      max: { x: -4.34, y: 1.9, z: 1.45 },
-    },
-    {
-      min: { x: deskX - 0.9, y: 0, z: deskZ - 0.45 },
-      max: { x: deskX + 0.9, y: 0.83, z: deskZ + 0.45 },
-    },
-    {
-      min: { x: -2.67, y: 0, z: 0.25 },
-      max: { x: -1.57, y: 1.2, z: 1.5 },
-    },
-    {
-      min: { x: 1.9, y: 0, z: -3.85 },
-      max: { x: 4.75, y: 0.55, z: -2.55 },
-    },
-    {
-      min: { x: -4.95, y: 0, z: 3.45 },
-      max: { x: -4.15, y: 1.4, z: 4.55 },
-    },
-    {
-      min: { x: 4.05, y: 0, z: 3.45 },
-      max: { x: 4.9, y: 1.4, z: 4.45 },
-    },
+    // 两组书架（北墙壁龛）
+    collider(2.92, 4.06, F, F + 1.6, -5.89, -5.34),
+    collider(8.94, 10.08, F, F + 1.6, -5.89, -5.34),
+    // 东墙电视柜 / 壁炉 / 边柜
+    collider(9.86, 11.15, F, F + 1.15, -5.62, 0.24),
+    collider(9.84, 10.96, F, F + 0.9, 2.08, 3.22),
+    // 书桌与书桌椅
+    collider(deskX - 0.92, deskX + 0.92, F, F + 0.95, deskZ - 0.42, deskZ + 0.42),
+    collider(
+      ROOM_ANCHORS.deskChair.x - 0.58,
+      ROOM_ANCHORS.deskChair.x + 0.58,
+      F,
+      F + 1.05,
+      ROOM_ANCHORS.deskChair.z - 0.45,
+      ROOM_ANCHORS.deskChair.z + 0.45,
+    ),
+    // 悬浮楼梯与玻璃栏板
+    collider(-1.78, 1.78, F, F + 5.0, -5.2, 4.02),
+    // 厨房北墙高柜 / 操作台与岛台
+    collider(-11.15, -3.0, F, F + 2.2, -5.89, -4.75),
+    collider(-9.08, -4.12, F, F + 1.08, -3.48, -1.82),
+    // 餐桌与餐椅
+    collider(-8.42, -4.64, F, F + 1.0, 0.22, 3.05),
+    // 西墙边柜与盆栽
+    collider(-11.15, -9.84, F, F + 0.9, 2.08, 3.12),
+    // 客厅沙发、茶几与扶手椅
+    collider(3.48, 4.92, F, F + 1.2, -2.64, 1.42),
+    collider(5.12, 9.52, F, F + 1.25, -3.58, -2.16),
+    collider(5.88, 7.92, F, F + 0.62, -1.56, 0.96),
+    collider(7.94, 9.36, F, F + 1.15, 0.48, 1.92),
+    // 南侧落地玻璃（保留开口 X[-8.24,-3.70] / X[-1.94,1.94] / X[3.70,8.24]）
+    collider(-11.18, -8.24, F, F + 3.5, 3.84, 3.98),
+    collider(-3.7, -1.94, F, F + 3.5, 3.84, 3.98),
+    collider(1.94, 3.7, F, F + 3.5, 3.84, 3.98),
+    collider(8.24, 11.18, F, F + 3.5, 3.84, 3.98),
+    // 露台阅读躺椅、边桌
+    collider(
+      anchorReading.x - 0.65,
+      anchorReading.x + 0.65,
+      F,
+      F + 1.15,
+      anchorReading.z - 0.8,
+      anchorReading.z + 0.62,
+    ),
+    collider(
+      anchorSideTable.x - 0.36,
+      anchorSideTable.x + 0.36,
+      F,
+      F + 0.68,
+      anchorSideTable.z - 0.36,
+      anchorSideTable.z + 0.36,
+    ),
+    // 泳池水体与东侧 cabana
+    collider(-6.32, 6.32, F - 2.3, F + 0.5, 7.66, 14.2),
+    collider(6.1, 11.95, F, F + 3.2, 7.14, 13.56),
+    // 西侧日光浴躺椅区
+    collider(-11.35, -6.35, F, F + 1.15, 7.85, 10.5),
   ];
   const bounds: Aabb = {
-    min: { x: DECK.minX + 0.35, y: 0.6, z: DECK.minZ + 0.35 },
-    max: { x: DECK.maxX - 0.35, y: 2.8, z: DECK.maxZ - 0.35 },
+    min: { x: -11.15, y: ROOM_FLOOR_Y + 0.6, z: -5.6 },
+    max: { x: 11.15, y: ROOM_FLOOR_Y + 2.7, z: 13.4 },
   };
 
   // ---- Reading anchor & computer pose -------------------------------------
   const reading: ReadingAnchor = {
-    eye: readingEye,
-    bookCenter: readingCenter,
-    pageWidth: 0.21,
-    pageHeight: 0.286,
-    lookUp: 0.16,
+    eye: new Vector3(READING_ANCHOR.eye.x, READING_ANCHOR.eye.y, READING_ANCHOR.eye.z),
+    bookCenter: new Vector3(
+      READING_ANCHOR.bookCenter.x,
+      READING_ANCHOR.bookCenter.y,
+      READING_ANCHOR.bookCenter.z,
+    ),
+    pageWidth: READING_ANCHOR.pageWidth,
+    pageHeight: READING_ANCHOR.pageHeight,
+    lookUp: READING_ANCHOR.lookUp,
   };
 
-  // compute laptop screen center in world space (for computer camera + projected HUD)
   root.updateMatrixWorld(true);
   const worldScreenCenter = new Vector3(0, 0, 0);
   screenMesh.getWorldPosition(worldScreenCenter);
   const computerTarget = worldScreenCenter.clone();
-  const computerPosition = new Vector3(deskX, 1.18, 0.28);
+  const computerPosition = new Vector3(deskX, ROOM_FLOOR_Y + 1.12, deskZ - 0.42);
 
-  // expose methods
   const idleFishingState: FishingSimState = {
     phase: "idle",
     elapsed: 0,
@@ -1215,6 +879,12 @@ export function createRoomWorld(
     fishingState: FishingSimState = idleFishingState,
   ): void {
     coast.update(time, dt);
+    camera.updateMatrixWorld(true);
+    const viewProjection = new Matrix4().multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    );
+    coast.updateCull(viewProjection.elements);
     wildlife.update(time, dt);
     fishing.update(dt, time, fishingState);
     chime.update(dt);

@@ -9,13 +9,20 @@
  */
 import { BufferGeometry, Float32BufferAttribute } from "./gelatin-geometry";
 import { Color } from "./gelatin-math";
+import { BEACH_SAND_Y, VILLA_FOOTPRINT } from "./room-layout";
 
 export const SEA_LEVEL = -0.62;
 export const COAST_SITE = { x: -16, z: 128 } as const;
-/** 露台下方沙面目标高度：略低于甲板底梁，避免穿模。 */
-const PAD_Y = -0.28;
-// 与 scene-world DECK 保持一致（避免循环依赖）。
-const PAD = { minX: -5.55, maxX: 5.55, minZ: -4.75, maxZ: 5.35 } as const;
+/** 别墅周边沙盘：覆盖别墅足迹并向两侧与前方留出干沙滩缓冲。 */
+const SAND_PAD = {
+  minX: VILLA_FOOTPRINT.minX - 3.1,
+  maxX: VILLA_FOOTPRINT.maxX + 3.1,
+  minZ: VILLA_FOOTPRINT.minZ - 0.8,
+  /** 平盘延伸至 z=21，再向海面以 0.11 m/m 坡度下降。 */
+  maxZ: 21,
+  slopeEnd: 27,
+  slope: 0.11,
+} as const;
 
 function smooth(a: number, b: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -223,12 +230,15 @@ export function coastHeightAt(x: number, z: number): number {
   const rawZ = COAST_SITE.z + z;
   const raw = islandHeight(rawX, rawZ);
   let y = raw + SEA_LEVEL + beachRelief(rawX, rawZ, raw);
-  // 露台落脚处削平为沙面垫层（只削不抬），避免任何地形穿入甲板。
-  const ex = Math.max(PAD.minX - 1.2 - x, x - (PAD.maxX + 1.2), 0);
-  const ez = Math.max(PAD.minZ - 1.2 - z, z - (PAD.maxZ + 1.2), 0);
+  // 别墅沙盘：足迹及其周边抬/削为平盘 BEACH_SAND_Y；前方的坡面过渡到浅海。
+  const ex = Math.max(SAND_PAD.minX - x, x - SAND_PAD.maxX, 0);
+  const ez = Math.max(SAND_PAD.minZ - z, z - SAND_PAD.slopeEnd, 0);
   const distance = Math.hypot(ex, ez);
-  const weight = 1 - smooth(0, 9, distance);
-  const target = Math.min(y, PAD_Y);
+  const weight = 1 - smooth(0, 10, distance);
+  const target =
+    z <= SAND_PAD.maxZ
+      ? BEACH_SAND_Y
+      : Math.max(SEA_LEVEL - 3.2, BEACH_SAND_Y - SAND_PAD.slope * (z - SAND_PAD.maxZ));
   y += (target - y) * weight;
   // 网格边界沉入海面以下，避免看到地形裁切边。
   const edge = Math.max(smooth(380, 430, Math.abs(x)), smooth(300, 380, z), smooth(-70, -150, z));

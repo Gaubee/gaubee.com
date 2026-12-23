@@ -13,6 +13,13 @@ import { buildCoastPier, coastPierDistance } from "./coast-pier";
 import { buildCoastRock, type CoastRockGeometry } from "./coast-rocks";
 import { COAST_SHOAL_COUNT } from "./coast-shoal";
 import { buildCoastTerrain, coastHeightAt, SEA_LEVEL } from "./coast-terrain";
+import {
+  boundsFromPositions,
+  boxFromMinMax,
+  extractFrustumPlanes,
+  frustumIntersectsAabb,
+  type FrustumBox,
+} from "./frustum";
 /**
  * 融合海岸世界（单一场景、单一 WebGPU 画布）：
  * 由 Ultra Water v2.0.3（MIT）真实岛屿地形、玄武岩礁石、瀑布岩柱、钓鱼栈桥、
@@ -24,6 +31,7 @@ import { BufferGeometry, Float32BufferAttribute } from "./gelatin-geometry";
 import { MeshStandardMaterial } from "./gelatin-materials";
 import { Euler, Matrix4, Quaternion, Vector3 } from "./gelatin-math";
 import { Group, Mesh, type AnyMaterial } from "./gelatin-scene";
+import { VILLA_FOOTPRINT } from "./room-layout";
 
 interface DisposableSet {
   geometries: BufferGeometry[];
@@ -39,12 +47,22 @@ export interface CoastSceneStats {
   fishCount: number;
 }
 
+export interface CoastCullStats {
+  chunkCount: number;
+  visibleChunks: number;
+  totalTriangles: number;
+  visibleTriangles: number;
+}
+
 export interface CoastScene {
   root: Group;
   water: Mesh;
   update(time: number, dt: number): void;
+  /** CPU 视锥分块剔除：按相机 viewProjection 更新各分块可见性（含阴影安全边距）。 */
+  updateCull(viewProjection: ArrayLike<number>, margin?: number): void;
   dispose(): void;
   stats: CoastSceneStats;
+  cull: CoastCullStats;
 }
 
 // ---- geometry merge helpers -------------------------------------------------
@@ -174,6 +192,128 @@ function mergeParts(parts: GeometryPart[]): BufferGeometry {
   return geometry;
 }
 
+interface TilePartition {
+  positions: Float32Array;
+  normals: Float32Array;
+  colors: Float32Array | null;
+  uvs: Float32Array | null;
+  sway: Float32Array | null;
+  indices: Uint32Array;
+}
+
+function partitionGeometry(source: BufferGeometry, tileSize: number): TilePartition[] {
+  const posAttr = source.getAttribute("position");
+  const nrmAttr = source.getAttribute("normal");
+  const colAttr = source.getAttribute("color");
+  const uvAttr = source.getAttribute("uv");
+  const swayAttr = source.getAttribute("sway");
+  const indexAttr = source.index;
+  if (!posAttr) return [];
+  const pos = posAttr.array as Float32Array;
+  const nrm = nrmAttr?.array as Float32Array | undefined;
+  const col = colAttr?.array as Float32Array | undefined;
+  const uv = uvAttr?.array as Float32Array | undefined;
+  const sway = swayAttr?.array as Float32Array | undefined;
+  const indices = indexAttr ? (indexAttr.array as Uint32Array | Uint16Array) : null;
+  const vertexCount = posAttr.count;
+  const triangleCount = indexAttr ? indexAttr.count / 3 : vertexCount / 3;
+  const buckets = new Map<string, number[][]>();
+  for (let t = 0; t < triangleCount; t += 1) {
+    const ia = indices ? indices[t * 3]! : t * 3;
+    const ib = indices ? indices[t * 3 + 1]! : t * 3 + 1;
+    const ic = indices ? indices[t * 3 + 2]! : t * 3 + 2;
+    const cx = (pos[ia * 3]! + pos[ib * 3]! + pos[ic * 3]!) / 3;
+    const cz = (pos[ia * 3 + 2]! + pos[ib * 3 + 2]! + pos[ic * 3 + 2]!) / 3;
+    const key = `${Math.floor(cx / tileSize)}:${Math.floor(cz / tileSize)}`;
+    let list = buckets.get(key);
+    if (!list) {
+      list = [];
+      buckets.set(key, list);
+    }
+    list.push([ia, ib, ic]);
+  }
+  const partitions: TilePartition[] = [];
+  for (const tris of buckets.values()) {
+    const remap = new Map<number, number>();
+    const outPos: number[] = [];
+    const outNrm: number[] = [];
+    const outCol: number[] = col ? [] : [];
+    const outUv: number[] = uv ? [] : [];
+    const outSway: number[] = sway ? [] : [];
+    const outIdx: number[] = [];
+    for (const tri of tris) {
+      for (const old of tri) {
+        let mapped = remap.get(old);
+        if (mapped === undefined) {
+          mapped = outPos.length / 3;
+          remap.set(old, mapped);
+          outPos.push(pos[old * 3]!, pos[old * 3 + 1]!, pos[old * 3 + 2]!);
+          if (nrm) outNrm.push(nrm[old * 3]!, nrm[old * 3 + 1]!, nrm[old * 3 + 2]!);
+          else outNrm.push(0, 1, 0);
+          if (col) outCol.push(col[old * 3]!, col[old * 3 + 1]!, col[old * 3 + 2]!);
+          if (uv) outUv.push(uv[old * 2]!, uv[old * 2 + 1]!);
+          if (sway) outSway.push(sway[old]!);
+        }
+        outIdx.push(mapped);
+      }
+    }
+    partitions.push({
+      positions: new Float32Array(outPos),
+      normals: new Float32Array(outNrm),
+      colors: col ? new Float32Array(outCol) : null,
+      uvs: uv ? new Float32Array(outUv) : null,
+      sway: sway ? new Float32Array(outSway) : null,
+      indices: new Uint32Array(outIdx),
+    });
+  }
+  return partitions;
+}
+
+function partBounds(part: GeometryPart): FrustumBox {
+  if (!part.matrix) return boundsFromPositions(part.positions);
+  const e = part.matrix.elements;
+  let minX = Infinity,
+    minY = Infinity,
+    minZ = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity,
+    maxZ = -Infinity;
+  const pos = part.positions;
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i]!,
+      y = pos[i + 1]!,
+      z = pos[i + 2]!;
+    const wx = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!;
+    const wy = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!;
+    const wz = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!;
+    if (wx < minX) minX = wx;
+    if (wy < minY) minY = wy;
+    if (wz < minZ) minZ = wz;
+    if (wx > maxX) maxX = wx;
+    if (wy > maxY) maxY = wy;
+    if (wz > maxZ) maxZ = wz;
+  }
+  if (!Number.isFinite(minX)) return { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
+  return boxFromMinMax([minX, minY, minZ], [maxX, maxY, maxZ]);
+}
+
+function groupPartsByTile(parts: GeometryPart[], tileSize: number): GeometryPart[][] {
+  const buckets = new Map<string, GeometryPart[]>();
+  for (const part of parts) {
+    const bounds = partBounds(part);
+    const cx = (bounds.min.x + bounds.max.x) / 2;
+    const cz = (bounds.min.z + bounds.max.z) / 2;
+    const key = `${Math.floor(cx / tileSize)}:${Math.floor(cz / tileSize)}`;
+    let list = buckets.get(key);
+    if (!list) {
+      list = [];
+      buckets.set(key, list);
+    }
+    list.push(part);
+  }
+  return [...buckets.values()];
+}
+
 function transformMatrix(
   x: number,
   y: number,
@@ -277,19 +417,21 @@ interface Spot {
   r: number;
 }
 
-const PAD = { minX: -5.55, maxX: 5.55, minZ: -4.75, maxZ: 5.35 };
-/** 亭体（墙+屋顶）水平投影：树冠与灌木不得穿入，避免枝叶从墙面/屋顶探进室内。 */
-const PAVILION_BOX = { minX: -6.0, maxX: 6.0, minZ: -5.2, maxZ: 2.6 };
+/** 别墅（含泳池/海滩楼梯）水平投影：树冠、灌木与礁石不得穿入。 */
+const VILLA_BOX = VILLA_FOOTPRINT;
 
 function pavilionConflict(x: number, z: number, radius: number): boolean {
-  const dx = Math.max(0, PAVILION_BOX.minX - x, x - PAVILION_BOX.maxX);
-  const dz = Math.max(0, PAVILION_BOX.minZ - z, z - PAVILION_BOX.maxZ);
+  const dx = Math.max(0, VILLA_BOX.minX - x, x - VILLA_BOX.maxX);
+  const dz = Math.max(0, VILLA_BOX.minZ - z, z - VILLA_BOX.maxZ);
   return Math.hypot(dx, dz) < radius;
 }
 
 function inPadZone(x: number, z: number, margin: number): boolean {
   return (
-    x > PAD.minX - margin && x < PAD.maxX + margin && z > PAD.minZ - margin && z < PAD.maxZ + margin
+    x > VILLA_BOX.minX - margin &&
+    x < VILLA_BOX.maxX + margin &&
+    z > VILLA_BOX.minZ - margin &&
+    z < VILLA_BOX.maxZ + margin
   );
 }
 
@@ -322,12 +464,48 @@ export function createCoastScene(options: {
       detail: { scale: 0.46, colorAmount: 0.3, roughness: 0.985, bump: 0.045 },
     }),
   );
-  const terrain = new Mesh(terrainGeometry, terrainMaterial);
-  terrain.name = "ultra-water-terrain";
-  terrain.castShadow = false;
-  terrain.receiveShadow = true;
-  terrain.frustumCulled = false;
-  root.add(terrain);
+  const chunkMeshes: Array<{
+    mesh: Mesh;
+    bounds: FrustumBox;
+    triangles: number;
+    castShadow: boolean;
+  }> = [];
+  const addChunkMesh = (
+    name: string,
+    geometry: BufferGeometry,
+    material: AnyMaterial,
+    castShadow: boolean,
+    receiveShadow: boolean,
+    bounds?: FrustumBox,
+  ): Mesh => {
+    const mesh = new Mesh(geometry, material);
+    mesh.name = name;
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = receiveShadow;
+    mesh.frustumCulled = false;
+    root.add(mesh);
+    const index = geometry.index;
+    const pos = geometry.getAttribute("position");
+    const triangles = index ? index.count / 3 : pos ? pos.count / 3 : 0;
+    const geometryBounds = bounds ?? boundsFromPositions((pos?.array as Float32Array) ?? []);
+    chunkMeshes.push({ mesh, bounds: geometryBounds, triangles, castShadow });
+    return mesh;
+  };
+
+  for (const partition of partitionGeometry(terrainGeometry, 70)) {
+    const geometry = trackGeometry(
+      mergeParts([
+        {
+          positions: partition.positions,
+          normals: partition.normals,
+          colors: partition.colors ?? undefined,
+          uvs: partition.uvs ?? undefined,
+          indices: partition.indices,
+        },
+      ]),
+    );
+    addChunkMesh("ultra-water-terrain", geometry, terrainMaterial, false, true);
+  }
 
   // ---- iFFT ocean clipmap surface ------------------------------------------
   const oceanGeometry = trackGeometry(buildOceanGrid());
@@ -397,7 +575,6 @@ export function createCoastScene(options: {
     const matrix = transformMatrix(spec.x, y, spec.z, spec.yaw, spec.sx, spec.sy, spec.sz);
     rockParts.push(rockPart(base, matrix));
   }
-  const rockGeometry = trackGeometry(mergeParts(rockParts));
   const rockMaterial = trackMaterial(
     new FieldMaterial({
       id: "coast-rock",
@@ -405,25 +582,13 @@ export function createCoastScene(options: {
       detail: { scale: 1.35, colorAmount: 0.3, roughness: 0.97, bump: 0.05 },
     }),
   );
-  const rocks = new Mesh(rockGeometry, rockMaterial);
-  rocks.name = "ultra-water-basalt-rocks";
-  rocks.castShadow = true;
-  rocks.receiveShadow = true;
-  rocks.frustumCulled = false;
-  root.add(rocks);
+  for (const bucket of groupPartsByTile(rockParts, 32)) {
+    const geometry = trackGeometry(mergeParts(bucket));
+    addChunkMesh("ultra-water-basalt-rocks", geometry, rockMaterial, true, true);
+  }
 
   // ---- fishing pier (Ultra Water v2.0.3 pier blueprint, local curve) -------
   const pierData = buildCoastPier(heightAt, software);
-  const pierGeometry = trackGeometry(
-    mergeParts([
-      {
-        positions: pierData.positions,
-        normals: pierData.normals,
-        colors: pierData.colors,
-        indices: pierData.indices,
-      },
-    ]),
-  );
   const pierMaterial = trackMaterial(
     new FieldMaterial({
       id: "coast-pier",
@@ -432,12 +597,29 @@ export function createCoastScene(options: {
       doubleSided: true,
     }),
   );
-  const pier = new Mesh(pierGeometry, pierMaterial);
-  pier.name = "ultra-water-fishing-pier";
-  pier.castShadow = true;
-  pier.receiveShadow = true;
-  pier.frustumCulled = false;
-  root.add(pier);
+  for (const partition of partitionGeometry(
+    mergeParts([
+      {
+        positions: pierData.positions,
+        normals: pierData.normals,
+        colors: pierData.colors,
+        indices: pierData.indices,
+      },
+    ]),
+    8,
+  )) {
+    const geometry = trackGeometry(
+      mergeParts([
+        {
+          positions: partition.positions,
+          normals: partition.normals,
+          colors: partition.colors ?? undefined,
+          indices: partition.indices,
+        },
+      ]),
+    );
+    addChunkMesh("ultra-water-fishing-pier", geometry, pierMaterial, true, true);
+  }
 
   // ---- dense tropical flora（ palms + understory + cloud forest ）----------
   const rng = createRng(0x51f15e);
@@ -963,20 +1145,14 @@ export function createCoastScene(options: {
       windFreq: 1.35,
     }),
   );
-  const nearFloraGeometry = trackGeometry(mergeParts(nearFloraParts));
-  const nearFlora = new Mesh(nearFloraGeometry, floraMaterial);
-  nearFlora.name = "ultra-water-flora-near";
-  nearFlora.castShadow = true;
-  nearFlora.receiveShadow = true;
-  nearFlora.frustumCulled = false;
-  root.add(nearFlora);
-  const farFloraGeometry = trackGeometry(mergeParts(farFloraParts));
-  const farFlora = new Mesh(farFloraGeometry, floraMaterial);
-  farFlora.name = "ultra-water-flora-far";
-  farFlora.castShadow = false;
-  farFlora.receiveShadow = true;
-  farFlora.frustumCulled = false;
-  root.add(farFlora);
+  for (const bucket of groupPartsByTile(nearFloraParts, 24)) {
+    const geometry = trackGeometry(mergeParts(bucket));
+    addChunkMesh("ultra-water-flora-near", geometry, floraMaterial, true, true);
+  }
+  for (const bucket of groupPartsByTile(farFloraParts, 32)) {
+    const geometry = trackGeometry(mergeParts(bucket));
+    addChunkMesh("ultra-water-flora-far", geometry, floraMaterial, false, true);
+  }
 
   // ---- reef fish schools（由 coast-animal-pass 自定义 WebGPU pass 绘制） ------
   const fishCount = COAST_SHOAL_COUNT;
@@ -990,6 +1166,34 @@ export function createCoastScene(options: {
     fishCount,
   };
 
+  const cull: CoastCullStats = {
+    chunkCount: chunkMeshes.length,
+    visibleChunks: chunkMeshes.length,
+    totalTriangles: chunkMeshes.reduce((sum, chunk) => sum + chunk.triangles, 0),
+    visibleTriangles: chunkMeshes.reduce((sum, chunk) => sum + chunk.triangles, 0),
+  };
+  const frustumPlanes = new Float32Array(24);
+
+  function updateCull(viewProjection: ArrayLike<number>, margin = 1.2): void {
+    extractFrustumPlanes(viewProjection, frustumPlanes);
+    let visibleChunks = 0;
+    let visibleTriangles = 0;
+    for (const chunk of chunkMeshes) {
+      // 静态阴影投射者需要相机外保留安全边距，避免静态阴影贴图缺失可见阴影的投射者。
+      const marginNow = chunk.castShadow ? Math.max(margin, 18) : margin;
+      const visible = frustumIntersectsAabb(frustumPlanes, chunk.bounds, marginNow);
+      chunk.mesh.visible = visible;
+      if (visible) {
+        visibleChunks += 1;
+        visibleTriangles += chunk.triangles;
+      }
+    }
+    cull.chunkCount = chunkMeshes.length;
+    cull.visibleChunks = visibleChunks;
+    cull.totalTriangles = chunkMeshes.reduce((sum, chunk) => sum + chunk.triangles, 0);
+    cull.visibleTriangles = visibleTriangles;
+  }
+
   // 静态几何与海底鱼群变换均已烘焙；动态鱼群在 WebGPU 自定义 pass 中按引擎时钟推进。
   function update(_time: number, _dt: number): void {}
 
@@ -999,5 +1203,5 @@ export function createCoastScene(options: {
     for (const material of disposables.materials) material.dispose();
   }
 
-  return { root, water, update, dispose, stats };
+  return { root, water, update, updateCull, dispose, stats, cull };
 }

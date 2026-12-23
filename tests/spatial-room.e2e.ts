@@ -1789,7 +1789,14 @@ test.describe("semantic fallback and lifecycle", () => {
     await expect(host).toHaveAttribute("data-room-decor", /fused-coast-study/);
     await expect(host).toHaveAttribute("data-room-decor", /ultra-water-terrain/);
     await expect(host).toHaveAttribute("data-room-decor", /iffth-ocean/);
+    await expect(host).toHaveAttribute("data-room-decor", /villa-nova/);
     await expect(host).toHaveAttribute("data-room-environment", "procedural-coastal-atmo-v203");
+    await expect(host).toHaveAttribute("data-room-coast-cull", /^\d+\/\d+:\d+\/\d+$/);
+    // Villa Nova 采用 meshlet CLOD 分包：core 首屏加载，annex 延迟加载。
+    await expect(host).toHaveAttribute("data-room-villa", /^(core|core\+annex)$/);
+    await expect
+      .poll(() => host.getAttribute("data-room-villa"), { timeout: 15_000 })
+      .toBe("core+annex");
     expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(true);
     expect(requests.some((path) => path.includes("ultra-water"))).toBe(false);
     await expectShelfHud(page);

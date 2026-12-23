@@ -1,0 +1,277 @@
+{
+ "format": 1,
+ "source": "Lotlight Studio — Villa Nova 1.3 (Asset licence 1.0; integrated use only)",
+ "licence": "static/reader3d/villa/LICENSE.txt (Lotlight Studio Asset licence 1.0)",
+ "lift": 2.63,
+ "rotationY": 3.141592653589793,
+ "areas": {
+  "excluded": [
+   "White sand cove",
+   "Arrival court",
+   "Beach club"
+  ],
+  "core": [
+   "Foundations",
+   "Seaside pavilion",
+   "Cantilever and eaves",
+   "Floating stair",
+   "Living room",
+   "Kitchen and dining",
+   "Sundeck",
+   "Infinity pool",
+   "Sunset cabana",
+   "Beach stair"
+  ],
+  "annex": [
+   "Sunset suite",
+   "Sunrise suite",
+   "Sunset bath",
+   "Sunrise bath"
+  ]
+ },
+ "packs": {
+  "core-solid": {
+   "objects": 125,
+   "triangles": 201792,
+   "bytes": 4056000,
+   "stats": {
+    "rawBytes": 9475415,
+    "compressedBytes": 4056000,
+    "compressionRatio": 2.336,
+    "buildMs": 297.23,
+    "meshCount": 125,
+    "objectCount": 125,
+    "materialCount": 53,
+    "textureCount": 0,
+    "meshletCount": 21001,
+    "cwbvhNodes": 0,
+    "probeCount": 0,
+    "backend": {
+     "meshlet": "wasm",
+     "cwbvh": null
+    }
+   }
+  },
+  "core-double": {
+   "objects": 31,
+   "triangles": 53052,
+   "bytes": 1258176,
+   "stats": {
+    "rawBytes": 2783189,
+    "compressedBytes": 1258176,
+    "compressionRatio": 2.212,
+    "buildMs": 75.41,
+    "meshCount": 31,
+    "objectCount": 31,
+    "materialCount": 53,
+    "textureCount": 0,
+    "meshletCount": 8119,
+    "cwbvhNodes": 0,
+    "probeCount": 0,
+    "backend": {
+     "meshlet": "wasm",
+     "cwbvh": null
+    }
+   }
+  },
+  "annex-solid": {
+   "objects": 74,
+   "triangles": 53692,
+   "bytes": 925616,
+   "stats": {
+    "rawBytes": 2236221,
+    "compressedBytes": 925616,
+    "compressionRatio": 2.416,
+    "buildMs": 78.31,
+    "meshCount": 74,
+    "objectCount": 74,
+    "materialCount": 53,
+    "textureCount": 0,
+    "meshletCount": 5568,
+    "cwbvhNodes": 0,
+    "probeCount": 0,
+    "backend": {
+     "meshlet": "wasm",
+     "cwbvh": null
+    }
+   }
+  },
+  "annex-double": {
+   "objects": 17,
+   "triangles": 87596,
+   "bytes": 1731680,
+   "stats": {
+    "rawBytes": 3388699,
+    "compressedBytes": 1731680,
+    "compressionRatio": 1.957,
+    "buildMs": 105.08,
+    "meshCount": 17,
+    "objectCount": 17,
+    "materialCount": 53,
+    "textureCount": 0,
+    "meshletCount": 6363,
+    "cwbvhNodes": 0,
+    "probeCount": 0,
+    "backend": {
+     "meshlet": "wasm",
+     "cwbvh": null
+    }
+   }
+  },
+  "core": {
+   "objects": 156,
+   "triangles": 254844,
+   "bytes": 5314176
+  },
+  "annex": {
+   "objects": 91,
+   "triangles": 141288,
+   "bytes": 2657296
+  }
+ },
+ "transparent": {
+  "objects": 15,
+  "coreObjects": 9,
+  "annexObjects": 6,
+  "triangles": 10728,
+  "textureFree": [
+   "Clear glass",
+   "Smoke glass",
+   "Infinity water"
+  ]
+ },
+ "textures": [
+  {
+   "name": "art0",
+   "file": "art0.avif",
+   "bytes": 51208,
+   "sourceBytes": 1046256
+  },
+  {
+   "name": "art1",
+   "file": "art1.avif",
+   "bytes": 52407,
+   "sourceBytes": 1126332
+  },
+  {
+   "name": "art2",
+   "file": "art2.avif",
+   "bytes": 48421,
+   "sourceBytes": 1030588
+  },
+  {
+   "name": "linen",
+   "file": "linen.avif",
+   "bytes": 276393,
+   "sourceBytes": 461460
+  },
+  {
+   "name": "linenN",
+   "file": "linenN.avif",
+   "bytes": 73973,
+   "sourceBytes": 2519680
+  },
+  {
+   "name": "linenR",
+   "file": "linenR.avif",
+   "bytes": 124880,
+   "sourceBytes": 246340
+  },
+  {
+   "name": "oak",
+   "file": "oak.avif",
+   "bytes": 92664,
+   "sourceBytes": 276700
+  },
+  {
+   "name": "oakN",
+   "file": "oakN.avif",
+   "bytes": 19141,
+   "sourceBytes": 1329088
+  },
+  {
+   "name": "oakR",
+   "file": "oakR.avif",
+   "bytes": 92441,
+   "sourceBytes": 207688
+  },
+  {
+   "name": "paver",
+   "file": "paver.avif",
+   "bytes": 35065,
+   "sourceBytes": 203460
+  },
+  {
+   "name": "paverN",
+   "file": "paverN.avif",
+   "bytes": 1529,
+   "sourceBytes": 326920
+  },
+  {
+   "name": "paverR",
+   "file": "paverR.avif",
+   "bytes": 45240,
+   "sourceBytes": 111832
+  },
+  {
+   "name": "planks",
+   "file": "planks.avif",
+   "bytes": 100229,
+   "sourceBytes": 290528
+  },
+  {
+   "name": "planksN",
+   "file": "planksN.avif",
+   "bytes": 26330,
+   "sourceBytes": 1362988
+  },
+  {
+   "name": "planksR",
+   "file": "planksR.avif",
+   "bytes": 93815,
+   "sourceBytes": 216444
+  },
+  {
+   "name": "stone",
+   "file": "stone.avif",
+   "bytes": 92740,
+   "sourceBytes": 276988
+  },
+  {
+   "name": "stoneN",
+   "file": "stoneN.avif",
+   "bytes": 50984,
+   "sourceBytes": 1472856
+  },
+  {
+   "name": "stoneR",
+   "file": "stoneR.avif",
+   "bytes": 54395,
+   "sourceBytes": 159004
+  },
+  {
+   "name": "vein",
+   "file": "vein.avif",
+   "bytes": 23098,
+   "sourceBytes": 149860
+  },
+  {
+   "name": "veinN",
+   "file": "veinN.avif",
+   "bytes": 590,
+   "sourceBytes": 164640
+  },
+  {
+   "name": "veinR",
+   "file": "veinR.avif",
+   "bytes": 20793,
+   "sourceBytes": 70724
+  },
+  {
+   "name": "water",
+   "file": "water.avif",
+   "bytes": 18672,
+   "sourceBytes": 358872
+  }
+ ]
+}

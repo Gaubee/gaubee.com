@@ -90,6 +90,7 @@ import { overlayMatrix3d, supportsNativeHtmlCanvas } from "./page-overlay";
 import { attachPageSurfacePass } from "./page-surface-pass";
 import { createPageTurnState, spreadStartOf, type PageTurnState } from "./page-turn";
 import { fitReadingCamera } from "./reading-fit";
+import { ROOM_FLOOR_Y } from "./room-layout";
 import { loadRoomAssets, type ModelKey, type RoomAssets } from "./scene-assets";
 import {
   createDummySpineTextures,
@@ -215,7 +216,9 @@ const HOST_STATS_KEYS = [
   "roomBirdIslands",
   "roomLaptopHit",
   "roomCoast",
+  "roomCoastCull",
   "roomOcean",
+  "roomVilla",
 ];
 
 interface Pose {
@@ -224,6 +227,94 @@ interface Pose {
   z: number;
   yaw: number;
   pitch: number;
+}
+
+interface VillaRuntimeModule {
+  VILLA_BASE_URL: string;
+  loadVillaSceneMaterials(
+    baseUrl?: string,
+    signal?: AbortSignal,
+  ): Promise<{
+    ordered: Record<string, unknown>[];
+    byKey: Record<string, Record<string, unknown>>;
+  }>;
+  createVillaScene(options: {
+    viewer: unknown;
+    materials: {
+      ordered: Record<string, unknown>[];
+      byKey: Record<string, Record<string, unknown>>;
+    };
+    baseUrl?: string;
+    signal?: AbortSignal;
+  }): {
+    root: unknown;
+    attachCore(): Promise<void>;
+    loadAnnex(): Promise<void>;
+    readDiagnostics(): Promise<unknown>;
+    readonly loaded: { core: boolean; annex: boolean };
+    dispose(): void;
+  };
+}
+
+let villaRuntimePromise: Promise<VillaRuntimeModule> | null = null;
+
+/** 按需加载独立的别墅运行时入口（与主空间 chunk 分离，不挤占空间递归预算）。 */
+function loadVillaRuntime(): Promise<VillaRuntimeModule> {
+  if (!villaRuntimePromise) {
+    const relative = "./" + "villa-runtime.js";
+    const url = new URL(relative, import.meta.url).href;
+    const fallback = "/reader/" + "villa-runtime.js";
+    villaRuntimePromise = import(/* @vite-ignore */ url)
+      .catch(() => import(/* @vite-ignore */ fallback))
+      .then((mod) => {
+        const runtime = mod as unknown as VillaRuntimeModule;
+        if (typeof runtime.createVillaScene !== "function") {
+          throw new Error("villa runtime entry has no createVillaScene");
+        }
+        return runtime;
+      })
+      .catch((error) => {
+        villaRuntimePromise = null;
+        throw error;
+      });
+  }
+  return villaRuntimePromise;
+}
+
+interface VillaSceneLike {
+  root: unknown;
+  attachCore(): Promise<void>;
+  loadAnnex(): Promise<void>;
+  readDiagnostics(): Promise<unknown>;
+  readonly loaded: { core: boolean; annex: boolean };
+  dispose(): void;
+}
+
+/** 书架书格定位：书脊朝外时本地 +X 沿书架法线，封面朝外时本地 +Z 沿法线。 */
+function shelfBookPlacement(
+  cell: ShelfCell,
+  dims: { width: number; height: number; thickness: number },
+  coverOut: boolean,
+): { position: Vector3; rotationY: number } {
+  const { normal } = cell;
+  if (coverOut) {
+    return {
+      position: new Vector3(
+        cell.position.x - normal.x * (dims.thickness / 2),
+        cell.position.y,
+        cell.position.z - normal.z * (dims.thickness / 2),
+      ),
+      rotationY: Math.atan2(normal.x, normal.z),
+    };
+  }
+  return {
+    position: new Vector3(
+      cell.position.x - normal.x * (dims.width / 2),
+      cell.position.y,
+      cell.position.z - normal.z * (dims.width / 2),
+    ),
+    rotationY: Math.atan2(-normal.z, normal.x),
+  };
 }
 
 interface CameraTransition {
@@ -495,6 +586,8 @@ class GelatinRoomEngine implements RoomEngine {
   private camera?: PerspectiveCamera;
   private assets?: RoomAssets;
   private world?: RoomWorld;
+  private villa?: VillaSceneLike;
+  private annexTimer = 0;
 
   private width = 1;
   private height = 1;
@@ -779,6 +872,23 @@ class GelatinRoomEngine implements RoomEngine {
       throw new RoomEngineError("aborted", "spatial room initialization was aborted");
     }
     this.assets = assets;
+    report(78, "载入别墅材质定义");
+    let villaRuntime: VillaRuntimeModule;
+    let villaMaterials: Awaited<ReturnType<VillaRuntimeModule["loadVillaSceneMaterials"]>>;
+    try {
+      villaRuntime = await loadVillaRuntime();
+      villaMaterials = await villaRuntime.loadVillaSceneMaterials(undefined, this.options.signal);
+    } catch (error) {
+      console.error("[spatial-room] villa materials failure", error);
+      if (this.options.signal?.aborted) {
+        throw new RoomEngineError("aborted", "spatial room initialization was aborted");
+      }
+      throw new RoomEngineError("init-failed", "Villa material manifest failed", error);
+    }
+    if (this.destroyedState || this.options.signal?.aborted) {
+      assets.dispose();
+      throw new RoomEngineError("aborted", "spatial room initialization was aborted");
+    }
     report(82, "生成海岸地形与植被");
     await yieldPaint();
     throwIfAborted(this.options.signal);
@@ -788,7 +898,7 @@ class GelatinRoomEngine implements RoomEngine {
     this.world = createRoomWorld(renderer, this.scene, assets, {
       software: this.software,
     });
-    report(87, "搭建书房与礁石");
+    report(87, "搭建别墅交互家具");
     // 手动移动/自动寻路都把家具碰撞盒视作从地面到头顶的障碍，避免从桌面/椅子下穿过。
     this.obstacles = this.world.colliders.map((box) => ({
       min: { x: box.min.x, y: -1, z: box.min.z },
@@ -846,6 +956,7 @@ class GelatinRoomEngine implements RoomEngine {
           shoreResolution: 256,
           shoreCenter: [0, 34],
         },
+        materials: villaMaterials.ordered,
         attachPasses: (viewer) => {
           attachAnimalPasses(viewer);
           attachWaterfallPass(viewer);
@@ -881,6 +992,29 @@ class GelatinRoomEngine implements RoomEngine {
     }
     // 诊断以 viewer 实际 MSAA 采样数为准（而非预设字符串）。
     this.antialiasMode = this.renderer?.antialias ?? "off";
+    report(94, "加载别墅建筑网格");
+    try {
+      const viewer = this.renderer?.getViewer?.();
+      if (!viewer) throw new Error("viewer is not mounted");
+      const villa = villaRuntime.createVillaScene({
+        viewer,
+        materials: villaMaterials,
+        baseUrl: villaRuntime.VILLA_BASE_URL,
+        signal: this.options.signal,
+      });
+      this.villa = villa;
+      this.scene!.add(villa.root as never);
+      await villa.attachCore();
+    } catch (error) {
+      if (this.options.signal?.aborted) {
+        throw new RoomEngineError("aborted", "spatial room initialization was aborted", error);
+      }
+      console.error("[spatial-room] villa core failure", error);
+      throw new RoomEngineError("init-failed", "Villa core scene failed to load", error);
+    }
+    if (this.destroyedState || this.options.signal?.aborted) {
+      throw new RoomEngineError("aborted", "spatial room initialization was aborted");
+    }
     if (this.reducedMotion) this.renderNow();
     else this.startTicker();
     report(98, "渲染第一帧");
@@ -888,6 +1022,7 @@ class GelatinRoomEngine implements RoomEngine {
     this.host.dataset.roomCanvasReady = "true";
     this.setInteractive(true);
     this.notifyBookState();
+    this.scheduleAnnexLoad();
     report(100, "准备就绪");
     this.options.signal?.addEventListener("abort", this.handleAbort, { once: true });
     if (import.meta.env.DEV) {
@@ -922,6 +1057,20 @@ class GelatinRoomEngine implements RoomEngine {
   private handleAbort = (): void => {
     this.destroy();
   };
+
+  /** 首帧就绪后再空闲加载二层 annex 套房，避免阻塞首屏。 */
+  private scheduleAnnexLoad(): void {
+    const win = this.host.ownerDocument.defaultView;
+    if (!win) return;
+    win.clearTimeout(this.annexTimer);
+    this.annexTimer = win.setTimeout(() => {
+      this.annexTimer = 0;
+      if (this.destroyedState || !this.villa) return;
+      void this.villa.loadAnnex().then(() => {
+        if (!this.destroyedState) this.updateHostStats();
+      });
+    }, 450);
+  }
 
   // ----- Assets / scene helpers ---------------------------------------------
 
@@ -996,23 +1145,24 @@ class GelatinRoomEngine implements RoomEngine {
   }
 
   private defaultPose(): Pose {
+    const eyeY = ROOM_FLOOR_Y + 1.55;
     if (this.bookPortrait()) {
-      // Portrait has a narrow horizontal FOV: turn toward the indoor shelf + lounge
-      // while keeping the sea horizon visible through the open wall.
+      // Portrait has a narrow horizontal FOV: stand in the stair aisle, turn slightly right so the
+      // laptop desk stays inside the narrow frame while the sea remains ahead.
       return {
-        x: 0.4,
-        y: 1.58,
-        z: -3.85,
-        yaw: Math.PI + 0.62,
+        x: 2.55,
+        y: eyeY,
+        z: -4.3,
+        yaw: Math.PI - 0.22,
         pitch: -0.1,
       };
     }
     return {
-      x: 0.65,
-      y: 1.98,
-      z: -3.5,
-      yaw: Math.PI + 0.24,
-      pitch: -0.13,
+      x: 2.55,
+      y: eyeY,
+      z: -4.3,
+      yaw: Math.PI - 0.25,
+      pitch: -0.085,
     };
   }
 
@@ -1682,39 +1832,12 @@ class GelatinRoomEngine implements RoomEngine {
     const marker = new Mesh(geometry, material);
     marker.name = "walk-target-marker";
     marker.rotation.x = -Math.PI / 2;
-    marker.position.y = 0.026;
+    marker.position.y = ROOM_FLOOR_Y + 0.026;
     marker.visible = false;
     marker.renderOrder = 2;
     marker.raycast = () => {};
     this.scene?.add(marker);
     this.navMarker = marker;
-  }
-
-  private rayBoxDistance(origin: Vector3, direction: Vector3, box: Aabb): number | null {
-    let tMin = 0;
-    let tMax = Number.POSITIVE_INFINITY;
-    for (const axis of ["x", "y", "z"] as const) {
-      const o = origin[axis];
-      const d = direction[axis];
-      const min = box.min[axis];
-      const max = box.max[axis];
-      if (Math.abs(d) < 1e-8) {
-        if (o < min || o > max) return null;
-        continue;
-      }
-      let t1 = (min - o) / d;
-      let t2 = (max - o) / d;
-      if (t1 > t2) {
-        const swap = t1;
-        t1 = t2;
-        t2 = swap;
-      }
-      tMin = Math.max(tMin, t1);
-      tMax = Math.min(tMax, t2);
-      if (tMin > tMax + 1e-6) return null;
-    }
-    if (tMax < 0) return null;
-    return tMin >= 0 ? tMin : 0;
   }
 
   private navigateFromScreenPoint(clientX: number, clientY: number): boolean {
@@ -1738,13 +1861,8 @@ class GelatinRoomEngine implements RoomEngine {
     this.raycaster.setFromCamera(this.ndc, camera);
     const ray = this.raycaster.ray;
     if (!ray || ray.direction.y >= -1e-4) return false;
-    const floorDistance = -ray.origin.y / ray.direction.y;
+    const floorDistance = (ROOM_FLOOR_Y - ray.origin.y) / ray.direction.y;
     if (!Number.isFinite(floorDistance) || floorDistance <= 0) return false;
-    // 点在桌面/柜子/书架/椅背上时不把射线继续投到家具背后的地板。
-    for (const box of world.colliders) {
-      const hit = this.rayBoxDistance(ray.origin, ray.direction, box);
-      if (hit !== null && hit < floorDistance - 0.02) return false;
-    }
     const floorPoint = ray.origin.clone().addScaledVector(ray.direction, floorDistance);
     if (
       floorPoint.x < world.bounds.min.x ||
@@ -1775,7 +1893,7 @@ class GelatinRoomEngine implements RoomEngine {
     this.heldKeys.clear();
     this.cameraTransition = null;
     if (this.navMarker) {
-      this.navMarker.position.set(end.x, 0.026, end.z);
+      this.navMarker.position.set(end.x, ROOM_FLOOR_Y + 0.026, end.z);
       this.navMarker.visible = true;
     }
     this.host.dataset.roomWalkPath = JSON.stringify(
@@ -3638,13 +3756,9 @@ class GelatinRoomEngine implements RoomEngine {
     const position = new Vector3();
     let rotationY = 0;
     if (cell) {
-      if (coverOut) {
-        position.set(cell.frontX - dims.thickness / 2, cell.position.y, cell.position.z);
-        rotationY = Math.PI / 2;
-      } else {
-        position.set(cell.frontX - dims.width / 2, cell.position.y, cell.position.z - 0.125);
-        rotationY = 0;
-      }
+      const placement = shelfBookPlacement(cell, dims, coverOut);
+      position.copy(placement.position);
+      rotationY = placement.rotationY;
       root.position.copy(position);
       root.rotation.set(0, rotationY, 0);
     }
@@ -3749,13 +3863,14 @@ class GelatinRoomEngine implements RoomEngine {
       for (let dummyIndex = 0; dummyIndex < offsets.length; dummyIndex += 1) {
         const height = record.dims.height * (0.96 - dummyIndex * 0.02);
         const thickness = 0.03 + dummyIndex * 0.0025;
+        const offset = offsets[dummyIndex]!;
         dummy.position.set(
-          cell.frontX - record.dims.width / 2,
+          cell.position.x - cell.normal.x * (record.dims.width / 2) + cell.lateral.x * offset,
           cell.position.y - 0.006,
-          cell.position.z + offsets[dummyIndex]!,
+          cell.position.z - cell.normal.z * (record.dims.width / 2) + cell.lateral.z * offset,
         );
         dummy.scale.set(record.dims.width, height, thickness);
-        dummy.rotation.set(0, 0, 0);
+        dummy.rotation.set(0, Math.atan2(-cell.normal.z, cell.normal.x), 0);
         dummy.updateMatrix();
         buckets[dummyIndex % 2]!.push({
           matrix: dummy.matrix.clone(),
@@ -3836,22 +3951,9 @@ class GelatinRoomEngine implements RoomEngine {
           if (existing.cell !== cell || this.openRecordId !== id) {
             existing.cell = cell;
             existing.cellIndex = cellIndex;
-            const position = new Vector3();
-            let rotationY = 0;
-            if (coverOut) {
-              position.set(
-                cell.frontX - existing.dims.thickness / 2,
-                cell.position.y,
-                cell.position.z,
-              );
-              rotationY = Math.PI / 2;
-            } else {
-              position.set(
-                cell.frontX - existing.dims.width / 2,
-                cell.position.y,
-                cell.position.z - 0.125,
-              );
-            }
+            const placement = shelfBookPlacement(cell, existing.dims, coverOut);
+            const position = placement.position;
+            const rotationY = placement.rotationY;
             existing.shelfPose = { position: position.clone(), rotationY };
             if (this.openRecordId !== id) {
               existing.root.position.copy(position);
@@ -4593,6 +4695,13 @@ class GelatinRoomEngine implements RoomEngine {
     this.ownedMaterials.clear();
     this.ownedTextures.clear();
 
+    const win = this.host.ownerDocument.defaultView;
+    if (win && this.annexTimer) {
+      win.clearTimeout(this.annexTimer);
+      this.annexTimer = 0;
+    }
+    this.villa?.dispose();
+    this.villa = undefined;
     this.world?.dispose();
     this.world = undefined;
     this.assets?.dispose();
@@ -4946,11 +5055,24 @@ class GelatinRoomEngine implements RoomEngine {
     this.host.dataset.roomCoast = coastStats
       ? `terrain:${coastStats.terrainTriangles},rocks:${coastStats.rockCount},palms:${coastStats.palmCount},bushes:${coastStats.bushCount},trees:${coastStats.treeCount},fish:${coastStats.fishCount}`
       : "";
+    const coastCull = this.world?.coast.cull;
+    if (coastCull) {
+      this.host.dataset.roomCoastCull = `${coastCull.visibleChunks}/${coastCull.chunkCount}:${coastCull.visibleTriangles}/${coastCull.totalTriangles}`;
+    } else {
+      delete this.host.dataset.roomCoastCull;
+    }
+    this.host.dataset.roomVilla = this.villa
+      ? this.villa.loaded.annex
+        ? "core+annex"
+        : this.villa.loaded.core
+          ? "core"
+          : "loading"
+      : "none";
     const laptopHit = this.motionState.phase === "shelf" ? this.projectLaptopHit() : null;
     if (laptopHit) this.host.dataset.roomLaptopHit = JSON.stringify(laptopHit);
     else delete this.host.dataset.roomLaptopHit;
     this.host.dataset.roomDecor =
-      "fused-coast-study,ultra-water-terrain,iffth-ocean,basalt-sea-stacks,palms,understory,cloud-forest,reef-fish,semi-open-hawaii-room,teak-deck,louver-roof,shelf,reading-lounge,desk,macbook,plants,seabirds,fishing-gear,wind-chimes,fishing-pier,waterfall,ambient-soundscape";
+      "fused-coast-study,ultra-water-terrain,iffth-ocean,basalt-sea-stacks,palms,understory,cloud-forest,reef-fish,villa-nova,sundeck,infinity-pool,shelf,reading-lounge,desk,macbook,plants,seabirds,fishing-gear,wind-chimes,fishing-pier,waterfall,ambient-soundscape";
     this.host.dataset.roomSpineTextures = String(records.length);
     if (reading) {
       this.host.dataset.roomReadingBounds = JSON.stringify(reading);

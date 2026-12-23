@@ -51,6 +51,7 @@ await build({
       entry: {
         "reader-island": resolve(root, "src/lib/reader/island.ts"),
         "spatial-room": resolve(root, "src/lib/spatial-room/index.ts"),
+        "villa-runtime": resolve(root, "src/lib/spatial-room/villa-runtime.ts"),
       },
       formats: ["es"],
       fileName: (_format, entryName) => `${entryName}.js`,
@@ -88,7 +89,7 @@ const totalBytes = (
 ).reduce((sum, size) => sum + size, 0);
 
 console.log(
-  `[reader-island] static/reader/{reader-island,spatial-room}.js 已生成；grammars ${count} 个（${(totalBytes / 1024).toFixed(1)} KiB）`,
+  `[reader-island] static/reader/{reader-island,spatial-room,villa-runtime}.js 已生成；grammars ${count} 个（${(totalBytes / 1024).toFixed(1)} KiB）`,
 );
 
 // 防御：构建后若 grammars 缺失（上游包改了布局），直接失败而不是静默产出坏站。

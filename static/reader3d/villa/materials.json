@@ -1,0 +1,790 @@
+{
+ "format": 1,
+ "order": [
+  "Travertine",
+  "Ivory marble",
+  "Deck boards",
+  "Walnut",
+  "Brushed brass",
+  "Bronze",
+  "Champagne",
+  "Cove light",
+  "Teak",
+  "Limewash",
+  "Carbon",
+  "Opal glass",
+  "Silvered glass",
+  "Smoked oak",
+  "Forest",
+  "Palm",
+  "Sage",
+  "Coral blossom",
+  "Bougainvillea",
+  "Calacatta",
+  "Jade marble",
+  "Camel",
+  "Porcelain",
+  "Midnight",
+  "Spice",
+  "Woven wool",
+  "Boucle",
+  "Wheat",
+  "Petrol velvet",
+  "Clay",
+  "Nero marble",
+  "Flame",
+  "Palm bark",
+  "Coconut fibres",
+  "Canvas 0",
+  "Bordeaux",
+  "Canvas 2",
+  "Bali green",
+  "Lagoon",
+  "Turquoise LED",
+  "Papaya",
+  "Canvas 1",
+  "Clear glass",
+  "Sea silk",
+  "Smoke glass",
+  "Infinity water"
+ ],
+ "materialOrder": [
+  "Travertine",
+  "Ivory marble",
+  "Deck boards",
+  "Walnut",
+  "Clear glass",
+  "Brushed brass",
+  "Bronze",
+  "Champagne",
+  "Cove light",
+  "Teak",
+  "Limewash",
+  "Sea silk",
+  "Carbon",
+  "Opal glass",
+  "Silvered glass",
+  "Smoked oak",
+  "Forest",
+  "Palm",
+  "Sage",
+  "Coral blossom",
+  "Bougainvillea",
+  "Calacatta",
+  "Jade marble",
+  "Camel",
+  "Porcelain",
+  "Midnight",
+  "Spice",
+  "Woven wool",
+  "Boucle",
+  "Wheat",
+  "Petrol velvet",
+  "Clay",
+  "Nero marble",
+  "Flame",
+  "Palm bark",
+  "Coconut fibres",
+  "Canvas 0",
+  "Bordeaux",
+  "Canvas 2",
+  "Canvas 1",
+  "Smoke glass",
+  "Papaya",
+  "Bali green",
+  "Infinity water",
+  "Lagoon",
+  "Turquoise LED",
+  "Dune",
+  "Coastal water",
+  "Granite",
+  "Sea almond 0",
+  "Sea almond 1",
+  "Sea almond 2",
+  "Sea almond 3"
+ ],
+ "materials": {
+  "Travertine": {
+   "id": "Travertine",
+   "name": "Travertine",
+   "color": [
+    1,
+    1,
+    0.9734452903978066
+   ],
+   "roughness": 0.8666666666666667,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/stone.avif",
+   "normalTexture": "tex/stoneN.avif",
+   "normalStrength": 0.58,
+   "metallicRoughnessTexture": "tex/stoneR.avif"
+  },
+  "Ivory marble": {
+   "id": "Ivory marble",
+   "name": "Ivory marble",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.75,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/paver.avif",
+   "normalTexture": "tex/paverN.avif",
+   "metallicRoughnessTexture": "tex/paverR.avif"
+  },
+  "Deck boards": {
+   "id": "Deck boards",
+   "name": "Deck boards",
+   "color": [
+    1,
+    0.7379104087672317,
+    0.46778379610254284
+   ],
+   "roughness": 1,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/planks.avif",
+   "normalTexture": "tex/planksN.avif",
+   "metallicRoughnessTexture": "tex/planksR.avif"
+  },
+  "Walnut": {
+   "id": "Walnut",
+   "name": "Walnut",
+   "color": [
+    0.6653872982754769,
+    0.4396571738310091,
+    0.3005437944049895
+   ],
+   "roughness": 0.9583333333333334,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/oak.avif",
+   "normalTexture": "tex/oakN.avif",
+   "metallicRoughnessTexture": "tex/oakR.avif"
+  },
+  "Brushed brass": {
+   "id": "Brushed brass",
+   "name": "Brushed brass",
+   "color": [
+    0.55201140150344,
+    0.2788942634659966,
+    0.09758734713304495
+   ],
+   "roughness": 0.33,
+   "metallic": 0.52,
+   "doubleSided": false
+  },
+  "Bronze": {
+   "id": "Bronze",
+   "name": "Bronze",
+   "color": [
+    0.02217388478862708,
+    0.02028856305209031,
+    0.01764195448412081
+   ],
+   "roughness": 0.3,
+   "metallic": 0.58,
+   "doubleSided": false
+  },
+  "Champagne": {
+   "id": "Champagne",
+   "name": "Champagne",
+   "color": [
+    0.8796223968851662,
+    0.5647115056965487,
+    0.20155625378383743
+   ],
+   "roughness": 0.27,
+   "metallic": 0.67,
+   "doubleSided": false
+  },
+  "Cove light": {
+   "id": "Cove light",
+   "name": "Cove light",
+   "color": [
+    1,
+    0.5209955731953768,
+    0.181164244239483
+   ],
+   "roughness": 0.58,
+   "metallic": 0,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    0.5209955731953768,
+    0.181164244239483
+   ],
+   "emissiveIntensity": 3.5
+  },
+  "Teak": {
+   "id": "Teak",
+   "name": "Teak",
+   "color": [
+    1,
+    0.7379104087672317,
+    0.48514994004665124
+   ],
+   "roughness": 1,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/oak.avif",
+   "normalTexture": "tex/oakN.avif",
+   "metallicRoughnessTexture": "tex/oakR.avif"
+  },
+  "Limewash": {
+   "id": "Limewash",
+   "name": "Limewash",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 1,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/stone.avif",
+   "normalTexture": "tex/stoneN.avif",
+   "normalStrength": 0.58,
+   "metallicRoughnessTexture": "tex/stoneR.avif"
+  },
+  "Carbon": {
+   "id": "Carbon",
+   "name": "Carbon",
+   "color": [
+    0.008023192982520563,
+    0.010960094003125918,
+    0.015208514418949472
+   ],
+   "roughness": 0.38,
+   "metallic": 0.33,
+   "doubleSided": false
+  },
+  "Opal glass": {
+   "id": "Opal glass",
+   "name": "Opal glass",
+   "color": [
+    1,
+    0.7835377915215659,
+    0.514917665367466
+   ],
+   "roughness": 0.3,
+   "metallic": 0,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    0.7835377915215659,
+    0.514917665367466
+   ],
+   "emissiveIntensity": 3
+  },
+  "Silvered glass": {
+   "id": "Silvered glass",
+   "name": "Silvered glass",
+   "color": [
+    0.3231432091022285,
+    0.450785782828426,
+    0.4735314961384573
+   ],
+   "roughness": 0.12,
+   "metallic": 0.87,
+   "doubleSided": false
+  },
+  "Smoked oak": {
+   "id": "Smoked oak",
+   "name": "Smoked oak",
+   "color": [
+    0.22322795730611386,
+    0.12213877222015301,
+    0.07618538147321911
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/oak.avif",
+   "normalTexture": "tex/oakN.avif",
+   "metallicRoughnessTexture": "tex/oakR.avif"
+  },
+  "Forest": {
+   "id": "Forest",
+   "name": "Forest",
+   "color": [
+    0.008568125615105716,
+    0.08021982030622662,
+    0.036889450395083165
+   ],
+   "roughness": 0.66,
+   "metallic": 0,
+   "doubleSided": true
+  },
+  "Palm": {
+   "id": "Palm",
+   "name": "Palm",
+   "color": [
+    0.038204371589236,
+    0.16826940017946088,
+    0.04373502925049377
+   ],
+   "roughness": 0.66,
+   "metallic": 0,
+   "doubleSided": true
+  },
+  "Sage": {
+   "id": "Sage",
+   "name": "Sage",
+   "color": [
+    0.23074004851362043,
+    0.3967552307153359,
+    0.07036009568874305
+   ],
+   "roughness": 0.66,
+   "metallic": 0,
+   "doubleSided": true
+  },
+  "Coral blossom": {
+   "id": "Coral blossom",
+   "name": "Coral blossom",
+   "color": [
+    1,
+    0.12743768042608497,
+    0.174647403645279
+   ],
+   "roughness": 0.62,
+   "metallic": 0,
+   "doubleSided": true,
+   "emissive": [
+    1,
+    0.12743768042608497,
+    0.174647403645279
+   ],
+   "emissiveIntensity": 0.17
+  },
+  "Bougainvillea": {
+   "id": "Bougainvillea",
+   "name": "Bougainvillea",
+   "color": [
+    0.7011018919268015,
+    0.014443843592229466,
+    0.08437621153575764
+   ],
+   "roughness": 0.61,
+   "metallic": 0,
+   "doubleSided": true,
+   "emissive": [
+    0.7011018919268015,
+    0.014443843592229466,
+    0.08437621153575764
+   ],
+   "emissiveIntensity": 0.14
+  },
+  "Calacatta": {
+   "id": "Calacatta",
+   "name": "Calacatta",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.7058823529411764,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/vein.avif",
+   "normalTexture": "tex/veinN.avif",
+   "metallicRoughnessTexture": "tex/veinR.avif"
+  },
+  "Jade marble": {
+   "id": "Jade marble",
+   "name": "Jade marble",
+   "color": [
+    0.02028856305209031,
+    0.13563332964548108,
+    0.12477181755144427
+   ],
+   "roughness": 0.6470588235294117,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/vein.avif",
+   "normalTexture": "tex/veinN.avif",
+   "metallicRoughnessTexture": "tex/veinR.avif"
+  },
+  "Camel": {
+   "id": "Camel",
+   "name": "Camel",
+   "color": [
+    0.6866853124288864,
+    0.3231432091022285,
+    0.09758734713304495
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/linen.avif",
+   "normalTexture": "tex/linenN.avif",
+   "normalStrength": 0.78,
+   "metallicRoughnessTexture": "tex/linenR.avif"
+  },
+  "Porcelain": {
+   "id": "Porcelain",
+   "name": "Porcelain",
+   "color": [
+    1,
+    0.9559733532482866,
+    0.8713671191959567
+   ],
+   "roughness": 0.27,
+   "metallic": 0,
+   "doubleSided": false
+  },
+  "Midnight": {
+   "id": "Midnight",
+   "name": "Midnight",
+   "color": [
+    0.015996293361446288,
+    0.038204371589236,
+    0.05126945836711539
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/linen.avif",
+   "normalTexture": "tex/linenN.avif",
+   "normalStrength": 0.78,
+   "metallicRoughnessTexture": "tex/linenR.avif"
+  },
+  "Spice": {
+   "id": "Spice",
+   "name": "Spice",
+   "color": [
+    0.6653872982754769,
+    0.14126329113044458,
+    0.061246054224174035
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/linen.avif",
+   "normalTexture": "tex/linenN.avif",
+   "normalStrength": 0.78,
+   "metallicRoughnessTexture": "tex/linenR.avif"
+  },
+  "Woven wool": {
+   "id": "Woven wool",
+   "name": "Woven wool",
+   "color": [
+    0.76052450467022,
+    0.6104955708001716,
+    0.43415363616478553
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/linen.avif",
+   "normalTexture": "tex/linenN.avif",
+   "normalStrength": 0.78,
+   "metallicRoughnessTexture": "tex/linenR.avif"
+  },
+  "Boucle": {
+   "id": "Boucle",
+   "name": "Boucle",
+   "color": [
+    1,
+    0.982250550332711,
+    0.9559733532482866
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": true,
+   "baseColorTexture": "tex/linen.avif",
+   "normalTexture": "tex/linenN.avif",
+   "normalStrength": 0.78,
+   "metallicRoughnessTexture": "tex/linenR.avif"
+  },
+  "Wheat": {
+   "id": "Wheat",
+   "name": "Wheat",
+   "color": [
+    0.775822218312646,
+    0.5271151256969157,
+    0.3005437944049895
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/linen.avif",
+   "normalTexture": "tex/linenN.avif",
+   "normalStrength": 0.78,
+   "metallicRoughnessTexture": "tex/linenR.avif"
+  },
+  "Petrol velvet": {
+   "id": "Petrol velvet",
+   "name": "Petrol velvet",
+   "color": [
+    0.008023192982520563,
+    0.1878207722902346,
+    0.22322795730611386
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": true,
+   "baseColorTexture": "tex/linen.avif",
+   "normalTexture": "tex/linenN.avif",
+   "normalStrength": 0.78,
+   "metallicRoughnessTexture": "tex/linenR.avif"
+  },
+  "Clay": {
+   "id": "Clay",
+   "name": "Clay",
+   "color": [
+    0.4969329950515914,
+    0.09989872823822872,
+    0.05126945836711539
+   ],
+   "roughness": 0.66,
+   "metallic": 0,
+   "doubleSided": false
+  },
+  "Nero marble": {
+   "id": "Nero marble",
+   "name": "Nero marble",
+   "color": [
+    0.036889450395083165,
+    0.031896033067374104,
+    0.038204371589236
+   ],
+   "roughness": 0.7352941176470588,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/vein.avif",
+   "normalTexture": "tex/veinN.avif",
+   "metallicRoughnessTexture": "tex/veinR.avif"
+  },
+  "Flame": {
+   "id": "Flame",
+   "name": "Flame",
+   "color": [
+    1,
+    0.09084171117479915,
+    0.0030352698352941175
+   ],
+   "roughness": 0.5,
+   "metallic": 0,
+   "doubleSided": false,
+   "emissive": [
+    1,
+    0.09084171117479915,
+    0.0030352698352941175
+   ],
+   "emissiveIntensity": 3.6
+  },
+  "Palm bark": {
+   "id": "Palm bark",
+   "name": "Palm bark",
+   "color": [
+    0.37626212298046485,
+    0.3277780980458375,
+    0.24228112245478564
+   ],
+   "roughness": 1,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/oak.avif",
+   "normalTexture": "tex/oakN.avif",
+   "metallicRoughnessTexture": "tex/oakR.avif"
+  },
+  "Coconut fibres": {
+   "id": "Coconut fibres",
+   "name": "Coconut fibres",
+   "color": [
+    0.2874408377161099,
+    0.24228112245478564,
+    0.1878207722902346
+   ],
+   "roughness": 1,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/stone.avif",
+   "normalTexture": "tex/stoneN.avif",
+   "normalStrength": 0.58,
+   "metallicRoughnessTexture": "tex/stoneR.avif"
+  },
+  "Canvas 0": {
+   "id": "Canvas 0",
+   "name": "Canvas 0",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.66,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/art0.avif"
+  },
+  "Bordeaux": {
+   "id": "Bordeaux",
+   "name": "Bordeaux",
+   "color": [
+    0.054480276435339814,
+    0.00972121731707524,
+    0.02121901037134225
+   ],
+   "roughness": 0.23,
+   "metallic": 0,
+   "doubleSided": false
+  },
+  "Canvas 2": {
+   "id": "Canvas 2",
+   "name": "Canvas 2",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.66,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/art2.avif"
+  },
+  "Bali green": {
+   "id": "Bali green",
+   "name": "Bali green",
+   "color": [
+    0.059511238155621766,
+    0.3094689228067428,
+    0.3277780980458375
+   ],
+   "roughness": 0.5833333333333334,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/paver.avif",
+   "normalTexture": "tex/paverN.avif",
+   "metallicRoughnessTexture": "tex/paverR.avif"
+  },
+  "Lagoon": {
+   "id": "Lagoon",
+   "name": "Lagoon",
+   "color": [
+    0.20507873637973145,
+    0.76052450467022,
+    0.8387990117372213
+   ],
+   "roughness": 0.18,
+   "metallic": 0.21,
+   "doubleSided": false,
+   "baseColorTexture": "tex/water.avif"
+  },
+  "Turquoise LED": {
+   "id": "Turquoise LED",
+   "name": "Turquoise LED",
+   "color": [
+    0.2663556047920505,
+    0.9559733532482866,
+    1
+   ],
+   "roughness": 0.48,
+   "metallic": 0,
+   "doubleSided": false,
+   "emissive": [
+    0.2663556047920505,
+    0.9559733532482866,
+    1
+   ],
+   "emissiveIntensity": 1.38
+  },
+  "Papaya": {
+   "id": "Papaya",
+   "name": "Papaya",
+   "color": [
+    0.7835377915215659,
+    0.23074004851362043,
+    0.09305896283800832
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": true,
+   "baseColorTexture": "tex/linen.avif",
+   "normalTexture": "tex/linenN.avif",
+   "normalStrength": 0.78,
+   "metallicRoughnessTexture": "tex/linenR.avif"
+  },
+  "Canvas 1": {
+   "id": "Canvas 1",
+   "name": "Canvas 1",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "roughness": 0.66,
+   "metallic": 0,
+   "doubleSided": false,
+   "baseColorTexture": "tex/art1.avif"
+  },
+  "Clear glass": {
+   "id": "Clear glass",
+   "name": "Clear glass",
+   "color": [
+    0.4735314961384573,
+    0.775822218312646,
+    0.8307698767709715
+   ],
+   "roughness": 0.14,
+   "metallic": 0.32,
+   "doubleSided": true,
+   "opacity": 0.083,
+   "alphaMode": "BLEND",
+   "depthWrite": false
+  },
+  "Sea silk": {
+   "id": "Sea silk",
+   "name": "Sea silk",
+   "color": [
+    0.7991027380100881,
+    0.775822218312646,
+    0.6307571363387763
+   ],
+   "roughness": 0.9166666666666667,
+   "metallic": 0,
+   "doubleSided": true,
+   "opacity": 0.8,
+   "baseColorTexture": "tex/linen.avif",
+   "normalTexture": "tex/linenN.avif",
+   "normalStrength": 0.78,
+   "metallicRoughnessTexture": "tex/linenR.avif",
+   "alphaMode": "BLEND",
+   "depthWrite": false
+  },
+  "Smoke glass": {
+   "id": "Smoke glass",
+   "name": "Smoke glass",
+   "color": [
+    0.030713443727452196,
+    0.08228270712149792,
+    0.11193242782769693
+   ],
+   "roughness": 0.19,
+   "metallic": 0.2,
+   "doubleSided": true,
+   "opacity": 0.29,
+   "alphaMode": "BLEND",
+   "depthWrite": false
+  },
+  "Infinity water": {
+   "id": "Infinity water",
+   "name": "Infinity water",
+   "color": [
+    0.08865558627723595,
+    0.8148465722120952,
+    0.8631572134510892
+   ],
+   "roughness": 0.16,
+   "metallic": 0.1,
+   "doubleSided": true,
+   "opacity": 0.52,
+   "alphaMode": "BLEND",
+   "depthWrite": false
+  }
+ }
+}

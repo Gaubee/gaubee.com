@@ -79,6 +79,8 @@ export interface OceanMountOptions {
 
 export interface RoomRendererMountOptions {
   ocean?: OceanMountOptions;
+  /** 额外全局材质（声明在引擎 scene.materials 中，供 meshlet 运行时的 useSceneMaterials 按 index 引用）。 */
+  materials?: Record<string, unknown>[];
   /** 注册额外自定义渲染通道（鱼群/海鸥），在管线预热前调用。 */
   attachPasses?: (viewer: ViewerHandle) => void;
   onContextLost?: () => void;
@@ -124,6 +126,11 @@ export class RoomRenderer {
 
   get backendWebGpu(): boolean {
     return this.viewer?.backend === "webgpu";
+  }
+
+  /** 底层 viewer 句柄：供 meshlet runtime 等后挂载子系统使用（dispose 后为 null）。 */
+  getViewer(): ViewerHandle | null {
+    return this.viewer;
   }
 
   get oceanBackend(): string {
@@ -384,7 +391,7 @@ export class RoomRenderer {
     });
     return {
       objects,
-      materials: [],
+      materials: options.materials ? [...options.materials] : [],
       lights,
       environment,
     };

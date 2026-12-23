@@ -1,0 +1,170 @@
+{
+ "format": 1,
+ "objects": [
+  {
+   "name": "Foundations · Clear glass",
+   "material": "Clear glass",
+   "pack": "core",
+   "vertexCount": 48,
+   "indexCount": 72,
+   "positionsOffset": 0,
+   "normalsOffset": 576,
+   "uvsOffset": 1152,
+   "indicesOffset": 1536
+  },
+  {
+   "name": "Seaside pavilion · Clear glass",
+   "material": "Clear glass",
+   "pack": "core",
+   "vertexCount": 192,
+   "indexCount": 288,
+   "positionsOffset": 1824,
+   "normalsOffset": 4128,
+   "uvsOffset": 6432,
+   "indicesOffset": 7968
+  },
+  {
+   "name": "Seaside pavilion · Sea silk",
+   "material": "Sea silk",
+   "pack": "core",
+   "vertexCount": 1764,
+   "indexCount": 9216,
+   "positionsOffset": 9120,
+   "normalsOffset": 30288,
+   "uvsOffset": 51456,
+   "indicesOffset": 65568
+  },
+  {
+   "name": "Cantilever and eaves · Clear glass",
+   "material": "Clear glass",
+   "pack": "core",
+   "vertexCount": 192,
+   "indexCount": 288,
+   "positionsOffset": 102432,
+   "normalsOffset": 104736,
+   "uvsOffset": 107040,
+   "indicesOffset": 108576
+  },
+  {
+   "name": "Floating stair · Clear glass",
+   "material": "Clear glass",
+   "pack": "core",
+   "vertexCount": 96,
+   "indexCount": 144,
+   "positionsOffset": 109728,
+   "normalsOffset": 110880,
+   "uvsOffset": 112032,
+   "indicesOffset": 112800
+  },
+  {
+   "name": "Living room · Clear glass",
+   "material": "Clear glass",
+   "pack": "core",
+   "vertexCount": 152,
+   "indexCount": 432,
+   "positionsOffset": 113376,
+   "normalsOffset": 115200,
+   "uvsOffset": 117024,
+   "indicesOffset": 118240
+  },
+  {
+   "name": "Sunset suite · Clear glass",
+   "material": "Clear glass",
+   "pack": "annex",
+   "vertexCount": 96,
+   "indexCount": 144,
+   "positionsOffset": 119968,
+   "normalsOffset": 121120,
+   "uvsOffset": 122272,
+   "indicesOffset": 123040
+  },
+  {
+   "name": "Sunset suite · Sea silk",
+   "material": "Sea silk",
+   "pack": "annex",
+   "vertexCount": 882,
+   "indexCount": 4608,
+   "positionsOffset": 123616,
+   "normalsOffset": 134200,
+   "uvsOffset": 144784,
+   "indicesOffset": 151840
+  },
+  {
+   "name": "Sunset bath · Smoke glass",
+   "material": "Smoke glass",
+   "pack": "annex",
+   "vertexCount": 24,
+   "indexCount": 36,
+   "positionsOffset": 170272,
+   "normalsOffset": 170560,
+   "uvsOffset": 170848,
+   "indicesOffset": 171040
+  },
+  {
+   "name": "Sunrise suite · Clear glass",
+   "material": "Clear glass",
+   "pack": "annex",
+   "vertexCount": 96,
+   "indexCount": 144,
+   "positionsOffset": 171184,
+   "normalsOffset": 172336,
+   "uvsOffset": 173488,
+   "indicesOffset": 174256
+  },
+  {
+   "name": "Sunrise suite · Sea silk",
+   "material": "Sea silk",
+   "pack": "annex",
+   "vertexCount": 882,
+   "indexCount": 4608,
+   "positionsOffset": 174832,
+   "normalsOffset": 185416,
+   "uvsOffset": 196000,
+   "indicesOffset": 203056
+  },
+  {
+   "name": "Sunrise bath · Smoke glass",
+   "material": "Smoke glass",
+   "pack": "annex",
+   "vertexCount": 24,
+   "indexCount": 36,
+   "positionsOffset": 221488,
+   "normalsOffset": 221776,
+   "uvsOffset": 222064,
+   "indicesOffset": 222256
+  },
+  {
+   "name": "Infinity pool · Infinity water",
+   "material": "Infinity water",
+   "pack": "core",
+   "vertexCount": 1944,
+   "indexCount": 2916,
+   "positionsOffset": 222400,
+   "normalsOffset": 245728,
+   "uvsOffset": 269056,
+   "indicesOffset": 284608
+  },
+  {
+   "name": "Sunset cabana · Clear glass",
+   "material": "Clear glass",
+   "pack": "core",
+   "vertexCount": 24,
+   "indexCount": 36,
+   "positionsOffset": 296272,
+   "normalsOffset": 296560,
+   "uvsOffset": 296848,
+   "indicesOffset": 297040
+  },
+  {
+   "name": "Sunset cabana · Sea silk",
+   "material": "Sea silk",
+   "pack": "core",
+   "vertexCount": 1764,
+   "indexCount": 9216,
+   "positionsOffset": 297184,
+   "normalsOffset": 318352,
+   "uvsOffset": 339520,
+   "indicesOffset": 353632
+  }
+ ]
+}

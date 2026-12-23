@@ -503,7 +503,7 @@ export class CoastAmbientAudio {
     const dx = camera.x - -22.55;
     const dz = camera.z - 23.7;
     const dist = Math.hypot(dx, dz);
-    const next = Math.min(1, Math.max(0, 1 - (dist - 12) / 42));
+    const next = Math.min(1, Math.max(0, 1 - (dist - 20) / 48));
     if (Math.abs(next - this.fallProximity) > 0.02) {
       this.fallProximity = next;
       this.applyFallGain();

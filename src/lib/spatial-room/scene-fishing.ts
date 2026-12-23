@@ -1,5 +1,4 @@
 import type { FishingSimState } from "./fishing";
-/** 露台渔具与活动鱼竿场景（2026-12-16）。 */
 import {
   BoxGeometry,
   BufferGeometry,
@@ -22,16 +21,26 @@ import {
   type Material,
   mergeGeometries,
 } from "./gelatin-runtime";
+/** 露台渔具与活动鱼竿场景（2026-12-16）。 */
+import { ROOM_ANCHORS } from "./room-layout";
 
 const WATER_Y = -0.62;
 const CAST_DURATION = 760;
 const REEL_DURATION = 1050;
 const CAUGHT_DURATION = 1650;
-const BOBBER_TARGET = new Vector3(1.12, WATER_Y + 0.015, 12.2);
+const FISHING_SITE = ROOM_ANCHORS.fishing;
+const GEAR_OFFSET = { x: 0.75, z: -0.55 };
+const GEAR = {
+  rack: [FISHING_SITE.x + GEAR_OFFSET.x, 0, FISHING_SITE.z + GEAR_OFFSET.z],
+  tackle: [FISHING_SITE.x + 1.02, 0, FISHING_SITE.z - 0.95],
+  bucket: [FISHING_SITE.x + 1.15, 0, FISHING_SITE.z - 1.28],
+  net: [FISHING_SITE.x + 0.42, 0, FISHING_SITE.z - 0.38],
+} as const;
+const BOBBER_TARGET = new Vector3(FISHING_SITE.x, WATER_Y + 0.015, FISHING_SITE.z + 7.0);
 
 export const FISHING_POSE = {
-  position: new Vector3(1.52, 1.56, 4.28),
-  target: new Vector3(1.12, -0.12, 11.4),
+  position: new Vector3(FISHING_SITE.x, 1.56, FISHING_SITE.z),
+  target: new Vector3(FISHING_SITE.x, -0.12, FISHING_SITE.z + 6.2),
 };
 
 export interface FishingScene {
@@ -181,7 +190,7 @@ export function createFishingScene(options: {
   const staticGear = new Group();
   root.add(staticGear);
   const rack = new Group();
-  rack.position.set(3.05, 0, 4.92);
+  rack.position.set(...GEAR.rack);
   staticGear.add(rack);
   box(rack, teakDark, [0.78, 0.055, 0.26], [0, 0.028, 0], [0, 0, 0], true);
   box(rack, teak, [0.055, 0.36, 0.06], [-0.34, 0.2, -0.05], [0, 0, 0], true);
@@ -197,7 +206,7 @@ export function createFishingScene(options: {
 
   // ---- Tackle box, bucket, landing net ------------------------------------
   const tackle = new Group();
-  tackle.position.set(3.35, 0, 4.42);
+  tackle.position.set(...GEAR.tackle);
   staticGear.add(tackle);
   box(tackle, tealBox, [0.34, 0.18, 0.21], [0, 0.09, 0], [0, 0.22, 0], true);
   box(tackle, teakDark, [0.36, 0.032, 0.23], [0, 0.196, 0], [0, 0.22, 0], true);
@@ -207,7 +216,7 @@ export function createFishingScene(options: {
   tackle.add(handle);
 
   const bucket = new Group();
-  bucket.position.set(3.5, 0, 4.08);
+  bucket.position.set(...GEAR.bucket);
   staticGear.add(bucket);
   const bucketBody = cylinder(
     bucket,
@@ -232,7 +241,7 @@ export function createFishingScene(options: {
   hitMeshes.push(rim);
 
   const net = new Group();
-  net.position.set(2.72, 0, 5.02);
+  net.position.set(...GEAR.net);
   staticGear.add(net);
   cylinder(net, teak, 0.014, 0.016, 1.15, [0, 0.58, 0], [0.36, 0, 0.16], 8, true);
   const hoop = new Mesh(track(new TorusGeometry(0.16, 0.008, 6, 20)), metal);
@@ -274,7 +283,7 @@ export function createFishingScene(options: {
 
   // ---- Active rod / line / bobber / ripples / fish -------------------------
   const activeRig = new Group();
-  activeRig.position.set(1.02, 0.98, 4.28);
+  activeRig.position.set(FISHING_SITE.x, 0.98, FISHING_SITE.z);
   root.add(activeRig);
   const active = buildRod(false);
   active.group.rotation.set(0, Math.PI, 0);
@@ -348,9 +357,9 @@ export function createFishingScene(options: {
   fish.visible = false;
   root.add(fish);
 
-  options.addShadow?.(3.05, 4.95, 1.1, 0.75, 0.32);
-  options.addShadow?.(3.35, 4.42, 0.55, 0.45, 0.25);
-  options.addShadow?.(3.5, 4.08, 0.42, 0.42, 0.22);
+  options.addShadow?.(GEAR.rack[0], GEAR.rack[2], 1.1, 0.75, 0.32);
+  options.addShadow?.(GEAR.tackle[0], GEAR.tackle[2], 0.55, 0.45, 0.25);
+  options.addShadow?.(GEAR.bucket[0], GEAR.bucket[2], 0.42, 0.42, 0.22);
 
   const tipWorld = new Vector3();
   const bobberPosition = new Vector3();
@@ -454,8 +463,8 @@ export function createFishingScene(options: {
         const t = state.elapsed / CAUGHT_DURATION;
         const arc = smooth01(t / 0.62);
         fishVisible = t < 0.75;
-        const fishX = BOBBER_TARGET.x + (1.1 - BOBBER_TARGET.x) * arc;
-        const fishZ = BOBBER_TARGET.z + (7.4 - BOBBER_TARGET.z) * arc;
+        const fishX = BOBBER_TARGET.x;
+        const fishZ = BOBBER_TARGET.z + (FISHING_SITE.z + 1.7 - BOBBER_TARGET.z) * arc;
         const fishY = WATER_Y + 0.05 + Math.sin(Math.PI * Math.min(1, t / 0.75)) * 1.25;
         fish.position.set(fishX, fishY, fishZ);
         fish.rotation.set(0.3, t * 6, Math.sin(Math.PI * t) * -1.1 + 0.5);

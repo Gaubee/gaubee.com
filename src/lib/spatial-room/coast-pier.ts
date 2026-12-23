@@ -6,6 +6,7 @@
  * 上游用负红通道给着色器做材质 mask；字段顶点色材质没有该约定，全部改为正向线性色。
  */
 import { SEA_LEVEL } from "./coast-terrain";
+import { PIER_START } from "./room-layout";
 
 export interface CoastPierGeometry {
   positions: Float32Array;
@@ -14,13 +15,13 @@ export interface CoastPierGeometry {
   indices: Uint32Array;
 }
 
-/** 弧形桥轴：本地坐标（+Z 向海），根部落入右后沙丘、末端探入深水。 */
+/** 弧形桥轴：本地坐标（+Z 向海），根部落在别墅东侧沙滩、绕过别墅后探入深水。 */
 export const COAST_PIER = {
-  x0: 9.4,
-  dx: 2.2,
-  curve: 1.4,
-  z0: -10,
-  dz: 39,
+  x0: PIER_START.x,
+  dx: 1.0,
+  curve: 1.2,
+  z0: PIER_START.z,
+  dz: 15.0,
   bays: 10,
   deck: 1.65,
 } as const;

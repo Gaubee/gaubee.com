@@ -10,6 +10,7 @@ import { COMMON_WGSL } from "@gelatin/engine/gpu";
 import type { ViewerHandle } from "@gelatin/engine/viewer";
 
 import { SEA_LEVEL } from "./coast-terrain";
+import { ROOM_FLOOR_Y } from "./room-layout";
 
 export const COAST_WATERFALL = {
   centerX: -22.55,
@@ -17,9 +18,9 @@ export const COAST_WATERFALL = {
   lipZ: 25.02,
   width: 1.9,
   baseY: SEA_LEVEL,
-  /** "看瀑布"导览视角（站位在露台允许边界内，视线正对水帘）。 */
+  /** "看瀑布"导览视角（西侧露台转角，视线越过泳池与沙滩正对左前海湾水帘）。 */
   view: {
-    position: [-4.7, 1.95, 4.6] as [number, number, number],
+    position: [-10.8, ROOM_FLOOR_Y + 1.5, 13.05] as [number, number, number],
     target: [-22.55, 2.9, 23.7] as [number, number, number],
   },
 } as const;

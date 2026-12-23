@@ -6,14 +6,15 @@ import { buildCoastRock } from "./coast-rocks";
 import { buildCoastTerrain, coastHeightAt, SEA_LEVEL } from "./coast-terrain";
 
 describe("融合海岸地形与植被（Ultra Water 移植）", () => {
-  it("露台垫层低于甲板、前方有干沙滩、再往前落入海水、后方升起山体", () => {
-    expect(coastHeightAt(0, 0)).toBeLessThan(-0.2);
-    expect(coastHeightAt(0, 0)).toBeGreaterThanOrEqual(-0.29);
-    // 甲板前到水线之间保留可步行的干沙滩。
-    expect(coastHeightAt(0, 6.5)).toBeGreaterThan(SEA_LEVEL + 0.05);
-    expect(coastHeightAt(0, 20)).toBeLessThan(SEA_LEVEL - 0.1);
+  it("别墅沙盘保持干沙滩平盘、前方坡面入海、后方升起山体", () => {
+    expect(coastHeightAt(0, 0)).toBeGreaterThan(0.04);
+    expect(coastHeightAt(0, 0)).toBeLessThanOrEqual(0.1);
+    expect(coastHeightAt(0, 8)).toBeGreaterThan(0.04);
+    // 沙盘延伸至别墅前方，坡面之后落入海水。
+    expect(coastHeightAt(0, 20)).toBeGreaterThan(SEA_LEVEL + 0.05);
+    expect(coastHeightAt(0, 30)).toBeLessThan(SEA_LEVEL + 0.05);
     expect(coastHeightAt(0, 60)).toBeLessThan(SEA_LEVEL - 3);
-    // 露台背后是真实的火山山体，而非平面背景。
+    // 别墅背后是真实的火山山体，而非平面背景。
     expect(coastHeightAt(0, -45)).toBeGreaterThan(4);
     expect(Number.isFinite(coastHeightAt(-260, 210))).toBe(true);
     expect(Number.isFinite(coastHeightAt(300, 300))).toBe(true);
@@ -235,7 +236,7 @@ describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
     const simple = pier.buildCoastPier(coastHeightAt, true);
     const full = pier.buildCoastPier(coastHeightAt, false);
     expect(simple.positions.length / 3).toBe(4454);
-    expect(full.positions.length / 3).toBeGreaterThan(25_000);
+    expect(full.positions.length / 3).toBeGreaterThan(24_000);
     expect(full.indices.length % 3).toBe(0);
     for (const geometry of [simple, full]) {
       expect(Math.min(...geometry.colors)).toBeGreaterThan(0);
@@ -246,8 +247,9 @@ describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
     expect(pier.coastPierPiles.length).toBe(22);
     const start = pier.pierFrame(0);
     const end = pier.pierFrame(1);
-    expect(start.z).toBe(-10);
-    expect(end.z).toBe(29);
+    expect(start.z).toBe(pier.COAST_PIER.z0);
+    expect(end.z).toBeCloseTo(pier.COAST_PIER.z0 + pier.COAST_PIER.dz, 6);
+    expect(start.x).toBeGreaterThan(12);
     expect(end.x).toBeGreaterThan(start.x);
     expect(pier.coastPierDistance(end.x, end.z)).toBeCloseTo(0, 3);
     expect(pier.coastPierDistance(30, -10)).toBeGreaterThan(15);
@@ -272,9 +274,10 @@ describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
     expect(mesh.bounds.max[2]).toBeLessThan(25.5);
     expect(wf.WATERFALL_WGSL).toContain("vs_wf");
     expect(wf.WATERFALL_WGSL).toContain("fs_wf");
-    // 导览视角站位必须留在露台相机允许范围内。
-    expect(wf.COAST_WATERFALL.view.position[0]).toBeGreaterThanOrEqual(-5.2);
-    expect(wf.COAST_WATERFALL.view.position[2]).toBeLessThanOrEqual(5);
+    // 导览视角站位必须留在别墅露台允许范围内。
+    expect(wf.COAST_WATERFALL.view.position[0]).toBeGreaterThanOrEqual(-11.15);
+    expect(wf.COAST_WATERFALL.view.position[0]).toBeLessThanOrEqual(11.15);
+    expect(wf.COAST_WATERFALL.view.position[2]).toBeLessThanOrEqual(13.6);
   });
 
   it("环境音五层循环确定性合成、有限且具有可闻能量", async () => {
@@ -488,6 +491,42 @@ describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
       triangles += index ? index.count / 3 : geometry.getAttribute("position").count / 3;
     }
     expect(triangles).toBeLessThan(160_000);
+    coast.dispose();
+  });
+
+  it("海岸按区域分块，CPU 视锥剔除会关闭视野外分块的网格可见性", async () => {
+    const scene = await import("./coast-scene");
+    const { Matrix4, Vector3 } = await import("./gelatin-math");
+    const { PerspectiveCamera } = await import("./gelatin-scene");
+    const coast = scene.createCoastScene({ software: true });
+    expect(coast.cull.chunkCount).toBeGreaterThan(20);
+    expect(coast.cull.visibleChunks).toBe(coast.cull.chunkCount);
+    expect(coast.cull.visibleTriangles).toBe(coast.cull.totalTriangles);
+    const viewProjection = (eye: [number, number, number], target: [number, number, number]) => {
+      const camera = new PerspectiveCamera(60, 16 / 9, 0.05, 200);
+      camera.position.set(eye[0], eye[1], eye[2]);
+      camera.lookAt(new Vector3(target[0], target[1], target[2]));
+      camera.updateMatrixWorld(true);
+      const vp = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      return new Float32Array(vp.elements);
+    };
+    // 默认机位（室内朝海 +Z）：大量地形/植被分块在视锥外被剔除。
+    coast.updateCull(viewProjection([2.55, 4.18, -4.3], [0, 1.5, 30]), 1.2);
+    expect(coast.cull.visibleChunks).toBeGreaterThan(0);
+    expect(coast.cull.visibleChunks).toBeLessThan(coast.cull.chunkCount);
+    expect(coast.cull.visibleTriangles).toBeGreaterThan(0);
+    expect(coast.cull.visibleTriangles).toBeLessThan(coast.cull.totalTriangles);
+    const seawardVisible = coast.cull.visibleChunks;
+    let visibleMeshes = 0;
+    for (const child of coast.root.children) {
+      const mesh = child as unknown as { visible?: boolean };
+      if (mesh.visible === true) visibleMeshes += 1;
+    }
+    expect(visibleMeshes).toBeGreaterThanOrEqual(seawardVisible);
+    // 回头看山体（-Z）：可见集合变化且仍少于全部分块。
+    coast.updateCull(viewProjection([2.55, 4.18, -4.3], [0, 8, -60]), 1.2);
+    expect(coast.cull.visibleChunks).not.toBe(seawardVisible);
+    expect(coast.cull.visibleChunks).toBeLessThan(coast.cull.chunkCount);
     coast.dispose();
   });
 });
