@@ -97,3 +97,27 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 - **礁石 refineJoints 与 refine 风化**（`coast-rocks.ts` + `coast-scene.ts`）：移植上游 v2.0.3 `refineJoints`（层理/节理缝 `<0.062` 的边 1→2/1→3/1→4 跨面共享中点细分）与 refine 风化（层理缺口 chip/notch、岩檐回退 excess、浪蚀栈台 bench、空洞 voids 与 pocket），`buildCoastRock(detail, weathered, refine)`；近景双子海蚀柱与瀑布岩柱用 30 段 refine（32,646 tris/个），其余 hero/mid/small 提至 26/19/14 段（软件档保持 12/9/7）。场景礁石合计 144,452 tris。
 - **地形 256 段**（`coast-terrain.ts`）：完整档 176 → 256 段（131,072 tris、生成约 45ms，软件档保持 112 段），远景山脊与崖壁轮廓折线明显改善；`data-room-coast=terrain:131072,rocks:12,palms:172,bushes:391,trees:114,fish:45`。
 - **验证**：dev 1440×900@2x：`arrays 2048²/31 层/rebuilds=1`、`vram 2148MB`、`triangles 741,245`、`drawCalls 446`、`frameMsP50 16.8 / p95 18.3`、rAF 60.03-60.79 fps、0 console/page error；书册刷新后 `rebuildCount` 仍为 1。`coast.test.ts` 16 项 + 新增 `book-atlas.svelte.test.ts` 5 项，空间单测 161/161。
+
+## Villa Nova 写实海边豪宅（2026-12-23）
+
+海边书房壳体由 Lotlight Studio 的 **Villa Nova 1.3** 替换（Asset licence 1.0，原文见 `static/reader3d/villa/LICENSE.txt`，并在 `manifest.json` 标注）：
+
+- **许可**：允许任意个人/商业游戏、应用、影片与成片作品中使用和修改，署名可选；**仅允许作为完成项目的集成部分分发**，不得作为独立资产出售/分享/再许可，不得放进可下载资产库或模板，或让他人提取复用（修改版同样受限）。`static/reader3d/villa/LICENSE.txt` 与 `manifest.json` 的 `source`/`licence` 字段随资产一同发布；`scripts/build-villa-assets.ts` 可复现整个管线（原始 GLB 不入库，通过 `VILLA_NOVA_GLB` 指定）。
+- **烘焙产物**（`static/reader3d/villa/`，源码管线 `scripts/build-villa-assets.ts`）：
+  - `core-solid.g4pack`（4,056,000 B / 125 对象 / 201,792 tris）与 `core-double.g4pack`（1,258,176 B / 31 对象 / 53,052 tris）：一层客厅/餐厅/露台/栈桥/厨房/楼梯/泳池/cabana 等首屏必需对象，`bakeSceneSnapshot` meshlet CLOD DAG（deflate-raw）。
+  - `annex-solid.g4pack`（925,616 B / 74 对象 / 53,692 tris）与 `annex-double.g4pack`（1,731,680 B / 17 对象 / 87,596 tris）：二层卧室/浴室套房，延迟加载。
+  - `solid` = 单面材质（保持背面/锥形剔除）；`double` = 双面布料/植物（meshlet 运行时关闭背面剔除）。
+  - `transparent.bin` + `transparent.json`（390,496 B / 15 对象）：玻璃、纱帘、泳池水等 BLEND 对象，烘焙到世界坐标后作为主渲染器的普通透明网格绘制。
+  - `materials.json`（46 个实际使用的材质 key，按 GLB 原顺序 53 槽位排布）与 `tex/*.avif`（22 张去重 AVIF，约 1.36 MiB）。
+  - `manifest.json`：对象/三角/字节统计、`lift=2.63`、`rotationY=π`、区域排除清单与许可字段。
+- **接入**（`src/lib/spatial-room/villa-runtime.ts`、`room-layout.ts`、`engine.ts`、`scene-world.ts`）：
+  - 坐标变换：`world_x = -(local_x + pos_x)`、`world_y = local_y + pos_y + 2.63`、`world_z = -(local_z + pos_z)`；一层地坪 world y=2.63 对齐场景 `SEA_LEVEL=-0.62` 与沙盘 `BEACH_SAND_Y=0.08`；海面朝 +Z。
+  - `engine.ts` 在 mount 前读取 `materials.json` → `loadVillaSceneMaterials` 生成 53 项有序材质注入 `renderer.mount(...,{materials})`；mount 后 `createVillaScene({viewer,materials})` 挂载 `villa.root`，`attachCore()` 首屏加载 core 两个 pack + core 透明网格；首帧后 450ms 延迟 `loadAnnex()` 加载 annex 两个 pack + annex 透明网格（不阻塞首屏，诊断 `data-room-villa=core|core+annex`）。
+  - 每个 pack 走 `attachMeshletRuntime({ useSceneMaterials:true, errorThresholdPx:1.5, castShadow:true, occlusionCulling:true, enableConeCull:true, enableLodCut:true, enableFrustumCull:true })`，引擎内为 `forward-1x`（MSAA4）路径 + Hi-Z 遮挡剔除。
+  - 透明材质的 BLEND 网格由主渲染器的 `alphaMode:"BLEND"` 列表绘制（`depthWrite:false`，不投影）；贴图经绝对 URL 异步加载。
+  - 旧书房壳体/家具/露台/屋顶/柱/旧书架桌椅植物移除；保留并重新安置全部交互锚点（`room-layout.ts`）：两组书架（客厅北墙电视两侧壁龛，共 18 格，每格假书随法线/侧向排布）、阅读躺椅/边桌与阅读相机/书页、书桌+笔记本+OS 投影/点击、风铃、钓鱼渔具/栈桥/鱼群/瀑布/云林/海鸥/环境音景及主题。碰撞盒、A* 地板寻路（`floorDistance` 用 `ROOM_FLOOR_Y`）、默认相机（`(2.55, 4.18, -4.3)` 走道机位，横屏 yaw π−0.25 / 竖屏 π−0.22）同步更新。
+  - 海岸分块 + CPU 视锥剔除：`coast-scene.ts` 按三角质心格点把地形（70 m）、礁石（32 m）、近景植被（24 m）、远景植被（32 m）、栈桥（8 m）切为 189 个独立 chunk，每帧 `scene-world.update` 传 `viewProjection` → `coast.updateCull`（`frustum.ts` 六平面 AABB 测试，castShadow 分块安全边距 18 m）；诊断 `data-room-coast-cull=visible/total:visibleTris/totalTris`。默认机位实测 `74/189:302420/468704`。
+- **实测**（dev 43235，1440×900@2x，Chrome WebGPU）：
+  - `data-room-renderer=webgpu`、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、`villa=core+annex`、`coastCull=74/189:302420/468704`、rAF 60.01 fps、0 console/page error。
+  - Villa meshlet 统计：core-solid 可见 61,520 / 201,792 tris（cull 90.16%，frustum 4,818 / cone 760 / lod 670 / occlusion 379 clusters）、core-double 25,795 / 53,052（76.88%）、annex-solid 4,813 / 53,692（96.62%）、annex-double 12,313 / 87,596（95.9%）；合计 104,441 / 396,132（cull 73.63%），四包均为 `forward-1x` + BVH + two-pass Hi-Z。
+  - 测试：空间单测 26 文件 / 165 项全过（新增 `frustum.test.ts` 3 项与 `coast.test.ts` 分块视锥剔除 1 项）；`pnpm -w run check` 0 errors / 3 既有 warnings；空间 E2E 40 passed / 8 skipped；构建预算 HTML 48,699/51,200、CSS gzip 23,471/25,600、入口 gzip 7,861/8,192、递归 gzip 947,262/1,048,576。

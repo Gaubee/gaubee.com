@@ -2,6 +2,18 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## Villa Nova 写实海边豪宅、meshlet CLOD 与海岸分块视锥剔除（2026-12-23）
+
+- [x] Villa Nova 资产管线 `scripts/build-villa-assets.ts`：`bakeSceneSnapshot` meshlet g4pack 分 `core-solid`（4,056,000 B / 125 对象 / 201,792 tris）、`core-double`（1,258,176 B / 31 对象 / 53,052 tris）、`annex-{solid,double}`（925,616 B / 74 对象 / 53,692 tris；1,731,680 B / 17 对象 / 87,596 tris）；透明对象（玻璃/纱帘/泳池水）抽为 `transparent.bin+json`（390,496 B / 15 对象）；`materials.json`（53 槽位 / 46 实际使用）、`tex/` 22 张去重 AVIF（约 1.36 MiB）、`manifest.json` 与 `LICENSE.txt`（Lotlight Studio Asset licence 1.0 原文）；原始 GLB 不入库（`VILLA_NOVA_GLB` 可指定）。
+- [x] meshlet 运行时 `villa-runtime.ts`：独立 island entry（`build-reader-island.ts` 新增 `villa-runtime`，非字面 URL 动态 import 不挤占递归预算）；mount 前 `loadVillaSceneMaterials` 注入 53 项有序材质（贴图异步不阻塞首帧）；`attachMeshletRuntime` 四包 `forward-1x` + `errorThresholdPx:1.5` + `useSceneMaterials` + castShadow + Hi-Z 遮挡剔除 + cone/lod/frustum 裁剪；core 首屏 `attachCore()`、首帧后 450ms `loadAnnex()`；透明网格世界坐标 BLEND（`depthWrite:false`）；诊断 `data-room-villa=core|core+annex`。
+- [x] 场景接入：旧书房壳体/家具/露台/屋顶/柱/旧书架桌椅植物移除；`room-layout.ts` 统一 `ROOM_FLOOR_Y=2.63`、`VILLA_FOOTPRINT`、`BEACH_SAND_Y=0.08`、`PIER_START`、`ROOM_ANCHORS`、`READING_ANCHOR`；2 组书架 18 格（新 `ShelfCell{position,yaw,normal,lateral}` 与 `shelfBookPlacement`）；阅读躺椅/边桌/阅读相机/书页、书桌+笔记本+OS 投影/点击、风铃、钓鱼渔具/栈桥/鱼群/瀑布/云林/海鸥/环境音景/主题全部重安置；碰撞盒、A* 地板寻路（`floorDistance` 用 `ROOM_FLOOR_Y`）、默认相机（走道 `(2.55,4.18,-4.3)`，横屏 yaw π−0.25、竖屏 π−0.22）同步。
+- [x] 海岸分块 + CPU 视锥剔除：`coast-scene.ts` 189 个 chunk（terrain 70m / rocks 32m / near flora 24m / far flora 32m / pier 8m），`updateCull(viewProjection,margin=1.2)` 设置 `mesh.visible`（castShadow 分块安全边距 18m）；`frustum.ts` 六平面 AABB 测试；`scene-world.update` 传 VP；诊断 `data-room-coast-cull=visible/total:visibleTris/totalTris`。
+- [x] 海岸地形/生态重排：`coast-terrain.ts` `SAND_PAD`（±16.5 x / -16..21 z / slopeEnd 27）与 `VILLA_FOOTPRINT` 避让；`coast-pier.ts` 用 `PIER_START`（14.6,17.2）；`coast-waterfall.ts` 观看视角 `(-10.8, 4.13, 13.05)`；`coast-shoal.ts` 三鱼群移新水线外（4.6,31.4 / -9.8,32.6 / 16.2,35.2）；`coast-ambient-audio.ts` 瀑布距离 `(dist-20)/48`；`scene-fishing.ts` 用 `ROOM_ANCHORS.fishing` 与偏移常量。
+- [x] 测试：新增 `frustum.test.ts` 3 项与 `coast.test.ts` 分块视锥剔除 1 项（共 17 项）；空间单测 26 文件 / 165 项全过；`pnpm -w run check` 0 errors / 3 既有 warnings；空间 E2E 40 passed / 8 skipped（新增 `data-room-villa`、`data-room-coast-cull`、`villa-nova` decor 断言）。
+- [x] 构建预算：`pnpm build` 通过；首页 HTML 48,699/51,200、单 CSS gzip 23,471/25,600、空间入口 gzip 7,861/8,192、空间递归依赖 gzip 947,262/1,048,576。
+- [x] 本地实测（dev 43235，1440×900@2x Chrome WebGPU）：`villa=core+annex`、`coastCull=74/189:302420/468704`、rAF 60.01 fps、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、0 console/page error；Villa 可见 104,441/396,132 tris（cull 73.63%；core-solid 90.16%、core-double 76.88%、annex-solid 96.62%、annex-double 95.9%；四包均 `forward-1x` + BVH + two-pass Hi-Z）。
+- [x] 许可记录：`static/reader3d/villa/LICENSE.txt` 与 `manifest.json` 写明 Lotlight Studio Asset licence 1.0（仅允许作为完成项目集成部分分发，不得独立分发/资产库/再许可）；`static/reader3d/README.md`、OpenSpec R6 与构建脚本同步记录；仓库公开，raw g4pack/AVIF 为集成式打包，需继续关注第三方抓取提取风险。
+
 ## 渲染精度修复：2048² 纹理数组、前景 detail=2、礁石 refine 与地形 256 段（2026-12-21）
 
 - [x] 书册图集 `book-atlas.ts` + `scene-pages.ts`：书脊（192×720，10×2/页）、封面（640×880，3×2/页）、伴书假书（128×512，6/页）改为共享 2048²（假书 1024²）画布的不同 UV 格（`repeat`/`offset`，画布顶行 = v=0，引擎 `flipY:false`）。此前 18 本书 + 假书 + 家具/房间 PBR 共 56 层材质纹理触发引擎 `wantedSize()`（`layers>32 && layers*size²*16>512MB`）把整套纹理数组（含 2K 家具/地板）降到 512²；改后 23 sets / 31 层，引擎自动启用 **2048² 纹理数组**（`rebuilds=1`、VRAM 2148MB、60 fps、0 errors），书脊/封面文字与家具 PBR 恢复原生分辨率。`engine.ts` 记录不再自有独立书册纹理，释放时仅回收图集格。
