@@ -39218,5 +39218,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01992.github-daily-2026-12-22.md",
+    "collection": "events",
+    "filename": "01992.github-daily-2026-12-22.md",
+    "id": {
+      "seq": "01992",
+      "slug": "github-daily-2026-12-22",
+      "stem": "01992.github-daily-2026-12-22"
+    },
+    "title": "GitHub 日报：2026-12-22",
+    "date": "2026-12-22T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 4 个（总数 1946）。 pepedd864/open-remote — 开源跨平台远程桌面：局域网免账号直连，支持自托管。 antfu/ghfs — 把 GitHub issues 与 PR 当文件系统用：离线浏览、批量操作，为人和 agent 设计。 aimpact-inc/nsh-dev-ui —…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-22",
+      "date": "2026-12-22T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01993.x-daily-2026-12-22.md",
+    "collection": "events",
+    "filename": "01993.x-daily-2026-12-22.md",
+    "id": {
+      "seq": "01993",
+      "slug": "x-daily-2026-12-22",
+      "stem": "01993.x-daily-2026-12-22"
+    },
+    "title": "X 日报：2026-12-22",
+    "date": "2026-12-22T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "即将开源：程序化的动捕级角色动作，任何小模型都能驱动 每个动作 0.08 秒，能精确控制任意关节 一次性生成，无需手动编辑——结果如下 出神入化，Apple 该把你这套 UI 收购了 用 CSS 让 iframe 按内容自动定尺寸，不用猜高度。 在 Chrome 154+ 里用双向 opt-in：1️⃣ 父页面：…",
+    "metadata": {
+      "title": "X 日报：2026-12-22",
+      "date": "2026-12-22T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];

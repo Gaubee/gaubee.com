@@ -3568,5 +3568,16 @@
   "2135100921264971953": "左：opus 4.5（2026 年初最好的模型）\n\n右：opus 5.6（2026 年底最好的模型）\n\n同一个 prompt 给两者",
   "2135257487913910450": "前阵子在 X 上看到这些，但没人讲怎么做。于是我决定自己讲！用 @threejs 做的\n\n用 GPT Astra 6.3 制作，完整 prompt 在回复里。喂给你的 agent 去 remix！\n\n在这里体验：\nhttps://\none-square-metre.lazypers.chatgpt.site",
   "2135131772514119696": "本地怎么可能做到这个？\n\n谷歌和苹果刚为 LiteRT 推出了新的 Core AI 加速器，把 Gemma 4 直接卸载到 Mac 的神经网络引擎（NPU）——解放你的 GPU。\n\n@googleaidevs 的完整拆解：",
-  "2134865278362431624": "即将开源：程序化的动捕级角色动作，任何小模型都能驱动\n\n每个动作 0.08 秒，能精确控制任意关节\n\n一次性生成，无需手动编辑——结果如下"
+  "2134865278362431624": "即将开源：程序化的动捕级角色动作，任何小模型都能驱动\n\n每个动作 0.08 秒，能精确控制任意关节\n\n一次性生成，无需手动编辑——结果如下",
+  "2135467911489962378": "代码：\nhttps://\ngithub.com/iamtechartist/\nthreejs-stained-glass-animals\n…\n在线：\nhttps://\niamtechartist.github.io/threejs-staine\nd-glass-animals/\n…",
+  "2135467909359222945": "拿光和玻璃做实验，也把它开源了。",
+  "2135739115077591339": "在 Android 上跑真正的 iOS 又到了一个大里程碑：iDroid 里现在能登录 Apple 账号了！\n\n不用刷机。就在小米手机上登进了 App Store 和设置。看着完整的 Apple 登录动画跑起来，有种不真实感。\n\n第一个该试着下载哪个应用？",
+  "2135377475085697349": "浏览器游戏要起飞了\n\nopus 5.6 随手就能做出这种画面了。你不用指定，它自己就知道该用什么技巧",
+  "2135413774517743785": "还有一个\n\nhttps://\nsael.net/sundowner",
+  "2135409623326736429": "全部代码都在这里，还附了从第一版到最终版的制作过程",
+  "2135409118282461273": "HIGGSFIELD 被干翻了 ☠️☠️\n\n我让 Opus 5.6 做一部 4K 电影：一艘飞船把月球打穿\n\n工作了 16 小时，其中 4 小时在 RTX 3060 上渲染\n\n没有视频模型，没有 Blender，没有 Unreal。每一帧都是代码 😳",
+  "2135628951716573484": "原生 macOS 27.3 在 Snapdragon 8 Elite（SM8750 / 小米 Pad 8 Pro）上从 UEFI 启动，已经接近日常可用！🚀\n\n这次不再走 Vulkan/Turnip 翻译层，而是在 Adreno 830 GPU 上直接跑零翻译的 Native Metal V2 管线（Metal AIR → NIR → IR3 → PM4），底下是开源的 XNU k27 移植。\n\n现在开箱即用的部分：\n• 8 核 Oryon SMP（约是原生 Linux CPU 速度的 94%）\n• Adreno 830 Native Metal V2 + WebGL 2 / WebGPU 加速\n• 120Hz 屏幕（原彩、自动亮度）+ 原生多点触控与键盘/触控板盖\n• Wi-Fi、完整蓝牙（音频 + HID）、双向 AirDrop 与 Handoff\n• 扬声器、麦克风、摄像头、H.264/HEVC 硬解与 22.5W 快充\n• 10 Gbps USB-C Host/OTG 带 UASP（外接 NVMe 顺序写入约 695 MB/s）\n• 安全零写入的 `fastboot boot` 内存测试 + Android / macOS / Debian 三系统\n\n设备端 Geekbench 7：\n• 单核：2,479 | 多核：8,717 | Native Metal：12,095\n\n还在打磨 USB-C DP 外接屏、睡眠唤醒，以及少数第三方 Metal 应用的边缘情况。\n\n源码、构建文档与架构：\n\nhttps://\ngithub.com/mccding/Snapdr\nagon8Elite-Hackintosh\n…",
+  "2135569724688011355": "轮到你了。试着在海啸里来一个后空翻 🌊\n\n🎮 在这里玩：\n\nhttps://\njasonmichalas.github.io/stillbreak/\n\n💻 源码：\n\nhttps://\ngithub.com/JasonMichalas/\nstillbreak\n…\n\n📝 原始 prompt：\n\nhttps://\ngithub.com/JasonMichalas/\nstillbreak/blob/main/PROMPT.md\n…\n\n有 18 个花式动作等你去发现。祝你好运 👀",
+  "2135569721194082539": "整个游戏只有 5.8 MB 🤯\n\n那段 60 秒的 4K 视频自己就 691 MB。\n\n我用 GPT-6.3 Astra + Three.js，把一场海啸变成了无尽的 BMX 滑板公园。\n\n第一次尝试结束时会碎成 760 块。等看第二次 👀\n\n游戏、prompt 与源码在下面 ↓",
+  "2135495623927283985": "我做了个游戏：你开得越好，画面就越好。\n\n从 1977 年的像素出发，一路开向 2077。撞一次就碎屏，把你甩回上一个年代。\n\nClaude Opus 5.6 用约 3 小时写完，全是代码。浏览器里免费玩，链接在下面。"
 }

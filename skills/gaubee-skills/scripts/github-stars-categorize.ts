@@ -75,7 +75,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的代码质量/收敛工具（2026-12-05：deterministic-machines/deslop-please）
       inText(r, "sanity to your code", "deslop") ||
       // 无 topics 的网站逆向 agent skills（2026-12-19：Atharvsinh-codez/REA-Web）
-      inText(r, "reverse engineer any website"),
+      inText(r, "reverse engineer any website") ||
+      // 无 topics 的 OS 级 agent 沙箱（2026-12-24：anthropics/sandbox-runtime）
+      inText(r, "sandboxing tool for enforcing"),
   },
   {
     name: "AI/LLM 模型与应用",
@@ -551,6 +553,8 @@ export const CATEGORIES: Category[] = [
       inText(r, "practice english") ||
       // 无匹配 topics 的开源邮件服务（2026-12-15：coworkinc/mailflare）
       inText(r, "email and workspace") ||
+      // 无 topics 的 GitHub 通知桌面管理器（2026-12-24：antfu/inbox）
+      inText(r, "github notifications") ||
       // 无 topics 的嵌入修复服务（2026-12-22：FxEmbed/FxEmbed）
       inText(r, "fix x/twitter and bluesky embeds"),
   },
@@ -628,7 +632,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的 3D 角色编辑器（2026-12-19：azakhary/humanoit）
       inText(r, "3d character editor") ||
       // 无 topics 的实时海面/沙滩 WebGPU 模拟（2026-12-20：Zicore/swash）
-      inText(r, "ocean, surf and sand"),
+      inText(r, "ocean, surf and sand") ||
+      // 无 topics 的 three.js 游戏与短片（2026-12-24：JasonMichalas/stillbreak、Andretuta/carcara）
+      inText(r, "bmx game", "filme 3d"),
   },
   {
     name: "安全与密码学",
