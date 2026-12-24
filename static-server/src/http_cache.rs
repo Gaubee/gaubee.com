@@ -61,7 +61,12 @@ pub fn cache_control_for(path: &str) -> &'static str {
     }
     // reader island 与空间档案室入口：文件名稳定、每次构建都会变 → 必须协商
     // （按需 chunk 已带内容哈希，见上面的 /reader/chunk- 分支）
-    if path.starts_with("/reader/reader-island.") || path == "/reader/spatial-room.js" {
+    // villa-runtime.js 也是稳定文件名（villa-runtime chunk 入口，每次构建变）→ 必须协商；
+    // 它落在下面的 /reader/ 长缓存前缀内，若不精确拦截会拿 30 天 LONG_SWR。
+    if path.starts_with("/reader/reader-island.")
+        || path == "/reader/spatial-room.js"
+        || path == "/reader/villa-runtime.js"
+    {
         return NO_CACHE;
     }
     // 空间档案室目录（/reader/catalog.json）：文件名稳定、每次发布整体重写。
@@ -69,6 +74,12 @@ pub fn cache_control_for(path: &str) -> &'static str {
     // 新发布的内容在客户端目录里消失一个月。用 NO_CACHE + ETag 保留 304，
     // 与 deploy/nginx.conf 的 exact location 保持一致。
     if path == "/reader/catalog.json" {
+        return NO_CACHE;
+    }
+    // Villa 资产清单（/reader3d/villa/manifest.json）：文件名稳定、每次烘焙整体重写，
+    // 运行时先读它取资产版本号（再给其余 g4pack/贴图加 ?v=）。不能落进下面的
+    // `/reader3d/` 30 天 SWR 前缀，否则旧版本号被钉住、新资产永远取不到。
+    if path == "/reader3d/villa/manifest.json" {
         return NO_CACHE;
     }
     // 搜索索引分片（/search-index/{app}-{NNNN}.json）：文件名稳定、内容随发布变
@@ -286,6 +297,7 @@ mod tests {
             "/reader/reader-island.js",
             "/reader/reader-island.css",
             "/reader/spatial-room.js",
+            "/reader/villa-runtime.js",
         ] {
             assert_eq!(cache_control_for(path), NO_CACHE, "path={path}");
         }
@@ -305,6 +317,21 @@ mod tests {
         );
         // 前缀必须精确：不能因为 /search-index 就把别的长缓存带偏
         assert_eq!(cache_control_for("/search-index-other/x"), NO_CACHE);
+    }
+
+    #[test]
+    fn villa_manifest_is_never_long_cached() {
+        // Villa 资产清单承载内容版本号，文件名稳定、每次烘焙重写 → 必须协商
+        assert_eq!(cache_control_for("/reader3d/villa/manifest.json"), NO_CACHE);
+        // 其余版本化资产 URL（?v=）仍走 /reader3d/ 长缓存前缀
+        assert_eq!(
+            cache_control_for("/reader3d/villa/core-solid.g4pack"),
+            LONG_SWR
+        );
+        assert_eq!(
+            cache_control_for("/reader3d/villa/tex/oak.avif"),
+            LONG_SWR
+        );
     }
 
     #[test]

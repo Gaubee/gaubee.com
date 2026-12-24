@@ -258,12 +258,16 @@ interface VillaRuntimeModule {
 
 let villaRuntimePromise: Promise<VillaRuntimeModule> | null = null;
 
+/** villa-runtime.js 是稳定文件名入口：带 revision 查询串强制失效旧长缓存。 */
+const VILLA_RUNTIME_REVISION = "2026-12-24-arrival";
+
 /** 按需加载独立的别墅运行时入口（与主空间 chunk 分离，不挤占空间递归预算）。 */
 function loadVillaRuntime(): Promise<VillaRuntimeModule> {
   if (!villaRuntimePromise) {
     const relative = "./" + "villa-runtime.js";
-    const url = new URL(relative, import.meta.url).href;
-    const fallback = "/reader/" + "villa-runtime.js";
+    const rev = "?v=" + VILLA_RUNTIME_REVISION;
+    const url = new URL(relative, import.meta.url).href + rev;
+    const fallback = "/reader/" + "villa-runtime.js" + rev;
     villaRuntimePromise = import(/* @vite-ignore */ url)
       .catch(() => import(/* @vite-ignore */ fallback))
       .then((mod) => {

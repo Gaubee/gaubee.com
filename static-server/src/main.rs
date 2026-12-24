@@ -14,8 +14,8 @@
 //!      `/reader/chunk-*.js` → 一年 immutable
 //!    - `/assets|/fonts|/reader/grammars|/pwa-*|/og-*`（稳定文件名媒体）→ 30 天 + SWR
 //!    - `/search-index/*`（按需搜索分片）→ 10 分钟 + SWR（内容发布后索引需及时更新）
-//!    - `/reader/reader-island.{js,css}` 与 `/reader/spatial-room.js`
-//!      （文件名稳定、每次构建都会变）→ no-cache
+//!    - `/reader/reader-island.{js,css}`、`/reader/spatial-room.js` 与
+//!      `/reader/villa-runtime.js`（文件名稳定、每次构建都会变）→ no-cache
 //!    - `/reader/catalog.json`（空间档案室机器目录，文件名稳定、每次发布整体重写）
 //!      → no-cache + `X-Robots-Tag: noindex`（精确覆盖 `/reader/` 长缓存前缀）
 //!    - HTML 与其他内容 → no-cache（ETag/Last-Modified 协商，发布即时生效）
@@ -1390,6 +1390,7 @@ mod tests {
             root.write("/reader/reader-island.js", b"export const boot = () => {};");
             root.write("/reader/reader-island.css", b".pswp{}");
             root.write("/reader/spatial-room.js", b"export const mount = () => {};");
+            root.write("/reader/villa-runtime.js", b"export const createVillaScene = () => ({});");
             let app = app_for(&root);
 
             // 带内容哈希的按需 chunk：可承诺不可变
@@ -1408,6 +1409,7 @@ mod tests {
                 "/reader/reader-island.js",
                 "/reader/reader-island.css",
                 "/reader/spatial-room.js",
+                "/reader/villa-runtime.js",
             ] {
                 let response = app.clone().oneshot(get(path)).await.unwrap();
                 assert_eq!(

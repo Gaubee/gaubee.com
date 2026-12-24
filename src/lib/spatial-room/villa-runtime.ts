@@ -13,6 +13,11 @@ import { BufferAttribute, BufferGeometry, Float32BufferAttribute } from "./gelat
 import { Group, Mesh } from "./gelatin-scene";
 
 export const VILLA_BASE_URL = "/reader3d/villa/";
+/**
+ * 资产清单与资源 URL 的缓存失效版本号（手动随重大变更递增；manifest.json 的
+ * 内容 hash version 优先）。它拼在 ?v= 查询串上，绕过浏览器对旧 URL 的长缓存。
+ */
+export const VILLA_REVISION = "2026-12-24-arrival";
 const CORE_PACKS = ["core-solid", "core-double"] as const;
 const ANNEX_PACKS = ["annex-solid", "annex-double"] as const;
 type PackName = (typeof CORE_PACKS)[number] | (typeof ANNEX_PACKS)[number];
@@ -21,6 +26,10 @@ interface VillaMaterialsJson {
   order?: string[];
   materialOrder: string[];
   materials: Record<string, Record<string, unknown>>;
+}
+
+interface VillaManifestJson {
+  version?: string;
 }
 
 interface VillaTransparentObject {
@@ -44,6 +53,8 @@ export interface VillaSceneMaterials {
   ordered: Record<string, unknown>[];
   /** 透明对象可用的材质定义（按 key）。 */
   byKey: Record<string, Record<string, unknown>>;
+  /** manifest.json 的资产内容版本号（拼到资源 URL ?v= 上，保证发布即失效）。 */
+  version?: string;
 }
 
 let villaMaterialCounter = 0;
@@ -53,7 +64,7 @@ class VillaTransparentMaterial {
   readonly _rid = ++villaMaterialCounter;
   readonly isNativeMaterial = false as const;
   private readonly input: Record<string, unknown>;
-  constructor(definition: Record<string, unknown>, baseUrl: string) {
+  constructor(definition: Record<string, unknown>, baseUrl: string, version?: string) {
     const out: Record<string, unknown> = {
       id: `villa-transparent:${String(definition.id ?? definition.name ?? "material")}`,
       color: Array.isArray(definition.color) ? [...(definition.color as number[])] : [1, 1, 1],
@@ -71,7 +82,7 @@ class VillaTransparentMaterial {
       "emissiveTexture",
     ]) {
       const value = definition[key];
-      if (typeof value === "string") out[key] = resolveVillaUrl(value, baseUrl);
+      if (typeof value === "string") out[key] = resolveVillaUrl(value, baseUrl, version);
     }
     if (typeof definition.normalStrength === "number") {
       out.normalStrength = definition.normalStrength;
@@ -95,14 +106,20 @@ class VillaTransparentMaterial {
   dispose(): void {}
 }
 
-export function resolveVillaUrl(url: string, baseUrl: string = VILLA_BASE_URL): string {
+export function resolveVillaUrl(
+  url: string,
+  baseUrl: string = VILLA_BASE_URL,
+  version?: string,
+): string {
   if (/^(?:https?:)?\//.test(url)) return url;
-  return `${baseUrl}${url.replace(/^\.?\//, "")}`;
+  const full = `${baseUrl}${url.replace(/^\.?\//, "")}`;
+  return version ? `${full}?v=${encodeURIComponent(version)}` : full;
 }
 
 function resolveMaterialDefinition(
   definition: Record<string, unknown>,
   baseUrl: string,
+  version?: string,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...definition };
   for (const slot of [
@@ -112,9 +129,15 @@ function resolveMaterialDefinition(
     "emissiveTexture",
   ]) {
     const value = out[slot];
-    if (typeof value === "string") out[slot] = resolveVillaUrl(value, baseUrl);
+    if (typeof value === "string") out[slot] = resolveVillaUrl(value, baseUrl, version);
   }
   return out;
+}
+
+/** 资产 URL 带内容版本号：URL 变化使浏览器/缓存立即拿新包，不依赖长缓存失效。 */
+function versionedAssetUrl(baseUrl: string, path: string, version?: string): string {
+  const full = `${baseUrl}${path}`;
+  return version ? `${full}?v=${encodeURIComponent(version)}` : full;
 }
 
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -137,13 +160,28 @@ export async function loadVillaSceneMaterials(
   baseUrl: string = VILLA_BASE_URL,
   signal?: AbortSignal,
 ): Promise<VillaSceneMaterials> {
-  const json = await fetchJson<VillaMaterialsJson>(`${baseUrl}materials.json`, signal);
+  // manifest.json 每次协商（服务端 no-cache）拿到当前资产版本号；其余资源一律带 ?v=。
+  // 查询串 VILLA_REVISION 让旧浏览器里的 manifest 长缓存立刻失效（URL 变了）。
+  let version: string = VILLA_REVISION;
+  try {
+    const manifest = await fetchJson<VillaManifestJson>(
+      `${baseUrl}manifest.json?rev=${encodeURIComponent(VILLA_REVISION)}`,
+      signal,
+    );
+    if (typeof manifest.version === "string" && manifest.version) version = manifest.version;
+  } catch {
+    // 清单缺失时用 revision 兜底（兼容旧部署）。
+  }
+  const json = await fetchJson<VillaMaterialsJson>(
+    versionedAssetUrl(baseUrl, "materials.json", version),
+    signal,
+  );
   const used = new Set(json.order ?? []);
   const ordered = json.materialOrder.map((key, index) => {
     if (used.has(key)) {
       const definition = json.materials[key] ?? {};
       return {
-        ...resolveMaterialDefinition(definition, baseUrl),
+        ...resolveMaterialDefinition(definition, baseUrl, version),
         id: `villa:${key}`,
         name: key,
       };
@@ -156,7 +194,7 @@ export async function loadVillaSceneMaterials(
       metallic: 0,
     };
   });
-  return { ordered, byKey: json.materials };
+  return { ordered, byKey: json.materials, version };
 }
 
 /** 把透明对象从烘焙 buffer 构建成普通网格（世界坐标、单位矩阵）。 */
@@ -167,6 +205,7 @@ function buildTransparentMeshes(
   byKey: Record<string, Record<string, unknown>>,
   baseUrl: string,
   pack: "core" | "annex",
+  version?: string,
 ): number {
   let added = 0;
   for (const object of source.objects) {
@@ -179,7 +218,7 @@ function buildTransparentMeshes(
       roughness: 0.1,
       doubleSided: true,
     };
-    const material = new VillaTransparentMaterial(definition, baseUrl) as unknown as never;
+    const material = new VillaTransparentMaterial(definition, baseUrl, version) as unknown as never;
     const geometry = new BufferGeometry();
     geometry.gelatinNative = true;
     geometry.setAttribute(
@@ -272,6 +311,7 @@ export function createVillaScene(options: {
 }): VillaSceneHandle {
   const { viewer, materials, signal } = options;
   const baseUrl = options.baseUrl ?? VILLA_BASE_URL;
+  const version = materials.version ?? VILLA_REVISION;
   const root = new Group();
   root.name = "villa-nova";
   const transparentRoot = new Group();
@@ -290,7 +330,10 @@ export function createVillaScene(options: {
 
   const attachPack = async (name: PackName): Promise<void> => {
     if (disposed || signal?.aborted) return;
-    const buffer = await fetchArrayBuffer(`${baseUrl}${name}.g4pack`, signal);
+    const buffer = await fetchArrayBuffer(
+      versionedAssetUrl(baseUrl, `${name}.g4pack`, version),
+      signal,
+    );
     if (disposed || signal?.aborted) return;
     const snapshot = (await loadSceneSnapshot(buffer)) as unknown as {
       clodAssets: Array<{ meshIndex?: number }>;
@@ -347,13 +390,24 @@ export function createVillaScene(options: {
     if (coreLoaded || disposed) return;
     try {
       const [transparent, bin] = await Promise.all([
-        fetchJson<VillaTransparentJson>(`${baseUrl}transparent.json`, signal),
-        fetchArrayBuffer(`${baseUrl}transparent.bin`, signal),
+        fetchJson<VillaTransparentJson>(
+          versionedAssetUrl(baseUrl, "transparent.json", version),
+          signal,
+        ),
+        fetchArrayBuffer(versionedAssetUrl(baseUrl, "transparent.bin", version), signal),
       ]);
       if (disposed || signal?.aborted) return;
       transparentJson = transparent;
       transparentBin = bin;
-      buildTransparentMeshes(transparentRoot, transparent, bin, materials.byKey, baseUrl, "core");
+      buildTransparentMeshes(
+        transparentRoot,
+        transparent,
+        bin,
+        materials.byKey,
+        baseUrl,
+        "core",
+        version,
+      );
       await loadPackGroup(CORE_PACKS);
       if (disposed || signal?.aborted) return;
       coreLoaded = true;
@@ -376,6 +430,7 @@ export function createVillaScene(options: {
         materials.byKey,
         baseUrl,
         "annex",
+        version,
       );
       annexLoaded = true;
     })().catch((error) => {

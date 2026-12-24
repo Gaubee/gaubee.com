@@ -1,14 +1,13 @@
 {
  "format": 1,
+ "version": "8c45bffcc5f7",
  "source": "Lotlight Studio — Villa Nova 1.3 (Asset licence 1.0; integrated use only)",
  "licence": "static/reader3d/villa/LICENSE.txt (Lotlight Studio Asset licence 1.0)",
  "lift": 2.63,
  "rotationY": 3.141592653589793,
  "areas": {
   "excluded": [
-   "White sand cove",
-   "Arrival court",
-   "Beach club"
+   "White sand cove"
   ],
   "core": [
    "Foundations",
@@ -20,7 +19,9 @@
    "Sundeck",
    "Infinity pool",
    "Sunset cabana",
-   "Beach stair"
+   "Beach stair",
+   "Arrival court",
+   "Beach club"
   ],
   "annex": [
    "Sunset suite",
@@ -31,19 +32,19 @@
  },
  "packs": {
   "core-solid": {
-   "objects": 125,
-   "triangles": 201792,
-   "bytes": 4056000,
+   "objects": 146,
+   "triangles": 217092,
+   "bytes": 4377312,
    "stats": {
-    "rawBytes": 9475415,
-    "compressedBytes": 4056000,
-    "compressionRatio": 2.336,
-    "buildMs": 297.23,
-    "meshCount": 125,
-    "objectCount": 125,
+    "rawBytes": 10371100,
+    "compressedBytes": 4377312,
+    "compressionRatio": 2.369,
+    "buildMs": 334.25,
+    "meshCount": 146,
+    "objectCount": 146,
     "materialCount": 53,
     "textureCount": 0,
-    "meshletCount": 21001,
+    "meshletCount": 23211,
     "cwbvhNodes": 0,
     "probeCount": 0,
     "backend": {
@@ -53,19 +54,19 @@
    }
   },
   "core-double": {
-   "objects": 31,
-   "triangles": 53052,
-   "bytes": 1258176,
+   "objects": 39,
+   "triangles": 128992,
+   "bytes": 3782880,
    "stats": {
-    "rawBytes": 2783189,
-    "compressedBytes": 1258176,
-    "compressionRatio": 2.212,
-    "buildMs": 75.41,
-    "meshCount": 31,
-    "objectCount": 31,
+    "rawBytes": 8650408,
+    "compressedBytes": 3782880,
+    "compressionRatio": 2.287,
+    "buildMs": 230.35,
+    "meshCount": 39,
+    "objectCount": 39,
     "materialCount": 53,
     "textureCount": 0,
-    "meshletCount": 8119,
+    "meshletCount": 17021,
     "cwbvhNodes": 0,
     "probeCount": 0,
     "backend": {
@@ -82,7 +83,7 @@
     "rawBytes": 2236221,
     "compressedBytes": 925616,
     "compressionRatio": 2.416,
-    "buildMs": 78.31,
+    "buildMs": 77.25,
     "meshCount": 74,
     "objectCount": 74,
     "materialCount": 53,
@@ -104,7 +105,7 @@
     "rawBytes": 3388699,
     "compressedBytes": 1731680,
     "compressionRatio": 1.957,
-    "buildMs": 105.08,
+    "buildMs": 111.53,
     "meshCount": 17,
     "objectCount": 17,
     "materialCount": 53,
@@ -119,9 +120,9 @@
    }
   },
   "core": {
-   "objects": 156,
-   "triangles": 254844,
-   "bytes": 5314176
+   "objects": 185,
+   "triangles": 346084,
+   "bytes": 8160192
   },
   "annex": {
    "objects": 91,

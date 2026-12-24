@@ -16,6 +16,7 @@
  *
  * 用法：pnpm exec tsx scripts/build-villa-assets.ts
  */
+import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,7 +50,9 @@ for others to extract and reuse. These limits also apply to modified copies.
 This licence is non-exclusive. It does not transfer ownership of the assets.
 `;
 
-const EXCLUDED_AREAS = new Set(["White sand cove", "Arrival court", "Beach club"]);
+const EXCLUDED_AREAS = new Set(["White sand cove"]);
+/** White sand cove 里被我们保留的沙滩花箱道具（其余沙丘/植被/水面由融合海岸场景替代）。 */
+const COVE_PROP_MATERIALS = new Set(["Coral blossom", "Bougainvillea"]);
 const CORE_AREAS = new Set([
   "Foundations",
   "Seaside pavilion",
@@ -61,6 +64,8 @@ const CORE_AREAS = new Set([
   "Infinity pool",
   "Sunset cabana",
   "Beach stair",
+  "Arrival court",
+  "Beach club",
 ]);
 const ANNEX_AREAS = new Set(["Sunset suite", "Sunrise suite", "Sunset bath", "Sunrise bath"]);
 const TRANSPARENT_MATERIALS = new Set(["Clear glass", "Sea silk", "Smoke glass", "Infinity water"]);
@@ -145,7 +150,15 @@ async function main(): Promise<void> {
   const included: RawObject[] = [];
   for (const object of asset.objects) {
     const area = areaOf(object.name);
-    if (EXCLUDED_AREAS.has(area)) continue;
+    if (EXCLUDED_AREAS.has(area)) {
+      // 白沙滩区的沙丘/棕榈林/海面由融合海岸（Ultra Water）替代；只保留沙盘花箱点缀。
+      const matKey = materialKeyOf(
+        object.material ?? asset.materials[object.materialIndex ?? 0],
+        object.materialIndex ?? 0,
+      );
+      if (COVE_PROP_MATERIALS.has(matKey)) included.push(object);
+      continue;
+    }
     if (!CORE_AREAS.has(area) && !ANNEX_AREAS.has(area)) continue;
     included.push(object);
   }
@@ -168,7 +181,7 @@ async function main(): Promise<void> {
     }
     // 双面材质（布料/植物）单独打包：meshlet 运行时会为含双面材质的批次关闭背面/锥形剔除，
     // 单面批次保持 `cullMode:'back'` 以继续享受 cone cull 与背面剔除。
-    const core = CORE_AREAS.has(areaOf(object.name));
+    const core = CORE_AREAS.has(areaOf(object.name)) || COVE_PROP_MATERIALS.has(matKey);
     if (mat?.doubleSided === true) opaqueByPack[core ? "core-double" : "annex-double"].push(object);
     else opaqueByPack[core ? "core-solid" : "annex-solid"].push(object);
     if (core) opaqueCore.push(object);
@@ -494,9 +507,28 @@ async function main(): Promise<void> {
 
   await writeFile(resolve(OUT_DIR, "LICENSE.txt"), LICENCE_TEXT);
 
+  // ---- 资产内容版本号（URL ?v= 缓存失效用：不改文件名也能让旧包立即失效） ----
+  const versionFiles = [
+    "core-solid.g4pack",
+    "core-double.g4pack",
+    "annex-solid.g4pack",
+    "annex-double.g4pack",
+    "transparent.bin",
+    "transparent.json",
+    "materials.json",
+    ...texStats.map((t) => `tex/${t.file}`),
+  ].sort();
+  const versionDigest = createHash("sha256");
+  for (const rel of versionFiles) {
+    versionDigest.update(rel);
+    versionDigest.update(await readFile(resolve(OUT_DIR, rel)));
+  }
+  const assetVersion = versionDigest.digest("hex").slice(0, 12);
+
   // ---- manifest（体积/对象/许可说明） ----
   const manifest = {
     format: 1,
+    version: assetVersion,
     source: "Lotlight Studio — Villa Nova 1.3 (Asset licence 1.0; integrated use only)",
     licence: "static/reader3d/villa/LICENSE.txt (Lotlight Studio Asset licence 1.0)",
     lift: LIFT,
