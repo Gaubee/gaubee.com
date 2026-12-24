@@ -90,3 +90,10 @@
 - [x] 测试：新增 `frustum.test.ts` 3 项、`coast.test.ts` 分块视锥剔除 1 项（17 项）；空间单测 26 文件 / 165 项全过；空间 E2E 40 passed / 8 skipped（含 `data-room-villa` 与 `data-room-coast-cull` 断言）；`pnpm -w run check` 0 errors / 3 既有 warnings。
 - [x] 构建/预算/实测：`pnpm build` 通过，HTML 48,699/51,200、CSS gzip 23,471/25,600、入口 gzip 7,861/8,192、递归 gzip 947,262/1,048,576；dev 43235 1440×900@2x：`villa=core+annex`、`coastCull=74/189:302420/468704`、Villa 可见 104,441/396,132（cull 73.63%，四包 `forward-1x` + BVH + Hi-Z）、rAF 60.01 fps、0 console/page error。
 - [x] 提交与上线（2026-12-23）：`6d6c7af3`（代码/资产/测试）+ `02e73382`（文档）推送 main；`deploy-docker.yml` CI run `51324518367` 成功；watchtower 更新香港源站（线上 `reader/villa-runtime.js` 与 `manifest.json` 200）；生产 1440×900@2x 冒烟就绪 34.9s、60.05 fps、2880×1800、`villa=core+annex`、`coastCull=74/189:302420/468704`、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、ambient 手势后 `on`、0 errors。
+
+## Villa Nova 北侧入口立面修复与资产缓存失效（2026-12-24）
+
+- [x] 根因定位：`EXCLUDED_AREAS` 误排除 `Arrival court`（北侧入口立面/镜墙/花箱/外立面）与 `Beach club`（沙滩休闲区），北墙入口大洞后无几何；`White sand cove` 仅保留 `Coral blossom`/`Bougainvillea` 花箱（归 core）。
+- [x] 重烘焙产出：core-solid 146 对象 / 217,092 tris / 4,377,312 B；core-double 39 对象 / 128,992 tris / 3,782,880 B；annex 不变；manifest `version=8c45bffcc5f7`。
+- [x] 缓存失效：`?rev=` 取 manifest → 资产 URL 带 `?v=<version>`；`villa-runtime.js` 加载带 `?v=` revision；static-server/nginx 对 `villa-runtime.js` 与 `reader3d/villa/manifest.json` 设 `no-cache`；新增 Rust 测试。
+- [x] 验证：空间单测 26/165、Rust 114/114、空间 E2E 40/8、`check` 0 errors；构建预算 HTML 48,793、CSS 23,471、入口 7,862、递归 947,298；生产预览 58.99 fps / 0 errors / `villa=core+annex`；多视图截图确认北立面与沙滩区已补全。

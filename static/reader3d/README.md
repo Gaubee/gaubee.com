@@ -104,7 +104,7 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 
 - **许可**：允许任意个人/商业游戏、应用、影片与成片作品中使用和修改，署名可选；**仅允许作为完成项目的集成部分分发**，不得作为独立资产出售/分享/再许可，不得放进可下载资产库或模板，或让他人提取复用（修改版同样受限）。`static/reader3d/villa/LICENSE.txt` 与 `manifest.json` 的 `source`/`licence` 字段随资产一同发布；`scripts/build-villa-assets.ts` 可复现整个管线（原始 GLB 不入库，通过 `VILLA_NOVA_GLB` 指定）。
 - **烘焙产物**（`static/reader3d/villa/`，源码管线 `scripts/build-villa-assets.ts`）：
-  - `core-solid.g4pack`（4,056,000 B / 125 对象 / 201,792 tris）与 `core-double.g4pack`（1,258,176 B / 31 对象 / 53,052 tris）：一层客厅/餐厅/露台/栈桥/厨房/楼梯/泳池/cabana 等首屏必需对象，`bakeSceneSnapshot` meshlet CLOD DAG（deflate-raw）。
+  - `core-solid.g4pack`（4,377,312 B / 146 对象 / 217,092 tris）与 `core-double.g4pack`（3,782,880 B / 39 对象 / 128,992 tris）：一层客厅/餐厅/露台/栈桥/厨房/楼梯/泳池/cabana + 北侧入口立面（Arrival court）+ 沙滩休闲区（Beach club）等首屏必需对象，`bakeSceneSnapshot` meshlet CLOD DAG（deflate-raw）。⚠️ 2026-12-24 修复：此前 `Arrival court` 与 `Beach club` 被误列入排除区，导致北墙入口门洞后无几何、看起来"墙不见了"；现已补回 core（`Arrival court` 13 solid + 3 double、`Beach club` 8 solid + 3 double、`White sand cove` 仅保留 Coral blossom/Bougainvillea 花箱 2 double）。
   - `annex-solid.g4pack`（925,616 B / 74 对象 / 53,692 tris）与 `annex-double.g4pack`（1,731,680 B / 17 对象 / 87,596 tris）：二层卧室/浴室套房，延迟加载。
   - `solid` = 单面材质（保持背面/锥形剔除）；`double` = 双面布料/植物（meshlet 运行时关闭背面剔除）。
   - `transparent.bin` + `transparent.json`（390,496 B / 15 对象）：玻璃、纱帘、泳池水等 BLEND 对象，烘焙到世界坐标后作为主渲染器的普通透明网格绘制。
@@ -117,7 +117,8 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
   - 透明材质的 BLEND 网格由主渲染器的 `alphaMode:"BLEND"` 列表绘制（`depthWrite:false`，不投影）；贴图经绝对 URL 异步加载。
   - 旧书房壳体/家具/露台/屋顶/柱/旧书架桌椅植物移除；保留并重新安置全部交互锚点（`room-layout.ts`）：两组书架（客厅北墙电视两侧壁龛，共 18 格，每格假书随法线/侧向排布）、阅读躺椅/边桌与阅读相机/书页、书桌+笔记本+OS 投影/点击、风铃、钓鱼渔具/栈桥/鱼群/瀑布/云林/海鸥/环境音景及主题。碰撞盒、A* 地板寻路（`floorDistance` 用 `ROOM_FLOOR_Y`）、默认相机（`(2.55, 4.18, -4.3)` 走道机位，横屏 yaw π−0.25 / 竖屏 π−0.22）同步更新。
   - 海岸分块 + CPU 视锥剔除：`coast-scene.ts` 按三角质心格点把地形（70 m）、礁石（32 m）、近景植被（24 m）、远景植被（32 m）、栈桥（8 m）切为 189 个独立 chunk，每帧 `scene-world.update` 传 `viewProjection` → `coast.updateCull`（`frustum.ts` 六平面 AABB 测试，castShadow 分块安全边距 18 m）；诊断 `data-room-coast-cull=visible/total:visibleTris/totalTris`。默认机位实测 `74/189:302420/468704`。
-- **实测**（dev 43235，1440×900@2x，Chrome WebGPU）：
-  - `data-room-renderer=webgpu`、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、`villa=core+annex`、`coastCull=74/189:302420/468704`、rAF 60.01 fps、0 console/page error。
-  - Villa meshlet 统计：core-solid 可见 61,520 / 201,792 tris（cull 90.16%，frustum 4,818 / cone 760 / lod 670 / occlusion 379 clusters）、core-double 25,795 / 53,052（76.88%）、annex-solid 4,813 / 53,692（96.62%）、annex-double 12,313 / 87,596（95.9%）；合计 104,441 / 396,132（cull 73.63%），四包均为 `forward-1x` + BVH + two-pass Hi-Z。
-  - 测试：空间单测 26 文件 / 165 项全过（新增 `frustum.test.ts` 3 项与 `coast.test.ts` 分块视锥剔除 1 项）；`pnpm -w run check` 0 errors / 3 既有 warnings；空间 E2E 40 passed / 8 skipped；构建预算 HTML 48,699/51,200、CSS gzip 23,471/25,600、入口 gzip 7,861/8,192、递归 gzip 947,262/1,048,576。
+- **实测**（dev 43235 / 生产预览 43233，1440×900@2x，Chrome WebGPU）：
+  - `data-room-renderer=webgpu`、`quality=cinema`、`antialias=msaa`、`dpr=2.0000`、`villa=core+annex`、`coastCull=74/189:302420/468704`、rAF 60.01 fps（dev）/ 58.99 fps（生产预览）、0 console/page error。
+  - Villa meshlet 统计（2026-12-24 重烘焙后）：core-double 可见 26,785 / 128,992 tris、core-solid 52,197 / 217,092、annex-solid 4,908 / 53,692、annex-double 9,466 / 87,596；合计 93,356 / 487,372（cull 80.85%），四包均为 `forward-1x` + BVH + two-pass Hi-Z。
+  - 测试：空间单测 26 文件 / 165 项全过（新增 `frustum.test.ts` 3 项与 `coast.test.ts` 分块视锥剔除 1 项）；`pnpm -w run check` 0 errors / 3 既有 warnings；空间 E2E 40 passed / 8 skipped；构建预算 HTML 48,793/51,200、CSS gzip 23,471/25,600、入口 gzip 7,862/8,192、递归 gzip 947,298/1,048,576。
+- **缓存失效（2026-12-24）**：`manifest.json` 写入内容哈希 `version`（当前 `8c45bffcc5f7`）；`villa-runtime.ts` 先以 `?rev=` 取 manifest 再给所有 g4pack/透明网格/材质/贴图 URL 拼 `?v=<version>`；`villa-runtime.js` 动态加载带 `?v=` revision。静态服务器与 nginx：`/reader/villa-runtime.js` 与 `/reader3d/villa/manifest.json` 改为 `no-cache`（其余 `/reader3d/` 维持长缓存）。

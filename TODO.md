@@ -2,6 +2,14 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## Villa Nova 北侧入口立面修复与资产缓存失效（2026-12-24）
+
+- [x] 根因：`scripts/build-villa-assets.ts` 的 `EXCLUDED_AREAS` 误把 `Arrival court`（北侧入口立面：外墙木格栅、入口门洞后的木格栅背景墙与圆镜、花箱/绿植、二层外立面）与 `Beach club`（沙滩休闲区：躺椅/遮阳伞/冲浪板/花箱）整块排除，导致北墙中段 4.9m 入口大洞后无几何、朝北看/北面看缺一整片墙与入口庭院；`White sand cove` 仅保留沙盘花箱 `Coral blossom`/`Bougainvillea`（归 core）。
+- [x] 重烘焙：`EXCLUDED_AREAS` 仅剩 `White sand cove`；`CORE_AREAS` 加 `Arrival court` + `Beach club`。新资产：`core-solid` 146 对象 / 217,092 tris / 4,377,312 B、`core-double` 39 对象 / 128,992 tris / 3,782,880 B（含 Arrival court 13 solid+3 double、Beach club 8 solid+3 double、White sand cove 2 double）；`annex-solid`/`annex-double` 不变（74/53,692、17/87,596）；透明对象 15 不变。
+- [x] 缓存失效链路：`manifest.json` 增加内容哈希 `version`（当前 `8c45bffcc5f7`，覆盖 g4pack/transparent/materials/tex）；`villa-runtime.ts` 先以 `?rev=` 拉 manifest，再把 `?v=<version>` 拼到所有 g4pack / transparent / 材质贴图 URL；`engine.ts` 动态加载 `villa-runtime.js` 带 `?v=2026-12-24-arrival`；`static-server/src/http_cache.rs` 与 `deploy/nginx.conf` 将 `/reader/villa-runtime.js`、`/reader3d/villa/manifest.json` 改为 `no-cache`（其余 `/reader3d/` 长缓存）；新增 Rust 单测 `villa_manifest_is_never_long_cached` 与入口列表断言。
+- [x] 验证：`pnpm -w run check` 0 errors / 3 既有 warnings；空间单测 26 文件 / 165 项；Rust 静态服务器 114/114；`pnpm -w run build` 预算 HTML 48,793/51,200、CSS gzip 23,471/25,600、入口 gzip 7,862/8,192、递归 gzip 947,298/1,048,576；空间 E2E 40 passed / 8 skipped；生产预览 1440×900@2x：`villa=core+annex`、`coastCull=74/189:302420/468704`、rAF 58.99 fps、0 errors；实测请求均带 `?v=8c45bffcc5f7`；多视图截图确认北侧入口（镜墙/木格栅/花箱/台阶）、室内朝北、沙滩休闲区与默认视角完整。
+- [x] 说明：此前“很多看不到/墙不见了”的直接原因是上述两区被排除；旧浏览器若仍加载旧 `villa-runtime.js`/旧 manifest，新版本通过 `?v=`/`no-cache` 强制失效；仅当浏览器缓存了 30 天的旧 `reader3d/villa/*`（无 `?v=`）时，会因 URL 变化自动绕过。
+
 ## Villa Nova 写实海边豪宅、meshlet CLOD 与海岸分块视锥剔除（2026-12-23）
 
 - [x] Villa Nova 资产管线 `scripts/build-villa-assets.ts`：`bakeSceneSnapshot` meshlet g4pack 分 `core-solid`（4,056,000 B / 125 对象 / 201,792 tris）、`core-double`（1,258,176 B / 31 对象 / 53,052 tris）、`annex-{solid,double}`（925,616 B / 74 对象 / 53,692 tris；1,731,680 B / 17 对象 / 87,596 tris）；透明对象（玻璃/纱帘/泳池水）抽为 `transparent.bin+json`（390,496 B / 15 对象）；`materials.json`（53 槽位 / 46 实际使用）、`tex/` 22 张去重 AVIF（约 1.36 MiB）、`manifest.json` 与 `LICENSE.txt`（Lotlight Studio Asset licence 1.0 原文）；原始 GLB 不入库（`VILLA_NOVA_GLB` 可指定）。
