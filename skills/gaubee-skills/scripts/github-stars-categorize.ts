@@ -272,7 +272,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的图标设计工具（2026-12-17：jhao941/Vitro，Liquid Glass 图标编辑器）
       inText(r, "icon composer") ||
       // 无 topics 的视觉设计评测（2026-12-17：doop-design/design-evals）
-      inText(r, "visual design quality"),
+      inText(r, "visual design quality") ||
+      // 无 topics 的 OpenType 字体（2026-12-25：Itsnotaka/geist-markdown）
+      inText(r, "parses and lays out markdown"),
   },
   {
     name: "Web 工程化与工具链",
@@ -422,7 +424,8 @@ export const CATEGORIES: Category[] = [
       (inLang(r, "Rust", "Zig") && inText(r, "rust", "wasm", "webassembly", "系统编程")) ||
       (inLang(r, "C", "C++") && inText(r, "wasm", "webassembly")) ||
       // 无 topics 的「内核/WASM」项目（2026-12-06：pithings/unkernel、lucasgelfond/xnu-metal-unkernel）
-      inText(r, "compiled to webassembly", "run macos", " in wasm") ||
+      // 注：不用裸 "run macos"——macOS-on-ARM 类移植会误入（2026-12-25 pectin 实证）
+      inText(r, "compiled to webassembly", " in wasm") ||
       // 把 Linux 内核翻译成 Go 的系统项目（2026-12-21：goccy/go-linux）
       inText(r, "linux kernel translated to go"),
   },
@@ -479,10 +482,10 @@ export const CATEGORIES: Category[] = [
       inLang(r, "Kotlin", "Swift", "Dart", "Objective-C") ||
       // 无 topics 的跨系统子系统移植（2026-12-09：janoschbl/LSM，Linux 桌面跑 macOS 应用）
       inText(r, "linux subsystem", "subsystem for macos") ||
-      // 跨平台移植系统（2026-12-16：melvincarroz/ios-hyper，小米旗舰跑 iOS 27）
-      inText(r, "ios 27 on the") ||
       // 无 topics 的 iOS 签名/IPA 工具（2026-12-21：khanhduytran0/3uFPSync、DrWhax/unfairplay）
-      inText(r, "permasigning", "decrypt ipa"),
+      inText(r, "permasigning", "decrypt ipa") ||
+      // 跨平台移植系统（2026-12-16：melvincarroz/ios-hyper，小米旗舰跑 iOS 27；2026-12-25：OPPO Pad Mini 跑 macOS 27.3）
+      inText(r, "ios 27 on the", "on oppo pad"),
   },
   {
     name: "业务系统与中文生态",

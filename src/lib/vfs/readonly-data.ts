@@ -39272,5 +39272,59 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01994.github-daily-2026-12-23.md",
+    "collection": "events",
+    "filename": "01994.github-daily-2026-12-23.md",
+    "id": {
+      "seq": "01994",
+      "slug": "github-daily-2026-12-23",
+      "stem": "01994.github-daily-2026-12-23"
+    },
+    "title": "GitHub 日报：2026-12-23",
+    "date": "2026-12-23T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 7 个（总数 1953）。 iamtechartist/threejs-stained-glass-animals — three.js 做的浸水教堂与彩窗动物：玫瑰窗碎成玻璃片，化成跃起的鹿，在水面投下彩色光。 flufy3d/MemKernel — 128 KB 固定大小记忆库给 AI agent 用：…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-23",
+      "date": "2026-12-23T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01995.x-daily-2026-12-23.md",
+    "collection": "events",
+    "filename": "01995.x-daily-2026-12-23.md",
+    "id": {
+      "seq": "01995",
+      "slug": "x-daily-2026-12-23",
+      "stem": "01995.x-daily-2026-12-23"
+    },
+    "title": "X 日报：2026-12-23",
+    "date": "2026-12-23T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "浏览器游戏要起飞了 opus 5.6 随手就能做出这种画面了。你不用指定，它自己就知道该用什么技巧 HIGGSFIELD 被干翻了 ☠️☠️ 我让 Opus 5.6 做一部 4K 电影：一艘飞船把月球打穿 工作了 16 小时，其中 4 小时在 RTX 3060 上渲染 没有视频模型，没有 Blender，没有…",
+    "metadata": {
+      "title": "X 日报：2026-12-23",
+      "date": "2026-12-23T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];
