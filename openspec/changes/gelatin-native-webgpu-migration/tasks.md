@@ -97,3 +97,4 @@
 - [x] 重烘焙产出：core-solid 146 对象 / 217,092 tris / 4,377,312 B；core-double 39 对象 / 128,992 tris / 3,782,880 B；annex 不变；manifest `version=8c45bffcc5f7`。
 - [x] 缓存失效：`?rev=` 取 manifest → 资产 URL 带 `?v=<version>`；`villa-runtime.js` 加载带 `?v=` revision；static-server/nginx 对 `villa-runtime.js` 与 `reader3d/villa/manifest.json` 设 `no-cache`；新增 Rust 测试。
 - [x] 验证：空间单测 26/165、Rust 114/114、空间 E2E 40/8、`check` 0 errors；构建预算 HTML 48,793、CSS 23,471、入口 7,862、递归 947,298；生产预览 58.99 fps / 0 errors / `villa=core+annex`；多视图截图确认北立面与沙滩区已补全。
+- [x] 提交与上线（2026-12-24）：`c8366b9a`（代码/资产/缓存）+ `f1d3de9d`（文档）推送 main；CI run `51520244164` 成功；watchtower 更新香港源站（`villa-runtime.js` 与 `manifest.json` 均 `cache-control: no-cache`）；生产 1440×900@2x 冒烟就绪 69.0s、60.23 fps、2880×1800、0 errors，请求 URL 带 `?v=8c45bffcc5f7` 与 `?rev=2026-12-24-arrival`；截图确认默认与北向视角完整。
