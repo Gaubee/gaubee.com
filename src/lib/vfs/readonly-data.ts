@@ -39326,5 +39326,32 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "x"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01996.github-daily-2026-12-24.md",
+    "collection": "events",
+    "filename": "01996.github-daily-2026-12-24.md",
+    "id": {
+      "seq": "01996",
+      "slug": "github-daily-2026-12-24",
+      "stem": "01996.github-daily-2026-12-24"
+    },
+    "title": "GitHub 日报：2026-12-24",
+    "date": "2026-12-24T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 3 个（总数 1956）。 Itsnotaka/geist-markdown — 一个能解析并排版 markdown 的 OpenType 字体。 GuangYiDing/OPPO-Pad-Mini-macOS-Release — 在 OPPO Pad Mini 上跑原生 macOS 27.3：iPadOS…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-24",
+      "date": "2026-12-24T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
   }
 ];
