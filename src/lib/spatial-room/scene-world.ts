@@ -669,7 +669,7 @@ export function createRoomWorld(
     true,
   );
   const keyboardTexture = trackTexture(disposables, createLaptopKeyboardTexture());
-  keyboardTexture.anisotropy = Math.min(8, renderer.getMaxAnisotropy());
+  keyboardTexture.anisotropy = Math.min(16, renderer.getMaxAnisotropy());
   const keyboardMaterial = trackMaterial(
     disposables,
     new MeshStandardMaterial({
@@ -689,7 +689,7 @@ export function createRoomWorld(
 
   const logoCanvas = createCircularLogoCanvas(assets.brandLogo, 256);
   const wallpaperTexture = trackTexture(disposables, createLaptopWallpaper(logoCanvas));
-  wallpaperTexture.anisotropy = Math.min(8, renderer.getMaxAnisotropy());
+  wallpaperTexture.anisotropy = Math.min(16, renderer.getMaxAnisotropy());
   const lidLogoTexture = trackTexture(disposables, new CanvasTexture(logoCanvas));
   lidLogoTexture.colorSpace = SRGBColorSpace;
   lidLogoTexture.minFilter = LinearFilter;

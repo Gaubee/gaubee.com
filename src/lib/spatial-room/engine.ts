@@ -3759,7 +3759,7 @@ class GelatinRoomEngine implements RoomEngine {
     const coverOut = entry.bookKind === "volume";
     const spineTexture = this.bookAtlas.textureFor("spine", item.id, entry);
     const coverTexture = this.bookAtlas.textureFor("cover", item.id, entry);
-    const anisotropy = Math.min(8, this.renderer?.getMaxAnisotropy?.() ?? 4);
+    const anisotropy = Math.min(16, this.renderer?.getMaxAnisotropy?.() ?? 4);
     spineTexture.anisotropy = anisotropy;
     coverTexture.anisotropy = anisotropy;
     const spineMaterial = this.ownMaterial(
@@ -3836,7 +3836,7 @@ class GelatinRoomEngine implements RoomEngine {
   private refreshRecordMaterials(record: BookRecord): void {
     const spine = this.bookAtlas.textureFor("spine", record.id, record.entry);
     const cover = this.bookAtlas.textureFor("cover", record.id, record.entry);
-    const anisotropy = Math.min(8, this.renderer?.getMaxAnisotropy?.() ?? 4);
+    const anisotropy = Math.min(16, this.renderer?.getMaxAnisotropy?.() ?? 4);
     spine.anisotropy = anisotropy;
     cover.anisotropy = anisotropy;
     this.ownedTextures.delete(record.spineTexture);

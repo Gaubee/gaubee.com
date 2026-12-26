@@ -121,7 +121,7 @@ export class RoomRenderer {
   private cssHeight = 1;
 
   getMaxAnisotropy(): number {
-    return 8;
+    return typeof ROOM_RENDER_QUALITY.anisotropy === "number" ? ROOM_RENDER_QUALITY.anisotropy : 8;
   }
 
   get backendWebGpu(): boolean {
