@@ -9,7 +9,45 @@
 - [x] 构建预算决策：1.9.0 使空间递归依赖 gzip 由 947,298 增至 1,100,976 B（+153,678 B，来源 `bake/lighting.mjs` 28,136、`gpu/renderer-ops.mjs` +16,730、`gpu/ltc-decals.mjs` +14,554、`field/band-limit.mjs` 12,773、`gpu/scene-buffers.mjs` +12,140、`bake/scatter-sky-map.mjs` 7,798 等）；按“仍保守计入运行时懒加载回退与烘焙器”的口径将 `scripts/check-spatial-budget.ts` 递归上限由 1 MiB 调至 1.25 MiB（1,310,720 B），其余门禁不变。
 - [x] 验证：`pnpm -w run check` 0 errors / 3 既有 warnings；空间单测 26 文件 / 165 项通过；空间 E2E 40 passed / 8 skipped；`pnpm build` + 预算门禁通过（HTML 48,517/51,200、单 CSS gzip 23,471/25,600、空间入口 gzip 7,861/8,192、递归 1,100,976/1,310,720）。
 - [x] 文档：`static/reader3d/README.md` 增补「引擎升级 1.7.4 → 1.9.0」章节；`render-quality.ts` 注释更新；此前 R1–R7 文档中的 1.7.4 历史记录保留不改写。
-- [ ] 阶段计划：优化工作 + 补充工作（植被着色器专项优先：alpha-cutout 叶片图集 + `leafLighting`/SSSS、`defineMaterial` 多频风场顶点位移、`addScatter` 实例化草/灌丛 + `bend`/`seed`/`scatterCollapse`、`bakeScatterSkyMap`、远景 impostor/LOD；随后光照/材质、加载与运行时优化）——见下阶段任务。
+- [x] 阶段计划：见下节「下一步工作计划：优化工作 + 补充工作（2026-12-26）」。
+
+## 下一步工作计划：优化工作 + 补充工作（2026-12-26）
+
+### 阶段 1（重点）：植被着色器与渲染管线升级
+
+目标：把当前“顶点色/纯几何多边形植被”升级为 **alpha-cutout 叶片簇 + 物理叶片透光 + 实例化散布 + 多频风场 + 距离 LOD/八面体 impostor** 的写实热带植被（棕榈、阔叶灌丛、海葡萄、沙丘草、高地灌木、阔叶雨林冠层树）。
+
+- **程序化叶片图集（新增 `coast-foliage-atlas.ts`）**：离屏生成 512–1024² RGBA 图集（叶形 alpha + 线性 RGB + 高度法线/粗糙度/AO 派生），覆盖羽状棕榈叶、热带阔叶簇、海葡萄圆叶、沙丘草穗、高地灌木、云林冠层枝叶等 6–8 种；`alphaMode:"MASK"`、`alphaCutoff`、`doubleSided:true`，依赖 1.9.0 4×MSAA cutout 平滑（`fs_pbr_cutout4` / `fs_leaf4`）与 `MIP_COV_WGSL` 覆盖率保持。
+- **引擎原生叶片光照**：阔叶/灌木/草等 `addScatter` 层开启 `leafLighting:true`（`LEAF_FS` 双面漫反射 + 透射阳光 `through` 前向散射 + 天空环境光 + CSM 阴影 + alpha-cutout 阴影）；厚叶用 `sss`/`ssss` 薄组织透光（按材质 `sss`/`thickness` 输出）；木/棕榈树干保留手写 fieldGraph，补 `g4_eval_vertex` 顶点位移（`positionOffset`/`vertexNormal`/`maxDisplacement`）让阴影/深度/拾取同步位移，并继续加 `bandLimit`/程序化树皮细节。
+- **实例化散布（`addScatter` + `packCompactScatterFlat`）**：草穗/灌木/海葡萄/冠层枝叶改为 compact scatter 实例（每层 1 draw call，数千至数万实例），使用 `tints`/`bends`/`seeds` 做色相与风相位变化；`minDistance`/`maxDistance`/`rangeFromOrigin` 精确距离环 LOD；`scatterCollapse` 近景细节收缩；`receiveSkyMap:false` 用于高树冠。
+- **多频风场**：树干/枝干 3 频段（阵风低频沿风向传播 + 枝干中频 + 叶片高频颤动，含实例种子相位与高度/叶尖权重）；scatter 层使用引擎 `wSway` + `bend`/`seed`；阴影/深度/拾取传递函数使用同一顶点位移（引擎 `buildDisplacedShadowWgsl` 自动覆盖）。
+- **距离 LOD / 八面体 impostor**：远景云林/棕榈改为 `bakeOctahedralImpostor` + `createImpostorMaterial`/`createImpostorQuadMesh` 单面片公告牌（烘焙法线/深度/透光），配合现有分块视锥剔除；中景使用 scatterCollapse 或低密度叶卡；近景全细节 alpha 叶片。阴影代理用 `shadowLayerMask`。
+- **接地与环境融合**：`bakeScatterSkyMap` 生成屋顶/檐口/树冠下方天空可见度图（草地/地被 `receiveSkyMap:true`，高树冠 `false`）；静态岩石/树干/地形加 `bakeSurfaceMasks`（`sceneAO`/`contactProximity`/`rainShelter`）；地形/礁石/树干可选 `bakeLighting` 烘焙顶点辐射度。
+- **接入点**：`coast-scene.ts` 新增 scatter 层与图集材质，替换 `nearFloraParts`/`farFloraParts` 的大部分纯几何合并；`gelatin-renderer.ts` 扩展 `buildInitialScene` 收集 `scatterLayers`（或识别 `mesh.userData.gelatinScatter`）并在 `mount` 前传入；`gelatin-materials.ts`/`coast-materials.ts` 增加 `alphaMode`/`alphaCutoff`/`baseColorTexture`/`normalTexture`/`sss`/`wind` 参数；诊断新增 `data-room-foliage`（species/instances/scatterLayers/impostors）。
+- **验收**：default/海岸/近景/逆光/竖屏多视角截图对比；`data-room-coast` 与新增植被诊断；空间单测（图集 alpha/模板、散布布局不穿模/确定性、LOD 距离）；空间 E2E（叶片/草实例渲染存在、0 error）；M6 1440×900 60fps、MSAA4、0 GPU 校验错误；预算门禁通过。
+
+### 阶段 2：光照与材质整体优化（1.9.0 能力落地）
+
+- `contactShadows:true`：直射阳光接触阴影（建筑/植被/家具落地感，仅乘直射阳光）。
+- `ssrVndf:true`：GGX VNDF 光泽 SSR（海面、泳池、玻璃、湿沙、大理石）。
+- `sunCascades:2|3` + 重新调优 `shadowBounds`（2048² 保持，远景覆盖云林与海蚀柱）。
+- `froxelFog` 海雾/体积雾光柱；`anisotropy:8|16`（桌面 8/16，移动 4）提升木地板/柚木/书脊/棕榈叶远距清晰度。
+- LTC 面光源 `viewer.setAreaLights()`：室内吸顶/台灯、泳池水下灯；玻璃材质补 `transmission`/`thickness`/`dispersion`/`absorption`，亚麻/地毯加 `sheen`，木作 `clearcoat`/各向异性。
+- 静态建筑/地形/礁石评估 `bakeSurfaceMasks`/`bakeLighting`/`applyBakedLighting` 与 `sceneAO`/`contactProximity`/`rainShelter`。
+- 保持既有：WebGPU-only、MSAA4、无 XeGTAO/平面镜、M6 60fps 红线。
+
+### 阶段 3：加载与运行时优化
+
+- 拆分 `core-double`（3.78 MB）/`core-solid`（4.38 MB）：按区域（Arrival court / Beach club / living-dining / terrace / pool）与相机优先级流式加载，`dashboard` 首屏优先 core 必需子集；transparent 材质分批挂载。
+- `deferMaterialVariants` / `gpuCull`（评估）；meshlet 重复 attach 去重；纹理按需加载/尺寸 LOD；`compactTextures` 评估。
+- 分块视锥 + scatter `minDistance/maxDistance` + impostor 合并降低三角/draw call；M6 真机探针（rAF fps、frameMs p50/p95、VRAM、管线编译耗时）并留档。
+- 预算保持 1.25 MiB 递归门禁；继续懒加载拆分（villa-runtime 独立 entry、加载屏小游戏独立 chunk）。
+
+### 阶段 4：补充工作（内容、体验与验收收据）
+
+- 生境补充：新增开花灌木/三角梅/鸡蛋花/沙滩草穗/贝壳与浮木地被；云林/瀑布周边、露台边缘、沙滩分区密度调优；棕榈/冠层树品种与年龄色调变化。
+- 动态与环境：阵风/风铃/海鸟联动、日落暖光预设或时段氛围、雨后湿地/水洼（`rainShelter` 遮雨区）、泳池/玻璃真实透射。
+- 诊断/验收：`data-room-foliage`、`data-room-lighting` 扩展；自动化多视角截图收据（默认/海岸/近景/逆光/竖屏）；单测 + 空间 E2E + Rust 测试 + 生产冒烟；`TODO.md`/OpenSpec/README 更新，中文 emoji/scope 提交，推送 main 上线并验证香港源站。
 
 ## Villa Nova 北侧入口立面修复与资产缓存失效（2026-12-24）
 
