@@ -74,6 +74,12 @@
 - 动态与环境：阵风/风铃/海鸟联动、日落暖光预设或时段氛围、雨后湿地/水洼（`rainShelter` 遮雨区）、泳池/玻璃真实透射。
 - 诊断/验收：`data-room-foliage`、`data-room-lighting` 扩展；自动化多视角截图收据（默认/海岸/近景/逆光/竖屏）；单测 + 空间 E2E + Rust 测试 + 生产冒烟；`TODO.md`/OpenSpec/README 更新，中文 emoji/scope 提交，推送 main 上线并验证香港源站。
 
+#### 阶段 4 验收与上线记录（2026-12-26）
+
+- [x] 文档：`static/reader3d/README.md` 增补「植被着色器专项」章节；OpenSpec `gelatin-native-webgpu-migration` 增补 R9 与 tasks；`TODO.md` 阶段 1–4 记录；提交链 `1034debf`（植被）→ `4afc3f57`（各向异性 16 + 阶段 2 取舍）→ `88a5e93b`（纹理各向异性跟随）→ `30de6961`（阶段 1–3 文档）。
+- [x] 验证收据：`pnpm -w run check` 0 errors / 3 既有 warnings；空间单测 27 文件 / 171 项；空间 E2E 40 passed / 8 skipped（Chrome 硬件 WebGPU，含 `data-room-foliage`/`data-room-foliage-sky=baked` 断言；链接弹窗用例单跑 3/3 通过，确认属并行负载下偶发抖动）；`pnpm -w run build` 预算全通过（HTML 48,517/51,200、单 CSS gzip 23,471/25,600、入口 7,860/8,192、递归 1,107,099/1,310,720）。
+- [x] 上线与生产冒烟：推送 `feat/native-webgpu-gelatin` 与 `main`（ff 7fc9e427→30de6961）；`deploy-docker.yml` CI run `51950930415` 成功；watchtower 更新香港源站——线上 `/reader/spatial-room.js` 与本地产物逐字节一致（`3efdec92…`，24,169 B，no-cache），引擎 chunk `chunk-DJeIsBSi.js` 逐字节一致（`0cf47117…`，555,000 B）。生产 1440×900@2x（香港源站）冒烟：跨境冷缓存就绪 78–105 s；`foliage=layers:17,near:295,far:418,instances:713,species:7`、`foliageSky=baked`、`coast=terrain:131072,rocks:12,palms:166,bushes:368,trees:179,fish:45`、`coastCull=67/187:242930/330940`、`villa=core+annex`、`dpr=2.0000`、`quality=cinema`、`antialias=msaa`、画布 2880×1800、0 pageerror/console error；截图确认默认视角完整。本轮冒烟时本机 WindowServer/ZCode/ego 占用 45–48%，室内 39.6 fps；同条件本地 43233 室内 42.1 fps，重启预览后单独复测海边/看海 60.1–60.4 fps（与阶段 1 记录一致）。
+
 ## Villa Nova 北侧入口立面修复与资产缓存失效（2026-12-24）
 
 - [x] 根因：`scripts/build-villa-assets.ts` 的 `EXCLUDED_AREAS` 误把 `Arrival court`（北侧入口立面：外墙木格栅、入口门洞后的木格栅背景墙与圆镜、花箱/绿植、二层外立面）与 `Beach club`（沙滩休闲区：躺椅/遮阳伞/冲浪板/花箱）整块排除，导致北墙中段 4.9m 入口大洞后无几何、朝北看/北面看缺一整片墙与入口庭院；`White sand cove` 仅保留沙盘花箱 `Coral blossom`/`Bougainvillea`（归 core）。
