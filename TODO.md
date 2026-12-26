@@ -2,6 +2,15 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 引擎 1.7.4 → 1.9.0 升级收口（2026-12-26）
+
+- [x] 上游同步与依赖升级：worktree `feat/native-webgpu-gelatin` 与 `origin/main` 对齐至 `70cd4b7e`；Ultra Water 保持 v2.0.3（`4f11734c`，无新提交）；`@gelatin/engine` 由 `1.7.4` 升至 `1.9.0`（`pnpm add -w @gelatin/engine@1.9.0 --save-exact`）；`pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 加入 `@gelatin/engine@1.9.0`（兼容 pnpm 10 CI/Docker）。
+- [x] 1.9.0 新增能力核对：1.8.0 写实光照/表面/散射（`defineMaterial` 顶点位移 `positionOffset`/`vertexNormal`/`maxDisplacement`、`bandLimit:true`、`relief:'pom'`、`sceneAO`/`contactProximity`/`rainShelter`、`bakeLighting`/`applyBakedLighting`/`bakeSurfaceMasks`/`bakeScatterSkyMap`、`addScatter`/`packCompactScatterFlat`/`leafLighting`/`scatterCollapse`、4×MSAA cutout 平滑、SSSS 薄组织透光、LTC 面光源、能量守恒 SSR + `ssrVndf`、DDGI、3/4 级 CSM、froxel fog、`MIP_COV_WGSL`、`anisotropy`、`gpuCull`、`deferMaterialVariants`、八面体 impostor 等）+ 1.9.0 稳定性修复（meshlet、scatter、worker、terrain、GLTF/export 等）；本轮仅升级基线，后续按阶段接入植被/光照专项。
+- [x] 构建预算决策：1.9.0 使空间递归依赖 gzip 由 947,298 增至 1,100,976 B（+153,678 B，来源 `bake/lighting.mjs` 28,136、`gpu/renderer-ops.mjs` +16,730、`gpu/ltc-decals.mjs` +14,554、`field/band-limit.mjs` 12,773、`gpu/scene-buffers.mjs` +12,140、`bake/scatter-sky-map.mjs` 7,798 等）；按“仍保守计入运行时懒加载回退与烘焙器”的口径将 `scripts/check-spatial-budget.ts` 递归上限由 1 MiB 调至 1.25 MiB（1,310,720 B），其余门禁不变。
+- [x] 验证：`pnpm -w run check` 0 errors / 3 既有 warnings；空间单测 26 文件 / 165 项通过；空间 E2E 40 passed / 8 skipped；`pnpm build` + 预算门禁通过（HTML 48,517/51,200、单 CSS gzip 23,471/25,600、空间入口 gzip 7,861/8,192、递归 1,100,976/1,310,720）。
+- [x] 文档：`static/reader3d/README.md` 增补「引擎升级 1.7.4 → 1.9.0」章节；`render-quality.ts` 注释更新；此前 R1–R7 文档中的 1.7.4 历史记录保留不改写。
+- [ ] 阶段计划：优化工作 + 补充工作（植被着色器专项优先：alpha-cutout 叶片图集 + `leafLighting`/SSSS、`defineMaterial` 多频风场顶点位移、`addScatter` 实例化草/灌丛 + `bend`/`seed`/`scatterCollapse`、`bakeScatterSkyMap`、远景 impostor/LOD；随后光照/材质、加载与运行时优化）——见下阶段任务。
+
 ## Villa Nova 北侧入口立面修复与资产缓存失效（2026-12-24）
 
 - [x] 根因：`scripts/build-villa-assets.ts` 的 `EXCLUDED_AREAS` 误把 `Arrival court`（北侧入口立面：外墙木格栅、入口门洞后的木格栅背景墙与圆镜、花箱/绿植、二层外立面）与 `Beach club`（沙滩休闲区：躺椅/遮阳伞/冲浪板/花箱）整块排除，导致北墙中段 4.9m 入口大洞后无几何、朝北看/北面看缺一整片墙与入口庭院；`White sand cove` 仅保留沙盘花箱 `Coral blossom`/`Bougainvillea`（归 core）。

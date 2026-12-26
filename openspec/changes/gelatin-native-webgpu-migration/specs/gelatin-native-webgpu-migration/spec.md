@@ -65,3 +65,10 @@
 - **新资产统计**：`core-solid` 146 对象 / 217,092 tris / 4,377,312 B；`core-double` 39 对象 / 128,992 tris / 3,782,880 B；`annex-solid` 74 / 53,692 / 925,616 B；`annex-double` 17 / 87,596 / 1,731,680 B；透明 15 对象不变；manifest `version=8c45bffcc5f7`。
 - **缓存失效**：`manifest.json` 写入内容哈希 `version`（覆盖 g4pack/transparent/materials/tex）；`villa-runtime.ts` 用 `?rev=` 拉 manifest 再把 `?v=<version>` 拼到所有资产 URL；`engine.ts` 动态加载 `villa-runtime.js` 带 `?v=2026-12-24-arrival`；`static-server/src/http_cache.rs` 与 `deploy/nginx.conf` 将 `/reader/villa-runtime.js` 和 `/reader3d/villa/manifest.json` 设为 `no-cache`（其余 `/reader3d/` 维持长缓存）；新增 Rust 测试 `villa_manifest_is_never_long_cached`。
 - **验收**：空间单测 26 文件 / 165 项、Rust 114/114、空间 E2E 40 passed / 8 skipped、`check` 0 errors；构建预算 HTML 48,793/51,200、CSS gzip 23,471/25,600、入口 gzip 7,862/8,192、递归 947,298/1,048,576；生产预览 1440×900@2x 58.99 fps / 0 errors / `villa=core+annex`；截图确认北入口（镜墙/木格栅/花箱/台阶）、室内朝北、沙滩休闲区与默认视角完整。
+
+## R8 引擎 1.9.0 升级与空间预算门禁（2026-12-26）
+
+- **上游同步**：worktree 与 `origin/main` 对齐 `70cd4b7e`；Ultra Water 保持 v2.0.3（`4f11734c`）；`@gelatin/engine` 1.7.4 → 1.9.0（`package.json`/`pnpm-lock.yaml`），`pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 加入 `@gelatin/engine@1.9.0` 以兼容 pnpm 10 CI/Docker。
+- **可用能力基线（后续阶段接入）**：`defineMaterial` 顶点位移 `positionOffset`/`vertexNormal`/`maxDisplacement`、`bandLimit:true`、`relief:'pom'`、`sceneAO`/`contactProximity`/`rainShelter`、`bakeLighting`/`bakeSurfaceMasks`/`bakeScatterSkyMap`/`bakeOctahedralImpostor`、`addScatter`/`packCompactScatterFlat`/`leafLighting`/`scatterCollapse`、4×MSAA cutout 平滑、SSSS 薄组织透光、LTC 面光源、能量守恒 SSR/`ssrVndf`、DDGI、3/4 级 CSM、froxel fog、`gpuCull`、`deferMaterialVariants`。
+- **预算决策**：1.9.0 使空间递归依赖 gzip 947,298 → 1,100,976 B（+153,678 B），`scripts/check-spatial-budget.ts` 递归上限相应从 1 MiB 调到 1.25 MiB（1,310,720 B）；HTML/CSS/入口门禁保持不变。
+- **验证**：`pnpm -w run check` 0 errors / 3 既有 warnings；空间单测 26 文件 / 165 项；空间 E2E 40 passed / 8 skipped；`pnpm build` 预算 HTML 48,517/51,200、单 CSS gzip 23,471/25,600、入口 gzip 7,861/8,192、递归 1,100,976/1,310,720。

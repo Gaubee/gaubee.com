@@ -122,3 +122,11 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
   - Villa meshlet 统计（2026-12-24 重烘焙后）：core-double 可见 26,785 / 128,992 tris、core-solid 52,197 / 217,092、annex-solid 4,908 / 53,692、annex-double 9,466 / 87,596；合计 93,356 / 487,372（cull 80.85%），四包均为 `forward-1x` + BVH + two-pass Hi-Z。
   - 测试：空间单测 26 文件 / 165 项全过（新增 `frustum.test.ts` 3 项与 `coast.test.ts` 分块视锥剔除 1 项）；`pnpm -w run check` 0 errors / 3 既有 warnings；空间 E2E 40 passed / 8 skipped；构建预算 HTML 48,793/51,200、CSS gzip 23,471/25,600、入口 gzip 7,862/8,192、递归 gzip 947,298/1,048,576。
 - **缓存失效（2026-12-24）**：`manifest.json` 写入内容哈希 `version`（当前 `8c45bffcc5f7`）；`villa-runtime.ts` 先以 `?rev=` 取 manifest 再给所有 g4pack/透明网格/材质/贴图 URL 拼 `?v=<version>`；`villa-runtime.js` 动态加载带 `?v=` revision。静态服务器与 nginx：`/reader/villa-runtime.js` 与 `/reader3d/villa/manifest.json` 改为 `no-cache`（其余 `/reader3d/` 维持长缓存）。
+
+## 引擎升级 1.7.4 → 1.9.0（2026-12-26）
+
+- `@gelatin/engine` 升到 `1.9.0`（1.8.0 写实光照/表面/散射能力 + 1.9.0 稳定性修复，向后兼容 `G4PACK_VERSION=1`/`WASM_ABI_VERSION=7`）；`pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 同步加入 `@gelatin/engine@1.9.0`（pnpm 10 CI/Docker 兼容）。
+- 新增可用能力（本轮先完成基线升级，后续专项接入）：`defineMaterial` 顶点位移 `positionOffset`/`vertexNormal`/`maxDisplacement`、`bandLimit: true`、`relief: 'pom'`；`leafLighting`/`scatterCollapse` 散射植被；`bakeLighting`/`bakeSurfaceMasks`/`bakeScatterSkyMap`/`bakeOctahedralImpostor`；4×MSAA cutout 平滑边、SSSS 薄组织透光、LTC 面光源、能量守恒 SSR/`ssrVndf`、DDGI、3/4 级 CSM、froxel fog、`gpuCull`、`deferMaterialVariants` 等。
+- 兼容性验证：`pnpm -w run check` 0 errors / 3 既有 warnings；空间单测 26 文件 / 165 项通过；空间 E2E 40 passed / 8 skipped（Chrome 通道）。
+- 构建预算：递归依赖因 1.9.0 新模块（`bake/lighting.mjs`、`gpu/renderer-ops.mjs`、`gpu/ltc-decals.mjs`、`field/band-limit.mjs` 等）由 947,298 增至 **1,100,976 B gzip**（+153,678 B）；`scripts/check-spatial-budget.ts` 的递归上限随之从 1 MiB 调到 1.25 MiB（1,310,720 B）继续兜底（HTML 48,517/51,200、单 CSS gzip 23,471/25,600、入口 gzip 7,861/8,192 不变）。
+- 许可与来源记录不变（Villa Nova 仍受 Lotlight Studio Asset licence 1.0 约束，仅作为完成项目集成部分分发）。
