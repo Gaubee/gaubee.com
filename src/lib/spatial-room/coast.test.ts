@@ -403,6 +403,8 @@ describe("字段材质与上游 v2.0.3 植被/栈桥/瀑布/音景", () => {
       ssr: true,
       shadows: true,
       shadowSize: 2048,
+      anisotropy: 16,
+      compactTextures: true,
       maxDpr: 2,
       drs: false,
       toneMapping: "agx",

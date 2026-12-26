@@ -19,6 +19,8 @@ export const ROOM_RENDER_QUALITY = {
   ssr: true,
   shadows: true,
   shadowSize: 2048,
+  /** 桌面推荐各向异性 16（实测帧率零开销；提升地板/柚木/书脊/叶片的斜视清晰度）。 */
+  anisotropy: 16,
   /** 纹理紧凑分页：把 ≤1024px 的材质贴图拆到独立小页，避免整组被 2K 大页放大（约省 1.3 GiB 显存）。 */
   compactTextures: true,
   maxDpr: 2,
