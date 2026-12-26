@@ -77,7 +77,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的网站逆向 agent skills（2026-12-19：Atharvsinh-codez/REA-Web）
       inText(r, "reverse engineer any website") ||
       // 无 topics 的 OS 级 agent 沙箱（2026-12-24：anthropics/sandbox-runtime）
-      inText(r, "sandboxing tool for enforcing"),
+      inText(r, "sandboxing tool for enforcing") ||
+      // 无 topics 的语音控桌面 agent（2026-12-27：ZeroTheGOAT/zero-dive）
+      inText(r, "windows pc by voice"),
   },
   {
     name: "AI/LLM 模型与应用",
@@ -515,6 +517,8 @@ export const CATEGORIES: Category[] = [
         "ecommerce",
         "mall system",
         "payment system",
+        // 无 topics 的 1688 电商 agent skill（2026-12-27：next-1688/1688-shopkeeper）
+        "1688",
       ),
   },
   {
@@ -637,7 +641,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的实时海面/沙滩 WebGPU 模拟（2026-12-20：Zicore/swash）
       inText(r, "ocean, surf and sand") ||
       // 无 topics 的 three.js 游戏与短片（2026-12-24：JasonMichalas/stillbreak、Andretuta/carcara）
-      inText(r, "bmx game", "filme 3d"),
+      inText(r, "bmx game", "filme 3d") ||
+      // 无 topics 的 Rust/Vulkan 历史 RPG（2026-12-27：SamG-Coder/EnglandRPG）
+      inText(r, "first-person rpg"),
   },
   {
     name: "安全与密码学",

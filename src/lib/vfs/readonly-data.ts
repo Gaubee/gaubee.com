@@ -39353,5 +39353,86 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
         "github"
       ]
     }
+  },
+  {
+    "path": "src/content/events/01997.github-daily-2026-12-25.md",
+    "collection": "events",
+    "filename": "01997.github-daily-2026-12-25.md",
+    "id": {
+      "seq": "01997",
+      "slug": "github-daily-2026-12-25",
+      "stem": "01997.github-daily-2026-12-25"
+    },
+    "title": "GitHub 日报：2026-12-25",
+    "date": "2026-12-25T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 2 个（总数 1958）。 yetone/alma — AI agent harness 与 herdr 的 GUI 客户端：macOS、Windows、Linux、iPhone 与 Android 五端。 GoogleChrome/modern-web-guidance — 让编码 agent 跟上最新…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-25",
+      "date": "2026-12-25T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01998.x-daily-2026-12-25.md",
+    "collection": "events",
+    "filename": "01998.x-daily-2026-12-25.md",
+    "id": {
+      "seq": "01998",
+      "slug": "x-daily-2026-12-25",
+      "stem": "01998.x-daily-2026-12-25"
+    },
+    "title": "X 日报：2026-12-25",
+    "date": "2026-12-25T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "做了个小 webapp 来生成自带语法高亮的 webfont 🎨。大约只多 10-20 kB。 靠的是 OpenType 里那些强得离谱的能力。做不了多行注释，其他都覆盖了。 被字体的能力惊到了，于是有了 Geist Markdown 到处都能跑，基于 Geist，去把它 mark 得到处都是吧 :) https:…",
+    "metadata": {
+      "title": "X 日报：2026-12-25",
+      "date": "2026-12-25T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/01999.x-daily-2026-12-24.md",
+    "collection": "events",
+    "filename": "01999.x-daily-2026-12-24.md",
+    "id": {
+      "seq": "01999",
+      "slug": "x-daily-2026-12-24",
+      "stem": "01999.x-daily-2026-12-24"
+    },
+    "title": "X 日报：2026-12-24",
+    "date": "2026-12-24T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "@magpie router OpenDesign 的 Kimi3.2 flash 和 Kimi3.2 flash ECO 的计价做了吗",
+    "metadata": {
+      "title": "X 日报：2026-12-24",
+      "date": "2026-12-24T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
   }
 ];
