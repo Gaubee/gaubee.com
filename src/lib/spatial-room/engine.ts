@@ -219,6 +219,8 @@ const HOST_STATS_KEYS = [
   "roomCoastCull",
   "roomOcean",
   "roomVilla",
+  "roomFoliage",
+  "roomFoliageSky",
 ];
 
 interface Pose {
@@ -592,6 +594,7 @@ class GelatinRoomEngine implements RoomEngine {
   private world?: RoomWorld;
   private villa?: VillaSceneLike;
   private annexTimer = 0;
+  private foliageSkyTimer = 0;
 
   private width = 1;
   private height = 1;
@@ -1027,6 +1030,7 @@ class GelatinRoomEngine implements RoomEngine {
     this.setInteractive(true);
     this.notifyBookState();
     this.scheduleAnnexLoad();
+    this.scheduleFoliageSkyMap();
     report(100, "准备就绪");
     this.options.signal?.addEventListener("abort", this.handleAbort, { once: true });
     if (import.meta.env.DEV) {
@@ -1074,6 +1078,43 @@ class GelatinRoomEngine implements RoomEngine {
         if (!this.destroyedState) this.updateHostStats();
       });
     }, 450);
+  }
+
+  /**
+   * 首屏就绪后异步烘焙海岸地被/低矮灌丛的天空可见度图（`bakeScatterSkyMap`）：
+   * 屋檐/挑檐/树冠正下方的散射叶片在环境天光上自然变暗（直射阳光与阴影不变），
+   * 不会让沙滩与房屋脚下的草/灌木显得“自带发光”。高树冠层已在场景里
+   * `receiveSkyMap:false` 主动排除，只作用于贴地植被。
+   */
+  private scheduleFoliageSkyMap(): void {
+    const win = this.host.ownerDocument.defaultView;
+    const viewer = this.renderer?.getViewer?.();
+    if (!win || !viewer || this.software) return;
+    if (viewer.backend !== "webgpu") return;
+    win.clearTimeout(this.foliageSkyTimer);
+    this.host.dataset.roomFoliageSky = "pending";
+    this.foliageSkyTimer = win.setTimeout(() => {
+      this.foliageSkyTimer = 0;
+      if (this.destroyedState) return;
+      const run = async (): Promise<void> => {
+        if (this.destroyedState) return;
+        try {
+          const map = await viewer.bakeScatterSkyMap({
+            bounds: [-46, -34, 46, 48],
+            resolution: 96,
+            samples: 16,
+            strength: 0.85,
+            maxDistance: 36,
+            groundHeight: coastHeightAt,
+          });
+          if (this.destroyedState) return;
+          this.host.dataset.roomFoliageSky = map ? "baked" : "off";
+        } catch {
+          if (!this.destroyedState) this.host.dataset.roomFoliageSky = "off";
+        }
+      };
+      void run();
+    }, 1400);
   }
 
   // ----- Assets / scene helpers ---------------------------------------------
@@ -4704,6 +4745,10 @@ class GelatinRoomEngine implements RoomEngine {
       win.clearTimeout(this.annexTimer);
       this.annexTimer = 0;
     }
+    if (win && this.foliageSkyTimer) {
+      win.clearTimeout(this.foliageSkyTimer);
+      this.foliageSkyTimer = 0;
+    }
     this.villa?.dispose();
     this.villa = undefined;
     this.world?.dispose();
@@ -5059,6 +5104,12 @@ class GelatinRoomEngine implements RoomEngine {
     this.host.dataset.roomCoast = coastStats
       ? `terrain:${coastStats.terrainTriangles},rocks:${coastStats.rockCount},palms:${coastStats.palmCount},bushes:${coastStats.bushCount},trees:${coastStats.treeCount},fish:${coastStats.fishCount}`
       : "";
+    const foliage = this.world?.coast.foliage;
+    if (foliage) {
+      this.host.dataset.roomFoliage = `layers:${foliage.layers},near:${foliage.nearInstances},far:${foliage.farInstances},instances:${foliage.instances},species:${foliage.species.split(",").length}`;
+    } else {
+      delete this.host.dataset.roomFoliage;
+    }
     const coastCull = this.world?.coast.cull;
     if (coastCull) {
       this.host.dataset.roomCoastCull = `${coastCull.visibleChunks}/${coastCull.chunkCount}:${coastCull.visibleTriangles}/${coastCull.totalTriangles}`;

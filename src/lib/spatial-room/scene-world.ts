@@ -447,6 +447,9 @@ export function createRoomWorld(
 
   // ---- Coast -------------------------------------------------------------
   const coast = createCoastScene({ software });
+  if (coast.scatterLayers.length > 0) {
+    coast.root.userData.gelatinScatterLayers = coast.scatterLayers;
+  }
   root.add(coast.root);
   const ocean = coast.water;
   const contactShadow = createContactShadowTexture(disposables);

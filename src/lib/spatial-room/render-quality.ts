@@ -19,6 +19,8 @@ export const ROOM_RENDER_QUALITY = {
   ssr: true,
   shadows: true,
   shadowSize: 2048,
+  /** 纹理紧凑分页：把 ≤1024px 的材质贴图拆到独立小页，避免整组被 2K 大页放大（约省 1.3 GiB 显存）。 */
+  compactTextures: true,
   maxDpr: 2,
   interactive: false,
   continuous: false,

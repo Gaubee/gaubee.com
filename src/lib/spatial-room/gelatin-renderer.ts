@@ -389,9 +389,16 @@ export class RoomRenderer {
       waterLevel: options.ocean?.waterLevel ?? -0.62,
       exposure: this.toneMappingExposure,
     });
+    // 写实叶片散射层（由海岸场景挂在对象 userData.gelatinScatterLayers 上，静态一次性传入）。
+    const scatterLayers: Record<string, unknown>[] = [];
+    scene.traverse((object) => {
+      const layers = (object.userData as { gelatinScatterLayers?: unknown }).gelatinScatterLayers;
+      if (Array.isArray(layers)) scatterLayers.push(...(layers as Record<string, unknown>[]));
+    });
     return {
       objects,
       materials: options.materials ? [...options.materials] : [],
+      scatterLayers,
       lights,
       environment,
     };

@@ -1786,6 +1786,14 @@ test.describe("semantic fallback and lifecycle", () => {
       "data-room-coast",
       /^terrain:\d+,rocks:\d+,palms:\d+,bushes:\d+,trees:\d+,fish:\d+$/,
     );
+    // 写实叶片散射层（阶段 1）：17 层 alpha-cutout scatter，近/远距离环 LOD。
+    await expect(host).toHaveAttribute(
+      "data-room-foliage",
+      /^layers:17,near:\d+,far:\d+,instances:\d+,species:7$/,
+    );
+    await expect
+      .poll(() => host.getAttribute("data-room-foliage-sky"), { timeout: 15_000 })
+      .toBe("baked");
     await expect(host).toHaveAttribute("data-room-decor", /fused-coast-study/);
     await expect(host).toHaveAttribute("data-room-decor", /ultra-water-terrain/);
     await expect(host).toHaveAttribute("data-room-decor", /iffth-ocean/);

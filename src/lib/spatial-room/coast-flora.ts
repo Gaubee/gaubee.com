@@ -13,7 +13,7 @@ export interface CoastPlantGeometry {
   normals: Float32Array;
   colors: Float32Array;
   indices: Uint32Array;
-  /** 风摆权重（0..1，按顶点高度推导）与随机相位种子。 */
+  /** 风摆权重（0..1，按顶点高度推导）。 */
   sway?: Float32Array;
 }
 
@@ -87,7 +87,12 @@ function createPlantBuilder(): {
       sway,
     };
   }
-  return { point, quad, cap: (a, b, c) => indices.push(a, b, c), mesh };
+  return {
+    point,
+    quad,
+    cap: (a, b, c) => indices.push(a, b, c),
+    mesh,
+  };
 }
 
 /** 上游 palmBlade：每 5 段插入一次分叉（细节级），羽状叶随叶龄下垂并局部枯黄。 */
@@ -324,12 +329,26 @@ function palmStem(
  * - `buildCoastPalm(true)`：中景细节（2352 顶点/2086 三角形）
  * - `buildCoastPalm(true, true)`：近景 + 根系（2982 顶点/3022 三角形）
  */
+const PALM_BEND = (t: number): number =>
+  3.45 * t - 1.34 * t * t + 0.43 * Math.sin(t * Math.PI) - 0.078 * Math.sin(t * Math.PI * 2);
+
+/** 仅树干（阶段 1 写实叶片卡片替换旧多边形叶片后的棕榈骨架）。 */
+export function buildCoastPalmTrunk(detailed = true, close = false): CoastPlantGeometry {
+  const geo = createPlantBuilder();
+  palmStem(geo, PALM_BEND, detailed, close);
+  return geo.mesh();
+}
+
+/** 棕榈树冠卡片挂点（本地坐标，与 palmStem 的弯曲顶部一致）。 */
+export function coastPalmCrownAnchor(): [number, number, number] {
+  return [PALM_BEND(1), 11.14, 0];
+}
+
 export function buildCoastPalm(detailed = true, close = false): CoastPlantGeometry {
   const geo = createPlantBuilder();
   const random = randomStream(130);
   const blade = randomStream(239);
-  const bend = (t: number): number =>
-    3.45 * t - 1.34 * t * t + 0.43 * Math.sin(t * Math.PI) - 0.078 * Math.sin(t * Math.PI * 2);
+  const bend = PALM_BEND;
   palmStem(geo, bend, detailed, close);
   const fronds = 18;
   for (let j = 0; j < fronds; j += 1) {
@@ -686,7 +705,7 @@ export function buildCoastUplandBrush(detail = true): CoastPlantGeometry {
 }
 
 /** 海岸树（上游 coastalTree(near)）：短干宽冠，叶簇贴近枝端。 */
-export function buildCoastCoastalTree(near = true): CoastPlantGeometry {
+export function buildCoastCoastalTree(near = true, foliage = true): CoastPlantGeometry {
   const geo = createPlantBuilder();
   const rng = randomStream(11021);
   const bark = [0.094, 0.064, 0.043];
@@ -726,6 +745,7 @@ export function buildCoastCoastalTree(near = true): CoastPlantGeometry {
     const y = 1.42 + 0.74 * rng() - 0.42 * reach;
     const limb = near ? ring(0.38 * x + 0.16, 0.93, 0.51 * z, 0.059, stem[1]!, 0.43) : stem[1]!;
     ring(x, y, z, 0.035, limb, 0.67);
+    if (!foliage) continue;
     const green = [
       [0.017, 0.071, 0.023],
       [0.063, 0.128, 0.026],
@@ -800,7 +820,7 @@ function cloudForestColor(encoded: number[]): number[] {
 }
 
 /** 云林三层 LOD（上游 cloudForest(detail)：0=远景 198 三角形，1=中景 366，2=近景 10000）。 */
-export function buildCoastCloudForest(detail: 0 | 1 | 2 = 1): CoastPlantGeometry {
+export function buildCoastCloudForest(detail: 0 | 1 | 2 = 1, foliage = true): CoastPlantGeometry {
   const g = createPlantBuilder();
   const close = detail === 2;
   const mid = detail >= 1;
@@ -1048,6 +1068,7 @@ export function buildCoastCloudForest(detail: 0 | 1 | 2 = 1): CoastPlantGeometry
       g.quad(elbow, elbow + 1, end + 1, end);
     }
     for (let j = 0; j < 4; j += 1) {
+      if (!foliage) break;
       const az = a + 1.571 * j + 0.49 * rand();
       const d = 0.22 + 0.29 * rand();
       const point: Vec3 = [x + d * Math.cos(az), y + 0.54 * rand() - 0.32, z + d * Math.sin(az)];

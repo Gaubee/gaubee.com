@@ -130,3 +130,13 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 - 兼容性验证：`pnpm -w run check` 0 errors / 3 既有 warnings；空间单测 26 文件 / 165 项通过；空间 E2E 40 passed / 8 skipped（Chrome 通道）。
 - 构建预算：递归依赖因 1.9.0 新模块（`bake/lighting.mjs`、`gpu/renderer-ops.mjs`、`gpu/ltc-decals.mjs`、`field/band-limit.mjs` 等）由 947,298 增至 **1,100,976 B gzip**（+153,678 B）；`scripts/check-spatial-budget.ts` 的递归上限随之从 1 MiB 调到 1.25 MiB（1,310,720 B）继续兜底（HTML 48,517/51,200、单 CSS gzip 23,471/25,600、入口 gzip 7,861/8,192 不变）。
 - 许可与来源记录不变（Villa Nova 仍受 Lotlight Studio Asset licence 1.0 约束，仅作为完成项目集成部分分发）。
+
+## 植被着色器专项：alpha-cutout 叶片卡片 + 散射实例化（2026-12-26，阶段 1）
+
+- **叶片图集 `coast-foliage-atlas.ts`**：纯 JS 512² RGBA（4×2 格 / 128×256），8 种叶片：棕榈羽状叶、滨岸扇叶、海葡萄圆叶、沙丘草穗、雨林冠层枝叶、高地灌木枝、三角梅苞片、阔叶；SDF 抗锯齿绘制，透明区 RGB 填基色避免过滤黑边；`srgb:true` raw rgba 上传只占 1 层外部纹理（≤1024 px，不触发纹理数组降档）。
+- **叶片卡片 `coast-foliage.ts`**：`addCard` 分段弯曲叶片卡（逐环法线、收腰、前弯、sway 0.04→0.95、顶点色明暗）；`buildPalmCrownLods` 近 18 叶×4 段 / 远 10 叶×2 段；`buildFoliageTemplates` 12 套近/远叶簇模板；`packFoliageInstances` 走 `packCompactScatterFlat`（32 B/实例：全向 quat + RGB555 tint + 8 bit bend + 8 bit seed）；`foliageMaterialInput` = `alphaMode:"MASK"`、`alphaCutoff:0.42`、`doubleSided:true`、`wind:0.42`、`windFreq:1.15`（透光由引擎 `leafLighting` 的 `through` 提供，未启用 `sss` 以免触发全局 SSS trait）。
+- **场景接线 `coast-scene.ts`**：树干改为 `buildCoastPalmTrunk` / `buildCoastCoastalTree(foliage=false)` / `buildCoastCloudForest(foliage=false)` 合并网格（`coast-trunk` FieldMaterial + 树皮噪声细节）；叶簇全部走 scatter；棕榈树冠挂在 `coastPalmCrownAnchor()`（随 yaw/scale/heightScale 变换），其余按 `cardLift * heightScale` 抬到树冠/灌木高度；前景灌木/三角梅/草簇迁出 `VILLA_FOOTPRINT` 到沙滩前沿与两翼。
+- **17 层 scatter LOD**：7 近层（`maxDistance:38, rangeFromOrigin:true`，`castShadow:true`）+ 6 对应远环（`minDistance:38`，共享同一份 records 缓冲，不重复打包）+ 4 远景全量层（`maxDistance:0`）+ 高地灌木远环；高树冠层 `receiveSkyMap:false`。数值：`near:295 / far:418 / instances:713 / layers:17 / species:7`（`data-room-foliage`）。
+- **天空可见度图**：首屏就绪 1.4 s 后 `viewer.bakeScatterSkyMap({bounds:[-46,-34,46,48],resolution:96,samples:16,strength:0.85,maxDistance:36,groundHeight:coastHeightAt})`，约 230–380 ms，`data-room-foliage-sky: pending→baked`；贴地散射在檐口/树冠下环境天光自然变暗，直射阳光与阴影不变。
+- **纹理显存**：`render-quality.ts` 开 `compactTextures:true`，纹理数组从 `2048²×34 层` 拆成 `2048²×9 层 + 1024²×17 层`，`texture-atlas-enlarged` 警告消失。
+- **测试/验证**：`pnpm -w run check` 0 errors/3 既有 warnings；空间单测 27 文件 / 171 项（新增 `coast-foliage.test.ts` 6 项）；空间 E2E 40 passed / 8 skipped（Chrome 硬件 WebGPU，新增 `data-room-foliage` 与 `data-room-foliage-sky=baked` 断言）；构建预算 HTML 48,517/51,200、CSS gzip 23,471/25,600、入口 gzip 7,861/8,192、递归 gzip 1,107,055/1,310,720；生产预览 43233 实测 `foliage`/`foliageSky=baked`/`coastCull=67/187:242934/330940`/`villa=core+annex`/0 error；帧率海边/看海 60.2–60.4 fps，室内默认视角 42–43 fps 与 HEAD 基线一致（既有 SSR 室内开销，非本轮回退）。
