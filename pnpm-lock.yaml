@@ -48,8 +48,8 @@ importers:
         specifier: ^6.43.6
         version: 6.43.6
       '@gelatin/engine':
-        specifier: 1.7.4
-        version: 1.7.4
+        specifier: 1.9.0
+        version: 1.9.0
       '@lezer/common':
         specifier: ^1.5.2
         version: 1.5.2
@@ -713,8 +713,8 @@ packages:
   '@fontsource-variable/ibm-plex-sans@5.2.8':
     resolution: {integrity: sha512-n5PF2iFa0CZT0QYTPzxvZ39opC9LnU0zdoRccoADbs+Dtsd+lbXOZF7RNuIPHcQX1dKjF63sxnRImQIB5eD0Ag==}
 
-  '@gelatin/engine@1.7.4':
-    resolution: {integrity: sha512-VlZ2hpquJcPsTY2BmCqkkToFQxTD2D20mx82+4Z+Jj6PGeKAaFiRUZBx3XnLZH5EQV7WDa9FbSBuCAPFRbB52Q==}
+  '@gelatin/engine@1.9.0':
+    resolution: {integrity: sha512-tlkZI/3JGsHl3Y01Jq4q66qgE+rUD+NipQ6Z9s6Ync0vVCs0VoRjgIzF0GOD0KC1Oh5FeKxE7qEIhmh6ubFAjg==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
@@ -3157,7 +3157,7 @@ snapshots:
 
   '@fontsource-variable/ibm-plex-sans@5.2.8': {}
 
-  '@gelatin/engine@1.7.4': {}
+  '@gelatin/engine@1.9.0': {}
 
   '@img/sharp-darwin-arm64@0.33.5':
     optionalDependencies:

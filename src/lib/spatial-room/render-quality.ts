@@ -1,5 +1,5 @@
 /**
- * 书房+海岸的渲染画质基线（2026-12-21，按 @gelatin/engine 1.7.4 文档显式开启基础画质）：
+ * 书房+海岸的渲染画质基线（2026-12-21，按 @gelatin/engine 1.7.4 文档显式开启基础画质；2026-12-26 引擎已升 1.9.0，此项保持并作为后续写实光照能力入口）：
  * - 最高档 `quality: "cinema"`（cookbook recipe 17），并显式固定 `antialias: true` / `msaa: 4` /
  *   `taa: false`（文档：taa 会以 1× 时间抗锯齿替代 4× MSAA，需要 4× MSAA 时必须 `taa: false, msaa: 4`）。
  * - `ssao` + `ssgi` + `ssr` + `shadows` 全部显式开启（引擎 WebGpuCinemaRenderer 默认 ssr:false，需显式 true）。

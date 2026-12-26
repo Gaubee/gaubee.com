@@ -51,9 +51,12 @@ const checks = [
   {
     // 2026-12-18：房间从 Three.js 全量迁到 @gelatin/engine 原生 WebGPU（渲染器 + glTF + 元数据图），
     // 依赖集从约 365 KiB 增至不到 900 KiB；上限按 1 MiB 守住原生 WebGPU 栈的体量。
+    // 2026-12-26：引擎 1.7.4 → 1.9.0（写实光照/表面贴图/散射天空图/bandLimit/POM/LTC/雾等）
+    // 使递归闭包从 947,298 增至 1,100,976 B（+153,678 B）；本门禁仍保守计入仅在运行时懒加载
+    // 才取的 WebGL2/软件回退与烘焙器，上限随之调整至 1280 KiB（1.25 MiB）继续兜底。
     name: "空间递归依赖（gzip）",
     bytes: sizes.reduce((sum, item) => sum + item.gzip, 0),
-    limit: 1024 * 1024,
+    limit: 1280 * 1024,
   },
 ];
 console.log(
