@@ -105,3 +105,10 @@
 - [x] 预算：空间递归依赖 1,100,976 B（+153,678 B），递归上限由 1 MiB 调至 1.25 MiB；其余门禁不变。
 - [x] 验证：`check` 0 errors；空间单测 26/165；空间 E2E 40/8；`pnpm build` + 预算门禁通过。
 - [x] 文档：`static/reader3d/README.md` 增补 1.9.0 升级章节；`TODO.md` 与 spec R8 / tasks 记录；后续按阶段推进植被着色器与整体优化计划。
+
+## 阶段 1–3 植被着色器与画质/运行时优化（2026-12-26）
+
+- [x] 阶段 1：`coast-foliage-atlas.ts`（512² 8 单元叶片图集）+ `coast-foliage.ts`（卡片模板/四元数/scatter 打包/材质/17 层构造函数）+ `coast-scene.ts`（全部植被改 17 层 scatter LOD、前景迁出别墅足迹、树干噪声）+ `gelatin-renderer.ts`/`scene-world.ts`/`engine.ts` 注入与 `data-room-foliage`/`roomFoliageSky`；`bakeScatterSkyMap` 首屏后异步烘焙；`compactTextures:true` 拆分 2K/1K 纹理页。
+- [x] 阶段 2：`ROOM_RENDER_QUALITY` 启用 `anisotropy:16`，书册/键盘/壁纸纹理各向异性跟随；其余强特性实测超 60fps 红线或视觉不达标，记录取舍暂不启用。
+- [x] 阶段 3：清理临时探针脚本与 /tmp 产物；生产预览与构建预算门禁复验；确认临时其后才 `/reader/spatial-room.js` 入口无回归。
+- [x] 验证：`check` 0 errors；空间单测 27 文件 / 171 项；空间 E2E 40 passed / 8 skipped（Chrome）；`pnpm build` 预算全通过；生产预览 43233 多视角截图与诊断通过。

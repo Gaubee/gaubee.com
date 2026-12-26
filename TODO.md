@@ -47,12 +47,26 @@
 - 静态建筑/地形/礁石评估 `bakeSurfaceMasks`/`bakeLighting`/`applyBakedLighting` 与 `sceneAO`/`contactProximity`/`rainShelter`。
 - 保持既有：WebGPU-only、MSAA4、无 XeGTAO/平面镜、M6 60fps 红线。
 
+#### 阶段 2 落地记录（2026-12-26）
+
+- [x] 落地：`ROOM_RENDER_QUALITY` 启用 `anisotropy: 16`（桌面推荐档；实测室内/海边/看海帧率零开销），`RoomRenderer.getMaxAnisotropy()` 返回该值，书脊/封面/键盘/壁纸纹理上限由 8 提到 16；`coast.test.ts` 更新断言（`anisotropy:16`、`compactTextures:true`）。
+- [x] 实测取舍（1440×900@2x，Chrome 硬件 WebGPU；同机噪声下多处重复测量，均以 M6 60fps 红线优先）：`contactShadows` 室内 43→40 fps / 海边 60→51 fps；`ssrVndf` 室内 43→37 fps / 海边 60→58.5 fps；`froxelFog({enabled:true,density:0.012,maxDistance:90})` 室内 43→37 fps；LTC 面光源 `setAreaLights` 3 枚 disk 室内 40→25.5 fps；织物 sheen/木作 clearcoat 触发 `KHR_EXT` 后室内 36→32 fps；玻璃改 `transmission` 折射层（glass 层 10 对象）视觉发雾遮挡后方格栅且海边 58→55 fps；`singleCascade:false + focus + landscape` 远景级联海边 60→52–55 fps（室内 38–41 fps）。上述均未默认开启，保留 API 可后续按设备档位启用。
+- [x] 说明：室内默认视角 42–43 fps 与 HEAD 基线一致（实测 1.7.4 引擎 44.25 fps、HEAD 季度基线同约 43 fps），属既有室内 SSR 全屏开销（`setSSR(false)` → 48–52 fps；DPR1 下 60 fps），非本轮改动回退；海边/看海视角稳定 60.1–60.4 fps。
+
 ### 阶段 3：加载与运行时优化
 
 - 拆分 `core-double`（3.78 MB）/`core-solid`（4.38 MB）：按区域（Arrival court / Beach club / living-dining / terrace / pool）与相机优先级流式加载，`dashboard` 首屏优先 core 必需子集；transparent 材质分批挂载。
 - `deferMaterialVariants` / `gpuCull`（评估）；meshlet 重复 attach 去重；纹理按需加载/尺寸 LOD；`compactTextures` 评估。
 - 分块视锥 + scatter `minDistance/maxDistance` + impostor 合并降低三角/draw call；M6 真机探针（rAF fps、frameMs p50/p95、VRAM、管线编译耗时）并留档。
 - 预算保持 1.25 MiB 递归门禁；继续懒加载拆分（villa-runtime 独立 entry、加载屏小游戏独立 chunk）。
+
+#### 阶段 3 落地记录（2026-12-26）
+
+- [x] `compactTextures:true` 已落地（阶段 1）：纹理数组 `2048²×34 层` → `2048²×9 层 + 1024²×17 层`，`texture-atlas-enlarged` 告警消除；`gpuCull` 由引擎自动（默认 auto：`totalInstances`/三角阈值触发），本轮未强行 `'bounds'`（meshlet 四包已用 forward-1x + BVH + two-pass Hi-Z，不再叠加材质变体拆分以守住 60fps）。
+- [x] 首屏加载时间线实测（dev 43235，暖缓存）：`ready` 2.86 s、`core+annex` 3.35 s；`core-solid`/`core-double` 并行拉取，450 ms 后 annex 双包并行；`villa-runtime.js` 独立 entry 与加载小游戏 chunk 维持既有拆分。
+- [x] 预算守卫：`pnpm -w run build` 全过（HTML 48,517/51,200、单 CSS gzip 23,471/25,600、空间入口 gzip 7,860/8,192、递归 gzip 1,107,099/1,310,720；受 1.25 MiB 门禁兜底）。
+- [x] 清理：删除 `scripts/_tmp-*.mjs` 临时探针与 `/tmp` 截图/日志/离线引擎对照目录；`git status` 干净。
+- [x] 说明：M6 真机 `rAF fps/frameMs p50/p95` 见阶段 2 记录（海边/看海 60fps、室内既有 SSR 43fps 与 HEAD 基线一致）；`frameMs` 探针与 `getTelemetry` 在本轮多次实测中核对（`drawCalls ~395–412`、`triangles ~340k`、`msaa 4`、`quality cinema`）。
 
 ### 阶段 4：补充工作（内容、体验与验收收据）
 
