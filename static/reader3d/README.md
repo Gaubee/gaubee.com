@@ -134,6 +134,7 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 ## 植被着色器专项：alpha-cutout 叶片卡片 + 散射实例化（2026-12-26，阶段 1）
 
 - **叶片图集 `coast-foliage-atlas.ts`**：纯 JS 512² RGBA（4×2 格 / 128×256），8 种叶片：棕榈羽状叶、滨岸扇叶、海葡萄圆叶、沙丘草穗、雨林冠层枝叶、高地灌木枝、三角梅苞片、阔叶；SDF 抗锯齿绘制，透明区 RGB 填基色避免过滤黑边；`srgb:true` raw rgba 上传只占 1 层外部纹理（≤1024 px，不触发纹理数组降档）。
+  - 2026-12-27 修复：`palmFrond` 初版画成 13 对宽卵形叶、几乎糊满整格（椰子树形似蕨类），已改为弯曲叶轴 + 22 对细窄尖锐羽片（中段最长、外段微垂、羽片间留透明缝隙、逐片色调微差），alpha 覆盖率 0.576 → 0.449；`coast-foliage.test.ts` 增补逐行多段 alpha 与覆盖率区间断言。
 - **叶片卡片 `coast-foliage.ts`**：`addCard` 分段弯曲叶片卡（逐环法线、收腰、前弯、sway 0.04→0.95、顶点色明暗）；`buildPalmCrownLods` 近 18 叶×4 段 / 远 10 叶×2 段；`buildFoliageTemplates` 12 套近/远叶簇模板；`packFoliageInstances` 走 `packCompactScatterFlat`（32 B/实例：全向 quat + RGB555 tint + 8 bit bend + 8 bit seed）；`foliageMaterialInput` = `alphaMode:"MASK"`、`alphaCutoff:0.42`、`doubleSided:true`、`wind:0.42`、`windFreq:1.15`（透光由引擎 `leafLighting` 的 `through` 提供，未启用 `sss` 以免触发全局 SSS trait）。
 - **场景接线 `coast-scene.ts`**：树干改为 `buildCoastPalmTrunk` / `buildCoastCoastalTree(foliage=false)` / `buildCoastCloudForest(foliage=false)` 合并网格（`coast-trunk` FieldMaterial + 树皮噪声细节）；叶簇全部走 scatter；棕榈树冠挂在 `coastPalmCrownAnchor()`（随 yaw/scale/heightScale 变换），其余按 `cardLift * heightScale` 抬到树冠/灌木高度；前景灌木/三角梅/草簇迁出 `VILLA_FOOTPRINT` 到沙滩前沿与两翼。
 - **17 层 scatter LOD**：7 近层（`maxDistance:38, rangeFromOrigin:true`，`castShadow:true`）+ 6 对应远环（`minDistance:38`，共享同一份 records 缓冲，不重复打包）+ 4 远景全量层（`maxDistance:0`）+ 高地灌木远环；高树冠层 `receiveSkyMap:false`。数值：`near:295 / far:418 / instances:713 / layers:17 / species:7`（`data-room-foliage`）。

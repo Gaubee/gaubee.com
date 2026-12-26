@@ -237,57 +237,100 @@ function pointOn(ax: number, ay: number, bx: number, by: number, t: number): [nu
   return [ax + (bx - ax) * t, ay + (by - ay) * t];
 }
 
+/** 沿二次贝塞尔叶轴取点（叶轴轻微弯向一侧）。 */
+function quadPoint(
+  ax: number,
+  ay: number,
+  cx: number,
+  cy: number,
+  bx: number,
+  by: number,
+  t: number,
+): [number, number] {
+  const u = 1 - t;
+  return [u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by];
+}
+
 function cellPalmFrond(cell: CellCanvas): void {
   const { w, h } = cell;
-  // 羽状叶：叶轴自下而上，两侧羽片斜向上展开（底部在下=叶柄端）。
+  // 椰子羽状叶：细长叶轴自下而上，两侧密排 22 对细窄尖锐羽片（外段微垂），
+  // 羽片间留透明缝隙，避免整片糊成宽叶/蕨叶轮廓。
   const baseX = w * 0.5;
   const baseY = h * 0.985;
-  const tipX = w * 0.51;
+  const ctrlX = w * 0.535;
+  const ctrlY = h * 0.52;
+  const tipX = w * 0.505;
   const tipY = h * 0.03;
-  drawStem(cell, baseX, baseY, tipX, tipY, 2.2, BARK);
-  const pairs = 13;
+  // 叶轴：三段胶囊随弯度递减半径。
+  const a1 = quadPoint(baseX, baseY, ctrlX, ctrlY, tipX, tipY, 0.25);
+  const a2 = quadPoint(baseX, baseY, ctrlX, ctrlY, tipX, tipY, 0.5);
+  const a3 = quadPoint(baseX, baseY, ctrlX, ctrlY, tipX, tipY, 0.76);
+  drawStem(cell, baseX, baseY, a1[0], a1[1], 2.1, BARK);
+  drawStem(cell, a1[0], a1[1], a2[0], a2[1], 1.8, BARK);
+  drawStem(cell, a2[0], a2[1], a3[0], a3[1], 1.5, BARK);
+  drawStem(cell, a3[0], a3[1], tipX, tipY, 1.2, BARK);
+  const pairs = 22;
   for (let i = 0; i < pairs; i += 1) {
-    const t = 0.07 + (i / (pairs - 1)) * 0.86;
-    const [px, py] = pointOn(baseX, baseY, tipX, tipY, t);
-    const spread = Math.sin(Math.PI * Math.min(1, t * 1.05)) ** 0.45;
-    const len = w * (0.14 + 0.4 * spread);
-    const drop = lerp(0.85, 0.24, t); // 叶尖处更向上（v 向下为正）
-    const ang = lerp(0.62, 0.3, t); // 与叶轴夹角
-    const toneT = t;
+    const t = 0.045 + (i / (pairs - 1)) * 0.91;
+    const [px, py] = quadPoint(baseX, baseY, ctrlX, ctrlY, tipX, tipY, t);
+    // 羽片全长：中段最长，基部与梢部收短（椰叶纺锤形轮廓）。
+    const spread = Math.sin(Math.PI * Math.min(1, 0.08 + t * 0.94)) ** 0.55;
+    const jitter = 0.9 + (0.12 * ((i * 5) % 3)) / 2;
+    const len = w * (0.115 + 0.33 * spread) * jitter;
+    // 羽片相对水平线的上扬角：基部略平展，梢部更贴轴向上。
+    const angle = lerp(0.42, 1.06, t) + 0.05 * Math.sin(i * 1.7);
+    // 颜色：基部稍暗、梢部更亮；逐片微差。
+    const tone = 0.82 + 0.18 * spread + 0.06 * Math.sin(i * 2.3);
     for (const sign of [-1, 1]) {
-      const ox = sign * len * Math.cos(ang);
-      const oy = -len * Math.sin(ang) * (1 - drop * 0.4) + len * 0.2 * drop;
-      const tipOff = 0.35;
-      const bx = px + ox;
-      const by = py + oy;
-      const base = mixRgb(LEAF_DARK, LEAF_MID, toneT * 0.7 + 0.1 * (sign > 0 ? 1 : 0));
-      const tip = mixRgb(LEAF_MID, LEAF_LIGHT, 0.45 + 0.3 * toneT);
+      const dx = Math.cos(angle);
+      const dy = -Math.sin(angle);
+      const midX = px + sign * len * 0.56 * dx;
+      const midY = py + len * 0.56 * dy;
+      // 外段微垂：上扬角减小，羽片尖自然下落。
+      const droop = 0.34 + 0.1 * Math.sin(i * 0.9);
+      const tx = px + sign * len * Math.cos(angle - droop);
+      const ty = py + len * Math.sin(angle - droop);
+      const half = w * (0.025 + 0.011 * spread);
+      const baseCol = mixRgb(LEAF_DARK, LEAF_MID, clamp01(tone * 0.46 + t * 0.2));
+      const tipCol = mixRgb(LEAF_MID, LEAF_LIGHT, clamp01(0.34 + 0.42 * t + 0.1 * tone));
       drawBlade(cell, {
-        ax: px - sign * 1.2,
-        ay: py + 1.5,
-        bx: bx + sign * 1.5,
-        by: by - 1.5,
-        width: w * (0.046 + 0.014 * spread),
-        colorBase: base,
-        colorTip: tip,
-        profile: 0.5,
-        vein: 0.35,
+        ax: px + sign * 0.6,
+        ay: py + 0.4,
+        bx: midX,
+        by: midY,
+        width: half,
+        colorBase: baseCol,
+        colorTip: mixRgb(baseCol, tipCol, 0.55),
+        profile: 0.82,
+        vein: 0.28,
       });
-      void tipOff;
+      drawBlade(cell, {
+        ax: midX - sign * 0.5,
+        ay: midY + 0.2,
+        bx: tx,
+        by: ty,
+        width: half * 0.74,
+        colorBase: mixRgb(baseCol, tipCol, 0.55),
+        colorTip: tipCol,
+        profile: 0.88,
+        vein: 0.22,
+      });
     }
   }
-  // 顶梢小叶
-  drawBlade(cell, {
-    ax: tipX,
-    ay: tipY + h * 0.06,
-    bx: tipX,
-    by: tipY - 1,
-    width: w * 0.05,
-    colorBase: LEAF_MID,
-    colorTip: LEAF_LIGHT,
-    profile: 0.5,
-    vein: 0.3,
-  });
+  // 顶梢小叶（两片并拢）。
+  for (const sign of [-1, 1]) {
+    drawBlade(cell, {
+      ax: tipX,
+      ay: tipY + h * 0.075,
+      bx: tipX + sign * w * 0.045,
+      by: tipY - 1,
+      width: w * 0.03,
+      colorBase: LEAF_MID,
+      colorTip: LEAF_LIGHT,
+      profile: 0.85,
+      vein: 0.2,
+    });
+  }
 }
 
 function cellBushSpray(cell: CellCanvas): void {

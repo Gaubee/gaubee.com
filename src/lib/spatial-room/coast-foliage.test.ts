@@ -23,6 +23,26 @@ describe("海岸写实植被图集与叶片卡片（阶段 1）", () => {
     expect(a.width).toBe(512);
     expect(a.height).toBe(512);
     expect(Array.from(a.rgba)).toEqual(Array.from(b.rgba));
+    // 棕榈羽状叶单元：细窄羽片在每行形成多段独立 alpha（不是整片宽叶），
+    // 且中部覆盖率达到细长椰叶的留缝特征（0.30–0.64）。
+    const palmCell = a.cells.palmFrond;
+    let palmLit = 0;
+    let rowRuns = 0;
+    for (let y = 0; y < 256; y += 1) {
+      let runs = 0;
+      let solid = false;
+      for (let x = 0; x < 128; x += 1) {
+        const alpha = a.rgba[((palmCell.row * 256 + y) * 512 + palmCell.col * 128 + x) * 4 + 3]!;
+        if (alpha > 128) palmLit += 1;
+        if (alpha > 128 && !solid) runs += 1;
+        solid = alpha > 128;
+      }
+      rowRuns += runs;
+    }
+    expect(palmLit / (128 * 256)).toBeGreaterThan(0.3);
+    expect(palmLit / (128 * 256)).toBeLessThan(0.64);
+    // 约 22 对羽片意味着中等高度的扫描行至少出现 5 段独立叶片（叶轴 + 两侧羽片间隙）。
+    expect(rowRuns / 256).toBeGreaterThan(4);
     let opaque = 0;
     let partial = 0;
     let empty = 0;
