@@ -643,7 +643,9 @@ export const CATEGORIES: Category[] = [
       // 无 topics 的 three.js 游戏与短片（2026-12-24：JasonMichalas/stillbreak、Andretuta/carcara）
       inText(r, "bmx game", "filme 3d") ||
       // 无 topics 的 Rust/Vulkan 历史 RPG（2026-12-27：SamG-Coder/EnglandRPG）
-      inText(r, "first-person rpg"),
+      inText(r, "first-person rpg") ||
+      // 无 topics 的代码电影工作室（2026-12-28：anomalyco/bloodshot）
+      inText(r, "code-first film", "film studio written in"),
   },
   {
     name: "安全与密码学",
