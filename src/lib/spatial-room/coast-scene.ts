@@ -1,21 +1,13 @@
 import {
+  buildCoastBush,
   buildCoastCloudForest,
   buildCoastCoastalTree,
-  buildCoastPalmTrunk,
-  coastPalmCrownAnchor,
+  buildCoastDuneGrass,
+  buildCoastPalm,
+  buildCoastSeaGrape,
+  buildCoastUplandBrush,
   type CoastPlantGeometry,
 } from "./coast-flora";
-import {
-  buildFoliageTemplates,
-  buildPalmCrownLods,
-  foliageMaterialInput,
-  foliageScatterLayer,
-  packFoliageInstances,
-  quatEulerYawTilt,
-  type CoastFoliageStats,
-  type FoliageMeshData,
-} from "./coast-foliage";
-import { createCoastFoliageAtlas } from "./coast-foliage-atlas";
 import { FieldMaterial } from "./coast-materials";
 import { buildCoastPier, coastPierDistance } from "./coast-pier";
 import { buildCoastRock, type CoastRockGeometry } from "./coast-rocks";
@@ -71,10 +63,6 @@ export interface CoastScene {
   dispose(): void;
   stats: CoastSceneStats;
   cull: CoastCullStats;
-  /** 写实叶片卡片散射层（RenderScatterInput[]，供 RoomRenderer 注入初始场景）。 */
-  scatterLayers: Record<string, unknown>[];
-  /** 叶片散射统计（诊断 data-room-foliage）。 */
-  foliage: CoastFoliageStats;
 }
 
 // ---- geometry merge helpers -------------------------------------------------
@@ -634,83 +622,30 @@ export function createCoastScene(options: {
   }
 
   // ---- dense tropical flora（ palms + understory + cloud forest ）----------
-  // 阶段 1（2026-12-26）：植被改为 alpha-cutout 叶片卡片 + compact scatter 实例（引擎 leafLighting +
-  // 4×MSAA 平滑 cutout + 原生 wSway 风摆 + 近/远距离环 LOD）；树干/枝干保留顶点色 FieldMaterial。
+  // 2026-12-27 植被分布重排（用户反馈）：
+  // - 沙滩（别墅沙盘、干沙滩与浅滩，高程 above < 1.5m）不再放置任何植物；
+  // - 所有植被迁到别墅后方与两翼的内陆坡地（above >= 1.5m），并按高程加权：
+  //   越高的坡面接受概率越大，高地灌木/云林密度明显高于低坡。
   const rng = createRng(0x51f15e);
-  const foliageAtlas = createCoastFoliageAtlas();
-  const foliageTemplates = buildFoliageTemplates(foliageAtlas);
-  const palmCrowns = buildPalmCrownLods(foliageAtlas);
-  // 树干：仅棕榈干（带根系）/ 海岸树干 / 云林树干（无多边形叶片）。
-  const palmTrunkClose = buildCoastPalmTrunk(true, true);
-  const palmTrunkMid = buildCoastPalmTrunk(true, false);
-  const palmTrunkLow = buildCoastPalmTrunk(false, false);
-  const coastalTrunkNear = software ? null : buildCoastCoastalTree(true, false);
-  const coastalTrunkFar = buildCoastCoastalTree(false, false);
-  const cloudTrunk0 = buildCoastCloudForest(0, false);
-  const cloudTrunk1 = buildCoastCloudForest(1, false);
-  const cloudTrunk2 = software ? null : buildCoastCloudForest(2, false);
+  const palmClose = buildCoastPalm(true, true);
+  const palmMid = buildCoastPalm(true, false);
+  const palmLow = buildCoastPalm(false, false);
+  const bushData = buildCoastBush(!software);
+  const seaGrapeData = buildCoastSeaGrape(!software);
+  // 上游 photo 版近景模板（detail=2）：露台边前景灌木/海葡萄使用密集分段与撕裂叶缘，避免低模观感。
+  const bushNearData = software ? bushData : buildCoastBush(true, true);
+  const seaGrapeNearData = software ? seaGrapeData : buildCoastSeaGrape(true, true);
+  const grassNearData = buildCoastDuneGrass(true);
+  const grassFarData = buildCoastDuneGrass(false);
+  const uplandData = buildCoastUplandBrush(!software);
+  const coastalNearData = buildCoastCoastalTree(true);
+  const coastalFarData = buildCoastCoastalTree(false);
+  const cloud1Data = buildCoastCloudForest(1);
+  const cloud0Data = buildCoastCloudForest(0);
+  const cloud2Data = software ? null : buildCoastCloudForest(2);
 
   const nearFloraParts: GeometryPart[] = [];
   const farFloraParts: GeometryPart[] = [];
-  const palmCrownAnchor = coastPalmCrownAnchor();
-
-  // 散射实例收集器：每物种一份（位置/缩放/四元数/bend/seed/tint），近/远模板共享同一份记录。
-  interface InstanceBucket {
-    positions: number[];
-    scales: number[];
-    quats: number[];
-    bends: number[];
-    seeds: number[];
-    tints: number[];
-  }
-  const makeBucket = (): InstanceBucket => ({
-    positions: [],
-    scales: [],
-    quats: [],
-    bends: [],
-    seeds: [],
-    tints: [],
-  });
-  const buckets = {
-    palmNear: makeBucket(),
-    palmFar: makeBucket(),
-    bushNear: makeBucket(),
-    bushFar: makeBucket(),
-    seaGrapeNear: makeBucket(),
-    seaGrapeFar: makeBucket(),
-    bougainvilleaNear: makeBucket(),
-    bougainvilleaFar: makeBucket(),
-    grassNear: makeBucket(),
-    grassFar: makeBucket(),
-    uplandNear: makeBucket(),
-    uplandFar: makeBucket(),
-    canopyNear: makeBucket(),
-    canopyFar: makeBucket(),
-  };
-  const pushInstance = (
-    bucket: InstanceBucket,
-    x: number,
-    y: number,
-    z: number,
-    scale: number,
-    quat: [number, number, number, number],
-    bend: number,
-    seed: number,
-    tint: [number, number, number],
-  ): void => {
-    bucket.positions.push(x, y, z);
-    bucket.scales.push(scale);
-    bucket.quats.push(quat[0], quat[1], quat[2], quat[3]);
-    bucket.bends.push(bend);
-    bucket.seeds.push(seed);
-    bucket.tints.push(tint[0], tint[1], tint[2]);
-  };
-  /** 叶色自然变化（暖绿/冷绿/黄绿），供 compact scatter RGB555 tint。 */
-  const leafTintFor = (rand: () => number): [number, number, number] => {
-    const k = rand();
-    return [0.82 + 0.16 * k, 0.86 + 0.16 * rand(), 0.74 + 0.2 * (1 - k)];
-  };
-
   let palmCount = 0;
   let bushCount = 0;
   let treeCount = 0;
@@ -735,6 +670,11 @@ export function createCoastScene(options: {
     const dz = Math.abs(heightAt(x, z + 1.2) - heightAt(x, z - 1.2)) / 2.4;
     return Math.hypot(dx, dz);
   };
+  /** 海拔加权接受概率：低坡稀少，越高越密（0.16 → 1）。 */
+  const altitudeBias = (above: number, minAbove: number, maxAbove: number): number => {
+    const t = Math.min(1, Math.max(0, (above - minAbove) / Math.max(0.5, maxAbove - minAbove)));
+    return 0.16 + 0.84 * Math.pow(t, 0.7);
+  };
 
   interface PlantOptions {
     minAbove?: number;
@@ -746,187 +686,129 @@ export function createCoastScene(options: {
     /** 水平树冠半径（米）；缺省按模板类型与缩放估算。 */
     canopy?: number;
   }
-  interface PlantKind {
-    kind: "palm" | "bush" | "tree";
-    /** 树干几何（可选；叶簇/树冠全为叶片卡片的植物用 null）。 */
-    trunk?: CoastPlantGeometry | null;
-    /** 卡片实例目标：`near` 或 `far` LOD 桶。 */
-    cards?: { near: InstanceBucket; far: InstanceBucket } | null;
-    /** 卡片本地原点相对地面的高度（默认 0）。 */
-    cardLift?: number;
-    /** 卡片水平随机偏移范围（米，默认 0）。 */
-    cardJitter?: number;
-    /** 卡片实例 bend 值（wind 弹性，默认 0.14）。 */
-    bend?: number;
-  }
   const placePlant = (
-    spec: PlantKind,
+    template: CoastPlantGeometry,
+    target: GeometryPart[],
     x: number,
     z: number,
     scale: number,
     yaw: number,
     sink: number,
+    kind: "palm" | "bush" | "tree",
     spacing: number,
     spotlight: boolean,
     opts: PlantOptions = {},
   ): boolean => {
     const ground = heightAt(x, z);
     const above = ground - SEA_LEVEL;
-    const minAbove = opts.minAbove ?? 0.3;
+    const minAbove = opts.minAbove ?? 1.5;
     const maxAbove = opts.maxAbove ?? 16;
     if (above < minAbove || above > maxAbove) return false;
     if (inPadZone(x, z, opts.padMargin ?? 0.45)) return false;
     if (coastPierDistance(x, z) < (opts.pierMargin ?? 2.15)) return false;
     if (rockBlocked(x, z, opts.rockMargin ?? 0.5)) return false;
     const canopy =
-      opts.canopy ??
-      (spec.kind === "palm" ? scale * 7.15 : spec.kind === "tree" ? scale * 3.1 : scale * 2.3);
+      opts.canopy ?? (kind === "palm" ? scale * 7.15 : kind === "tree" ? scale * 3.1 : scale * 2.3);
     if (pavilionConflict(x, z, canopy)) return false;
     if (slopeAt(x, z) > (opts.maxSlope ?? 1.05)) return false;
     if (spacing > 0 && !spotFree(x, z, spacing)) return false;
-    occupied.push({ x, z, r: spacing });
     const y = ground - sink * scale;
-    const heightScale = spec.kind === "palm" ? scale * (0.86 + rng() * 0.3) : scale;
-    const target = spotlight ? nearFloraParts : farFloraParts;
-    if (spec.trunk) {
-      target.push(plantPart(spec.trunk, transformMatrix(x, y, z, yaw, scale, heightScale, scale)));
+    const heightScale = kind === "palm" ? scale * (0.86 + rng() * 0.3) : scale;
+    if (spotlight) {
+      occupied.push({ x, z, r: spacing });
+      nearFloraParts.push(
+        plantPart(template, transformMatrix(x, y, z, yaw, scale, heightScale, scale)),
+      );
+    } else {
+      occupied.push({ x, z, r: spacing });
+      farFloraParts.push(
+        plantPart(template, transformMatrix(x, y, z, yaw, scale, heightScale, scale)),
+      );
     }
-    if (spec.cards) {
-      const bucket = spotlight ? spec.cards.near : spec.cards.far;
-      const jitter = spec.cardJitter ?? 0;
-      const lift = spec.cardLift ?? 0;
-      const bend = spec.bend ?? 0.14;
-      const tint = leafTintFor(rng);
-      const seed = rng();
-      let cx = x;
-      let cy = y;
-      let cz = z;
-      if (spec.kind === "palm" && spec.cardLift) {
-        // 棕榈树冠挂在弯曲树干顶端（随 yaw/scale/heightScale 变换）。
-        const cos = Math.cos(yaw);
-        const sin = Math.sin(yaw);
-        const ax = palmCrownAnchor[0] * scale;
-        const az = palmCrownAnchor[2] * scale;
-        cx = x + cos * ax + sin * az;
-        cz = z - sin * ax + cos * az;
-        cy = y + palmCrownAnchor[1] * heightScale;
-        pushInstance(bucket, cx, cy, cz, scale, quatEulerYawTilt(yaw, 0), bend, seed, tint);
-      } else {
-        if (jitter > 0) {
-          cx += (rng() - 0.5) * 2 * jitter;
-          cz += (rng() - 0.5) * 2 * jitter;
-        }
-        // 卡片模板内部已含 -0.04 的根部下沉，这里只叠加局部抬升量（随 heightScale 缩放）。
-        cy = ground - sink * scale + lift * heightScale;
-        pushInstance(bucket, cx, cy, cz, scale, quatEulerYawTilt(yaw, 0), bend, seed, tint);
-      }
-    }
-    if (spec.kind === "palm") palmCount += 1;
-    else if (spec.kind === "bush") bushCount += 1;
+    if (kind === "palm") palmCount += 1;
+    else if (kind === "bush") bushCount += 1;
     else treeCount += 1;
     return true;
   };
 
-  const palmCards: PlantKind = {
-    kind: "palm",
-    cards: { near: buckets.palmNear, far: buckets.palmFar },
-    cardLift: 1,
-    bend: 0.1,
-  };
-  const bushCards: PlantKind = {
-    kind: "bush",
-    cards: { near: buckets.bushNear, far: buckets.bushFar },
-  };
-  const seaGrapeCards: PlantKind = {
-    kind: "bush",
-    cards: { near: buckets.seaGrapeNear, far: buckets.seaGrapeFar },
-  };
-  const bougainvilleaCards: PlantKind = {
-    kind: "bush",
-    cards: { near: buckets.bougainvilleaNear, far: buckets.bougainvilleaFar },
-    bend: 0.16,
-  };
-  const grassCards: PlantKind = {
-    kind: "bush",
-    cards: { near: buckets.grassNear, far: buckets.grassFar },
-    bend: 0.24,
-  };
-  const uplandCards: PlantKind = {
-    kind: "tree",
-    cards: { near: buckets.uplandNear, far: buckets.uplandFar },
-    cardLift: 1.15,
-    bend: 0.17,
-  };
-  const canopyTreeCards: PlantKind = {
-    kind: "tree",
-    cards: { near: buckets.canopyNear, far: buckets.canopyFar },
-    cardLift: 1.35,
-    bend: 0.16,
-  };
-  const cloudTreeCards: PlantKind = {
-    kind: "tree",
-    cards: { near: buckets.canopyNear, far: buckets.canopyFar },
-    cardLift: 1.75,
-    bend: 0.16,
+  /** 内陆坡地随机采样 + 海拔加权（zMin..zMax 位于别墅沙盘之后/山脚方向；两侧 xHalf 覆盖两翼坡地）。 */
+  const sampleInland = (
+    xHalf: number,
+    zMin: number,
+    zMax: number,
+    minAbove: number,
+    maxAbove: number,
+  ): [number, number] | null => {
+    const x = (rng() - 0.5) * 2 * xHalf;
+    const z = zMin + rng() * (zMax - zMin);
+    const above = heightAt(x, z) - SEA_LEVEL;
+    if (above < minAbove || above > maxAbove) return null;
+    if (rng() > altitudeBias(above, minAbove, maxAbove)) return null;
+    return [x, z];
   };
 
-  // 1) Hero close palms framing the terrace and beach.
+  // 1) Hero close palms framing the terrace and hillside flanks (inland, above sand).
   const closePalmSpots: Array<[number, number, number]> = software
     ? [
-        [-9.4, 6.1, 0.54],
-        [11.6, -1.6, 0.66],
+        [-22, -14, 0.62],
+        [22, -14, 0.62],
       ]
     : [
-        [-9.4, 6.1, 0.54],
-        [-11.2, 5.6, 0.66],
-        [6.7, 6.1, 0.46],
-        [-11.5, -2.4, 0.7],
-        [12.9, -1.8, 0.68],
-        [-15.6, -5.2, 0.74],
-        [16.2, -7.6, 0.78],
+        [-22, -14, 0.62],
+        [-24, -17, 0.68],
+        [22, -14, 0.62],
+        [24, -17, 0.68],
+        [-28, -12, 0.72],
+        [28, -12, 0.72],
+        [-31, -21, 0.76],
       ];
   for (const [x, z, scale] of closePalmSpots) {
     placePlant(
-      { ...palmCards, trunk: palmTrunkClose },
+      palmClose,
+      nearFloraParts,
       x,
       z,
       scale,
       rng() * Math.PI * 2,
       0.02,
+      "palm",
       1.5,
       true,
       {
-        minAbove: 0.04,
-        maxAbove: 12,
+        minAbove: 1.5,
+        maxAbove: 14,
         maxSlope: 1.5,
-        padMargin: 0.3,
+        padMargin: 0.6,
         pierMargin: 2.1,
       },
     );
   }
 
-  // 2) Mid palm groves around the beach flanks and behind the pavilion.
-  const midTarget = software ? 8 : 26;
+  // 2) Mid palm groves on the inland slopes behind the villa and its flanks.
+  const midTarget = software ? 8 : 28;
   let midPlaced = 0;
-  for (let attempt = 0; attempt < 3200 && midPlaced < midTarget; attempt += 1) {
-    const x = (rng() - 0.5) * 66;
-    const z = -28 + rng() * 38;
+  for (let attempt = 0; attempt < 2600 && midPlaced < midTarget; attempt += 1) {
+    const sample = sampleInland(72, -54, -16, 1.6, 15);
+    if (!sample) continue;
+    const [x, z] = sample;
     const scale = 0.5 + rng() * 0.34;
     if (
       placePlant(
-        { ...palmCards, trunk: palmTrunkMid },
+        palmMid,
+        nearFloraParts,
         x,
         z,
         scale,
         rng() * Math.PI * 2,
         0.03,
+        "palm",
         2.0,
         true,
         {
-          minAbove: 0.06,
-          maxAbove: 11,
-          maxSlope: 1.3,
-          padMargin: 0.35,
+          minAbove: 1.6,
+          maxAbove: 15,
+          maxSlope: 1.35,
+          padMargin: 0.6,
           pierMargin: 2.2,
         },
       )
@@ -934,28 +816,31 @@ export function createCoastScene(options: {
       midPlaced += 1;
   }
 
-  // 3) Low-poly palm grove on distant dunes and lower slopes.
-  const lowTarget = software ? 52 : 140;
+  // 3) Low-poly palm grove on higher inland slopes (density rises with altitude).
+  const lowTarget = software ? 50 : 132;
   let lowPlaced = 0;
-  for (let attempt = 0; attempt < 5200 && lowPlaced < lowTarget; attempt += 1) {
-    const x = (rng() - 0.5) * 160;
-    const z = -66 + rng() * 90;
+  for (let attempt = 0; attempt < 3600 && lowPlaced < lowTarget; attempt += 1) {
+    const sample = sampleInland(135, -98, -24, 2.2, 34);
+    if (!sample) continue;
+    const [x, z] = sample;
     const scale = 0.5 + rng() * 0.5;
     if (
       placePlant(
-        { ...palmCards, trunk: palmTrunkLow },
+        palmLow,
+        farFloraParts,
         x,
         z,
         scale,
         rng() * Math.PI * 2,
         0.05,
+        "palm",
         1.55,
         false,
         {
-          minAbove: 0.08,
-          maxAbove: 18,
-          maxSlope: 1.3,
-          padMargin: 0.35,
+          minAbove: 2.2,
+          maxAbove: 34,
+          maxSlope: 1.35,
+          padMargin: 0.5,
           pierMargin: 2.4,
         },
       )
@@ -963,29 +848,32 @@ export function createCoastScene(options: {
       lowPlaced += 1;
   }
 
-  // 4) Dense littoral understory: fan thickets, sea grape and dune grass.
-  const bushTarget = software ? 90 : 190;
+  // 4) Dense littoral understory on the lower hillside just inland (never on the sand).
+  const bushTarget = software ? 84 : 184;
   let bushPlaced = 0;
-  for (let attempt = 0; attempt < 4500 && bushPlaced < bushTarget; attempt += 1) {
-    const x = (rng() - 0.5) * 90;
-    const z = -36 + rng() * 48;
+  for (let attempt = 0; attempt < 3600 && bushPlaced < bushTarget; attempt += 1) {
+    const sample = sampleInland(76, -58, -16, 1.5, 13);
+    if (!sample) continue;
+    const [x, z] = sample;
     const scale = 0.55 + rng() * 0.72;
-    const useBush = rng() < 0.58;
+    const template = rng() < 0.58 ? bushData : seaGrapeData;
     if (
       placePlant(
-        useBush ? bushCards : seaGrapeCards,
+        template,
+        nearFloraParts,
         x,
         z,
         scale,
         rng() * Math.PI * 2,
         0.02,
+        "bush",
         0.52,
         true,
         {
-          minAbove: 0.06,
-          maxAbove: 12,
+          minAbove: 1.5,
+          maxAbove: 13,
           maxSlope: 1.35,
-          padMargin: 0.22,
+          padMargin: 0.5,
           pierMargin: 2.15,
           rockMargin: 0.3,
           canopy: scale * 2.2,
@@ -994,279 +882,238 @@ export function createCoastScene(options: {
     )
       bushPlaced += 1;
   }
-  // Ensure the visible beach edge beside the deck is framed with greenery.
-  // 滨岸前景灌丛：位于别墅足迹（VILLA_FOOTPRINT x±13.4 / z -15.2..19.2）之外的沙滩前沿与两翼。
-  const foregroundClusters: Array<[number, number]> = [
-    [-11.8, 21.0],
-    [-7.6, 20.9],
-    [-3.4, 21.2],
-    [3.2, 21.1],
-    [7.8, 20.9],
-    [12.0, 21.2],
-    [-14.8, 6.2],
-    [-15.2, 0.6],
-    [14.9, 5.8],
-    [15.3, 0.2],
-    [-13.9, 12.4],
-    [14.2, 11.8],
-  ];
-  const foregroundCount = software ? 3 : 5;
-  for (const [cx, cz] of foregroundClusters) {
-    for (let i = 0; i < foregroundCount; i += 1) {
-      const x = cx + (rng() - 0.5) * 1.5;
-      const z = cz + (rng() - 0.5) * 1.3;
-      const scale = 0.48 + rng() * 0.42;
+
+  // 5) Upland brush prefers higher slopes: alt-weighted sampling pushes density up-slope.
+  const uplandTarget = software ? 22 : 82;
+  let uplandPlaced = 0;
+  for (let attempt = 0; attempt < 2400 && uplandPlaced < uplandTarget; attempt += 1) {
+    const sample = sampleInland(118, -92, -22, 3.5, 38);
+    if (!sample) continue;
+    const [x, z] = sample;
+    const scale = 0.75 + rng() * 0.75;
+    if (
       placePlant(
-        rng() < 0.55 ? bushCards : seaGrapeCards,
+        uplandData,
+        farFloraParts,
         x,
         z,
         scale,
         rng() * Math.PI * 2,
         0.02,
-        0.32,
-        true,
+        "bush",
+        1.0,
+        false,
         {
-          minAbove: 0.04,
-          maxAbove: 1.3,
-          maxSlope: 1.05,
-          padMargin: 0.16,
-          pierMargin: 2.0,
-          rockMargin: 0.22,
-          canopy: scale * 2.1,
+          minAbove: 3.5,
+          maxAbove: 38,
+          maxSlope: 1.2,
+          padMargin: 0.8,
+          pierMargin: 2.5,
+          canopy: scale * 2.8,
         },
-      );
-    }
-  }
-  // 露台/沙滩前沿三角梅（开花灌木，补充生境色彩）。
-  const bougainvilleaSpots: Array<[number, number, number]> = software
-    ? [
-        [-8.0, 21.6, 0.5],
-        [8.0, 21.5, 0.52],
-      ]
-    : [
-        [-8.2, 21.5, 0.52],
-        [8.1, 21.4, 0.5],
-        [-14.9, 8.2, 0.44],
-        [15.0, 7.8, 0.46],
-        [-18.4, -11.6, 0.75],
-        [20.2, -12.4, 0.78],
-      ];
-  for (const [x, z, scale] of bougainvilleaSpots) {
-    placePlant(bougainvilleaCards, x, z, scale, rng() * Math.PI * 2, 0.02, 0.42, true, {
-      minAbove: 0.04,
-      maxAbove: 14,
-      maxSlope: 1.2,
-      padMargin: 0.16,
-      pierMargin: 2.05,
-      rockMargin: 0.24,
-      canopy: scale * 2.0,
-    });
-  }
-  const uplandTarget = software ? 18 : 64;
-  let uplandPlaced = 0;
-  for (let attempt = 0; attempt < 1800 && uplandPlaced < uplandTarget; attempt += 1) {
-    const x = (rng() - 0.5) * 120;
-    const z = -56 + rng() * 48;
-    const scale = 0.75 + rng() * 0.75;
-    if (
-      placePlant(uplandCards, x, z, scale, rng() * Math.PI * 2, 0.02, 1.0, false, {
-        minAbove: 1.2,
-        maxAbove: 22,
-        maxSlope: 1.15,
-        padMargin: 0.5,
-        pierMargin: 2.5,
-        canopy: scale * 2.8,
-      })
+      )
     )
       uplandPlaced += 1;
   }
-  // Dune grass clusters along the dry sand edge, clear of the deck and pier.
-  const grassClusters: Array<[number, number]> = [
-    [-13.0, 20.6],
-    [-10.2, 21.4],
-    [-6.0, 20.8],
-    [-2.0, 21.4],
-    [2.4, 21.0],
-    [6.4, 20.7],
-    [10.6, 21.3],
-    [13.2, 20.8],
-    [-14.2, 3.4],
-    [-14.6, 10.2],
-    [-14.4, 16.0],
-    [-15.4, -3.0],
-    [14.0, 3.0],
-    [14.5, 9.6],
-    [14.3, 15.8],
-    [15.4, -3.2],
-    [-14.6, 18.8],
-    [14.8, 18.6],
-  ];
-  const nearGrassClusters = software ? grassClusters.slice(0, 5) : grassClusters;
-  const bladesPerCluster = software ? 3 : 6;
-  for (const [cx, cz] of nearGrassClusters) {
-    for (let i = 0; i < bladesPerCluster; i += 1) {
-      const x = cx + (rng() - 0.5) * 1.8;
-      const z = cz + (rng() - 0.5) * 1.5;
-      const scale = 0.62 + rng() * 0.58;
-      placePlant(grassCards, x, z, scale, rng() * Math.PI * 2, 0.02, 0.22, true, {
-        minAbove: 0.04,
-        maxAbove: 1.6,
-        maxSlope: 1.0,
-        padMargin: 0.15,
-        pierMargin: 2.0,
-        rockMargin: 0.2,
-        canopy: scale * 1.35,
-      });
-    }
+
+  // 6) Dune grass only on the inland slope foot (no grass on the beach sand).
+  const nearGrassTarget = software ? 18 : 56;
+  let nearGrassPlaced = 0;
+  for (let attempt = 0; attempt < 1200 && nearGrassPlaced < nearGrassTarget; attempt += 1) {
+    const sample = sampleInland(62, -42, -16, 1.5, 7);
+    if (!sample) continue;
+    const [x, z] = sample;
+    const scale = 0.62 + rng() * 0.58;
+    if (
+      placePlant(
+        grassNearData,
+        nearFloraParts,
+        x,
+        z,
+        scale,
+        rng() * Math.PI * 2,
+        0.02,
+        "bush",
+        0.22,
+        true,
+        {
+          minAbove: 1.5,
+          maxAbove: 7,
+          maxSlope: 1.1,
+          padMargin: 0.45,
+          pierMargin: 2.0,
+          rockMargin: 0.2,
+          canopy: scale * 1.35,
+        },
+      )
+    )
+      nearGrassPlaced += 1;
   }
   const farGrassTarget = software ? 45 : 120;
   let farGrassPlaced = 0;
-  for (let attempt = 0; attempt < 2800 && farGrassPlaced < farGrassTarget; attempt += 1) {
-    const x = (rng() - 0.5) * 120;
-    const z = -30 + rng() * 42;
+  for (let attempt = 0; attempt < 2400 && farGrassPlaced < farGrassTarget; attempt += 1) {
+    const sample = sampleInland(105, -78, -18, 1.8, 24);
+    if (!sample) continue;
+    const [x, z] = sample;
     const scale = 0.65 + rng() * 0.85;
     if (
-      placePlant(grassCards, x, z, scale, rng() * Math.PI * 2, 0.02, 0.55, false, {
-        minAbove: 0.06,
-        maxAbove: 14,
-        maxSlope: 1.1,
-        padMargin: 0.2,
-        pierMargin: 2.15,
-        canopy: scale * 1.7,
-      })
+      placePlant(
+        grassFarData,
+        farFloraParts,
+        x,
+        z,
+        scale,
+        rng() * Math.PI * 2,
+        0.02,
+        "bush",
+        0.55,
+        false,
+        {
+          minAbove: 1.8,
+          maxAbove: 24,
+          maxSlope: 1.15,
+          padMargin: 0.45,
+          pierMargin: 2.15,
+          canopy: scale * 1.7,
+        },
+      )
     )
       farGrassPlaced += 1;
   }
 
-  // 5) Coastal trees on slopes and the tropical cloud-forest canopy.
-  const coastalNearTarget = software ? 4 : 14;
+  // 7) Coastal trees on mid/high slopes, with altitude-weighted density.
+  const coastalNearTarget = software ? 4 : 16;
   let coastalNearPlaced = 0;
-  for (let attempt = 0; attempt < 1600 && coastalNearPlaced < coastalNearTarget; attempt += 1) {
-    const x = (rng() - 0.5) * 96;
-    const z = -34 + rng() * 34;
+  for (let attempt = 0; attempt < 1200 && coastalNearPlaced < coastalNearTarget; attempt += 1) {
+    const sample = sampleInland(72, -46, -17, 2.4, 16);
+    if (!sample) continue;
+    const [x, z] = sample;
     const scale = 0.95 + rng() * 0.55;
     if (
       placePlant(
-        { ...canopyTreeCards, trunk: coastalTrunkNear },
+        coastalNearData,
+        nearFloraParts,
         x,
         z,
         scale,
         rng() * Math.PI * 2,
         0.04,
+        "tree",
         2.6,
         true,
         {
-          minAbove: 1.4,
-          maxAbove: 14,
-          maxSlope: 1.15,
-          padMargin: 1.3,
+          minAbove: 2.4,
+          maxAbove: 16,
+          maxSlope: 1.2,
+          padMargin: 1.0,
           pierMargin: 2.8,
         },
       )
     )
       coastalNearPlaced += 1;
   }
-  const coastalFarTarget = software ? 12 : 30;
+  const coastalFarTarget = software ? 12 : 32;
   let coastalFarPlaced = 0;
-  for (let attempt = 0; attempt < 1800 && coastalFarPlaced < coastalFarTarget; attempt += 1) {
-    const x = (rng() - 0.5) * 170;
-    const z = -62 + rng() * 58;
+  for (let attempt = 0; attempt < 1500 && coastalFarPlaced < coastalFarTarget; attempt += 1) {
+    const sample = sampleInland(122, -72, -20, 3.2, 30);
+    if (!sample) continue;
+    const [x, z] = sample;
     const scale = 1.05 + rng() * 0.75;
     if (
       placePlant(
-        { ...canopyTreeCards, trunk: coastalTrunkFar },
+        coastalFarData,
+        farFloraParts,
         x,
         z,
         scale,
         rng() * Math.PI * 2,
         0.05,
+        "tree",
         2.8,
         false,
         {
-          minAbove: 1.8,
-          maxAbove: 24,
-          maxSlope: 1.25,
-          padMargin: 1.4,
+          minAbove: 3.2,
+          maxAbove: 30,
+          maxSlope: 1.3,
+          padMargin: 1.0,
           pierMargin: 3.0,
         },
       )
     )
       coastalFarPlaced += 1;
   }
-  if (cloudTrunk2) {
-    // Two hero cloud-forest crowns on the slopes visible either side of the bay.
+
+  // 8) Cloud-forest canopy: hero crowns on the high flanks, then altitude-weighted fill.
+  if (cloud2Data) {
     const heroCloud: Array<[number, number, number]> = [
-      [-19.6, -12.8, 0.82],
-      [21.4, -13.6, 0.86],
+      [-24, -18, 0.86],
+      [25, -19, 0.9],
+      [-33, -26, 0.82],
     ];
     for (const [x, z, scale] of heroCloud) {
-      placePlant(
-        { ...cloudTreeCards, trunk: cloudTrunk2 },
-        x,
-        z,
-        scale,
-        0.4 + rng(),
-        0.06,
-        2.7,
-        true,
-        {
-          minAbove: 2.2,
-          maxAbove: 16,
-          maxSlope: 1.1,
-          padMargin: 1.8,
-          pierMargin: 3.2,
-        },
-      );
+      placePlant(cloud2Data, nearFloraParts, x, z, scale, 0.4 + rng(), 0.06, "tree", 2.7, true, {
+        minAbove: 2.8,
+        maxAbove: 24,
+        maxSlope: 1.2,
+        padMargin: 1.2,
+        pierMargin: 3.2,
+      });
     }
   }
-  const cloud1Target = software ? 6 : 16;
+  const cloud1Target = software ? 8 : 22;
   let cloud1Placed = 0;
-  for (let attempt = 0; attempt < 1600 && cloud1Placed < cloud1Target; attempt += 1) {
-    const x = (rng() - 0.5) * 150;
-    const z = -64 + rng() * 50;
+  for (let attempt = 0; attempt < 1500 && cloud1Placed < cloud1Target; attempt += 1) {
+    const sample = sampleInland(108, -80, -24, 4, 34);
+    if (!sample) continue;
+    const [x, z] = sample;
     const scale = 0.9 + rng() * 0.7;
     if (
       placePlant(
-        { ...cloudTreeCards, trunk: cloudTrunk1 },
+        cloud1Data,
+        nearFloraParts,
         x,
         z,
         scale,
         rng() * Math.PI * 2,
         0.07,
+        "tree",
         3.0,
         true,
         {
-          minAbove: 2.2,
-          maxAbove: 28,
-          maxSlope: 1.2,
-          padMargin: 1.6,
+          minAbove: 4,
+          maxAbove: 34,
+          maxSlope: 1.25,
+          padMargin: 1.2,
           pierMargin: 3.1,
         },
       )
     )
       cloud1Placed += 1;
   }
-  const cloud0Target = software ? 24 : 64;
+  const cloud0Target = software ? 28 : 78;
   let cloud0Placed = 0;
-  for (let attempt = 0; attempt < 2200 && cloud0Placed < cloud0Target; attempt += 1) {
-    const x = (rng() - 0.5) * 240;
-    const z = -88 + rng() * 84;
+  for (let attempt = 0; attempt < 1900 && cloud0Placed < cloud0Target; attempt += 1) {
+    const sample = sampleInland(170, -108, -34, 5, 52);
+    if (!sample) continue;
+    const [x, z] = sample;
     const scale = 1.0 + rng() * 0.95;
     if (
       placePlant(
-        { ...cloudTreeCards, trunk: cloudTrunk0 },
+        cloud0Data,
+        farFloraParts,
         x,
         z,
         scale,
         rng() * Math.PI * 2,
         0.08,
+        "tree",
         3.4,
         false,
         {
-          minAbove: 2.4,
-          maxAbove: 44,
+          minAbove: 5,
+          maxAbove: 52,
           maxSlope: 1.35,
-          padMargin: 1.8,
+          padMargin: 1.4,
           pierMargin: 3.2,
         },
       )
@@ -1274,212 +1121,23 @@ export function createCoastScene(options: {
       cloud0Placed += 1;
   }
 
-  // 树干/枝干合并网格仍用顶点色字段材质；叶片卡片走引擎 alpha-cutout + leafLighting 散射层。
-  // 树皮纹理细节（噪声明暗/粗糙度/轻微凹凸）补回叶片卡片化后树干缺少的纵向纹理。
-  const trunkMaterial = trackMaterial(
+  const floraMaterial = trackMaterial(
     new FieldMaterial({
-      id: "coast-trunk",
-      roughness: 0.9,
-      detail: { scale: 3.4, colorAmount: 0.42, roughness: 0.96, bump: 0.018 },
+      id: "coast-flora",
+      roughness: 0.85,
+      doubleSided: true,
+      wind: 0.34,
+      windFreq: 1.35,
     }),
   );
   for (const bucket of groupPartsByTile(nearFloraParts, 24)) {
     const geometry = trackGeometry(mergeParts(bucket));
-    addChunkMesh("ultra-water-flora-near", geometry, trunkMaterial, true, true);
+    addChunkMesh("ultra-water-flora-near", geometry, floraMaterial, true, true);
   }
   for (const bucket of groupPartsByTile(farFloraParts, 32)) {
     const geometry = trackGeometry(mergeParts(bucket));
-    addChunkMesh("ultra-water-flora-far", geometry, trunkMaterial, false, true);
+    addChunkMesh("ultra-water-flora-far", geometry, floraMaterial, false, true);
   }
-
-  // ---- 写实叶片散射层（alpha-cutout + leafLighting + 距离环 LOD） --------------
-  const leafMaterial = foliageMaterialInput(foliageAtlas, {
-    id: "coast-foliage-leaf",
-    wind: 0.42,
-    windFreq: 1.15,
-    roughness: 0.66,
-    alphaCutoff: 0.42,
-  });
-  const scatterLayers: Record<string, unknown>[] = [];
-  const LOD_RANGE = 38;
-  const packedBuckets = new Map<InstanceBucket, { records: ArrayBuffer; count: number }>();
-  const pushScatter = (
-    id: string,
-    mesh: FoliageMeshData,
-    bucket: InstanceBucket,
-    options: {
-      castShadow: boolean;
-      minDistance?: number;
-      maxDistance?: number;
-      rangeFromOrigin?: boolean;
-      receiveSkyMap?: boolean;
-    },
-  ): number => {
-    // 近层（无 minDistance 且未显式传 maxDistance=0）默认在 LOD_RANGE 处精确切换给同记录的远景层，避免重复实例。
-    if (options.minDistance === undefined && options.maxDistance === undefined) {
-      options = { ...options, maxDistance: LOD_RANGE, rangeFromOrigin: true };
-    }
-    if (bucket.positions.length === 0) return 0;
-    let packed = packedBuckets.get(bucket);
-    if (!packed) {
-      packed = packFoliageInstances({
-        positions: bucket.positions,
-        scales: bucket.scales,
-        quats: bucket.quats,
-        bends: bucket.bends,
-        seeds: bucket.seeds,
-        tints: bucket.tints,
-      });
-      packedBuckets.set(bucket, packed);
-    }
-    scatterLayers.push(
-      foliageScatterLayer({
-        id,
-        mesh,
-        material: leafMaterial,
-        records: packed.records,
-        count: packed.count,
-        castShadow: options.castShadow,
-        minDistance: options.minDistance,
-        maxDistance: options.maxDistance,
-        rangeFromOrigin: options.rangeFromOrigin,
-        receiveSkyMap: options.receiveSkyMap,
-        leafLighting: true,
-      }),
-    );
-    return packed.count;
-  };
-  // 近/远 LOD 共享同一份实例记录：近层 maxDistance = 远景层 minDistance（按实例原点精确切换）。
-  // 棕榈冠层（two LODs）
-  pushScatter("coast-palm-crown-near", palmCrowns.near, buckets.palmNear, {
-    castShadow: true,
-  });
-  pushScatter("coast-palm-crown-far", palmCrowns.far, buckets.palmNear, {
-    castShadow: false,
-    minDistance: LOD_RANGE,
-    rangeFromOrigin: true,
-    receiveSkyMap: false,
-  });
-  pushScatter("coast-palm-crown-far-all", palmCrowns.far, buckets.palmFar, {
-    castShadow: false,
-    maxDistance: 0,
-    receiveSkyMap: false,
-  });
-  // 灌木 / 海葡萄 / 三角梅 / 沙丘草 / 高地灌木 / 冠层树冠（近/远 LOD）
-  pushScatter("coast-bush-near", foliageTemplates.bushNear, buckets.bushNear, {
-    castShadow: true,
-  });
-  pushScatter("coast-bush-far", foliageTemplates.bushFar, buckets.bushNear, {
-    castShadow: false,
-    minDistance: LOD_RANGE,
-    rangeFromOrigin: true,
-  });
-  pushScatter("coast-bush-far-all", foliageTemplates.bushFar, buckets.bushFar, {
-    castShadow: false,
-    maxDistance: 0,
-  });
-  pushScatter("coast-sea-grape-near", foliageTemplates.seaGrapeNear, buckets.seaGrapeNear, {
-    castShadow: true,
-  });
-  pushScatter("coast-sea-grape-far", foliageTemplates.seaGrapeFar, buckets.seaGrapeNear, {
-    castShadow: false,
-    minDistance: LOD_RANGE,
-    rangeFromOrigin: true,
-  });
-  pushScatter("coast-sea-grape-far-all", foliageTemplates.seaGrapeFar, buckets.seaGrapeFar, {
-    castShadow: false,
-    maxDistance: 0,
-  });
-  pushScatter(
-    "coast-bougainvillea-near",
-    foliageTemplates.bougainvilleaNear,
-    buckets.bougainvilleaNear,
-    {
-      castShadow: true,
-    },
-  );
-  pushScatter(
-    "coast-bougainvillea-far",
-    foliageTemplates.bougainvilleaFar,
-    buckets.bougainvilleaNear,
-    {
-      castShadow: false,
-      minDistance: LOD_RANGE,
-      rangeFromOrigin: true,
-    },
-  );
-  pushScatter(
-    "coast-bougainvillea-far-all",
-    foliageTemplates.bougainvilleaFar,
-    buckets.bougainvilleaFar,
-    {
-      castShadow: false,
-      maxDistance: 0,
-    },
-  );
-  pushScatter("coast-dune-grass-near", foliageTemplates.grassNear, buckets.grassNear, {
-    castShadow: true,
-  });
-  pushScatter("coast-dune-grass-far", foliageTemplates.grassFar, buckets.grassNear, {
-    castShadow: false,
-    minDistance: LOD_RANGE,
-    rangeFromOrigin: true,
-  });
-  pushScatter("coast-dune-grass-far-all", foliageTemplates.grassFar, buckets.grassFar, {
-    castShadow: false,
-    maxDistance: 0,
-  });
-  // 高地灌木只投远景桶（spotlight=false）：按距离环 38m 内用中景模板、之外用远景模板。
-  pushScatter("coast-upland-brush-near", foliageTemplates.uplandNear, buckets.uplandFar, {
-    castShadow: false,
-    rangeFromOrigin: true,
-  });
-  pushScatter("coast-upland-brush-far", foliageTemplates.uplandFar, buckets.uplandFar, {
-    castShadow: false,
-    minDistance: LOD_RANGE,
-    rangeFromOrigin: true,
-  });
-  pushScatter("coast-canopy-near", foliageTemplates.canopyNear, buckets.canopyNear, {
-    castShadow: true,
-  });
-  pushScatter("coast-canopy-far", foliageTemplates.canopyFar, buckets.canopyNear, {
-    castShadow: false,
-    minDistance: LOD_RANGE,
-    rangeFromOrigin: true,
-    receiveSkyMap: false,
-  });
-  pushScatter("coast-canopy-far-all", foliageTemplates.canopyFar, buckets.canopyFar, {
-    castShadow: false,
-    maxDistance: 0,
-    receiveSkyMap: false,
-  });
-  const bucketSize = (bucket: InstanceBucket): number => bucket.positions.length / 3;
-  const nearInstances =
-    bucketSize(buckets.palmNear) +
-    bucketSize(buckets.bushNear) +
-    bucketSize(buckets.seaGrapeNear) +
-    bucketSize(buckets.bougainvilleaNear) +
-    bucketSize(buckets.grassNear) +
-    bucketSize(buckets.canopyNear);
-  const farInstances =
-    bucketSize(buckets.palmFar) +
-    bucketSize(buckets.bushFar) +
-    bucketSize(buckets.seaGrapeFar) +
-    bucketSize(buckets.bougainvilleaFar) +
-    bucketSize(buckets.grassFar) +
-    bucketSize(buckets.uplandFar) +
-    bucketSize(buckets.canopyFar);
-  const foliageStats: CoastFoliageStats = {
-    layers: scatterLayers.length,
-    nearInstances,
-    farInstances,
-    instances: nearInstances + farInstances,
-    triangles: scatterLayers.reduce((sum, layer) => {
-      const mesh = layer.mesh as FoliageMeshData | undefined;
-      return sum + (mesh ? mesh.indexCount / 3 : 0);
-    }, 0),
-    species: "palm-crown,fan-thicket,sea-grape,bougainvillea,dune-grass,upland-brush,canopy-spray",
-  };
 
   // ---- reef fish schools（由 coast-animal-pass 自定义 WebGPU pass 绘制） ------
   const fishCount = COAST_SHOAL_COUNT;
@@ -1530,15 +1188,5 @@ export function createCoastScene(options: {
     for (const material of disposables.materials) material.dispose();
   }
 
-  return {
-    root,
-    water,
-    update,
-    updateCull,
-    dispose,
-    stats,
-    cull,
-    scatterLayers,
-    foliage: foliageStats,
-  };
+  return { root, water, update, updateCull, dispose, stats, cull };
 }

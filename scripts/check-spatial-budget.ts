@@ -7,17 +7,35 @@ import { gzipSync } from "node:zlib";
 const build = resolve(dirname(fileURLToPath(import.meta.url)), "../build");
 const entry = resolve(build, "reader/spatial-room.js");
 const modules = new Set<string>();
+const staticEntryModules = new Set<string>();
 
-async function collectModule(file: string): Promise<void> {
-  if (modules.has(file)) return;
-  if (relative(build, file).startsWith("..")) throw new Error("依赖越过 build 边界");
-  modules.add(file);
+async function collectModule(file: string, staticOnly = false): Promise<void> {
+  if (staticOnly) {
+    if (staticEntryModules.has(file)) return;
+    staticEntryModules.add(file);
+  }
+  if (modules.has(file)) {
+    if (!staticOnly) return;
+    // 已作为动态依赖收集过的模块仍需补记其静态依赖闭包。
+  } else {
+    if (relative(build, file).startsWith("..")) throw new Error("依赖越过 build 边界");
+    modules.add(file);
+  }
   const source = await readFile(file, "utf8");
   // 产物为 ESM；模板导入不属于空间岛运行路径，字面导入包括延迟的渲染器和解码器。
+  // 静态导入（`import ... from "./x.js"`）计入首屏入口闭包；动态 `import("./x.js")` 属于懒加载。
   for (const match of source.matchAll(/(?:from\s+|import\s*\()\s*["'](\.[^"']+\.js)["']/g)) {
-    await collectModule(resolve(dirname(file), match[1]));
+    const isDynamic = match[0].startsWith("import") && match[0].includes("(");
+    await collectModule(resolve(dirname(file), match[1]), staticOnly && !isDynamic);
   }
 }
+
+await collectModule(entry, true);
+const entryStaticGzip = (
+  await Promise.all(
+    [...staticEntryModules].map(async (file) => gzipSync(await readFile(file)).length),
+  )
+).reduce((sum, size) => sum + size, 0);
 
 async function collectCss(directory: string): Promise<string[]> {
   const result: string[] = [];
@@ -47,7 +65,8 @@ const home = await readFile(resolve(build, "index.html"));
 const checks = [
   { name: "首页 HTML（raw）", bytes: home.length, limit: 50 * 1024 },
   { name: "单 CSS（gzip）", bytes: largestCss?.gzip ?? 0, limit: 25 * 1024 },
-  { name: "空间入口（gzip）", bytes: gzipSync(await readFile(entry)).length, limit: 8 * 1024 },
+  // 入口拆分出文章 overlay 懒加载 chunk 后，入口本体是薄包装；按「入口 + 静态导入闭包」计量首屏空间 JS。
+  { name: "空间入口（gzip）", bytes: entryStaticGzip, limit: 8 * 1024 },
   {
     // 2026-12-18：房间从 Three.js 全量迁到 @gelatin/engine 原生 WebGPU（渲染器 + glTF + 元数据图），
     // 依赖集从约 365 KiB 增至不到 900 KiB；上限按 1 MiB 守住原生 WebGPU 栈的体量。

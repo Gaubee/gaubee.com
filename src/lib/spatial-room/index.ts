@@ -21,6 +21,10 @@ export interface RoomMountOptions {
   underlay?: HTMLElement | null;
   onRequestExit?: () => void;
   onFatalError?: () => void;
+  /** 引擎就绪后是否自动切入 3D（首页默认 true；文章 overlay 后台预加载默认 false）。 */
+  autoEnter?: boolean;
+  /** 3D 首次真正可见（切入）时回调（文章 overlay 用来显示根节点、锁定 2D 滚动）。 */
+  onEntered?: () => void;
   initialBookPath?: string | null;
   initialPageIndex?: number | null;
   sharePath?: string | null;
@@ -28,6 +32,7 @@ export interface RoomMountOptions {
 
 export interface RoomController {
   destroy(): void;
+  enter(): void;
   engine(): RoomEngine | undefined;
 }
 
@@ -71,6 +76,11 @@ function mountRoom(
   let failed = false;
   let unsupportedWebGpu = false;
   let staticRequested = false;
+  let entered = false;
+  let enterRequested = false;
+  let initialBookStarted = false;
+  let userEngaged = false;
+  let backgroundStart: (() => void) | null = null;
   let selected: string | null = null;
   let studyCatalog: StudyCatalog = { articles: [], annuals: [], issues: [] };
   let studyControls: ReturnType<typeof import("./study-controls").mountStudyControls> | undefined;
@@ -209,7 +219,10 @@ function mountRoom(
     studyControls?.destroy();
     studyControls = undefined;
     room?.destroy();
+    entered = false;
+    enterRequested = false;
     delete home.dataset.roomReady;
+    delete home.dataset.roomPreloaded;
     delete home.dataset.roomBookPhase;
     home.dataset.roomState = failed ? "fallback" : "static";
     setStaticContentInert(false);
@@ -226,15 +239,62 @@ function mountRoom(
     mountOptions.onFatalError?.();
   }
 
+  function openInitialBook(room: RoomEngine): void {
+    if (initialBookStarted || !mountOptions.initialBookPath) return;
+    initialBookStarted = true;
+    const targetPath = mountOptions.initialBookPath;
+    const targetPage = mountOptions.initialPageIndex ?? null;
+    void (async () => {
+      const { resolveStudyResult } = await import("./study-index");
+      const resolved = resolveStudyResult(studyCatalog, targetPath);
+      const bookId = resolved?.book.id ?? targetPath;
+      if (!displayedStudyIds.has(bookId)) {
+        const entry = resolved?.book;
+        if (!entry) return;
+        if (!room.presentBook(entry, { returnToComputer: false })) return;
+        temporaryItems.set(entry.id, entry);
+      }
+      await activate(bookId, resolved?.chapter, targetPage ?? undefined);
+    })();
+  }
+
+  /** 让已就绪（或后台预加载）的 3D 场景真正呈现为前台界面。 */
+  function performEnter(): void {
+    const room = engine;
+    if (!room || entered) return;
+    entered = true;
+    enterRequested = false;
+    room.resume();
+    home.dataset.roomReady = "true";
+    home.dataset.roomState = "ready";
+    delete home.dataset.roomPreloaded;
+    hideLoading();
+    setStaticContentInert(true);
+    syncReadingState();
+    syncModeControls();
+    syncRoomTools();
+    syncEnterButton();
+    mountOptions.onEntered?.();
+    openInitialBook(room);
+  }
+
   function requestRoom(): void {
-    if (!supportsRoom()) return;
+    if (!supportsRoom() || entered) return;
     failed = false;
     staticRequested = false;
+    enterRequested = true;
     if (mountOptions.mode !== "article" && !isRoom3dSearch(location.search)) {
       history.pushState(null, "", withRoomView(location.href, true));
     }
+    if (engine) {
+      // 后台预加载已完成（如文章页）：无需重新初始化，直接切到 3D。
+      performEnter();
+      return;
+    }
+    cancelIdle();
     home.dataset.roomState = "loading";
     syncEnterButton();
+    if (pending) return; // 后台加载进行中：就绪后自动进入
     reconcile();
   }
 
@@ -337,27 +397,19 @@ function mountRoom(
         },
       });
       loader?.update(100, "准备就绪");
-      home.dataset.roomReady = "true";
-      home.dataset.roomState = "ready";
-      hideLoading();
-      setStaticContentInert(true);
-      syncReadingState();
-      syncModeControls();
-      if (mountOptions.initialBookPath) {
-        const targetPath = mountOptions.initialBookPath;
-        const targetPage = mountOptions.initialPageIndex ?? null;
-        void (async () => {
-          const { resolveStudyResult } = await import("./study-index");
-          const resolved = resolveStudyResult(studyCatalog, targetPath);
-          const bookId = resolved?.book.id ?? targetPath;
-          if (!displayedStudyIds.has(bookId)) {
-            const entry = resolved?.book;
-            if (!entry) return;
-            if (!room.presentBook(entry, { returnToComputer: false })) return;
-            temporaryItems.set(entry.id, entry);
-          }
-          await activate(bookId, resolved?.chapter, targetPage ?? undefined);
-        })();
+      const autoEnter = mountOptions.autoEnter ?? mountOptions.mode !== "article";
+      if (enterRequested || (autoEnter && !userEngaged)) {
+        // 首页 / ?view=3d 深链 / 用户已点击进入：就绪后立即切到 3D；
+        // 若用户在后台加载期间已开始滚动/点击 2D 内容，则保留 2D，等用户主动进入。
+        performEnter();
+      } else {
+        // 文章页后台预加载：引擎保持暂停，2D 文章继续可读可点；点击入口再瞬间切入。
+        hideLoading();
+        room.pause();
+        entered = false;
+        home.dataset.roomPreloaded = "true";
+        home.dataset.roomState = "static";
+        syncEnterButton();
       }
     } catch (error) {
       if (!attempt.signal.aborted) {
@@ -380,11 +432,11 @@ function mountRoom(
       engine?.pause();
       return;
     }
-    engine?.resume();
+    if (entered) engine?.resume();
     if (engine || pending || idle !== undefined) return;
-    // Start immediately once the module is evaluated; heavy AVIF/glTF decoding is already
-    // asynchronous, and waiting for window load / fonts / idle only lengthened the 2D flash.
-    void start();
+    // 未进入 3D 时（后台加载阶段）只在空闲/load 后启动，不抢占 2D 首屏。
+    if (backgroundStart) backgroundStart();
+    else void start();
   }
 
   function select(id: string | null): void {
@@ -753,12 +805,57 @@ function mountRoom(
   syncEnterButton();
   syncModeControls();
   syncRoomTools();
-  reconcile();
+  // 首屏先让 2D 正常呈现与可交互，第一帧与 load 完成后再在后台空闲启动 3D 加载。
+  const win = host.ownerDocument.defaultView;
+  const launch = (): void => {
+    idle = undefined;
+    if (document.hidden || !eligible() || engine || pending) return;
+    void start();
+  };
+  const scheduleBackgroundStart = (): void => {
+    if (!eligible() || engine || pending || idle !== undefined) return;
+    if (document.readyState !== "complete") {
+      win?.addEventListener("load", scheduleBackgroundStart, {
+        once: true,
+        signal: lifetime.signal,
+      });
+      return;
+    }
+    if (typeof win?.requestIdleCallback === "function") {
+      idle = win.requestIdleCallback(launch, { timeout: 700 });
+      idleIsTimeout = false;
+    } else if (win) {
+      idle = win.setTimeout(launch, 180) as unknown as number;
+      idleIsTimeout = true;
+    } else {
+      launch();
+    }
+  };
+  backgroundStart = scheduleBackgroundStart;
+  if (mountOptions.mode !== "article") {
+    // 记录用户是否已在 2D 页面开始阅读（滚动/点击/按键）：是则后台加载完成后不强行切入 3D。
+    const markEngaged = (event: Event): void => {
+      if (!supportsRoom()) return;
+      if (event.type === "keydown") {
+        const key = (event as KeyboardEvent).key;
+        if (key === "Tab" || key === "Escape") return;
+      }
+      if (entered || engine?.bookPhase === "reading") return;
+      userEngaged = true;
+    };
+    for (const type of ["wheel", "pointerdown", "touchstart", "keydown"] as const) {
+      home.addEventListener(type, markEngaged, { passive: true, signal: lifetime.signal });
+    }
+  }
+  scheduleBackgroundStart();
   return {
     destroy() {
       lifetime.abort();
       theme.disconnect();
       stop();
+    },
+    enter() {
+      requestRoom();
     },
     engine() {
       return engine;
@@ -766,87 +863,15 @@ function mountRoom(
   };
 }
 
-/** 文章/月刊/年卷 2D 页上的 3D overlay（由 reader-island 动态加载后调用）。 */
-export function openArticleRoom(
+/** 文章/月刊/年卷 2D 页上的 3D overlay（由 reader-island 动态加载后调用；实现拆到独立 chunk 控制入口预算）。 */
+export async function openArticleRoom(
   underlay: HTMLElement | null,
-  options: { onExit: () => void; onError?: () => void },
-): { destroy(): void } {
-  const root = document.createElement("div");
-  root.className = "stream-home spatial-room-overlay";
-  root.dataset.roomOverlay = "";
-  root.style.cssText =
-    "position:fixed;inset:0;z-index:60;margin:0;padding:0;overflow:hidden;background:var(--bg);";
-  root.innerHTML = `
-    <div class="spatial-room" data-spatial-room tabindex="0" role="application" aria-label="3D 海景书房：拖动或双击锁定环视，WASD 移动，点击地板寻路，点击书页翻页，滚动阅读杂志。">
-      <span class="spatial-crosshair" aria-hidden="true"></span>
-    </div>
-    <div class="spatial-hud" data-room-hud>
-      <p class="spatial-hud-current" data-room-current aria-live="polite">海景书房 · 3D 阅读</p>
-      <div class="spatial-reading-controls" data-room-reading-controls hidden aria-label="书册阅读">
-        <button type="button" data-room-action="zoom-out" aria-label="缩小书页">A−</button>
-        <button type="button" data-room-action="zoom-in" aria-label="放大书页">A+</button>
-        <button type="button" data-room-action="previous" aria-label="上一页">上一页</button>
-        <span data-room-pagination aria-live="polite"></span>
-        <button type="button" data-room-action="next" aria-label="下一页">下一页</button>
-        <button type="button" data-room-action="sea" aria-label="抬眼看海">看海</button>
-        <button type="button" data-room-action="share" aria-label="分享 3D 阅读链接">分享</button>
-        <button type="button" data-room-action="fishing" data-room-fishing-action aria-label="钓鱼">钓鱼</button>
-        <button type="button" data-room-action="chime-audio" data-room-chime-audio aria-pressed="true" aria-label="风铃声音">风铃</button>
-          <button type="button" data-room-action="close" aria-label="合书放回">放回</button>
-        <button type="button" data-room-action="static" aria-label="返回 2D 阅读">2D 阅读</button>
-      </div>
-      <div class="spatial-reading-controls spatial-quick-controls" data-room-quick-controls aria-label="空间工具">
-        <button type="button" data-room-action="share">分享</button>
-        <button type="button" data-room-action="fishing" data-room-fishing-action>钓鱼</button>
-        <button type="button" data-room-action="chime-audio" data-room-chime-audio aria-pressed="true">风铃</button>
-          <button type="button" data-room-action="static">2D 阅读</button>
-      </div>
-      <details class="spatial-room-guide" name="room-tools" data-room-guide>
-        <summary><span class="spatial-hud-orb" aria-hidden="true"></span>指引</summary>
-        <div class="spatial-hud-panel">
-          <p class="spatial-hud-help">FPS 视角：拖动环视，双击或点“FPS 视角”锁定鼠标；点击地板自动寻路；WASD 移动，Shift 加速；点击书页左右翻页；事件月刊用滚轮或纵向拖动阅读 3 列 4 开杂志，列底继续滚动自动移到下一列顶部。</p>
-          <p class="spatial-hud-help" data-room-fps-status hidden></p>
-          <div class="spatial-hud-actions" aria-label="镜头与工具">
-            <button type="button" data-room-action="fps" aria-pressed="false">FPS 视角</button>
-            <button type="button" data-room-action="chime-nudge">轻摇风铃</button>
-            <button type="button" data-room-action="look-sea">看海</button>
-            <button type="button" data-room-action="look-waterfall">看瀑布</button>
-            <button type="button" data-room-action="ambient-audio" data-room-ambient-audio aria-pressed="true">环境音景</button>
-            <button type="button" data-room-action="focus-reading">专注</button>
-            <button type="button" data-room-action="sensor">启用姿态</button>
-            <button type="button" data-room-action="sensor-calibrate">校准</button>
-            <button type="button" data-room-action="sensor-off">关闭姿态</button>
-          </div>
-          <p data-room-sensor-status role="status">姿态控制需主动授权；拒绝或不可用时不影响点击与键盘。</p>
-          <div class="spatial-hud-actions" aria-label="选择书册">
-            <button type="button" data-room-action="previous-book">上一本</button>
-            <button type="button" data-room-action="take">取书</button>
-            <button type="button" data-room-action="next-book">下一本</button>
-          </div>
-        </div>
-      </details>
-      <p class="spatial-reading-controls spatial-hud-status" data-room-share-status role="status" hidden></p>
-    </div>`;
-  document.body.appendChild(root);
-  const host = root.querySelector<HTMLElement>("[data-spatial-room]");
-  if (!host) {
-    root.remove();
-    options.onError?.();
-    return { destroy() {} };
-  }
-  const controller = mountRoom(host, root, {
-    mode: "article",
-    underlay,
-    onRequestExit: options.onExit,
-    onFatalError: options.onError,
-    initialBookPath: location.pathname,
-    initialPageIndex: parseRoomPage(location.search),
-    sharePath: location.pathname,
-  });
-  return {
-    destroy() {
-      controller.destroy();
-      root.remove();
-    },
-  };
+  options: {
+    onExit: () => void;
+    onEntered?: () => void;
+    onError?: () => void;
+  },
+): Promise<{ destroy(): void; enter(): void; engine(): RoomEngine | undefined }> {
+  const mod = await import("./article-overlay");
+  return mod.mountArticleOverlay(mountRoom, underlay, options);
 }

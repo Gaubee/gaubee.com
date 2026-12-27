@@ -1710,7 +1710,16 @@ test.describe("semantic fallback and lifecycle", () => {
     const requests = collectRequests(page);
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator(".stream-feed .event-entry").first()).toBeVisible();
-    expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(false);
+    const engineChunks = await page.evaluate(async (paths) => {
+      const loaded: string[] = [];
+      for (const path of new Set(paths)) {
+        if (!/\/reader\/chunk-[^/]+\.js$/.test(path)) continue;
+        const text = await (await fetch(path)).text();
+        if (text.includes("webgpu-iffth-shore")) loaded.push(path);
+      }
+      return loaded;
+    }, requests);
+    expect(engineChunks, "reduced motion 不应加载书房引擎 chunk").toEqual([]);
     await context.close();
   });
 
@@ -1786,14 +1795,6 @@ test.describe("semantic fallback and lifecycle", () => {
       "data-room-coast",
       /^terrain:\d+,rocks:\d+,palms:\d+,bushes:\d+,trees:\d+,fish:\d+$/,
     );
-    // 写实叶片散射层（阶段 1）：17 层 alpha-cutout scatter，近/远距离环 LOD。
-    await expect(host).toHaveAttribute(
-      "data-room-foliage",
-      /^layers:17,near:\d+,far:\d+,instances:\d+,species:7$/,
-    );
-    await expect
-      .poll(() => host.getAttribute("data-room-foliage-sky"), { timeout: 15_000 })
-      .toBe("baked");
     await expect(host).toHaveAttribute("data-room-decor", /fused-coast-study/);
     await expect(host).toHaveAttribute("data-room-decor", /ultra-water-terrain/);
     await expect(host).toHaveAttribute("data-room-decor", /iffth-ocean/);
@@ -1810,7 +1811,7 @@ test.describe("semantic fallback and lifecycle", () => {
     await expectShelfHud(page);
   });
 
-  test("loading screen shows real progress, a <=10KB mini-game and cleans up after ready", async ({
+  test("background loading keeps 2D readable; progress card, mini-game and dark theme cleanup after ready", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -1827,11 +1828,35 @@ test.describe("semantic fallback and lifecycle", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const loader = page.locator("[data-room-loader]");
     await expect(loader).toBeVisible({ timeout: 15_000 });
+    // 后台加载期间：2D 事件流可见可读，语义内容未 inert（不阻塞浏览）。
+    await expect(page.locator(".stream-feed .event-entry").first()).toBeVisible();
+    await expect
+      .poll(() => page.locator(".stream-layout").evaluate((node) => (node as HTMLElement).inert))
+      .toBe(false);
     await expect(loader.locator('[role="progressbar"]')).toBeVisible();
     const initial = Number(await loader.getAttribute("data-room-loading-progress"));
     expect(initial).toBeGreaterThanOrEqual(0);
     expect(initial).toBeLessThan(100);
     await expect(loader).toHaveAttribute("data-room-loading-label", /\S+/);
+    // 亮色下进度卡为浅色底（主题变量），暗色下切为深色底（适配 dark class）。
+    const lightCard = await loader.locator(".rl-card").evaluate((node) => {
+      const bg = getComputedStyle(node).backgroundColor.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
+      return (bg[0]! + bg[1]! + bg[2]!) / 3;
+    });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    await expect
+      .poll(() =>
+        loader.locator(".rl-card").evaluate((node) => {
+          const bg = getComputedStyle(node).backgroundColor.match(/\d+/g)?.map(Number) ?? [0, 0, 0];
+          return (bg[0]! + bg[1]! + bg[2]!) / 3;
+        }),
+      )
+      .toBeLessThan(lightCard);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.evaluate(() => document.documentElement.classList.remove("dark"));
+    // 展开小游戏并验证独立 chunk（只在展开时按需加载）。
+    await loader.locator("[data-rl-more] summary").click();
     const gameCanvas = loader.locator("canvas");
     await expect(gameCanvas).toBeVisible({ timeout: 10_000 });
     expect(await gameCanvas.getAttribute("aria-label")).toContain("贝壳");
@@ -1880,6 +1905,44 @@ test.describe("semantic fallback and lifecycle", () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test("user scrolling 2D during background load is not interrupted by auto-enter", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.route("**/reader/catalog.json", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-room-loader]")).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await page.evaluate(() => {
+      document
+        .querySelector(".stream-home")
+        ?.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true }));
+    });
+    await expect
+      .poll(() => page.locator(".stream-home").getAttribute("data-room-preloaded"), {
+        timeout: 60_000,
+      })
+      .toBe("true");
+    await expect(page.locator(".stream-home")).toHaveAttribute("data-room-state", "static");
+    await expect(page.locator("[data-room-enter]")).toBeVisible();
+    await expect(page.locator(".stream-layout")).not.toHaveAttribute("inert", "true");
+    expect(await page.evaluate(() => window.scrollY)).toBe(500);
+    // 预加载已就绪：点击进入 3D 应瞬时切换（不再等待引擎初始化）。
+    const t0 = Date.now();
+    await page.locator("[data-room-enter]").click();
+    await expect(page.locator(".stream-home")).toHaveAttribute("data-room-ready", "true", {
+      timeout: 8_000,
+    });
+    expect(Date.now() - t0).toBeLessThan(5_000);
+    await expect(page.locator("[data-spatial-room]")).toHaveAttribute(
+      "data-room-canvas-ready",
+      "true",
+    );
+  });
+
   test("missing WebGPU goes straight to 2D without a WebGL fallback", async ({ page }) => {
     const requests = collectRequests(page);
     await page.addInitScript(() => {
@@ -1895,9 +1958,22 @@ test.describe("semantic fallback and lifecycle", () => {
     await expect(page.locator(".stream-feed .event-entry").first()).toBeVisible();
     await expect(page.locator("[data-room-page-layer]")).toHaveCount(0);
     await expect(page.locator("[data-room-enter]")).toBeHidden();
-    expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(false);
+    // 入口拆分出静态闭包 chunk（mountRoom），不能仅凭 chunk 文件名判引擎；
+    // 以 chunk 内容是否含引擎标志 `webgpu-iffth-shore` 为准。
+    const engineChunks = () =>
+      page.evaluate(async (paths) => {
+        const loaded: string[] = [];
+        for (const path of new Set(paths)) {
+          if (!/\/reader\/chunk-[^/]+\.js$/.test(path)) continue;
+          const response = await fetch(path);
+          const text = await response.text();
+          if (text.includes("webgpu-iffth-shore")) loaded.push(path);
+        }
+        return loaded;
+      }, requests);
+    expect(await engineChunks(), "WebGPU 缺失时不应加载书房引擎 chunk").toEqual([]);
     await page.waitForTimeout(500);
-    expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(false);
+    expect(await engineChunks(), "WebGPU 缺失时不应加载书房引擎 chunk").toEqual([]);
   });
 
   test("WebGPU adapter rejection stays in 2D mode", async ({ page }) => {
@@ -1914,7 +1990,16 @@ test.describe("semantic fallback and lifecycle", () => {
     await expect(page.locator("[data-spatial-room] canvas")).toHaveCount(0);
     await expect(page.locator(".stream-feed .event-entry").first()).toBeVisible();
     await expect(page.locator("[data-room-enter]")).toBeHidden();
-    expect(requests.some((path) => ENGINE_CHUNK.test(path))).toBe(false);
+    const engineChunks = await page.evaluate(async (paths) => {
+      const loaded: string[] = [];
+      for (const path of new Set(paths)) {
+        if (!/\/reader\/chunk-[^/]+\.js$/.test(path)) continue;
+        const text = await (await fetch(path)).text();
+        if (text.includes("webgpu-iffth-shore")) loaded.push(path);
+      }
+      return loaded;
+    }, requests);
+    expect(engineChunks, "adapter 拒绝时不应加载书房引擎 chunk").toEqual([]);
   });
 
   test("article ?view=3d stays in 2D when WebGPU is missing", async ({ page }) => {
@@ -2337,6 +2422,24 @@ test.describe("magazine, annual books, leisure and deep links", () => {
     test.setTimeout(180_000);
     const articlePath = "/pages/article/articles/0060.ai-lifeform";
     await page.goto(articlePath, { waitUntil: "networkidle" });
+    // 后台预加载等待文章首屏可读：预加载完成后 overlay 仍隐藏、2D 正文可读可滚动（未 inert）。
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              document.querySelector("[data-room-overlay]")?.getAttribute("data-room-preloaded") ===
+              "true",
+          ),
+        { timeout: 45_000 },
+      )
+      .toBe(true);
+    expect(
+      await page.evaluate(() => document.querySelector<HTMLElement>(".paper-root")?.inert === true),
+      "预加载完成后 2D 文章应保持可交互",
+    ).toBe(false);
+    expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+    await expect(page.locator("[data-article-page] .read-body")).toBeVisible();
     const enter = page.locator("[data-room-enter-3d]").first();
     await expect(enter).toBeVisible();
     await expect(enter).toHaveAttribute("href", "?view=3d");

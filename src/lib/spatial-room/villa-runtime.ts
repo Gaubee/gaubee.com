@@ -353,14 +353,19 @@ export function createVillaScene(options: {
     snapshot.clodAssets.forEach((asset, index) => {
       if (typeof asset.meshIndex === "number") assetByMesh.set(asset.meshIndex, index);
     });
-    const instances = snapshot.manifest.objects.map((object) => ({
-      id: object.name,
-      assetIndex: assetByMesh.get(object.meshIndex) ?? 0,
-      pos: object.pos,
-      rot: object.rot,
-      scale: object.scale,
-      materialIndex: object.materialIndex,
-    }));
+    // 2026-12-27 用户反馈：沙滩上不该有植物。Villa 资产里随 core-double 烘焙的
+    // 「White sand cove」花箱（Coral blossom / Bougainvillea）位于海滩沙面，运行时剔除，
+    // 不再重烘焙资产包（原始 GLB 已不在本机）。
+    const instances = snapshot.manifest.objects
+      .filter((object) => !/^White sand cove · /.test(object.name))
+      .map((object) => ({
+        id: object.name,
+        assetIndex: assetByMesh.get(object.meshIndex) ?? 0,
+        pos: object.pos,
+        rot: object.rot,
+        scale: object.scale,
+        materialIndex: object.materialIndex,
+      }));
     let runtime: ReturnType<typeof attachMeshletRuntime> | null = null;
     try {
       runtime = attachMeshletRuntime(viewer, {

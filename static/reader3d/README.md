@@ -131,12 +131,22 @@ Ultra Water 的独立 HTML 世界已移除：书房与海岸现在是同一个 `
 - 构建预算：递归依赖因 1.9.0 新模块（`bake/lighting.mjs`、`gpu/renderer-ops.mjs`、`gpu/ltc-decals.mjs`、`field/band-limit.mjs` 等）由 947,298 增至 **1,100,976 B gzip**（+153,678 B）；`scripts/check-spatial-budget.ts` 的递归上限随之从 1 MiB 调到 1.25 MiB（1,310,720 B）继续兜底（HTML 48,517/51,200、单 CSS gzip 23,471/25,600、入口 gzip 7,861/8,192 不变）。
 - 许可与来源记录不变（Villa Nova 仍受 Lotlight Studio Asset licence 1.0 约束，仅作为完成项目集成部分分发）。
 
-## 植被着色器专项：alpha-cutout 叶片卡片 + 散射实例化（2026-12-26，阶段 1）
+## 2026-12-27 返工：原版棕榈恢复、植被分布重排、3D 后台加载与暗色进度卡
+
+- **原版棕榈恢复**：阶段 1 的 alpha-cutout 叶片卡片/图集/散射层撤回（删除 `coast-foliage*.ts`；`coast-flora.ts`/`coast-scene.ts` 回 `a0df10c5`）；恢复原版多边形羽状叶几何与 `coast-flora` 字段材质；清理 `roomFoliage`/`roomFoliageSky`/`gelatinScatterLayers` 诊断与注入。阶段 2 的 `anisotropy:16`/`compactTextures:true` 保留。
+- **植被分布**：`coast-scene.ts` 所有植被（棕榈/灌丛/海葡萄/草/高地灌木/海岸树/云林）改为内陆坡地采样 `sampleInland`：沙盘与浅滩（above < 1.5m）零植被，海拔加权 `altitudeBias`（0.16→1）使密度随高程上升；移除沙滩前景灌丛/草簇/三角梅；Villa 资产 `White sand cove` 花箱（Coral blossom/Bougainvillea）在 `villa-runtime.ts` 运行时过滤（不重烘焙资产）。
+- **3D 后台加载**：入口 `index.ts` 首屏 `load` 后 `requestIdleCallback` 后台初始化引擎；加载进度改右下角非阻塞浮层（`loading-screen.ts` 可收起，小游戏折叠进 details 按需加载）；加载期间 2D 可读可滚动未 `inert`；用户加载期已滚动/点击则保持 2D，就绪后不重初始化、点「进入 3D 海景书房」瞬时切入；未交互就绪后自动进 3D。文章页 `island.ts` 在 `load` 后后台预加载隐藏的 3D overlay（`visibility:hidden` 保留尺寸），点击 `data-room-enter-3d` 或 `?view=3d` 瞬时切入；overlay 实现拆到 `article-overlay.ts` 懒加载 chunk；`check-spatial-budget.ts` 入口预算改按入口+静态闭包计量（7,381/8,192）。
+- **暗色进度卡**：`loading-screen.ts` 颜色全部取阅读层主题变量并加 `.dark` 深色映射（卡片/进度条渐变/阴影）；E2E 断言亮→暗亮度下降。
+- **验证**：`pnpm -w run check` 0 errors；单测 26 文件/165 项；空间 E2E 41 passed/8 skipped；SSG E2E 76/76；预算全过（HTML 48,517/51,200、CSS 23,471/25,600、入口 7,381/8,192、递归 1,103,213/1,310,720）；生产预览 0 error。
+
+## 植被着色器专项：alpha-cutout 叶片卡片 + 散射实例化（2026-12-26，阶段 1；2026-12-27 已撤回）
+
+> 2026-12-27 用户反馈「原版叶子才是对的，现在根本对不上」：本节的叶片卡片/图集/散射层已整体撤回，`coast-flora.ts`/`coast-scene.ts` 恢复到 `a0df10c5` 的原版多边形羽状叶与 `coast-flora` 字段材质；单纯重画图集（细长羽片）仍无法匹配原版，后续不再沿用。以下内容仅作历史记录保留。
 
 - **叶片图集 `coast-foliage-atlas.ts`**：纯 JS 512² RGBA（4×2 格 / 128×256），8 种叶片：棕榈羽状叶、滨岸扇叶、海葡萄圆叶、沙丘草穗、雨林冠层枝叶、高地灌木枝、三角梅苞片、阔叶；SDF 抗锯齿绘制，透明区 RGB 填基色避免过滤黑边；`srgb:true` raw rgba 上传只占 1 层外部纹理（≤1024 px，不触发纹理数组降档）。
   - 2026-12-27 修复：`palmFrond` 初版画成 13 对宽卵形叶、几乎糊满整格（椰子树形似蕨类），已改为弯曲叶轴 + 22 对细窄尖锐羽片（中段最长、外段微垂、羽片间留透明缝隙、逐片色调微差），alpha 覆盖率 0.576 → 0.449；`coast-foliage.test.ts` 增补逐行多段 alpha 与覆盖率区间断言。
 - **叶片卡片 `coast-foliage.ts`**：`addCard` 分段弯曲叶片卡（逐环法线、收腰、前弯、sway 0.04→0.95、顶点色明暗）；`buildPalmCrownLods` 近 18 叶×4 段 / 远 10 叶×2 段；`buildFoliageTemplates` 12 套近/远叶簇模板；`packFoliageInstances` 走 `packCompactScatterFlat`（32 B/实例：全向 quat + RGB555 tint + 8 bit bend + 8 bit seed）；`foliageMaterialInput` = `alphaMode:"MASK"`、`alphaCutoff:0.42`、`doubleSided:true`、`wind:0.42`、`windFreq:1.15`（透光由引擎 `leafLighting` 的 `through` 提供，未启用 `sss` 以免触发全局 SSS trait）。
-- **场景接线 `coast-scene.ts`**：树干改为 `buildCoastPalmTrunk` / `buildCoastCoastalTree(foliage=false)` / `buildCoastCloudForest(foliage=false)` 合并网格（`coast-trunk` FieldMaterial + 树皮噪声细节）；叶簇全部走 scatter；棕榈树冠挂在 `coastPalmCrownAnchor()`（随 yaw/scale/heightScale 变换），其余按 `cardLift * heightScale` 抬到树冠/灌木高度；前景灌木/三角梅/草簇迁出 `VILLA_FOOTPRINT` 到沙滩前沿与两翼。
+（已撤回）**场景接线 `coast-scene.ts`**：树干改为 `buildCoastPalmTrunk` / `buildCoastCoastalTree(foliage=false)` / `buildCoastCloudForest(foliage=false)` 合并网格（`coast-trunk` FieldMaterial + 树皮噪声细节）；叶簇全部走 scatter；棕榈树冠挂在 `coastPalmCrownAnchor()`（随 yaw/scale/heightScale 变换），其余按 `cardLift * heightScale` 抬到树冠/灌木高度；前景灌木/三角梅/草簇迁出 `VILLA_FOOTPRINT` 到沙滩前沿与两翼。
 - **17 层 scatter LOD**：7 近层（`maxDistance:38, rangeFromOrigin:true`，`castShadow:true`）+ 6 对应远环（`minDistance:38`，共享同一份 records 缓冲，不重复打包）+ 4 远景全量层（`maxDistance:0`）+ 高地灌木远环；高树冠层 `receiveSkyMap:false`。数值：`near:295 / far:418 / instances:713 / layers:17 / species:7`（`data-room-foliage`）。
 - **天空可见度图**：首屏就绪 1.4 s 后 `viewer.bakeScatterSkyMap({bounds:[-46,-34,46,48],resolution:96,samples:16,strength:0.85,maxDistance:36,groundHeight:coastHeightAt})`，约 230–380 ms，`data-room-foliage-sky: pending→baked`；贴地散射在檐口/树冠下环境天光自然变暗，直射阳光与阴影不变。
 - **纹理显存**：`render-quality.ts` 开 `compactTextures:true`，纹理数组从 `2048²×34 层` 拆成 `2048²×9 层 + 1024²×17 层`，`texture-atlas-enlarged` 警告消失。

@@ -61,12 +61,20 @@ function enhance(container: HTMLElement): void {
 interface ArticleRoomModule {
   openArticleRoom?: (
     underlay: HTMLElement | null,
-    options: { onExit: () => void; onError?: () => void },
-  ) => { destroy(): void };
+    options: { onExit: () => void; onEntered?: () => void; onError?: () => void },
+  ) =>
+    | { destroy(): void; enter(): void }
+    | Promise<{ destroy(): void; enter(): void }>;
 }
 
-let articleRoom: { destroy(): void } | null = null;
-let articleRoomLoading = false;
+interface ArticleRoomHandle {
+  destroy(): void;
+  enter(): void;
+}
+
+let articleRoom: ArticleRoomHandle | null = null;
+let articleRoomPreload: Promise<ArticleRoomHandle | null> | null = null;
+let articleRoomVisible = false;
 let savedScrollY = 0;
 let savedOverflow = "";
 let webGpuSupport: Promise<boolean> | null = null;
@@ -101,45 +109,65 @@ function restoreArticleUnderlay(): void {
   window.scrollTo(0, savedScrollY);
 }
 
-async function enterArticleRoom(): Promise<void> {
-  if (articleRoom || articleRoomLoading) return;
+/**
+ * 后台预加载 3D 引擎：overlay 保持隐藏，2D 文章继续可读可点。
+ * 预加载不更新地址栏；只有用户点击入口或 ?view=3d 深链才真正切入。
+ */
+function preloadArticleRoom(): Promise<ArticleRoomHandle | null> {
+  if (articleRoom) return Promise.resolve(articleRoom);
+  if (articleRoomPreload) return articleRoomPreload;
   const underlay = articleUnderlay();
-  if (!underlay) return;
-  if (!(await webGpuAvailable())) {
+  if (!underlay) return Promise.resolve(null);
+  articleRoomPreload = (async () => {
+    try {
+      if (!(await webGpuAvailable())) return null;
+      const url = "/reader/spatial-room.js";
+      const mod = (await import(/* @vite-ignore */ url)) as ArticleRoomModule;
+      if (typeof mod.openArticleRoom !== "function") throw new Error("3D room module unavailable");
+      const handle = (await mod.openArticleRoom(underlay, {
+        onEntered: () => {
+          articleRoomVisible = true;
+          savedScrollY = window.scrollY;
+          savedOverflow = document.body.style.overflow;
+        },
+        onExit: () => exitArticleRoom(true),
+        onError: () => exitArticleRoom(true),
+      })) as ArticleRoomHandle;
+      articleRoom = handle;
+      return handle;
+    } catch (error) {
+      console.warn("[reader-island] 3D room preload unavailable", error);
+      return null;
+    } finally {
+      // 保留 articleRoomPreload 以免重复尝试；出错时为 null 入口直接回落 2D。
+    }
+  })();
+  return articleRoomPreload;
+}
+
+async function enterArticleRoom(): Promise<void> {
+  if (articleRoomVisible) return;
+  const handle = await preloadArticleRoom();
+  if (!handle) {
     if (isRoom3dSearch(location.search)) {
       history.replaceState(null, "", withoutRoomView(location.href));
     }
     return;
   }
-  articleRoomLoading = true;
-  savedScrollY = window.scrollY;
-  savedOverflow = document.body.style.overflow;
-  underlay.inert = true;
-  document.body.style.overflow = "hidden";
-  try {
-    const url = "/reader/spatial-room.js";
-    const mod = (await import(/* @vite-ignore */ url)) as ArticleRoomModule;
-    if (typeof mod.openArticleRoom !== "function") throw new Error("3D room module unavailable");
-    articleRoom = mod.openArticleRoom(underlay, {
-      onExit: () => exitArticleRoom(true),
-      onError: () => exitArticleRoom(true),
-    });
-  } catch (error) {
-    console.warn("[reader-island] 3D room unavailable", error);
-    restoreArticleUnderlay();
-    if (isRoom3dSearch(location.search)) {
-      history.replaceState(null, "", withoutRoomView(location.href));
-    }
-  } finally {
-    articleRoomLoading = false;
+  if (!articleRoomVisible) {
+    savedScrollY = window.scrollY;
+    savedOverflow = document.body.style.overflow;
   }
+  handle.enter();
 }
 
 function exitArticleRoom(updateUrl: boolean): void {
+  articleRoomVisible = false;
   if (articleRoom) {
     articleRoom.destroy();
     articleRoom = null;
   }
+  articleRoomPreload = null;
   restoreArticleUnderlay();
   if (updateUrl && isRoom3dSearch(location.search)) {
     if (history.state && (history.state as { room3dFrom2d?: boolean }).room3dFrom2d) {
@@ -153,13 +181,19 @@ function exitArticleRoom(updateUrl: boolean): void {
 function syncArticleRoomFromUrl(): void {
   if (isRoom3dSearch(location.search)) {
     void enterArticleRoom();
-  } else if (articleRoom) {
+  } else if (articleRoomVisible) {
     exitArticleRoom(false);
   }
 }
 
 function initArticleRoomLink(): void {
   if (!document.querySelector("[data-article-page]")) return;
+  // 首屏文章内容先可读：等 load 后再在后台预加载 3D 场景。
+  if (document.readyState === "complete") {
+    void preloadArticleRoom();
+  } else {
+    window.addEventListener("load", () => void preloadArticleRoom(), { once: true });
+  }
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     const link = event.target.closest<HTMLAnchorElement>("[data-room-enter-3d]");

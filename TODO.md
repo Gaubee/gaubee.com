@@ -38,7 +38,15 @@
 - [x] 棕榈叶修复（2026-12-27，用户反馈「椰子叶被改坏」）：阶段 1 初稿 `palmFrond` 单元画成 13 对宽卵形圆叶且几乎糊满整格，椰子树从远处看像蕨类/花椒树。改为弯曲叶轴 + 22 对细窄尖锐羽片（中段最长、外段微垂、羽片间留透明缝隙、逐片色调/明暗差），覆盖率由 0.576 降至 0.449；近景冠层与海滩远/中景复核恢复椰子羽状叶轮廓；`coast-foliage.test.ts` 增补棕榈叶逐行多段 alpha 与覆盖率断言。
 - [ ] 阶段 1 待续（1.9.0 进阶项）：`scatterCollapse` 近景细节收缩；远景八面体 impostor；树干 `defineMaterial` 顶点位移多频风场；`bakeSurfaceMasks`（`sceneAO`/`contactProximity`/`rainShelter`）；`bakeLighting` 可选。
 
-### 阶段 2：光照与材质整体优化（1.9.0 能力落地）
+#### 2026-12-27 用户反馈返工（原版棕榈恢复 + 植被分布 + 后台加载 + 暗色进度卡）
+
+- [x] 棕榈叶恢复原版：用户反馈「原版叶子才是对的，现在根本对不上」——撤回阶段 1 的 alpha-cutout 叶片卡片整套（`coast-foliage.ts`/`coast-foliage-atlas.ts`/`coast-foliage.test.ts` 删除；`coast-flora.ts`/`coast-scene.ts` 恢复到 `a0df10c5` 原版多边形羽状叶几何与 `coast-flora` 字段材质）；同步清理引擎/scene-world/gelatin-renderer/E2E 的 `roomFoliage`/`roomFoliageSky`/`gelatinScatterLayers` 残留。保留阶段 2 的画质基线（`anisotropy:16`、`compactTextures:true`）与（`coast.test.ts` 断言）。
+- [x] 植被分布重排（用户反馈「沙滩上不该有植物，植物应该更靠近岸上，越高越多」）：`coast-scene.ts` 所有植被采样改为内陆坡地 `sampleInland`——沙滩沙盘/浅滩（above < 1.5m）不再有任何植物；按海拔加权 `altitudeBias`（0.16→1）让越高越密；移除了沙滩前景灌丛/草簇/沙滩三角梅点位；俯拍确认沙滩干净、植被随山势升高变密（完整档 `palms:167,bushes:442,trees:134`，植被 y∈[1.85,54.95]）。Villa 资产 `White sand cove` 花箱对象（Coral blossom/Bougainvillea）在 `villa-runtime.ts` 运行时剔除（原 GLB 不在本机，不重烘焙）。
+- [x] 3D 后台加载（用户反馈「3D 模式应该在后台加载，加载期间要能直接在普通模式下看网站内容」）：首页/`view=3d` 深链改为首屏 `load` 后 `requestIdleCallback` 后台启动引擎；加载进度卡改为右下角非阻塞浮层（`loading-screen.ts`：可收起、小游戏折叠进 details 按需加载），期间 2D 事件流/文章保持可见可读且未 `inert`、可滚动；用户在加载期已滚动/点击 2D 则不自动切入，就绪后不重初始化、点「进入 3D 海景书房」约 65–200ms 瞬时切入；未交互时就绪后自动进入 3D（原自动切入体验保留）。文章页 3D overlay：`island.ts` 在 `load` 后后台预加载隐藏 overlay（`visibility:hidden` 保留布局尺寸），2D 正文保持可读；点击 `data-room-enter-3d` 或 `?view=3d` 深链瞬时切入；文章 overlay 实现拆到 `article-overlay.ts` 懒加载 chunk（预算脚本改为按「入口+静态导入闭包」计量：7,381/8,192，根依赖 1,103,213/1,310,720）。
+- [x] 暗色模式加载进度卡（用户反馈「加载进度条在暗色模式下没有适配」）：`loading-screen.ts` 全部颜色改用阅读层主题变量（`--bg`/`--surface-1`/`--ink`/`--ink-2`/`--rule`/`--accent`），并加 `.dark .room-loader` 显式映射深色变量与深色进度条渐变/更深的卡片阴影，E2E 断言亮→暗卡片亮度下降且进度卡样式切换。
+- [x] 验证：`pnpm -w run check` 0 errors/3 既有 warnings；spatial-room 单测 26 文件 / 165 项全过；空间 E2E 41 passed / 8 skipped（新增后台加载/滚动不打断/暗色进度卡/文章预加载断言）；SSG E2E 76/76；`pnpm -w run build` 预算全过（HTML 48,517/51,200、CSS gzip 23,471/25,600、入口 7,381/8,192、递归 1,103,213/1,310,720）；生产预览 43233 冒烟 0 errors，默认视角/俯拍沙滩/文章预加载与切图截图验收。
+
+## 阶段 2：光照与材质整体优化（1.9.0 能力落地）
 
 - `contactShadows:true`：直射阳光接触阴影（建筑/植被/家具落地感，仅乘直射阳光）。
 - `ssrVndf:true`：GGX VNDF 光泽 SSR（海面、泳池、玻璃、湿沙、大理石）。
