@@ -2,6 +2,14 @@
 
 本文件追踪 gaubee.com 的开发任务。
 
+## 有色金属业 8 篇系列博文（2026-12-27）
+
+- [x] 视频素材处理：下载温竣岩 B 站视频《中国有色金属业（上）》音轨与 480P 视频流，whisper 转写 119 分钟并校对术语（利簋/冶金/霍尔等）。
+- [x] 内容撰写：12 章整理为 8 篇系列（0064–0071），约 3 万字，含 68 张视频截图配图与系列导航。
+- [x] 配图：`static/assets/article-0064`–`0071` 共 68 张，`pnpm images:variants` 生成 WebP/AVIF 变体。
+- [x] 验证：`pnpm content:prepare`（1582 篇）、`pnpm -w run check` 0 errors、`pnpm build` 通过、生产预览 8 篇 HTTP 200 且 68 张图零坏图、0 控制台错误。
+- [x] 发布：提交并推送 main，触发 deploy-docker.yml 构建镜像，watchtower 自动更新香港源站。
+
 ## 引擎 1.7.4 → 1.9.0 升级收口（2026-12-26）
 
 - [x] 上游同步与依赖升级：worktree `feat/native-webgpu-gelatin` 与 `origin/main` 对齐至 `70cd4b7e`；Ultra Water 保持 v2.0.3（`4f11734c`，无新提交）；`@gelatin/engine` 由 `1.7.4` 升至 `1.9.0`（`pnpm add -w @gelatin/engine@1.9.0 --save-exact`）；`pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 加入 `@gelatin/engine@1.9.0`（兼容 pnpm 10 CI/Docker）。

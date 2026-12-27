@@ -1738,6 +1738,264 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     }
   },
   {
+    "path": "src/content/articles/0064.ten-metals-and-institutional-pendulum.md",
+    "collection": "articles",
+    "filename": "0064.ten-metals-and-institutional-pendulum.md",
+    "id": {
+      "seq": "0064",
+      "slug": "ten-metals-and-institutional-pendulum",
+      "stem": "0064.ten-metals-and-institutional-pendulum"
+    },
+    "title": "一块矿石、99 种金属与 13 次钟摆：中国有色金属业的统计难题",
+    "date": "2026-12-27T09:00:00.000Z",
+    "tags": [
+      "article",
+      "nonferrous",
+      "aluminum",
+      "industry-history"
+    ],
+    "excerpt": "本文基于温竣岩 B 站视频《【十大产业】中国有色金属业（上）：铝业渗透全球三百年——拜耳、电解与 13 次制度钟摆》整理，为系列第 1 篇（共 8 篇）。数据与时间点以视频叙述为准。 西周利簋，一件青铜器，被称为“中国第一文物”。它的底部铸了四行字，共 33 个字，记录了武王征商、商朝灭亡、周朝建立…",
+    "metadata": {
+      "title": "一块矿石、99 种金属与 13 次钟摆：中国有色金属业的统计难题",
+      "date": "2026-12-27T09:00:00.000Z",
+      "tags": [
+        "article",
+        "nonferrous",
+        "aluminum",
+        "industry-history"
+      ],
+      "ai": [
+        "deepseek-v4.1-flash"
+      ]
+    }
+  },
+  {
+    "path": "src/content/articles/0065.molybdenum-capital-scar.md",
+    "collection": "articles",
+    "filename": "0065.molybdenum-capital-scar.md",
+    "id": {
+      "seq": "0065",
+      "slug": "molybdenum-capital-scar",
+      "stem": "0065.molybdenum-capital-scar"
+    },
+    "title": "钼都之痕：三大集团为何成立不到一年就被撤销",
+    "date": "2026-12-27T09:10:00.000Z",
+    "tags": [
+      "article",
+      "nonferrous",
+      "soe-reform",
+      "china-economy"
+    ],
+    "excerpt": "系列第 2 篇（共 8 篇），承接第 1 篇的职责脉络。 1997 年亚洲金融风暴之后，行业低谷叠加总公司臃肿：中国有色金属工业总公司既是企业主体，又是行业管理者，在权责上积了大量问题。1998 年新一轮国务院机构改革启动，政企分开成为关键词。 当年，国务院解散中国有色金属工业总公司，组建国家有色金属工业局，…",
+    "metadata": {
+      "title": "钼都之痕：三大集团为何成立不到一年就被撤销",
+      "date": "2026-12-27T09:10:00.000Z",
+      "tags": [
+        "article",
+        "nonferrous",
+        "soe-reform",
+        "china-economy"
+      ],
+      "ai": [
+        "deepseek-v4.1-flash"
+      ]
+    }
+  },
+  {
+    "path": "src/content/articles/0066.metals-and-bread.md",
+    "collection": "articles",
+    "filename": "0066.metals-and-bread.md",
+    "id": {
+      "seq": "0066",
+      "slug": "metals-and-bread",
+      "stem": "0066.metals-and-bread"
+    },
+    "title": "金属与面包：拜耳法和电解法如何把铝变成世界的金属",
+    "date": "2026-12-27T09:20:00.000Z",
+    "tags": [
+      "article",
+      "aluminum",
+      "metallurgy",
+      "industry-history"
+    ],
+    "excerpt": "系列第 3 篇（共 8 篇）。前两篇讲完有色工业的制度框架，这一篇进入第一个分支：铝。 铝在地壳中的含量仅次于氧和硅，密度小，导热、导电、抗蚀，又能和许多金属熔成优质合金。它是今天使用最广的金属之一，也是全球工业的基石。 但在 19 世纪，铝是贵族的奢侈品。工业化制备之前，金属铝只能靠钠热还原法提取，每 1000…",
+    "metadata": {
+      "title": "金属与面包：拜耳法和电解法如何把铝变成世界的金属",
+      "date": "2026-12-27T09:20:00.000Z",
+      "tags": [
+        "article",
+        "aluminum",
+        "metallurgy",
+        "industry-history"
+      ],
+      "ai": [
+        "deepseek-v4.1-flash"
+      ]
+    }
+  },
+  {
+    "path": "src/content/articles/0067.full-war-bauxite-and-power.md",
+    "collection": "articles",
+    "filename": "0067.full-war-bauxite-and-power.md",
+    "id": {
+      "seq": "0067",
+      "slug": "full-war-bauxite-and-power",
+      "stem": "0067.full-war-bauxite-and-power"
+    },
+    "title": "全面战：3% 的储量、8 年保障年限与铝的电力命门",
+    "date": "2026-12-27T09:30:00.000Z",
+    "tags": [
+      "article",
+      "aluminum",
+      "bauxite",
+      "guinea",
+      "energy"
+    ],
+    "excerpt": "系列第 4 篇（共 8 篇）。上一篇讲铝的技术与资源家底，这一篇讲风险：矿石在哪里，电从哪里来。 2023 年全球已探明铝土矿储量约 300 亿吨。几内亚占 25%，越南 20%，其他国家合计 17%，后面是澳大利亚、巴西、牙买加。中国只有 2%。 而且这 2% 里超过九成是一水硬铝石——三种铝土矿里最难提炼、…",
+    "metadata": {
+      "title": "全面战：3% 的储量、8 年保障年限与铝的电力命门",
+      "date": "2026-12-27T09:30:00.000Z",
+      "tags": [
+        "article",
+        "aluminum",
+        "bauxite",
+        "guinea",
+        "energy"
+      ],
+      "ai": [
+        "deepseek-v4.1-flash"
+      ]
+    }
+  },
+  {
+    "path": "src/content/articles/0068.lancang-west-east-power.md",
+    "collection": "articles",
+    "filename": "0068.lancang-west-east-power.md",
+    "id": {
+      "seq": "0068",
+      "slug": "lancang-west-east-power",
+      "stem": "0068.lancang-west-east-power"
+    },
+    "title": "兰沧：西电东送、云南弃水与南方电网二十年博弈",
+    "date": "2026-12-27T09:40:00.000Z",
+    "tags": [
+      "article",
+      "nonferrous",
+      "yunnan",
+      "power-grid"
+    ],
+    "excerpt": "系列第 5 篇（共 8 篇）。第 6 章「兰沧」：一条澜沧江与一条金沙江，以及中国电力版图里中央与地方二十年的拉扯。 2000 年 8 月的北戴河会议议题之一是 WTO 对国内产业的冲击，朱镕基在会上说了那句“狼真的来了”。但另一件改变中国电力版图的事，也从这里出发。 时任广东省委书记李长春带来一个请求：…",
+    "metadata": {
+      "title": "兰沧：西电东送、云南弃水与南方电网二十年博弈",
+      "date": "2026-12-27T09:40:00.000Z",
+      "tags": [
+        "article",
+        "nonferrous",
+        "yunnan",
+        "power-grid"
+      ],
+      "ai": [
+        "deepseek-v4.1-flash"
+      ]
+    }
+  },
+  {
+    "path": "src/content/articles/0069.wind-of-the-heart-solid-power.md",
+    "collection": "articles",
+    "filename": "0069.wind-of-the-heart-solid-power.md",
+    "id": {
+      "seq": "0069",
+      "slug": "wind-of-the-heart-solid-power",
+      "stem": "0069.wind-of-the-heart-solid-power"
+    },
+    "title": "狂风之心：固态的电、4500 万吨天花板与 0.25 元云南电价",
+    "date": "2026-12-27T09:50:00.000Z",
+    "tags": [
+      "article",
+      "aluminum",
+      "yunnan",
+      "power-pricing"
+    ],
+    "excerpt": "系列第 6 篇（共 8 篇）。第 8 章「狂风之心」：铝是固态的电，产能有天花板，电价背后是几方各自打算。 铝产业有一个反直觉的常识：中国铝土矿储量不到全球 3%，却生产了全球约 60% 的铝。按传统的资源竞争看，这说不通。但铝土矿用量大、用途单一，从矿石到金属铝的技术路线又高度透明，…",
+    "metadata": {
+      "title": "狂风之心：固态的电、4500 万吨天花板与 0.25 元云南电价",
+      "date": "2026-12-27T09:50:00.000Z",
+      "tags": [
+        "article",
+        "aluminum",
+        "yunnan",
+        "power-pricing"
+      ],
+      "ai": [
+        "deepseek-v4.1-flash"
+      ]
+    }
+  },
+  {
+    "path": "src/content/articles/0070.detonation-1239.md",
+    "collection": "articles",
+    "filename": "0070.detonation-1239.md",
+    "id": {
+      "seq": "0070",
+      "slug": "detonation-1239",
+      "stem": "0070.detonation-1239"
+    },
+    "title": "引爆：1239 号文件、电解铝反噬与云南的三年限电",
+    "date": "2026-12-27T10:00:00.000Z",
+    "tags": [
+      "article",
+      "aluminum",
+      "yunnan",
+      "energy-policy"
+    ],
+    "excerpt": "系列第 7 篇（共 8 篇）。从电解槽的「不可停止」讲起：电力政策一收紧，反噬如何层层传导到全国铝价。 电解铝的全部工艺压在一个槽里：冰晶石被加热成熔体，溶解氧化铝，直流电进入后把氧化铝拆成氧和铝，铝在阴极析出并沉到底部，氧在阳极被氧化成二氧化碳离开。电流同时是能量和热量的来源。 这意味着电解槽对稳定供电的依赖极端：…",
+    "metadata": {
+      "title": "引爆：1239 号文件、电解铝反噬与云南的三年限电",
+      "date": "2026-12-27T10:00:00.000Z",
+      "tags": [
+        "article",
+        "aluminum",
+        "yunnan",
+        "energy-policy"
+      ],
+      "ai": [
+        "deepseek-v4.1-flash"
+      ]
+    }
+  },
+  {
+    "path": "src/content/articles/0071.unstoppable-chinalco.md",
+    "collection": "articles",
+    "filename": "0071.unstoppable-chinalco.md",
+    "id": {
+      "seq": "0071",
+      "slug": "unstoppable-chinalco",
+      "stem": "0071.unstoppable-chinalco"
+    },
+    "title": "无法停止：中铝的小号与大号、911 之后的 IPO 与全球出击",
+    "date": "2026-12-27T10:10:00.000Z",
+    "tags": [
+      "article",
+      "aluminum",
+      "chinalco",
+      "state-owned-enterprise"
+    ],
+    "excerpt": "系列第 8 篇（共 8 篇）。最后一篇：中铝的 20 年，和其他中国企业走向世界的下一步。 2000 年夏天，国务院决定撤销成立不到一年的三大集团。但这一次，历史的惯性被打断了。 三大集团撤销后，铝业面临三个推不回的问题：1. 资源问题：有色产业里铜、铅、锌资源分散，下放省级后，…",
+    "metadata": {
+      "title": "无法停止：中铝的小号与大号、911 之后的 IPO 与全球出击",
+      "date": "2026-12-27T10:10:00.000Z",
+      "tags": [
+        "article",
+        "aluminum",
+        "chinalco",
+        "state-owned-enterprise"
+      ],
+      "ai": [
+        "deepseek-v4.1-flash"
+      ]
+    }
+  },
+  {
     "path": "src/content/events/00001.first-event.md",
     "collection": "events",
     "filename": "00001.first-event.md",
@@ -39428,6 +39686,60 @@ export const readonlyIndex: ReadonlyIndexEntry[] = [
     "metadata": {
       "title": "X 日报：2026-12-24",
       "date": "2026-12-24T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "x"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/02000.github-daily-2026-12-26.md",
+    "collection": "events",
+    "filename": "02000.github-daily-2026-12-26.md",
+    "id": {
+      "seq": "02000",
+      "slug": "github-daily-2026-12-26",
+      "stem": "02000.github-daily-2026-12-26"
+    },
+    "title": "GitHub 日报：2026-12-26",
+    "date": "2026-12-26T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "github"
+    ],
+    "excerpt": "新增 6 个（总数 1964），另有 1 个改名。 tu95/Skypro — 让目标应用检测不到 AI Computer Use 的点击：不用 hook、SIP 开启，纯内核虚拟 HID（Apple Silicon）。 next-1688/1688-shopkeeper — 1688 官方 AI 店长 Skill：…",
+    "metadata": {
+      "title": "GitHub 日报：2026-12-26",
+      "date": "2026-12-26T00:00:00.000Z",
+      "tags": [
+        "event",
+        "signals",
+        "github"
+      ]
+    }
+  },
+  {
+    "path": "src/content/events/02001.x-daily-2026-12-26.md",
+    "collection": "events",
+    "filename": "02001.x-daily-2026-12-26.md",
+    "id": {
+      "seq": "02001",
+      "slug": "x-daily-2026-12-26",
+      "stem": "02001.x-daily-2026-12-26"
+    },
+    "title": "X 日报：2026-12-26",
+    "date": "2026-12-26T00:00:00.000Z",
+    "tags": [
+      "event",
+      "signals",
+      "x"
+    ],
+    "excerpt": "卧槽，牛逼！灰产狂喜！ GitHub 上冒出来一个狠活 Skypro，直接把 AI Computer Use 干到了 macOS 硬件输入层 传统的 AI 模拟键鼠操作容易被软件识别，Skypro 则通过 DriverKit 创建虚拟 HID 设备，从系统底层产生键鼠输入 同时利用 macOS 的 SkyLight…",
+    "metadata": {
+      "title": "X 日报：2026-12-26",
+      "date": "2026-12-26T00:00:00.000Z",
       "tags": [
         "event",
         "signals",
