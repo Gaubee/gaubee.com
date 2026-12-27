@@ -114,9 +114,9 @@ cd gaubee-x/ext/gaubee-x-native && cargo check --target wasm32-unknown-unknown -
 
 # Web 静态包（10.3 MB）
 cd gaubee-x
-export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+export PATH="$(brew --prefix llvm)/bin:$PATH"
 export CC_wasm32_unknown_unknown="$(xcrun --find clang)"
-export AR_wasm32_unknown_unknown=/opt/homebrew/opt/llvm/bin/llvm-ar
+export AR_wasm32_unknown_unknown="$(brew --prefix llvm)/bin/llvm-ar"
 nsh package --target web -o .nsh/out/web
 # 注意：nsh 0.11.1 要求 wasm-bindgen CLI 与 Cargo.lock 的 wasm-bindgen 一致（0.2.131）：
 #   cargo install wasm-bindgen-cli --version 0.2.131 --locked

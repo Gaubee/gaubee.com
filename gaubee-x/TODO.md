@@ -16,5 +16,5 @@
 - [ ] Android 打包/真机验证：`scripts/android-env.sh` 与 `build-miniapp-activity.sh` 已适配 0.11.1；`nsh package --target android` 与真机安装/更新/本地包需在有 keystore 的机器补测。
 - [ ] 视频下载：YouTube DASH 分轨合并（MediaMuxer/ffmpeg）；X/YouTube 下载进度在 Web 不支持。
 - [ ] Web OAuth 地址栏 fragment 解析：当前通过 `UrlScheme.url()`/`open("open")` 消费；若 `nsh-platform-web` 的初始地址不带 fragment，需要在启动时读 `window.location`（wasm 侧可补）。
-- [ ] `nsh package --target web` 依赖本机 wasm-bindgen CLI 0.2.131（与锁文件对齐）和 `/opt/homebrew/opt/llvm/bin/llvm-ar`；可考虑写入脚本的 PATH/版本检查。
+- [ ] `nsh package --target web` 依赖本机 wasm-bindgen CLI 0.2.131（与锁文件对齐）和 Homebrew llvm 的 `llvm-ar`（`$(brew --prefix llvm)/bin/llvm-ar`）；可考虑写入脚本的 PATH/版本检查。
 - [ ] 完整 GitHub 编辑器/删除文件/分支切换、设备联动/访客模式（原 Todo 遗留）。
