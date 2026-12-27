@@ -5,7 +5,7 @@
 ## 本轮完成（2026-12-28，nsh 0.11.1 + Solid Glass + 会话登录）
 
 - [x] 迁为 nsh 0.11.1 混合模板：`App.tsx` TSX 根 + `ext/gaubee-x-native` Rust nshm（engine/platform/packages/apps + 14 个桥接模块，全部 JSON String 边界）；旧 Rust UI（`src/lib.rs`、`src/views/`、`src/ui.rs`、根 Cargo）删除。
-- [x] 接 `jixoai/nsh-solid-glass` 公共层（submodule `sg-v2.9.11` / `62da121`）：`src/ui/solid-glass.ts` 唯一 barrel、`theme.json` 复制、`nsh.json` window/capabilities/process env 白名单。
+- [x] 接 `jixoai/nsh-solid-glass` 公共层（submodule `sg-v2.9.12` / `b3fcc6c`）：`src/ui/solid-glass.ts` 唯一 barrel、`theme.json` 复制、`nsh.json` window/capabilities/process env 白名单。
 - [x] 会话登录（R5）：Ed25519 内嵌公钥本地验签即时解锁；后台 `GET /auth/session`；401/403 无声 `POST /auth/session`；404/5xx/网络回退 `/auth/whoami`；旧 `{token}`/`gaubee_x_token` 迁移；桌面 0600 auth.json、Web `gaubee_x_auth`+旧 token 键、Android files；OAuth `direct=1` loopback / scheme+nonce / portal；离线保持解锁+非阻塞提示；token 不跨界/不显示。
 - [x] UI 全量重建：锁屏（SmallWindow）、首页（搜索/分组/最近使用/更新横幅/Dock）、视频下载、收藏 8 子页、依赖 3 子页、X 3 子页、GitHub 统一工作区（概览/文件/Issues/编辑/新建/文件树）、终端、LLM 估算、设置（账号/外观/本地包/更新/关于）。
 - [x] 测试/走查：`cargo test -j 2` 140/0；`nsh check` 0 errors；`nsh test App.test.tsx` 23/23；`nsh build`；`nsh package --target web`（10.3 MB）+ 本地 Playwright 走查；macOS `visual-walk.sh` 21 张截图；`cargo check --target wasm32-unknown-unknown` 与 `aarch64-linux-android` 通过；`build-miniapp-activity.sh` 0.11.1 jar 重建。

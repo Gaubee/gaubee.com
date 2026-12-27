@@ -1203,6 +1203,7 @@ impl UpdateApi {
     }
 }
 
+#[cfg(target_os = "android")]
 fn update_json_with_hint(hint: String) -> Result<String, String> {
     let base = update_json(true)?;
     let mut value: serde_json::Value = serde_json::from_str(&base).unwrap_or_default();

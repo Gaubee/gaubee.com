@@ -29,7 +29,7 @@ import {
   Chip,
   GlassProgress,
   Icon,
-  Input,
+  SearchField,
   corners,
   R,
   panel,
@@ -297,9 +297,8 @@ export function HomePage(props: { onOpen: (id: string) => void }) {
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <View style={{ flex: 1, minWidth: 220 }}>
-          <Input
+          <SearchField
             testID="home-search"
-            icon="search"
             value={query()}
             onChange={(value: string) => homeQuery.set(value)}
             placeholder="搜索应用，例如收藏、GitHub"

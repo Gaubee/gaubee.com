@@ -18,6 +18,7 @@ import {
 import { selectedRepo } from "../state/app";
 import { session } from "../state/session";
 import {
+  SearchField,
   Badge,
   Button,
   Card,
@@ -462,12 +463,11 @@ function RepoList(props: { compact?: boolean }) {
     ];
   return (
     <View style={{ flexDirection: "column", gap: 8 }}>
-      <Input
+      <SearchField
         testID="github-repo-search"
         value={repoQuery()}
         onChange={(value: string) => repoQuery.set(value)}
         placeholder="搜索仓库"
-        icon="search"
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         <Each of={filters} key={(f) => f.id}>

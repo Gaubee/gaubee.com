@@ -2,7 +2,7 @@
 
 ## R1 外壳与视觉
 
-- 应用以 nsh 0.11.1 TSX 入口 + `ext/gaubee-x-native` Rust nshm 组成；UI 全部通过 `gaubee-x/vendor/nsh-solid-glass/src/sg/index.ts` 公共层（submodule tag `sg-v2.9.11`）的 token/materials/kit/shell；不 import demo specimens。
+- 应用以 nsh 0.11.1 TSX 入口 + `ext/gaubee-x-native` Rust nshm 组成；UI 全部通过 `gaubee-x/vendor/nsh-solid-glass/src/sg/index.ts` 公共层（submodule tag `sg-v2.9.12`）的 token/materials/kit/shell；不 import demo specimens。
 - 颜色只用 `token()` / Solid Glass materials，不硬编码 hex；圆角走 `corners()`/`concentric()`；动效走 `motion()`；亮/暗两套由 `colorScheme()` 跟随；桌面用 `AppShell`（含侧栏/状态条契约），移动端（Android/Web）保持可用布局与安全区。
 - 登录页用 `SmallWindow` 或等价 Solid Glass 登录卡（锁屏必须含「用 GitHub 解锁」与「GitHub 登录」文案，兼容无登录态启动测试）。
 

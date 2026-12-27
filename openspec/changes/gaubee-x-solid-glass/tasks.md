@@ -2,7 +2,7 @@
 
 ## 1. 基础接入
 
-- [x] submodule `gaubee-x/vendor/nsh-solid-glass` @ `sg-v2.9.11`（已添加）；本地 barrel `src/ui/solid-glass.ts`；`theme/solid-glass.json` 复制为 `gaubee-x/theme.json`（或运行时 setTheme 覆盖）
+- [x] submodule `gaubee-x/vendor/nsh-solid-glass` @ `sg-v2.9.12`（`b3fcc6c`）（已添加）；本地 barrel `src/ui/solid-glass.ts`；`theme/solid-glass.json` 复制为 `gaubee-x/theme.json`（或运行时 setTheme 覆盖）
 - [x] `nsh.json` 迁 TSX：`entry: "App.tsx"`、`dependencies: { "gaubee-x-native": { "path": "ext/gaubee-x-native" } }`、`theme`、`window`、`capabilities`（network hosts、clipboard、windows、application、openUrl、statusBar、文件 capabilities 如需要）
 - [x] `ext/gaubee-x-native/`：nsh-core/nsh-base 0.11.1 的 nshm crate 承载全部业务（engine/platform/packages/update/...）；`#[native_module("gaubee-x-native")]` 导出模块与类；`Cargo.toml`/`src/lib.rs` 分层搬迁旧 crate（保留旧 `src/**` 的引擎源码与单测至 ext 中）
 - [x] `cargo test`（ext）全绿；`nsh check` 0 errors

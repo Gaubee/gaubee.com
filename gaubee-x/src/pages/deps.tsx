@@ -14,7 +14,7 @@ import {
   graphRemote,
   techQuery,
 } from "../state/data";
-import { Button, Card, Input, Tabs, corners, R, toneInk } from "../ui/solid-glass";
+import { SearchField, Button, Card, Input, Tabs, corners, R, toneInk } from "../ui/solid-glass";
 
 export const activeTab = signal("deps-why");
 
@@ -50,12 +50,11 @@ function WhyPanel() {
           }}
         />
       </View>
-      <Input
+      <SearchField
         testID="deps-why-input"
         value={depQuery()}
         onChange={(value: string) => depQuery.set(value)}
         placeholder="输入包名，如 svelte、zod、@codemirror/view"
-        icon="search"
       />
       <Text style={{ fontSize: 11, color: token("muted-foreground") }}>
         {depQuery().trim() === ""

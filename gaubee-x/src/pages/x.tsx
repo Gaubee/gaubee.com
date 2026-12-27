@@ -22,7 +22,7 @@ import {
   xSelectedAuthor,
   starsRemote,
 } from "../state/data";
-import { Button, Input, Tabs, corners, R } from "../ui/solid-glass";
+import { SearchField, Button, Input, Tabs, corners, R } from "../ui/solid-glass";
 
 export const activeTab = signal("x-search");
 
@@ -82,12 +82,11 @@ function SearchPanel() {
           }}
         />
       </View>
-      <Input
+      <SearchField
         testID="x-search-input"
         value={xQuery()}
         onChange={(value: string) => xQuery.set(value)}
         placeholder="搜索 X 动态正文与译文，空格分隔多关键词"
-        icon="search"
       />
       <If when={xAuthorFilter().length > 0}>
         <View style={{ flexDirection: "row" }}>

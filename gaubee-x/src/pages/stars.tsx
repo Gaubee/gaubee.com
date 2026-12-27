@@ -41,6 +41,7 @@ import {
 } from "../state/data";
 import { session } from "../state/session";
 import {
+  SearchField,
   Badge,
   Button,
   Card,
@@ -103,12 +104,11 @@ function SearchPanel() {
   return (
     <Panel testID="stars-panel-search">
       <StarsHeader />
-      <Input
+      <SearchField
         testID="stars-search-input"
         value={starsQuery()}
         onChange={(value: string) => starsQuery.set(value)}
         placeholder="关键词，空格分隔多个词"
-        icon="search"
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         <ChipButton label="全部" selected={starsLang() === ""} onPress={() => starsLang.set("")} />
