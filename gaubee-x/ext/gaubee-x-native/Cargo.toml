@@ -1,0 +1,34 @@
+[package]
+name = "gaubee-x-native"
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+nsh-core = "=0.11.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+async-trait = "0.1"
+ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize"] }
+futures-util = "0.3"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+nsh-engine = { version = "=0.11.1", default-features = false, features = ["js-core"] }
+nsh-package = "=0.11.1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros", "time"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "=0.3.108"
+web-sys = { version = "=0.3.108", features = ["Window", "Location", "History"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+nsh-platform-android = { version = "=0.11.1", default-features = false, features = ["js"] }
+
+[dev-dependencies]
+nsh-engine = { version = "=0.11.1", default-features = false, features = ["js-core"] }

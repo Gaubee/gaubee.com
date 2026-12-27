@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "gaubee-x-native",
+      "version": "0.2.0",
+      "path": "ext/gaubee-x-native",
+      "module": "gaubee-x-native"
+    }
+  ]
+}
