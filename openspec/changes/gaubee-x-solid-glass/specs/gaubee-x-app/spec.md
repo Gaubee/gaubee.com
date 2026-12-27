@@ -24,3 +24,14 @@
 - 保持 `nsh.json` id `com.gaubee.x`、scheme `gaubee-x`、Android 权限/Activity/jar 声明、版本号/build 递增规则；macOS 桌面与 Web 可构建；Android 目标 Rust 编译通过。
 - 本地包 `.nshpkg`：桌面扫描 `~/.gaubee-x/packages/` 并启动（独立窗或等价），Android 走 MiniAppActivity/`NshTrust`/`NshView.runPackage`，Web 明确不支持提示；验签与天花板常量单测保持。
 - `nsh check`、`cargo test`（ext）、`nsh test`、`nsh package --target web` 通过；关键页面截图（亮/暗、桌面/手机宽）0 错误。
+
+## R5 Exact auth-server contract (parallel backend branch)
+
+- Session token `gxs1.<payload>.<sig>`; client embeds Ed25519 public key `mOJ1J9VHLGNfjIsUMgADMBzGYiHWMEIsxkd1tuRhhc8`. Local signature+expiry validation unlocks immediately at startup; background `GET /auth/session` confirms revocation.
+- `GET /auth/session` (Bearer session_token) → `{ok:true,auth:"session",session:{id,login,name,avatar_url,owner,created_at,expires_at}}` (401 if invalid/revoked/expired).
+- `POST /auth/session` (`Authorization: Bearer <github_token>` or body `{token}`) → `{session_token,expires_at,auth:"session",user:{login,name,avatar_url,owner}}` (403 non-owner, 401 bad token, 502 unreachable).
+- `POST /auth/session/refresh`, `POST /auth/logout`.
+- `GET /auth/whoami`: session token fast path (`auth:"session"`) or legacy GitHub token path — keep as fallback when `/auth/session` returns 404/5xx (old server / partial deploy).
+- Credential store `~/.gaubee-x/auth.json`: `{token, session_token, login, name, avatar_url, expires_at}`; legacy `{token}` automatically upgraded via `POST /auth/session`; web storage keeps `gaubee_x_token` (compat) plus `gaubee_x_session` JSON; Android app private files via JNI.
+- OAuth URLs/params: desktop `https://auth.gaubee.com/auth/github?port=<p>&direct=1` (callback may 302 to `http://127.0.0.1:<p>/#auth_token=...&auth_session=...&auth_login=...`), Android `?scheme=gaubee-x&nonce=...` (intent query carries the same three params), portal `?origin=https://x.gaubee.com` (fragment carries the same three params). Client parsers accept `auth_session`/`auth_login` optionally and fall back to calling `POST /auth/session` with `auth_token`.
+- Startup rule: credentials with locally-valid session → unlock without waiting on network; background verify/refresh; network failure keeps unlocked (offline-friendly) and surfaces a non-blocking status; 401/revoked triggers silent `POST /auth/session` using stored GitHub token; failure locks with clear message. No credentials → lock screen («用 GitHub 解锁» / «GitHub 登录» texts kept for tests).
