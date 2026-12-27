@@ -6,14 +6,14 @@
 # 建 NSH 的 trust store、设能力天花板、runPackage，其余全走 NSH 现成实现。
 #
 # 依赖：JDK 21（JAVA_HOME 或 /opt/homebrew/opt/openjdk@21）与
-#       `nsh.aar` 里的 `classes.jar`（从 NSH 0.8.1 Release 取，缓存到
+#       `nsh.aar` 里的 `classes.jar`（从 NSH 0.11.1 Release 取，缓存到
 #       `.nsh/android/nsh-embed/`，不入库）。
 #
 # 用法：`./scripts/build-miniapp-activity.sh`
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-NSH_VERSION="${NSH_VERSION:-0.8.1}"
+NSH_VERSION="${NSH_VERSION:-0.11.1}"
 CACHE=".nsh/android/nsh-embed"
 JAR_OUT="android/libraries/miniapp-activity.jar"
 
