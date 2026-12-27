@@ -1,3 +1,6 @@
 [submodule "cdn-media"]
 	path = cdn-media
 	url = https://github.com/Gaubee/cdn-media.gaubee.com.git
+[submodule "gaubee-x/vendor/nsh-solid-glass"]
+	path = gaubee-x/vendor/nsh-solid-glass
+	url = https://github.com/jixoai/nsh-solid-glass.git
