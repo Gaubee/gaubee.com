@@ -243,19 +243,6 @@ describe("SessionTokenCodec：gxs1 令牌格式、签名与校验", () => {
     }
   });
 
-  it("本地开发种子导出的公钥与客户端内嵌公钥一致（只读文件，不输出种子）", () => {
-    const devSeedPath = join(
-      process.env.HOME ?? "",
-      ".config",
-      "gaubee",
-      "auth-session-signing-key.seed",
-    );
-    if (!existsSync(devSeedPath)) return; // CI / 干净环境无该文件时跳过
-    const seed = readFileSync(devSeedPath, "utf8").trim();
-    const codec = new SessionTokenCodec(seed);
-    expect(codec.publicKeyBase64Url()).toBe("mOJ1J9VHLGNfjIsUMgADMBzGYiHWMEIsxkd1tuRhhc8");
-  });
-
   it("无效 seed（非 base64/长度不足）报错且错误信息不含密钥原文", () => {
     const bad = "not-a-valid-seed-value";
     expect(() => new SessionTokenCodec(bad)).toThrowError(/32-byte Ed25519 seed/);

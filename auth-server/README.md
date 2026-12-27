@@ -48,7 +48,7 @@ gaubee-x 启动原来每次都要等 `auth.gaubee.com` → `api.github.com/user`
 - 密钥来源：`SESSION_SIGNING_KEY`（32 字节 seed，standard base64）优先；未配置时
   自动读取/生成 `<SESSION_DB_PATH 所在目录>/session-signing-key`（0600，base64 seed）。
   **该文件与 `SESSION_SIGNING_KEY` 都不得入库/入日志/打印**。
-- 本地开发种子位于 `~/.config/gaubee/auth-session-signing-key.seed`（只读，不提交）。
+- 开发/部署时通过本地 git-ignored 配置或 `SESSION_SIGNING_KEY` 注入与客户端内嵌公钥匹配的 seed；仓库文档与测试不记录任何真实密钥或本机路径。
 
 ### 会话存储与权限
 
