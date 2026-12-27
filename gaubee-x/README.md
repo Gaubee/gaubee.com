@@ -1,261 +1,173 @@
 # gaubee-x
 
-个人多端工具入口。Rust 内核 + [NSH](https://nsh.dev) 原生 UI，一套代码跑 Android、Windows、macOS、Linux 与 Web（Web 只做部分能力）。
+个人多端工具入口：媒体下载（X / YouTube）、收藏速查、依赖图谱、X 动态、GitHub 统一工作区、终端命令面板、LLM 内存估算与本地 `.nshpkg` 包管理。**TSX 根应用（Solid Glass UI）+ Rust nshm 业务内核（nsh 0.11.1）**。
 
-## 当前状态
-
-- [x] NSH Rust 工程启动
-- [x] 平台适配器分层（业务只依赖 `platform` trait）
-- [x] X 视频解析 + 档位大小 + 下载
-- [x] YouTube 解析 + 档位列表（合并 MP4 档位可下载；DASH 分轨待接 MediaMuxer/ffmpeg）
-- [x] GitHub 登录（复用 auth.gaubee.com，loopback 回调）
-- [x] gaubee.com 工具类应用迁移（收藏 6 / 依赖 3 / X 3 / LLM 估算）
-- [~] GitHub 仓库浏览（仓库 + 提交 + 文件 + Issues/PR）与单文件编辑（选仓库 → 浏览/输入路径 → 读取 → 修改 → 提交），支持新建文件（提交不带 sha）；GitHub 完整编辑器 / 删除待做
-- [x] 终端应用命令面板：help / clear / repo / use / ls / cat / readme / json format|minify；复用已选仓库与 GitHub API，明确不是系统 shell
-- [x] 应用页分层（v0.1.17）：应用页使用不透明主题底色（亮/暗跟随 `theme().background`），壁纸只属于首页，push/pop 时应用页像实体卡片覆盖左移的首页；Dock 从首页内容提升为 `nav_stack` 同级的系统层，固定在底部安全区、只在首页显示，不随首页滚动/转场移动
-- [x] 暗色应用页玻璃对比度（v0.1.18）：`glass_bar` 暗色填充提到 card 70%、`glass_field` 提到 secondary 62%；应用页底色改由 shell 普通视图绘制（macOS 26 的 `NavPage` 会让出 `.bg()`），修复暗色应用页露出系统窗口灰、玻璃卡片几乎不可见；首页壁纸/亮色/Dock/锁屏不变
-- [x] Android 应用页 Edge-to-edge（v0.1.19）：安全区 padding 从 shell 根视图下放到内容层——应用页顶栏的玻璃材质铺到状态栏下（返回/标题仍避让），正文滚动到系统导航栏下（底部安全区改为正文内边距）；首页壁纸、Dock、锁屏、亮/暗主题不变
-- [x] GitHub 编辑新建文件（v0.1.20）：路径行新增「新建」进入新建模式——清空正文/sha，默认说明 `新建 <path>`，提交走现有 `commit_file` 的空 sha 语义（PUT 不携带 `sha`，文件已存在时由 GitHub 报错）；成功后写入新内容 sha、显示 commit 链接并退出新建模式；读取任意文件或路径/仓库变更仍要求重新读取/重新新建
-- [x] 终端滚动与帮助排版（v0.1.21）：输出日志每次追加后自动滚到底部（`ElementRef::scroll_to_end(false)`，无定时器；返回终端/尺寸变化也停在最新一行），长输出不再手动滚动；`help` 改为每条命令单独一行、命令与说明用 `—` 分隔，窄屏换行不再错位；输入框 ↑/↓ 调出命令历史（回车保持焦点），命令集与「不是系统 shell」说明不变
-- [x] Android 应用内更新与系统栏主题（v0.1.22）：更新改在应用内多路下载（GitHub 原址 / gh-proxy / ghfast / 自建镜像），`.part` HTTP Range 断点续传，换路继续；未认证 GitHub API 限流时自动改用登录 token；下载完成直接拉起系统安装器（`REQUEST_INSTALL_PACKAGES`，未授权时引导到设置），新版本首次启动清理 `files/updates/` 旧 APK/.part；状态栏与导航栏前景色跟随浅色/深色主题（含「跟随系统」），切换立即生效
-- [x] Android nshpkg 宿主加载（v0.1.23）：设置页点击已验签本地包 → 应用内独立 `MiniAppActivity` 运行；Activity 用编译期 root/天花板常量（除 network 全关）收窄能力，`NshTrust.openPackage` 验签并持久化已接受最高 build（防降级），`NshView.runPackage` 渲染，返回/销毁回收 view 与 trust；Web 确认无运行期验签 API，只显示准确不支持提示
-- [x] 主应用重设计（v0.1.24）：视频下载改为「链接 → 媒体摘要 → 档位/推荐 → 进度 → 保存路径」的完整状态机；GitHub 四个独立应用合并为一个工作区（概览 / 文件 / Issues / 编辑），带仓库搜索、私有/Fork/归档筛选、临时仓库折叠、仓库概览与最近提交；`RemoteState` 增加 generation 守卫，晚到的旧仓库请求不会覆盖新上下文；文件大小按 B/KB/MB 显示；设计稿与验收截图见 `design/main-apps/`。
-- [x] 独立视觉复核修复（v0.1.25）：
-      P1 首页对比度：新增 `ui::Glass::glass_surface`（88% 填充 + 标准 blur/contrast 搭配），GitHub/收藏/最近使用卡与搜索框统一使用，次级文字改用 `secondary_foreground`；按渲染截图实测（glyph 核心 vs 卡片填充色）次级文字最差 ≥6.5:1（亮色最亮壁纸处 6.62:1，暗色 7.29:1）；搜索占位显式 `placeholder_color`，不再随半透明输入框默认 50% 前景漂移，灰墙区占位尾部由 1.7:1 提升到 ≥6.5:1（实测 6.63:1 / 暗色 8.12:1）。
-      P1 GitHub 概览：`浏览文件` 改为 cobalt 实心主操作（`primary_action`），其余三个保持次级；四个按钮高度 ≥44px，文件页「刷新/根目录/返回目录/编辑/在 GitHub 打开」与筛选 chips、Issues 开关、tab 均补到 44px 热区。
-      P2：视频空输入标题改「请输入链接」且不显示无效「重试」；仓库语言缺失显示「未标注」不再出现「?」；`list_contents` 统一走目录优先排序（引擎里做，所有消费者共享）；首页「最近使用」计数与 3 行展示同口径；收藏卡与 Sidebar 读数加载中显示骨架而非破折号；概览卡无描述时显示「暂无仓库描述」。
-      `cargo test` 139 项全绿（120 单元 + 5 app + 1 lock + 13 工具 UI）；native / wasm check 通过；macOS `nsh test` 截图在 `tests/screens/v0125/`。
-- [ ] 设备联动 / 访客模式
-
-## 目录
+## 架构
 
 ```
-src/lib.rs              NSH Rust UI（App 根组件）
-src/platform/           平台适配层
-  mod.rs                Platform / HttpClient / Progress trait
-  desktop.rs            macOS / Windows / Linux：reqwest + 本地 Downloads
-src/engine/             平台无关的业务
-  x.rs                  FxTwitter 解析、HEAD 取大小
-  youtube.rs            rusty_ytdl 解析、合并档位筛选
-  auth.rs               GitHub 用户校验与 nonce
-  browser_login.rs      loopback 授权页与 token 回传
-  download.rs           统一落盘与文件名
-examples/probe.rs       不开 UI 的 CLI 验证器
+App.tsx（nsh 0.11.1 TSX 入口：Window + 锁屏 SmallWindow + AppShell）
+├── src/ui/solid-glass.ts         Solid Glass 公共层唯一入口（re-export vendor/nsh-solid-glass/src/sg/index）
+├── src/api/{index.ts,types.ts}   对 Rust nshm 的 JSON 封装（统一错误 → Error）
+├── src/state/{app,session,data}.ts
+│                                 平台/应用表/外观/最近使用/更新、会话状态机、数据集加载状态
+├── src/pages/*.tsx               home / video / stars / deps / x / llm / terminal / github / settings
+└── src/components/common.tsx     页面共用组件（Panel/PageTitle/EmptyBlock/ChipButton/TextField/StatusLine 等）
+
+ext/gaubee-x-native/              Rust 业务 nshm（#[native_module("gaubee-x-native")]）
+├── src/lib.rs                    桥接模块（全部导出 JSON String）：
+│                                 PlatformApi / AppsApi / AuthApi / MediaApi / StarsApi / DepsApi /
+│                                 XApi / GraphApi / GithubApi / TerminalApi / LlmApi / UpdateApi /
+│                                 PackagesApi / StorageApi
+├── src/engine/                   平台无关业务：auth（会话）、browser_login、stars、taxonomy、deps、
+│                                 graph、xposts、cross、x、youtube、download、update、github、
+│                                 terminal、llm_mem、model
+├── src/platform/                 平台适配：desktop（reqwest 下载 + FetchClient）、web（localStorage）、
+│                                 android（JNI MediaStore/安装/状态栏/本地包），fetch（NSH 引擎网络栈）
+├── src/packages.rs               本地 nshpkg 扫描/验签/导入/打开
+├── src/apps.rs                   应用注册表（APPS/分组/收藏 8 子页/X 3 子页/关键词）
+├── src/env_store.rs              TSX 侧 GAUBEE_X_* env 覆盖（nsh test modules 桩只到 JS 侧）
+└── assets/nshpkg/root.pub        内置包验签根公钥；tests/fixtures/*.nshpkg 夹具
+
+android/                          MiniAppActivity（Java）+ miniapp-activity.jar（cf0 不压缩）
+packages/llm-mem-fit/             试点本地包（com.gaubee.x.llm-mem-fit）
+scripts/                          android-env.sh / build-miniapp-activity.sh / deploy-web.sh / visual-walk.sh 等
+tests/                            web 走查脚本 + screens/ 视觉截图（gitignored）
 ```
 
-## 跑
+数据流：TSX 通过 `gaubee-x-native` 模块调用 Rust 拿 JSON 字符串，`src/api` 解析成 TS 类型；
+数据集在 Rust 内缓存（`StarsApi`/`DepsApi`/`XApi`/`GraphApi` 的 `static`），查询/过滤也在 Rust 完成，
+TSX 只做状态与展示。跨边界返回值永不含 token（会话摘要只有 `has_github_token`/`has_session` 布尔位）。
+
+### 为什么 env 覆盖走 `PlatformApi.configureEnv`
+
+nsh test 的 `modules: { process: { default: { env } } }` 只替换 JS 侧 `process.env`，Rust 的
+`std::env` 看不到。TSX 启动时把 `GAUBEE_X_*`/`HOME` 白名单（`src/api/index.ts`）注入
+`env_store`（进程级 `Mutex<Option<HashMap>>`），Rust 全部业务 URL/token/home 读取经过
+`env_store::get*`，因此测试夹具与本地覆盖都能生效。
+
+### 平台与网络
+
+- JSON/GitHub API 走 NSH 引擎 `fetch`（与 TSX 同一条网络栈，nsh test 的 `network` 桩可拦截）。
+- 流式下载（视频/APK）用 reqwest 的下载客户端（`DesktopPlatform::with_download_client()`），
+  局部 tokio runtime 跑在专用线程（`HttpClient` future 非 Send）。
+- `default_platform()`：wasm32 或 `platform_name()=="web"` → `WebPlatform`；Android → JNI 路径；其它 → `DesktopPlatform`。
+- 平台差异：桌面下载到 `~/Downloads/gaubee-x/`；Android 10+ 发布到 MediaStore 公共 `Download/gaubee-x/`；
+  Web 明确不支持本地下载/本地包。
+
+## 会话登录（auth-server 契约）
+
+凭据：`~/.gaubee-x/auth.json`（0600）`{token, session_token, login, name, avatar_url, expires_at}`；
+Web 存 `gaubee_x_auth`（同形状 JSON）+ 兼容读写的 `gaubee_x_token` 单 token 键（并兼容读 `gaubee_x_session`）；
+Android 存应用私有 files 目录；旧 `{token}` 自动映射为凭据。
+
+1. 会话令牌 `gxs1.<b64url_nopad(payload)>.<b64url_nopad(ed25519_sig)>`，签名输入 ASCII `gxs1.<payload>`；
+   payload `{"sid","sub","iat","exp"}`；客户端内嵌公钥 `mOJ1J9VHLGNfjIsUMgADMBzGYiHWMEIsxkd1tuRhhc8`。
+2. 启动先本地验签+过期检查（零网络）：有效立即解锁；`GAUBEE_X_SKIP_LOGIN=1` 跳过锁屏（测试/走查）。
+3. 后台 `GET /auth/session`（Bearer session_token）确认：200 解锁；401/403 用 GitHub token 静默
+   `POST /auth/session` 换新会话；404/5xx/网络失败且本地签名有效 → 保持解锁 + `offline` 非阻塞提示；
+   本地无效且网络失败 → 锁屏并给出原因。
+4. 只有旧 GitHub token：`POST /auth/session`（8s 超时）→ 404/网络失败回退 `GET /auth/whoami` 旧流程。
+5. OAuth：桌面 `https://auth.gaubee.com/auth/github?port=<p>&direct=1` + loopback 回调；
+   Android `?scheme=gaubee-x&nonce=...`；Web `?origin=https://x.gaubee.com`。回调支持
+   `auth_token` / `auth_session` / `auth_login`（后半字段缺失时回退 `POST /auth/session`）。
+6. 锁屏文案保持「用 GitHub 解锁」「GitHub 登录」「仅 Owner 账号可用；登录后数据只存在本机。」；
+   token 不打印、不进日志、不跨边界（`AuthApi` 摘要永不含 token）。
+
+## 页面
+
+- **首页**：应用搜索、更新横幅（available/downloading/ready/failed + 稍后）、最近使用、按分组展示可见应用、
+  固定 Dock（`stars-search`/`github`/`x-video-download`/`settings`，testID `dock-*`）、设置入口。
+- **视频下载**：X/YouTube 链接解析、媒体摘要、档位（推荐/需合并/大小）、下载进度轮询、保存路径、
+  `下载完成`+再下一个；空链接提示「请输入链接」（无重试按钮）。
+- **收藏 8 子页**：搜索/语言、序号反查、保鲜、分类浏览（含按需加载 taxonomy）、时间线、漂移、周流、README 速览。
+- **依赖 3 子页**：溯源、变更快照、技术采用。
+- **X 3 子页**：搜索（作者过滤）、作者榜、收藏 × X 交叉。
+- **GitHub 统一工作区**：仓库搜索/私有·Fork·归档筛选/临时仓库折叠、概览（描述/语言/提交/操作）、
+  文件（目录优先/文件内容/返回/编辑/在 GitHub 打开）、Issues/PR（open/closed 切换）、编辑与新建
+  （读取 sha → 修改 → 提交；新建不带 sha；路径变化提醒；文件树选择器）。
+- **终端**：应用命令面板（不是系统 shell）：`help`/`clear`/`repo`/`use`/`ls`/`cat`/`readme`/`json format|minify`，
+  共享 GitHub 仓库槽，日志最多 60000 字符，历史 ↑/↓。
+- **LLM 内存估算**：默认 7B/4bit/32 层/32 头/128/8192/1.5GB/16GB → 权重 3.50 GB · KV 4.29 GB · 合计 9.29 GB → 宽松。
+- **设置**：账号（会话状态/重新确认/退出登录/GitHub 登录）、外观（跟随系统/浅色/深色，持久化）、
+  本地包（`~/.gaubee-x/packages/` 扫描/导入/打开；Web 明确不支持文案；桌面仅验签并明确提示不支持运行）、
+  更新（检查/下载/安装/打开发布页 + Web 下载 APK 入口）、关于。
+
+## 构建 / 测试 / 打包
 
 ```sh
-# 桌面 App（macOS AppKit / Windows Win32 / Linux GTK4）
-cargo run
+# 类型检查（也会构建 Rust nshm 并生成 .nsh/types/gaubee-x-native.d.ts）
+cd gaubee-x && nsh check
 
-# CLI 验证：解析 + 可选下载第 N 档
-cargo run --example probe -- "https://x.com/user/status/123" 0
-cargo run --example probe -- "https://www.youtube.com/watch?v=..." 13
+# Rust 业务单测（engine/platform/packages/会话登录，140 项）
+cd gaubee-x/ext/gaubee-x-native && cargo test -j 2
 
-# NSH 目标
-nsh run --target android
-nsh package --target android
+# TSX 根应用无头端到端测试（23 项：锁屏/首页/视频/收藏 8/依赖 3/X 3/GitHub/终端/LLM/设置/会话启动/回调/注销）
+cd gaubee-x && nsh test App.test.tsx
+
+# 构建 JS/bytecode 产物
+cd gaubee-x && nsh build
+
+# 其它平台 Rust 编译检查
+cd gaubee-x/ext/gaubee-x-native && cargo check --target wasm32-unknown-unknown -j 2
+# Android：先 source scripts/android-env.sh（提供 NDK clang/sysroot + BINDGEN_EXTRA_CLANG_ARGS），
+# 再 cargo check --target aarch64-linux-android -j 2；需要 rustup target add aarch64-linux-android
+
+# Web 静态包（10.3 MB）
+cd gaubee-x
+export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+export CC_wasm32_unknown_unknown="$(xcrun --find clang)"
+export AR_wasm32_unknown_unknown=/opt/homebrew/opt/llvm/bin/llvm-ar
+nsh package --target web -o .nsh/out/web
+# 注意：nsh 0.11.1 要求 wasm-bindgen CLI 与 Cargo.lock 的 wasm-bindgen 一致（0.2.131）：
+#   cargo install wasm-bindgen-cli --version 0.2.131 --locked
+
+# Web 静态包本地走查（起本地静态服务 + Playwright 断言）
+cd gaubee-x && node tests/web-walk-local.mjs .nsh/out/web/gaubee-x 18129
+
+# macOS 真机视觉巡检（需要图形会话；21 张截图到 tests/screens/）
+cd gaubee-x && ./scripts/visual-walk.sh
+
+# Android MiniAppActivity jar 重编（0.11.1 的 nsh.aar classes.jar，缓存 .nsh/android/nsh-embed/）
+cd gaubee-x && ./scripts/build-miniapp-activity.sh
+
+# Web 部署到 x.gaubee.com
+cd gaubee-x && ./scripts/deploy-web.sh
 ```
 
-下载目录：桌面 `~/Downloads/gaubee-x/`；Android 10+ 通过 MediaStore 发布到公共
-`Download/gaubee-x/`（Android 10 以下留在应用私有目录，UI 会明确提示）。
+`App.test.tsx` 使用 `open("./App.tsx", { platform, storage, modules: { process: { default: { env } } }, network })`，
+网络路由为完整 URL glob（`GET https://...`，`*` 匹配任意文本）；测试夹具见文件内 `fixtures()`。
+`GAUBEE_X_SKIP_LOGIN=1` 跳过锁屏；会话用例注入本地有效 `gxs1` 向量 token 或旧 `gaubee_x_token` 验证迁移/回退/注销。
 
-## 测试
+## 平台能力与已知边界
 
-```sh
-cargo test        # 单元测试 + 无头 UI 测试（真实引擎、真实定时器，不弹窗口）
-nsh test          # 先跑 cargo test，再跑 App.test.tsx
-```
-
-- `tests/app.rs`：首页应用列表、收藏速查面板打开、系统层 Dock 打开应用、返回首页。
-- `tests/tool_apps.rs`：本地 HTTP 夹具驱动收藏 6 个应用、依赖 3 个应用、
-  X 3 个应用、LLM 估算、GitHub 统一工作区（仓库筛选/临时仓库折叠、目录优先排序、
-  语言缺省「未标注」与无描述空态、概览主操作、文件、Issues、
-  编辑与文件选择器、读取 + PUT 提交体 + 新建不带 sha 的 PUT）与终端命令（help 单行排版/repo/ls/
-  cat/readme/json/未知命令/use/clear、追加日志后自动滚底的 ScrollTo、未选仓库提示）
-  的整条 UI 路径，不需要外网，约 4s。
-- 各数据地址可用 `GAUBEE_X_STARS_URL` / `GAUBEE_X_TAXONOMY_URL` /
-  `GAUBEE_X_DEPS_URL` / `GAUBEE_X_X_URL` / `GAUBEE_X_GRAPH_URL` 覆盖（默认线上公开投影）。
-- GitHub 浏览/编辑测试用 `GAUBEE_X_GITHUB_API` 指向本地夹具、`GAUBEE_X_TOKEN` 注入假 token；
-  生产环境仍读 `~/.gaubee-x/auth.json`。
-- 无头测试证明状态、结构、文案；颜色/间距/字体等外观仍需真机截图验收。
-
-## 平台适配器
-
-业务层只拿 `Arc<dyn Platform>`，它提供：
-
-```rust
-trait Platform: Send + Sync {
-    fn name(&self) -> &'static str;
-    fn download_dir(&self) -> PathBuf;
-    fn http(&self) -> Arc<dyn HttpClient>;
-    fn publish_download(&self, path: &Path, file_name: &str) -> Result<String>;
-}
-```
-
-Android 已实现同一组 trait：下载仍先落应用私有目录，完成后由 `publish_download`
-经纯 JNI `MediaStore.Downloads`（API 29+）复制到公共 `Download/gaubee-x/`；分享入口、
-前台 Service、通知栏进度仍可放在极薄的 Kotlin 平台层，通过 NSH `android.libraries` /
-`android.application` 接入。Web 端只保留解析与受支持的直链下载。
-
-## GitHub 登录
-
-复用 gaubee.com 已有的 OAuth App（`auth.gaubee.com`），不需要新建 App，也不需要 Device Flow：
-
-```text
-gaubee-x                          auth.gaubee.com                     GitHub
-   |  起 loopback 127.0.0.1:361xx        |                              |
-   |  打开 /auth/github?port=36123  ---> |  authorize（scope=repo user read:org）-> |
-   |                                     |  <-- code                    |
-   |                                     |  code→token（server secret）  |
-   |  <-- 302 落地页（token 在 fragment） |                              |
-   |  页面脚本 POST nonce+token 回 loopback                              |
-```
-
-- 端口只允许 `127.0.0.1:36100-36199`（`DESKTOP_REDIRECT_PORTS` 可调）
-- 桌面登录与 Web 一致：`repo user read:org`（2026-12-03 起按最大权限申请）
-- token 落到 `~/.gaubee-x/auth.json`（0600），启动时静默验证
-- `GAUBEE_X_GITHUB_LOGIN` 默认 `Gaubee`，其它账号会被拒
-
-```sh
-cargo run          # 点「GitHub 登录」即可
-```
-
-Android 上把 loopback 换成系统 Custom Tabs + 同样的回调端口、token 存 Keystore；业务层不变。
-
-## YouTube 的现实约束
-
-解析与下载都交给 `yt-dlp`（它负责 YouTube 的 JS challenge 与签名），Rust 侧只做 JSON 映射与进度回报。
-
-- 依赖：`brew install yt-dlp`，或用 `GAUBEE_X_YTDLP` 指定路径
-- 2026-12-03 复验：yt-dlp 2026.11.23 配 deno 2.9.4，EJS challenge 正常，
-  360p 合并档（#23）真实下载 11.3 MB 成功；此前反复测试触发的 429 已恢复。
-- 历史问题（2026-07）：yt-dlp 2026.07.04 的 EJS 求解器报
-  `a.addOnDisposeCallback is not a function`，签名解不出 → 下载 403；
-  升级 yt-dlp 后消失，不是本项目的代码问题。
-- DASH 高清档位（>360p，分轨）目前标记为不可直接下载；后续在 Android 用
-  `MediaMuxer`、桌面用 ffmpeg 合并。
-
-## nshpkg 密钥环与独立分发
-
-`nshpkg` 是 NSH 的签名包格式；包内只有 TSX（含它 import 的图片/字体），宿主 Rust
-代码随安装包走。签名采用两级密钥：
-
-- root key 离线保存，只用来签发 release/update key 的证书；
-- release key 签 `.nshpkg`，证书覆盖 `com.gaubee.x.*`；
-- update key 签 OTA 的 `latest.json`（如启用）。
-
-本仓库不保存任何 `.secret` 明文。三把 key 和证书放在一个 zip 里，再用
-AES-256-CBC + PBKDF2（310k 迭代）加密为 `.keys/gaubee-x-nshpkg.zip.enc`；
-口令只存在仓库根 `.env` 的 `GAUBEE_X_NSHPKG_KEY_PASSPHRASE`（`.env` 已 gitignore）。
-`.keys/` 与 `dist/` 同样不入库。
-
-```sh
-# 首次生成（已存在则拒绝）
-./scripts/nshpkg-keyring.sh init
-
-# 检查（不会打印密钥）
-./scripts/nshpkg-keyring.sh status
-
-# 临时解密执行命令，退出自动清理临时目录
-./scripts/nshpkg-keyring.sh with-keys -- nsh verify pkg.nshpkg --root "$NSHPKG_KEY_DIR/root.pub"
-
-# 打包单个应用目录（目录内要有 nsh.json 的 id/version/build）
-./scripts/nshpkg-publish.sh packages/<app>
-
-# CI：把加密 zip 与口令分别放进 secret，构建时解密后 publish
-```
-
-应用级拆分的前提：每个应用要有自己的 TSX 入口（`com.gaubee.x.<app>`）。
-现有 Rust 组件通过 `#[native_module]` 暴露给 TSX；业务逻辑留在 Rust，界面逐步迁到
-TSX 后才能被单独打包、热更新。
-
-## 本地包（宿主加载，按平台）
-
-设置页「本地包」列出目录里的 `.nshpkg`，每个都用内置 root 公钥
-（`assets/nshpkg/root.pub`）验签后才显示「已验证」。
-
-| 平台    | 包目录                     | 导入                                      | 打开方式                        | 验签                                                       | 能力                   |
-| ------- | -------------------------- | ----------------------------------------- | ------------------------------- | ---------------------------------------------------------- | ---------------------- |
-| 桌面    | `~/.gaubee-x/packages/`    | 直接放文件                                | `--open-package` 子进程独立窗口 | 宿主 `TrustStore::verify`                                  | 包声明（NSH 默认放开） |
-| Android | 应用私有 `files/packages/` | **设置页「导入 .nshpkg」**（系统 picker） | 应用内独立 `MiniAppActivity`    | 三次：启动扫描 / 点击 / Activity 内 `NshTrust.openPackage` | **最小天花板**，见下   |
-| Web     | 无                         | —                                         | **不支持**                      | —                                                          | —                      |
-
-Android 的导入走系统文件选择器（`pick_paths`，`ACTION_OPEN_DOCUMENT`）：
-NSH 把选中的文件复制到应用 cache，`packages::import` 再检查扩展名、宿主验签、
-按**验签后的 app id + build** 命名并复制进 `files/packages/`（同名不同内容加
-`-<n>` 后缀，绝不覆盖）。开发期仍可 `adb push`（仅 debug/模拟器包可 `run-as`
-或 root 访问该目录；零售 Pixel 的非 debuggable 包不可用）。
-
-Android 的实现只有一层薄 Java（`android/java/com/gaubee/x/gaubee/MiniAppActivity.java`，
-编译成 `android/libraries/miniapp-activity.jar`，见
-`scripts/build-miniapp-activity.sh`），其余全是 NSH 现成能力。jar 已随仓库提交
-（`cf0` 不压缩，单测会读 class 常量做反漂移），`nsh package --target android`
-可直接使用；改动 Java 后跑一次脚本重建即可：
-
-1. `Intent`（显式 `ComponentName`）**只带包路径**；root 公钥与能力天花板是 Activity
-   里的编译期常量（单测锁住与 `assets/nshpkg/root.pub` / `ANDROID_CEILING_JSON` 一致），
-   不从 Intent 读——`exported=false` 只是兜底，不能当设计；
-2. Activity 先校验包路径在应用私有 `files/packages/` 内，再
-   `setContentView` → `setGrantedCapabilities(常量天花板)`（返回值 false 就拒绝）
-   → `NshTrust.openPackage`（root 无效也拒绝）→ `setTitle` → `runPackage`；
-   顺序按 NSH 的 `DevActivity`，包句柄在失败路径 `close()`；
-3. `NshTrust` 持久化每个 app 已接受的最高 build，**防降级**；revocation 列表
-   **未接线**（没有调用 `updateRevocations`）。坏的新 build 一旦被接受，旧 build
-   会被拒——需要清 `files/mini-app-trust/` 才能回退；
-4. 返回键 `NshView.handleBack()`，`onDestroy` 里 `view.destroy()` + `trust.close()`
-   （两者各自 `try/finally`，view 回收抛错也关 trust）。线程数/RSS 只在模拟器上
-   人工观察过（关闭前后 29 线程、RSS 约 191–193 MB），未自动化。
-5. manifest 的 `android.application` 声明了常见 `configChanges`（方向/尺寸/密度/
-   字体/locale/深浅色等），旋转不会重建 Activity（实测同 PID、同 Activity 记录）；
-   万一被系统重建，就整页重启包——NSH 的 `enterActivity` 是包内可见，宿主类无法
-   搬运 `NshView`，不搬比搬一个已 destroy 的 view 安全。旋转前后的输入状态已补到
-   可信证据：竖屏输入 72（结果「合计 41.79 GB → 放不下」），旋转后同 PID 仍为
-   72、结果不变。
-
-### 能力天花板（Android）
-
-NSH 的规则是「包声明 ∩ 宿主授予」，但**包未声明 `capabilities` 时默认是
-`Capabilities::all()`**（`network.hosts: ["*"]`、`webview: ["*"]`、clipboard、
-picker、share、speech、notifications、audio、application、homeDir、openUrl 全
-scheme、windows 等）。`all()` 本身不含 `process`/`fs`/`host`/`sockets`，这些永远
-需要显式声明——所以能提权的是**显式声明** `fs`/`process` 的包；天花板同样要挡住
-它们。
-
-`crate::packages::ANDROID_CEILING_JSON`（生产常量，Java 里有一份相同常量）：
-
-```json
-{ "network": { "hosts": [], "http": [], "sockets": [] } }
-```
-
-即：**除 network 外全部关闭；network 的 hosts/http/sockets 也为空**——无网络、
-无文件、无进程、无 host 函数、无 webview/clipboard/picker/share/speech/
-notifications/audio/application/homeDir/windows/openUrl/statusBar。当前试点包只算
-本地公式，不需要这些。需要联网的包应在这里加显式域名白名单，而不是放开 `*`。
-
-单测直接锁生产路径：`android_ceiling_grants_nothing` 用
-`nsh_engine::parse_capabilities`（Android `Native.setGranted` 同一个函数）解析
-常量后，用 NSH 的 `Access` 逐项断言 `allows_process`/`authorize_file`/
-`allows_http`/`allows_open_url` 等全部为假；`malicious_declaration_grants_nothing`
-用声明 `process.execute:["/bin/sh"]` + `fs.read:["${homeDir}"]` +
-`network.hosts:["*"]` 等的恶意包，经「声明 ∩ 授予」后同样一项都不能用。
-
-### Web 的 API gap（不造假入口）
-
-`nsh-platform-web` 0.8.1 不依赖 `nsh-package`：wasm 导出表里没有任何包验证或
-`runPackage` 入口，`NshTrust` 只存在于 Android 的 Java 层；`nsh.js` 只提供
-`runModule(url)` / `runSource(text)`，都需要一个已部署的 bundle。所以
-**运行期加载 `.nshpkg` 在 Web 上不可行**，设置页只显示事实文案。可行的替代方案
-是在构建期把包烘进站点，用 `runModule` 运行（牺牲「安装即用」，需要改构建设计）。
-
-### 已知风险（未在本次范围）
-
-- `NshTrust.openPackage` 在 UI 线程同步执行（与 NSH 自己的 `DevActivity` 相同；
-  试点包几 KB，毫秒级）。将来跑带大资源的包，应按 `NshTrust` 文档改成后台线程
-  验签、回主线程 `runPackage`，否则可能 ANR。
-- 只持久化已接受的最高 build（防降级）；revocation 列表未接线，坏的新 build
-  被接受后旧 build 会被拒，需要清 `files/mini-app-trust/` 才能回退。
-- 桌面 `crate::packages::verified` 每次都新建 `TrustStore`，revocation 与已接受
-  build 的状态不跨次生效（移动端 Activity 用的是 NSH 自己持久化的 `NshTrust`，
-  正确）。桌面重构留作后续。
+- `nsh.json` capabilities：`windows`/`clipboard`/`picker`/`statusBar`/`application`/`homeDir`/`openUrl`、
+  `network.hosts`（api.github.com/auth.gaubee.com/gaubee.com/x.gaubee.com/api.fxtwitter.com/`*.githubusercontent.com`/
+  gh-proxy.com/ghfast.top/www.youtube.com）、`process.env`（GAUBEE_X_* 白名单）。无 `fs`/`process.execute`/`webview`。
+- **本地 `.nshpkg`**：桌面 TSX 宿主没有等价的 `--open-package` 子进程入口——保留扫描/验签/导入与
+  包行 UI，点击时先验签再明确提示「桌面端暂不支持直接运行本地 nshpkg（签名已验证）；可在 Android 应用内运行」；
+  Android 走 `MiniAppActivity`（`NshTrust.openPackage` + `NshView.runPackage`，编译期 root/最小能力天花板常量，
+  jar 用 `cf0` 不压缩以便单测读取 class 常量；`chown 65532` 与 `sites.json` 等旧机迁移注意事项见根 AGENTS.md）；
+  Web 明确不支持（nsh wasm 无 `nsh_package_*` 导出）。
+- **Android 打包**未在本轮实跑（需要 Android SDK/NDK、`~/.android/debug.keystore`）：`scripts/android-env.sh`
+  已适配 0.11.1（不再强制 `~/.nsh081`），`build-miniapp-activity.sh` 升级为 0.11.1 的 `nsh-embed-android.zip`
+  且已重建 `android/libraries/miniapp-activity.jar`；`cargo check --target aarch64-linux-android` 通过
+  （需 `source scripts/android-env.sh` 的 NDK sysroot 环境）。
+- **Web 回调解析**：`handle_callback` 支持 query/fragment 的 `auth_token`/`auth_session`/`auth_login`/`auth_error`；
+  TSX 通过 `UrlScheme.url()`（启动）/`UrlScheme.on("open")` 消费（nsh test 用 `app.openWithUrl(...)` 覆盖）；
+  Web 授权使用 `PlatformApi.openUrl`（window.open）打开 portal 链接。
+- **视频下载**：X 用 FxTwitter JSON（`api.fxtwitter.com/status/<id>`，HEAD 取大小）；YouTube 用 ytdl/yt-dlp
+  （非 wasm 目标）；DASH 分轨档位标「需合并」不可直接下载；Web 不支持落盘。
+- **更新**：Rust `UpdateApi` 状态机（idle/checking/upToDate/available/downloading/ready/failed）与多路
+  `.part` 断点续传；桌面「打开发布页」、Android 应用内下载+系统安装器、Web 跳 `x.gaubee.com/download/gaubee-x.apk`。
+- **已知 nsh 0.11.1 适配坑**（已绕过，保留记录）：
+  1. 组件 body 里直接同步调用 Rust 模块时 `nsh_core::element::platform_name()` 会返回 `ios`（落在引擎线程的
+     错误宿主环境），所有 Rust 调用须在 `effect`/事件回调或 async 模块任务里；同步的 `PlatformApi.info`/
+     `PackagesApi.info` 已改为 async。
+  2. wasm32-unknown-unknown 没有 `SystemTime::now`/`Instant::now`（panic: "time not implemented"）：`auth.rs`
+     与 `stars.rs` 在 wasm 下用 `js_sys::Date::now()`。
+  3. Solid Glass 的 `AppShell` 内容外层可滚动 + 底部状态 dock：首页应用磁贴可能被 dock 遮挡（窄/小窗口），
+     测试用首页搜索缩窄或直接走侧栏导航。
+  4. `nsh test` 默认 `platform` 为 iOS：需要桌面/Web 语义时请显式传 `platform: "macos"`/`"web"`（并在测试里注入 storage）。
+  5. 组件里 `props` 的响应式读取：`Each` 回调拿到的是 accessor（`item()`），不要把它当值提前读；返回
+     收窄条件（`if (!repo()) return ...`）的组件会一次性求值，需改用 `<If when={...} else={...}>` 拆子组件。
+- 截图：`tests/screens/`（视觉巡检 21 张 + Web 走查 7 张，已 gitignore）；`design/` 与 `tests/screens/v*/` 是旧 Rust UI 设计稿/截图（保留历史）。

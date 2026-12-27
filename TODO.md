@@ -1,7 +1,3 @@
-# TODO List
-
-本文件追踪 gaubee.com 的开发任务。
-
 ## 有色金属业 8 篇系列博文（2026-12-27）
 
 - [x] 视频素材处理：下载温竣岩 B 站视频《中国有色金属业（上）》音轨与 480P 视频流，whisper 转写 119 分钟并校对术语（利簋/冶金/霍尔等）。
@@ -9,6 +5,15 @@
 - [x] 配图：`static/assets/article-0064`–`0071` 共 68 张，`pnpm images:variants` 生成 WebP/AVIF 变体。
 - [x] 验证：`pnpm content:prepare`（1582 篇）、`pnpm -w run check` 0 errors、`pnpm build` 通过、生产预览 8 篇 HTTP 200 且 68 张图零坏图、0 控制台错误。
 - [x] 发布：提交并推送 main，触发 deploy-docker.yml 构建镜像，watchtower 自动更新香港源站。
+
+## gaubee-x：TSX 根 + Solid Glass + 会话登录（2026-12-28，worktree `gaubee-x-solid-glass`）
+
+- [x] 迁移为 nsh 0.11.1 混合模板：`App.tsx`（TSX 根）+ `ext/gaubee-x-native`（Rust nshm，模块 Auth/Media/Update/Stars/Deps/X/Graph/GitHub/Terminal/Llm/Packages/Platform/Storage/Apps，全部 JSON String 边界）；旧 Rust UI（`src/views`、`src/ui.rs`、`src/lib.rs`、根 `Cargo.toml`/`Cargo.lock`）删除；`cargo test -j 2` 140 项全绿。
+- [x] 接入 `jixoai/nsh-solid-glass` 公共层（submodule `sg-v2.9.11`）：`src/ui/solid-glass.ts` 唯一 barrel；vendor 主题复制为 `gaubee-x/theme.json`；`nsh.json` 加 `entry`/`theme`/`dependency`/window（1180×760、hidden titlebar 44、transparent）/`appearance: system`/`quitMode: lastWindowClosed`/network hosts/process env 白名单。
+- [x] 会话登录：内嵌 Ed25519 公钥本地验签（`gxs1.<payload>.<sig>`）即时解锁；后台 `GET /auth/session` 确认、401 静默 `POST /auth/session` 用 GitHub token 换新会话、404/网络失败回退旧 `/auth/whoami`；旧 `{token}`/`gaubee_x_token` 自动迁移；Web 存 `gaubee_x_auth` + `gaubee_x_token`（并兼容读 `gaubee_x_session`）；桌面 `~/.gaubee-x/auth.json` 0600；Android 私有 files；OAuth `direct=1` loopback、scheme+nonce、portal；离线保持解锁并显示非阻塞提示；锁定关键文案保留。
+- [x] Solid Glass UI 重建（全部页面中文 + testID 保留）：锁屏（SmallWindow）、首页（搜索/分组/最近使用/更新横幅/设置/Dock）、视频下载（解析/档位/推荐/进度/保存）、收藏 8 子页、依赖 3 子页、X 3 子页、GitHub 统一工作区（概览/文件/Issues/编辑+新建/文件树/筛选/临时仓库）、终端命令面板、LLM 估算、设置（账号/外观/本地包/更新/关于）、应用注册表。
+- [x] 验证：`ext/gaubee-x-native` `cargo test -j 2` 140/0；`nsh check` 0 errors；`nsh test App.test.tsx` 23/23；`nsh build` 通过；`nsh package --target web` 产出 10.3 MB 静态包并本地 Playwright 走查通过（CORS/假 token 401 为预期）；`cargo check --target wasm32-unknown-unknown` 通过；macOS `nsh test --target macos` 视觉巡检 21 张截图（`gaubee-x/tests/screens/`）0 错误。
+- [ ] 已知限制：桌面端本地 `.nshpkg` 仅验签并明确提示暂不支持直接运行（Android 走 `MiniAppActivity`/`NshTrust`，Web 明确不支持）；Android 打包未实跑（需 Android SDK/NDK 与 keystore）；`nsh package --target web` 需 wasm-bindgen CLI 0.2.131（与 `Cargo.lock` 的 0.2.131 对齐）与 llvm-ar；Web 回调解析通过 `UrlScheme.on("open")`（页面内地址 fragment 解析受限）。
 
 ## 引擎 1.7.4 → 1.9.0 升级收口（2026-12-26）
 
