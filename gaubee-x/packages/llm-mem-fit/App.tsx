@@ -27,7 +27,8 @@ const fields: Record<FieldKey, ReturnType<typeof signal<string>>> = {
 };
 
 function numberValue(key: FieldKey): number {
-  const parsed = Number.parseFloat(fields[key]().trim());
+  const raw = fields[key]?.() ?? "";
+  const parsed = Number.parseFloat(raw.trim());
   return Number.isFinite(parsed) ? parsed : DEFAULTS[key];
 }
 
