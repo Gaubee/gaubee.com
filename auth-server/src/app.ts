@@ -22,9 +22,31 @@ import { cors } from "hono/cors";
 import type { Env } from "./env";
 import { createGeoRoutes } from "./geo-routes";
 import type { GeoRulesStore } from "./geo-store";
+import {
+  GitHubIdentityCache,
+  SessionStore,
+  type CachedGitHubUser,
+  type SessionRecord,
+} from "./session-store";
+import {
+  SessionTokenCodec,
+  resolveSessionDbPath,
+  resolveSigningSeed,
+  sha256Hex,
+} from "./session-token";
 
 const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const GITHUB_TOKEN_URL = "https://github.com/login/oauth/access_token";
+const GITHUB_USER_URL = "https://api.github.com/user";
+
+/** 旧 whoami GitHub 校验超时（保持原有 15s 语义）。 */
+const WHOAMI_GITHUB_TIMEOUT_MS = 15_000;
+/** GitHub `/user` 身份缓存：TTL 60s、上限 256 条（按 sha256(token) 索引）。 */
+const IDENTITY_CACHE_TTL_MS = 60_000;
+const IDENTITY_CACHE_MAX = 256;
+/** 会话默认 TTL（天）与回调默认超时（ms）。 */
+const DEFAULT_SESSION_TTL_DAYS = 30;
+const DEFAULT_CALLBACK_USER_TIMEOUT_MS = 8000;
 
 /** OAuth state cookie（CSRF 防护，10 分钟有效）。 */
 const STATE_COOKIE = "gh_oauth_state";
@@ -67,13 +89,15 @@ export function desktopPortAllowed(env: Env, port: string | undefined): number |
   return null;
 }
 
-/** 从 `<uuid>:desktop:<port>` 形式的 state 里取桌面回调信息。 */
-export function parseDesktopState(state: string): { port: number } | null {
+/** 从 `<uuid>:desktop:<port>[:direct]` 形式的 state 里取桌面回调信息。 */
+export function parseDesktopState(state: string): { port: number; direct?: boolean } | null {
   const parts = state.split(":");
-  if (parts.length !== 3 || parts[1] !== "desktop") return null;
+  if (parts[1] !== "desktop") return null;
+  if (parts.length !== 3 && parts.length !== 4) return null;
+  if (parts.length === 4 && parts[3] !== "direct") return null;
   const port = Number(parts[2]);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) return null;
-  return { port };
+  return parts.length === 4 ? { port, direct: true } : { port };
 }
 
 /** 移动端自定义 URL scheme 是否在白名单内（默认只允许 gaubee-x）。 */
@@ -96,36 +120,115 @@ export function desktopSchemeAllowed(env: Env, scheme: string | undefined): stri
  * 由服务端渲染 `intent://` 落地页，把 token 通过自定义 scheme 交还给 App。
  */
 export function parseSchemeState(state: string): { scheme: string; nonce: string } | null {
-	const parts = state.split(":");
-	if (parts.length !== 4 || parts[1] !== "scheme") return null;
-	const [, , scheme, nonce] = parts;
-	if (!/^[a-z][a-z0-9+.-]{1,31}$/.test(scheme)) return null;
-	if (!/^[A-Za-z0-9_-]{8,64}$/.test(nonce)) return null;
-	return { scheme, nonce };
+  const parts = state.split(":");
+  if (parts.length !== 4 || parts[1] !== "scheme") return null;
+  const [, , scheme, nonce] = parts;
+  if (!/^[a-z][a-z0-9+.-]{1,31}$/.test(scheme)) return null;
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(nonce)) return null;
+  return { scheme, nonce };
 }
 
 /** Web OAuth 允许回跳的 origin 列表（精确匹配）。 */
 export function portalOrigins(env: Env): string[] {
-	const spec = (env.PORTAL_ORIGINS ?? "https://x.gaubee.com").trim();
-	if (!spec || spec === "none") return [];
-	return spec
-		.split(",")
-		.map((part) => part.trim())
-		.filter((part) => /^https?:\/\/[^/]+$/.test(part));
+  const spec = (env.PORTAL_ORIGINS ?? "https://x.gaubee.com").trim();
+  if (!spec || spec === "none") return [];
+  return spec
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => /^https?:\/\/[^/]+$/.test(part));
 }
 
 export function portalOriginAllowed(env: Env, origin: string | undefined): string | null {
-	if (!origin) return null;
-	return portalOrigins(env).includes(origin) ? origin : null;
+  if (!origin) return null;
+  return portalOrigins(env).includes(origin) ? origin : null;
 }
 
 /** state：`<uuid>:portal:<origin 在 PORTAL_ORIGINS 里的下标>`。 */
 export function parsePortalState(state: string): { index: number } | null {
-	const parts = state.split(":");
-	if (parts.length !== 3 || parts[1] !== "portal") return null;
-	const index = Number(parts[2]);
-	if (!Number.isInteger(index) || index < 0 || index > 32) return null;
-	return { index };
+  const parts = state.split(":");
+  if (parts.length !== 3 || parts[1] !== "portal") return null;
+  const index = Number(parts[2]);
+  if (!Number.isInteger(index) || index < 0 || index > 32) return null;
+  return { index };
+}
+
+/** 从请求头/Body 提取 token 文本（不写日志、不回显）。 */
+function bearerFromHeader(value: string | undefined): string {
+  return (value ?? "").replace(/^Bearer\s+/i, "").trim();
+}
+
+/** 会话 TTL 天数（默认 30；非法值回退默认）。 */
+function sessionTtlDays(env: Env): number {
+  const parsed = Number(env.SESSION_TTL_DAYS ?? DEFAULT_SESSION_TTL_DAYS);
+  if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_SESSION_TTL_DAYS;
+  return parsed;
+}
+
+/** OAuth 回调获取 GitHub `/user` 的超时（默认 8000ms；非法值回退默认）。 */
+function callbackUserTimeoutMs(env: Env): number {
+  const parsed = Number(env.CALLBACK_USER_TIMEOUT_MS ?? DEFAULT_CALLBACK_USER_TIMEOUT_MS);
+  if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_CALLBACK_USER_TIMEOUT_MS;
+  return parsed;
+}
+
+type GitHubLookupResult =
+  | { ok: true; user: CachedGitHubUser }
+  | { ok: false; kind: "http"; status: number }
+  | { ok: false; kind: "bad_response" }
+  | { ok: false; kind: "unreachable" };
+
+/** 调 `api.github.com/user` 取身份（统一超时 + 异常归类；不输出 token）。 */
+async function fetchGitHubUser(token: string, timeoutMs: number): Promise<GitHubLookupResult> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(GITHUB_USER_URL, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "User-Agent": "gaubee-auth-server",
+      },
+      signal: ctrl.signal,
+    });
+    if (!resp.ok) return { ok: false, kind: "http", status: resp.status };
+    let data: unknown;
+    try {
+      data = await resp.json();
+    } catch {
+      return { ok: false, kind: "unreachable" };
+    }
+    const obj = (data ?? {}) as { login?: unknown; name?: unknown; avatar_url?: unknown };
+    if (typeof obj.login !== "string") return { ok: false, kind: "bad_response" };
+    return {
+      ok: true,
+      user: {
+        login: obj.login,
+        name: typeof obj.name === "string" ? obj.name : null,
+        avatarUrl: typeof obj.avatar_url === "string" ? obj.avatar_url : null,
+      },
+    };
+  } catch {
+    return { ok: false, kind: "unreachable" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 先查短 TTL 身份缓存，未命中再打 GitHub（命中则零网络）。 */
+async function resolveGitHubUser(
+  token: string,
+  timeoutMs: number,
+  cache: GitHubIdentityCache,
+): Promise<GitHubLookupResult> {
+  const cached = cache.get(token);
+  if (cached) return { ok: true, user: cached };
+  const result = await fetchGitHubUser(token, timeoutMs);
+  if (result.ok) cache.set(token, result.user);
+  return result;
+}
+
+function ownerMatches(env: Env, login: string): boolean {
+  return login.toLowerCase() === env.OWNER_LOGIN.toLowerCase();
 }
 
 /** HTML 属性/文本转义（token 已 URL 编码，这里再兜一层）。 */
@@ -143,6 +246,24 @@ function escapeHtml(value: string): string {
   );
 }
 
+interface AuthDelivery {
+  token: string;
+  sessionToken?: string | null;
+  login?: string | null;
+}
+
+/** 构造成功回传的 query/fragment 参数串（保留旧字段，按契约附加会话字段）。 */
+function authParams(delivery: AuthDelivery): string {
+  const params = [`auth_token=${encodeURIComponent(delivery.token)}`];
+  if (delivery.sessionToken) {
+    params.push(`auth_session=${encodeURIComponent(delivery.sessionToken)}`);
+    if (delivery.login) {
+      params.push(`auth_login=${encodeURIComponent(delivery.login)}`);
+    }
+  }
+  return params.join("&");
+}
+
 /**
  * Android 登录落点页：用 `intent://` 把 token 交给已注册 `gaubee-x`
  * scheme 的 App。自动跳转可能被 Chrome 的“需要用户手势”策略拦下，
@@ -151,15 +272,19 @@ function escapeHtml(value: string): string {
 function schemeLanding(
   env: Env,
   error: string | null,
-  target: { scheme: string; nonce: string; token?: string },
+  target: { scheme: string; nonce: string } & (
+    | { ok: true; delivery: AuthDelivery }
+    | { ok: false }
+  ),
 ): Response {
-  const query = target.token
-    ? `auth_token=${encodeURIComponent(target.token)}&nonce=${encodeURIComponent(target.nonce)}`
+  const ok = target.ok;
+  const query = ok
+    ? `${authParams(target.delivery)}&nonce=${encodeURIComponent(target.nonce)}`
     : `auth_error=${encodeURIComponent(error ?? "unknown")}&nonce=${encodeURIComponent(target.nonce)}`;
   const direct = `${target.scheme}://auth?${query}`;
   const intent = `intent://auth?${query}#Intent;scheme=${target.scheme};package=com.gaubee.x;end`;
-  const title = target.token ? "登录成功" : "登录失败";
-  const hint = target.token
+  const title = ok ? "登录成功" : "登录失败";
+  const hint = ok
     ? "点下面的按钮回到 gaubee-x；没有自动跳转是正常现象。"
     : `授权没有完成（${error ?? "unknown"}），请回到 gaubee-x 重试。`;
   const appOrigin = env.APP_ORIGIN;
@@ -183,6 +308,11 @@ function schemeLanding(
   });
 }
 
+/** 桌面端成功交接目标（`direct=1` 直接 302 到同一 URL）。 */
+function desktopTarget(ok: { port: number; delivery: AuthDelivery }): string {
+  return `http://127.0.0.1:${ok.port}/#${authParams(ok.delivery)}`;
+}
+
 /**
  * 桌面登录的落点页：把 token 交给 `127.0.0.1:<port>` 的客户端，
  * 页面本身只负责跳转与提示，不写日志也不留在地址栏。
@@ -190,17 +320,56 @@ function schemeLanding(
 function desktopLanding(
   env: Env,
   error: string | null,
-  ok: { port: number; token: string } | null,
+  ok: { port: number; delivery: AuthDelivery; direct?: boolean } | null,
   failedPort = 36100,
+  direct = false,
 ): Response {
   // 失败时也要回到本次请求的端口，不能写死 36100（客户端可能绑在别的口）。
-  const target = ok
-    ? `http://127.0.0.1:${ok.port}/#auth_token=${encodeURIComponent(ok.token)}`
-    : `http://127.0.0.1:${failedPort}/#auth_error=${encodeURIComponent(error ?? "unknown")}`;
-  const title = ok ? "登录成功" : "登录失败";
-  const hint = ok
-    ? "已把登录信息交给 gaubee-x，可以关闭此页回到应用。"
-    : `授权没有完成（${error ?? "unknown"}），请回到 gaubee-x 重试。`;
+  if (ok) {
+    const target = desktopTarget(ok);
+    if (ok.direct) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: target,
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+        },
+      });
+    }
+    const title = "登录成功";
+    const hint = "已把登录信息交给 gaubee-x，可以关闭此页回到应用。";
+    const appOrigin = env.APP_ORIGIN;
+    const html = `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>${title} · gaubee-x</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui,-apple-system,sans-serif;background:#0b0b0c;color:#eee;display:grid;place-items:center;height:100vh;margin:0}main{text-align:center;padding:2rem}h1{font-size:1.25rem;margin:0 0 .5rem}p{opacity:.7;font-size:.875rem;margin:0 0 1rem}a{color:#8ab4ff;font-size:.8125rem}</style>
+</head><body><main><h1>${title}</h1><p>${hint}</p>
+<a href="${appOrigin}">回到 gaubee.com</a></main>
+<script>location.replace(${JSON.stringify(target)});</script>
+</body></html>`;
+    return new Response(html, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+      },
+    });
+  }
+  const target = `http://127.0.0.1:${failedPort}/#auth_error=${encodeURIComponent(error ?? "unknown")}`;
+  if (direct) {
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: target,
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+      },
+    });
+  }
+  const title = "登录失败";
+  const hint = `授权没有完成（${error ?? "unknown"}），请回到 gaubee-x 重试。`;
   const appOrigin = env.APP_ORIGIN;
   const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><title>${title} · gaubee-x</title>
@@ -220,8 +389,102 @@ function desktopLanding(
   });
 }
 
+interface SessionSubsystem {
+  store: SessionStore;
+  codec: SessionTokenCodec;
+}
+
 export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();
+
+  // 会话子系统：首次访问会话相关接口时惰性初始化（DB/密钥文件按 env 解析）。
+  // 初始化失败不阻止旧接口工作；回调与签发接口会安全降级/报错。
+  const identityCache = new GitHubIdentityCache(IDENTITY_CACHE_TTL_MS, IDENTITY_CACHE_MAX);
+  let sessions: SessionSubsystem | null = null;
+  let sessionsInitFailed = false;
+
+  function getSessions(): SessionSubsystem | null {
+    if (sessions) return sessions;
+    if (sessionsInitFailed) return null;
+    try {
+      const dbPath = resolveSessionDbPath(env);
+      const seed = resolveSigningSeed(env);
+      const codec = new SessionTokenCodec(seed.seedBase64);
+      const sessionStore = new SessionStore(dbPath);
+      sessions = { store: sessionStore, codec };
+      return sessions;
+    } catch (err) {
+      sessionsInitFailed = true;
+      console.log(
+        JSON.stringify({
+          audit: "auth.session_init_failed",
+          at: new Date().toISOString(),
+          reason: err instanceof Error ? err.message : "unknown",
+        }),
+      );
+      return null;
+    }
+  }
+
+  /** 本地校验会话令牌：签名 + 有效期 + DB 未撤销，绝不触网。 */
+  function verifySessionToken(
+    token: string,
+    nowSec = Math.floor(Date.now() / 1000),
+  ): { ok: true; session: SessionRecord } | { ok: false } {
+    const sub = getSessions();
+    if (!sub) return { ok: false };
+    const verified = sub.codec.verify(token, nowSec);
+    if (!verified.ok) return { ok: false };
+    const tokenHash = sha256Hex(token);
+    const record = sub.store.findByTokenHash(tokenHash);
+    if (!record) return { ok: false };
+    if (record.revokedAt !== null) return { ok: false };
+    if (record.expiresAt <= nowSec) return { ok: false };
+    if (record.id !== verified.payload.sid) return { ok: false };
+    if (record.login.toLowerCase() !== verified.payload.sub.toLowerCase()) return { ok: false };
+    sub.store.touch(record.id, nowSec);
+    return { ok: true, session: record };
+  }
+
+  /** 为已验证的 GitHub 身份签发会话记录与令牌。 */
+  function issueSession(
+    sub: SessionSubsystem,
+    user: CachedGitHubUser,
+    nowSec = Math.floor(Date.now() / 1000),
+  ): { token: string; expiresAt: number; session: SessionRecord } {
+    const ttlSeconds = Math.round(sessionTtlDays(env) * 86400);
+    const expiresAt = nowSec + ttlSeconds;
+    const sid = crypto.randomUUID();
+    const token = sub.codec.sign({ sid, sub: user.login, iat: nowSec, exp: expiresAt });
+    sub.store.cleanup(nowSec);
+    const record = sub.store.create({
+      id: sid,
+      tokenHash: sha256Hex(token),
+      login: user.login,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      createdAt: nowSec,
+      expiresAt,
+    });
+    return { token, expiresAt, session: record };
+  }
+
+  /** 回调阶段尝试签发会话：失败/超时/非 Owner 一律返回 null（不破坏旧流程）。 */
+  async function tryIssueCallbackSession(
+    token: string,
+  ): Promise<{ sessionToken: string; login: string } | null> {
+    try {
+      const sub = getSessions();
+      if (!sub) return null;
+      const userResult = await resolveGitHubUser(token, callbackUserTimeoutMs(env), identityCache);
+      if (!userResult.ok) return null;
+      if (!ownerMatches(env, userResult.user.login)) return null;
+      const issued = issueSession(sub, userResult.user);
+      return { sessionToken: issued.token, login: issued.session.login };
+    } catch {
+      return null;
+    }
+  }
 
   // CORS：dev 允许 localhost 系，prod 严格 APP_ORIGIN（与 CF 版同一逻辑）
   app.use(
@@ -337,7 +600,10 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
       }
       stateValue = `${state}:scheme:${mobileScheme}:${nonce}`;
     } else if (desktopPort) {
-      stateValue = `${state}:desktop:${desktopPort}`;
+      const direct = c.req.query("direct") === "1";
+      stateValue = direct
+        ? `${state}:desktop:${desktopPort}:direct`
+        : `${state}:desktop:${desktopPort}`;
     }
     const params = new URLSearchParams({
       client_id: c.env.GITHUB_CLIENT_ID,
@@ -375,7 +641,13 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
     if (desktop) {
       const allowed = desktopPortAllowed(c.env, String(desktop.port));
       if (allowed === null) {
-        return desktopLanding(c.env, "desktop_port_not_allowed", null, desktop.port);
+        return desktopLanding(
+          c.env,
+          "desktop_port_not_allowed",
+          null,
+          desktop.port,
+          desktop.direct === true,
+        );
       }
     }
     const mobile = parseSchemeState(state);
@@ -403,8 +675,9 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
     const tokenBody = await tokenResp.text();
     if (!tokenResp.ok) {
       const reason = `token_exchange_${tokenResp.status}`;
-      if (desktop) return desktopLanding(c.env, reason, null, desktop.port);
-      if (mobile) return schemeLanding(c.env, reason, mobile);
+      if (desktop)
+        return desktopLanding(c.env, reason, null, desktop.port, desktop.direct === true);
+      if (mobile) return schemeLanding(c.env, reason, { ...mobile, ok: false });
       if (portalOrigin) return c.redirect(`${portalOrigin}/?auth_error=token_exchange`);
       return c.redirect(`${c.env.APP_ORIGIN}/?auth_error=token_exchange`);
     }
@@ -416,15 +689,23 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
     try {
       tokenData = JSON.parse(tokenBody) as typeof tokenData;
     } catch {
-      if (desktop) return desktopLanding(c.env, "token_response_not_json", null, desktop.port);
-      if (mobile) return schemeLanding(c.env, "token_response_not_json", mobile);
+      if (desktop)
+        return desktopLanding(
+          c.env,
+          "token_response_not_json",
+          null,
+          desktop.port,
+          desktop.direct === true,
+        );
+      if (mobile) return schemeLanding(c.env, "token_response_not_json", { ...mobile, ok: false });
       if (portalOrigin) return c.redirect(`${portalOrigin}/?auth_error=token_exchange`);
       return c.redirect(`${c.env.APP_ORIGIN}/?auth_error=token_exchange`);
     }
     if (!tokenData.access_token) {
       const reason = tokenData.error ?? "no_token";
-      if (desktop) return desktopLanding(c.env, reason, null, desktop.port);
-      if (mobile) return schemeLanding(c.env, reason, mobile);
+      if (desktop)
+        return desktopLanding(c.env, reason, null, desktop.port, desktop.direct === true);
+      if (mobile) return schemeLanding(c.env, reason, { ...mobile, ok: false });
       if (portalOrigin) {
         return c.redirect(`${portalOrigin}/?auth_error=${encodeURIComponent(reason)}`);
       }
@@ -433,56 +714,199 @@ export function createApp(env: Env, store: GeoRulesStore): Hono<{ Bindings: Env 
 
     // token 走 URL fragment：不发服务器/日志，前端读后立即清除地址栏（语义同 CF 版）
     const token = tokenData.access_token;
+    // 服务端尝试拿一次 GitHub 用户资料并签发会话；失败/超时/非 Owner → 回退旧流程（只带 auth_token）
+    const issued = await tryIssueCallbackSession(token);
+    const delivery: AuthDelivery = {
+      token,
+      sessionToken: issued?.sessionToken ?? null,
+      login: issued?.login ?? null,
+    };
     if (desktop) {
       // 桌面端：token 放在 loopback 的 fragment 里，由客户端本地页面读取，
-      // 不会经过任何服务器日志；成功后关窗提示已可返回 App。
-      return desktopLanding(c.env, null, { port: desktop.port, token });
+      // 不会经过任何服务器日志；`direct=1` 直接 302 交接，否则渲染落地页。
+      return desktopLanding(c.env, null, { port: desktop.port, delivery, direct: desktop.direct });
     }
     if (mobile) {
       // Android：落地页用 intent:// 打开 App，token 放在 query 里交给
       // gaubee-x scheme 监听器；nonce 防止其它页面伪造回调。
-      return schemeLanding(c.env, null, { ...mobile, token });
+      return schemeLanding(c.env, null, { ...mobile, ok: true, delivery });
     }
     if (portalOrigin) {
-      return c.redirect(`${portalOrigin}/#auth_token=${token}`);
+      return c.redirect(`${portalOrigin}/#${authParams(delivery)}`);
     }
-    return c.redirect(`${c.env.APP_ORIGIN}/#auth_token=${token}`);
+    return c.redirect(`${c.env.APP_ORIGIN}/#${authParams(delivery)}`);
+  });
+
+  // ---- 3a. 会话签发：GitHub token 校验 Owner → 签发 gxs1 会话令牌 ----
+  app.post("/auth/session", async (c) => {
+    let githubToken = bearerFromHeader(c.req.header("Authorization"));
+    if (!githubToken) {
+      try {
+        const body = (await c.req.json()) as { token?: unknown };
+        if (typeof body?.token === "string") githubToken = body.token.trim();
+      } catch {
+        /* 无 JSON body：按缺 token 处理 */
+      }
+    }
+    if (!githubToken) {
+      return c.json({ error: "unauthorized: github token required" }, 401);
+    }
+
+    const result = await resolveGitHubUser(githubToken, WHOAMI_GITHUB_TIMEOUT_MS, identityCache);
+    if (!result.ok) {
+      if (result.kind === "http") {
+        // 仅 GitHub 401 视为「token 无效」；其余上游错误（含 403 限流）归 502，
+        // 避免与「非 Owner → 403 {"error":"not owner"}」混淆。
+        if (result.status === 401) return c.json({ error: "github 401" }, 401);
+        return c.json({ error: `github ${result.status}` }, 502);
+      }
+      if (result.kind === "bad_response") {
+        return c.json({ error: "github response without login" }, 502);
+      }
+      return c.json({ error: "github unreachable" }, 502);
+    }
+    if (!ownerMatches(c.env, result.user.login)) {
+      return c.json({ error: "not owner" }, 403);
+    }
+
+    const sub = getSessions();
+    if (!sub) return c.json({ error: "session storage unavailable" }, 500);
+    const issued = issueSession(sub, result.user);
+    return c.json({
+      session_token: issued.token,
+      expires_at: issued.expiresAt,
+      auth: "session",
+      user: {
+        login: result.user.login,
+        name: result.user.name,
+        avatar_url: result.user.avatarUrl,
+        owner: true,
+      },
+    });
+  });
+
+  // ---- 3b. 会话快速校验：仅本地签名 + DB，不发起任何 GitHub 请求 ----
+  app.get("/auth/session", (c) => {
+    const token = bearerFromHeader(c.req.header("Authorization"));
+    if (!token) {
+      return c.json({ error: "unauthorized: bearer session token required" }, 401);
+    }
+    const verified = verifySessionToken(token);
+    if (!verified.ok) {
+      return c.json({ error: "invalid session" }, 401);
+    }
+    const s = verified.session;
+    return c.json({
+      ok: true,
+      auth: "session",
+      session: {
+        id: s.id,
+        login: s.login,
+        name: s.name,
+        avatar_url: s.avatarUrl,
+        owner: ownerMatches(c.env, s.login),
+        created_at: s.createdAt,
+        expires_at: s.expiresAt,
+      },
+    });
+  });
+
+  // ---- 3c. 会话刷新/轮换：有效会话换发新令牌并立即撤销旧令牌 ----
+  app.post("/auth/session/refresh", (c) => {
+    const token = bearerFromHeader(c.req.header("Authorization"));
+    if (!token) {
+      return c.json({ error: "unauthorized: bearer session token required" }, 401);
+    }
+    const verified = verifySessionToken(token);
+    if (!verified.ok) {
+      return c.json({ error: "invalid session" }, 401);
+    }
+    const sub = getSessions();
+    if (!sub) return c.json({ error: "session storage unavailable" }, 500);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const ttlSeconds = Math.round(sessionTtlDays(c.env) * 86400);
+    const expiresAt = nowSec + ttlSeconds;
+    const sid = crypto.randomUUID();
+    const nextToken = sub.codec.sign({
+      sid,
+      sub: verified.session.login,
+      iat: nowSec,
+      exp: expiresAt,
+    });
+    const rotated = sub.store.rotate(verified.session.id, {
+      id: sid,
+      tokenHash: sha256Hex(nextToken),
+      createdAt: nowSec,
+      expiresAt,
+    });
+    if (!rotated) {
+      return c.json({ error: "invalid session" }, 401);
+    }
+    return c.json({
+      session_token: nextToken,
+      expires_at: rotated.expiresAt,
+      auth: "session",
+      user: {
+        login: rotated.login,
+        name: rotated.name,
+        avatar_url: rotated.avatarUrl,
+        owner: ownerMatches(c.env, rotated.login),
+      },
+    });
+  });
+
+  // ---- 3d. 登出：撤销当前会话（未知/无效令牌同样幂等 200）----
+  app.post("/auth/logout", (c) => {
+    const token = bearerFromHeader(c.req.header("Authorization"));
+    if (token) {
+      const sub = getSessions();
+      if (sub) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const record = sub.store.findByTokenHash(sha256Hex(token));
+        if (record) sub.store.revoke(record.id, nowSec);
+      }
+    }
+    return c.json({ ok: true });
   });
 
   // ---- 3. 校验 token 身份（桌面客户端用：避免本机 IP 直连 api.github.com 被匿名限流）----
   app.get("/auth/whoami", async (c) => {
-    const auth = c.req.header("Authorization") ?? "";
-    const token = auth.replace(/^Bearer\s+/i, "");
+    const token = bearerFromHeader(c.req.header("Authorization"));
     if (!token) {
       return c.json({ error: "unauthorized: bearer github token required" }, 401);
     }
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 15000);
-      const resp = await fetch("https://api.github.com/user", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/vnd.github+json",
-          "User-Agent": "gaubee-auth-server",
-        },
-        signal: ctrl.signal,
-      }).finally(() => clearTimeout(timer));
-      if (!resp.ok) {
-        return c.json({ error: `github ${resp.status}` }, resp.status === 403 ? 403 : 401);
+    // 会话令牌：本地快速路径（签名 + DB，不触网）
+    if (token.startsWith("gxs1.")) {
+      const verified = verifySessionToken(token);
+      if (!verified.ok) {
+        return c.json({ error: "invalid session" }, 401);
       }
-      const data = (await resp.json()) as { login?: string; name?: string; avatar_url?: string };
-      if (typeof data.login !== "string") {
+      const s = verified.session;
+      return c.json({
+        login: s.login,
+        name: s.name,
+        avatar_url: s.avatarUrl,
+        owner: ownerMatches(c.env, s.login),
+        auth: "session",
+      });
+    }
+    // 旧路径：GitHub token 实时 /user 校验（带 60s 身份缓存）
+    const result = await resolveGitHubUser(token, WHOAMI_GITHUB_TIMEOUT_MS, identityCache);
+    if (!result.ok) {
+      if (result.kind === "http") {
+        return c.json({ error: `github ${result.status}` }, result.status === 403 ? 403 : 401);
+      }
+      if (result.kind === "bad_response") {
         return c.json({ error: "github response without login" }, 502);
       }
-      return c.json({
-        login: data.login,
-        name: data.name ?? null,
-        avatar_url: data.avatar_url ?? null,
-        owner: data.login.toLowerCase() === c.env.OWNER_LOGIN.toLowerCase(),
-      });
-    } catch {
       return c.json({ error: "github unreachable" }, 502);
     }
+    return c.json({
+      login: result.user.login,
+      name: result.user.name,
+      avatar_url: result.user.avatarUrl,
+      owner: ownerMatches(c.env, result.user.login),
+    });
   });
 
   // ---- twimg 头像：源站不做反代（不可达 pbs.twimg.com），302 到 CF 域 ----

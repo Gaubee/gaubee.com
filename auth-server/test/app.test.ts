@@ -12,6 +12,7 @@ import { createApp, TWIMG_PROXY_ORIGIN } from "../src/app";
 import type { Env } from "../src/env";
 import { GeoRulesStore } from "../src/geo-store";
 
+const testTmpDir = mkdtempSync(join(tmpdir(), "auth-app-"));
 const env: Env = {
   APP_ORIGIN: "https://gaubee.com",
   WORKER_ORIGIN: "https://auth.gaubee.com",
@@ -19,7 +20,9 @@ const env: Env = {
   OWNER_LOGIN: "gaubee",
   GITHUB_CLIENT_ID: "client-id-test",
   GITHUB_CLIENT_SECRET: "client-secret-test",
-  GEO_RULES_PATH: join(mkdtempSync(join(tmpdir(), "auth-app-")), "geo-rules.json"),
+  GEO_RULES_PATH: join(testTmpDir, "geo-rules.json"),
+  // 会话文件落到临时目录，避免测试污染仓库 data/；密钥文件按默认在同目录自动生成
+  SESSION_DB_PATH: join(testTmpDir, "sessions.sqlite"),
 };
 
 /** 建应用并返回绑定 Bindings 的请求函数（app.request 第三参才是 env）。 */
@@ -86,7 +89,12 @@ describe("OAuth", () => {
       headers: { cookie: "gh_oauth_state=s" },
     });
     expect(res.status).toBe(302);
-    expect(res.headers.get("Location")).toBe("https://gaubee.com/#auth_token=tok-123");
+    const location = res.headers.get("Location") ?? "";
+    const fragment = new URLSearchParams(location.slice(location.indexOf("#") + 1));
+    expect(location.startsWith("https://gaubee.com/#auth_token=tok-123")).toBe(true);
+    expect(fragment.get("auth_token")).toBe("tok-123");
+    expect(fragment.get("auth_login")).toBe("gaubee");
+    expect(fragment.get("auth_session")).toMatch(/^gxs1\./);
   });
 });
 
@@ -263,9 +271,7 @@ describe("Web 客户端登录（portal 回调）", () => {
 
   it("origin 不在白名单 → 400，不发起 OAuth", async () => {
     const rq = makeApp();
-    expect(
-      (await rq("/auth/github?origin=https%3A%2F%2Fevil.example")).status,
-    ).toBe(400);
+    expect((await rq("/auth/github?origin=https%3A%2F%2Fevil.example")).status).toBe(400);
   });
 
   it("回调带 portal state：token 回 x.gaubee.com 的 fragment", async () => {
@@ -277,7 +283,12 @@ describe("Web 客户端登录（portal 回调）", () => {
       headers: { Cookie: `gh_oauth_state=${encodeURIComponent(state)}` },
     });
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("https://x.gaubee.com/#auth_token=tok-123");
+    const location = res.headers.get("location") ?? "";
+    const fragment = new URLSearchParams(location.slice(location.indexOf("#") + 1));
+    expect(location.startsWith("https://x.gaubee.com/#auth_token=tok-123")).toBe(true);
+    expect(fragment.get("auth_token")).toBe("tok-123");
+    expect(fragment.get("auth_login")).toBe("gaubee");
+    expect(fragment.get("auth_session")).toMatch(/^gxs1\./);
   });
 
   it("parsePortalState / portalOrigins：白名单与形状校验", async () => {
@@ -317,7 +328,8 @@ describe("Android 客户端登录（自定义 scheme 回调）", () => {
     });
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain("intent://auth?auth_token=tok-123&nonce=abcdefgh");
+    expect(html).toContain("intent://auth?auth_token=tok-123&auth_session=gxs1.");
+    expect(html).toContain("&auth_login=gaubee&nonce=abcdefgh");
     expect(html).toContain("scheme=gaubee-x");
     expect(html).toContain("package=com.gaubee.x");
     expect(html).not.toContain("http://127.0.0.1:36100");

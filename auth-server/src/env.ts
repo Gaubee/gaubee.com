@@ -26,16 +26,27 @@ export interface Env {
    * 移动端回跳允许的自定义 URL scheme（默认 `gaubee-x`，逗号分隔）。
    * 设成 `none` 表示关闭移动端 scheme 登录。
    */
-	DESKTOP_URL_SCHEMES?: string;
-	/**
-	 * 允许作为 Web OAuth 回跳的站点 origin（逗号分隔，默认
-	 * `https://x.gaubee.com`）。只做精确匹配，避免开放重定向。
-	 */
-	PORTAL_ORIGINS?: string;
-	/** geo 规则文档落盘路径（默认 ./data/geo-rules.json）。 */
+  DESKTOP_URL_SCHEMES?: string;
+  /**
+   * 允许作为 Web OAuth 回跳的站点 origin（逗号分隔，默认
+   * `https://x.gaubee.com`）。只做精确匹配，避免开放重定向。
+   */
+  PORTAL_ORIGINS?: string;
+  /** geo 规则文档落盘路径（默认 ./data/geo-rules.json）。 */
   GEO_RULES_PATH?: string;
   /** 监听端口（默认 17090，只绑 127.0.0.1，由 openresty 反代）。 */
   PORT?: string;
+  /**
+   * 会话 SQLite 路径（默认 `data/sessions.sqlite`；目录不存在自动创建）。
+   * 未配置 `SESSION_SIGNING_KEY` 时，签名密钥文件落在同目录 `session-signing-key`（0600）。
+   */
+  SESSION_DB_PATH?: string;
+  /** Ed25519 会话签名 seed（32 字节，standard base64）。不配置则自动读取/生成同目录密钥文件。 */
+  SESSION_SIGNING_KEY?: string;
+  /** 会话有效期天数（默认 30）。 */
+  SESSION_TTL_DAYS?: string;
+  /** OAuth 回调中获取 GitHub `/user` 的超时毫秒数（默认 8000；超时自动回退旧流程）。 */
+  CALLBACK_USER_TIMEOUT_MS?: string;
 }
 
 export function loadEnv(processEnv: Record<string, string | undefined>): Env {
@@ -58,9 +69,13 @@ export function loadEnv(processEnv: Record<string, string | undefined>): Env {
     GITHUB_CLIENT_ID: processEnv.GITHUB_CLIENT_ID!,
     GITHUB_CLIENT_SECRET: processEnv.GITHUB_CLIENT_SECRET!,
     DESKTOP_REDIRECT_PORTS: processEnv.DESKTOP_REDIRECT_PORTS ?? "36100-36199",
-		DESKTOP_URL_SCHEMES: processEnv.DESKTOP_URL_SCHEMES ?? "gaubee-x",
-		PORTAL_ORIGINS: processEnv.PORTAL_ORIGINS ?? "https://x.gaubee.com",
-		GEO_RULES_PATH: processEnv.GEO_RULES_PATH,
+    DESKTOP_URL_SCHEMES: processEnv.DESKTOP_URL_SCHEMES ?? "gaubee-x",
+    PORTAL_ORIGINS: processEnv.PORTAL_ORIGINS ?? "https://x.gaubee.com",
+    GEO_RULES_PATH: processEnv.GEO_RULES_PATH,
     PORT: processEnv.PORT,
+    SESSION_DB_PATH: processEnv.SESSION_DB_PATH ?? "data/sessions.sqlite",
+    SESSION_SIGNING_KEY: processEnv.SESSION_SIGNING_KEY || undefined,
+    SESSION_TTL_DAYS: processEnv.SESSION_TTL_DAYS ?? "30",
+    CALLBACK_USER_TIMEOUT_MS: processEnv.CALLBACK_USER_TIMEOUT_MS ?? "8000",
   };
 }

@@ -1,3 +1,9 @@
 node_modules/
 dist/
 data/
+
+# 会话化登录运行态（DB/密钥不入库）
+data/*.sqlite*
+session-signing-key
+*.sqlite-wal
+*.sqlite-shm
