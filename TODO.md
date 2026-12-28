@@ -1,9 +1,10 @@
 ## 有色金属业 8 篇系列博文（2026-12-27）
 
 - [x] 视频素材处理：下载温竣岩 B 站视频《中国有色金属业（上）》音轨与 480P 视频流，whisper 转写 119 分钟并校对术语（利簋/冶金/霍尔等）。
-- [x] 内容撰写：12 章整理为 8 篇系列（0064–0071），约 3 万字，含 68 张视频截图配图与系列导航。
-- [x] 配图：`static/assets/article-0064`–`0071` 共 68 张，`pnpm images:variants` 生成 WebP/AVIF 变体。
-- [x] 验证：`pnpm content:prepare`（1582 篇）、`pnpm -w run check` 0 errors、`pnpm build` 通过、生产预览 8 篇 HTTP 200 且 68 张图零坏图、0 控制台错误。
+- [x] 内容撰写：12 章整理为 8 篇系列（0064–0071），约 3 万字，含 67 张视频截图配图与系列导航；标题统一为「中国有色金属业（一）…（八）」系列格式。
+- [x] 配图：`static/assets/article-0064`–`0071` 共 67 张（删除 4 张未引用截图），`pnpm images:variants` 生成 WebP/AVIF 变体。
+- [x] 写作审校：按 `gaubee-writer` / `writing.md` 逐篇审校，清除破折号与模板句，修正专名（秋林大列巴、平果铝厂、铼）。
+- [x] 验证：`pnpm content:prepare`、`pnpm -w run check` 0 errors、`pnpm build` 通过、生产预览 8 篇 HTTP 200 且 67 张图零坏图、0 控制台错误。
 - [x] 发布：提交并推送 main，触发 deploy-docker.yml 构建镜像，watchtower 自动更新香港源站。
 
 ## gaubee-x v0.2.1：Android 稳定性 / 品牌 / 登录预热（2026-12-28）
