@@ -14,6 +14,13 @@ Custom Domain 失效（边缘无证书，全球 TLS alert 40），OAuth 登录�
 **域名不变** ⇒ GitHub OAuth App 回调、前端 `VITE_AUTH_BASE`、
 worker/wrangler.toml 三方一致性清单全部零改动。
 
+## GitHub 连接预热（2026-12-28）
+
+香港源站到 GitHub 的新建 TCP+TLS 连接握手约 5.1s（同连接复用后 0.03–0.4s），导致 OAuth 回调/换会话冷连接慢。
+`src/github-warm.ts` 在 `main.ts` 启动时立即预热并每 20s 保活两个连接（不消耗配额）：
+`GET https://api.github.com/rate_limit`（匿名，remaining 不变）与 `GET https://github.com/robots.txt`（200 公开）。
+仅 `main.ts` 启动（测试 import `createApp` 不触发额外请求）；`WARM_INTERVAL_MS` 可导出供单测注入假定时器。
+
 ## 路由（与 CF Worker 逐条对齐）
 
 | 路由                         | 语义                                                                                        | 存储差异                                                                          |

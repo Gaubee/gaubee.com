@@ -6,6 +6,12 @@
 - [x] 验证：`pnpm content:prepare`（1582 篇）、`pnpm -w run check` 0 errors、`pnpm build` 通过、生产预览 8 篇 HTTP 200 且 68 张图零坏图、0 控制台错误。
 - [x] 发布：提交并推送 main，触发 deploy-docker.yml 构建镜像，watchtower 自动更新香港源站。
 
+## gaubee-x v0.2.1：Android 稳定性 / 品牌 / 登录预热（2026-12-28）
+
+- [x] 修复 5 条用户反馈：①品牌 logo 换 gaubee-x 自有 `BrandMark` + `nsh.json` 六平台 `icon`（去 Solid Glass 品牌文案）；②Android 设置页崩溃（根因 nsh 0.11.1 Android `backdropFilter` Native Heap 暴涨，已提 issue longbridge/nsh#8715）→ Android 全量 `backdropFilter: "none"` + 运行时 `setTheme` 不透明 token；③抽屉样式→Android 不透明 sidebar/panel token；④Android 返回键→`BackHandler.on("press")` 子应用回首页、首页退出；⑤登录慢→auth-server `github-warm.ts` 启动预热+20s 保活 GitHub 连接（HK→GitHub 新建 TLS ~5.1s）。
+- [x] 验证：`nsh check` 0 errors、`nsh test App.test.tsx` 27/27、`cargo test -j 2` 全绿、auth-server vitest 75/75；APK versionCode 28 / versionName 0.2.1 签名指纹不变；模拟器内存实测设置页 30MB→1,007MB（被杀）降为稳定 ~36MB（已卸载模拟器，不再用虚拟机）。
+- [x] 与 `#NSH-Solid-Glass 每2小时定时巡检` 同步 Android backdropFilter OOM 证据与 PR #179 `onBack` 方案；待 sg-v2.9.14 发布后同步 vendor。
+
 ## gaubee-x：TSX 根 + Solid Glass + 会话登录（2026-12-28，worktree `gaubee-x-solid-glass`）
 
 - [x] 迁移为 nsh 0.11.1 混合模板：`App.tsx`（TSX 根）+ `ext/gaubee-x-native`（Rust nshm，模块 Auth/Media/Update/Stars/Deps/X/Graph/GitHub/Terminal/Llm/Packages/Platform/Storage/Apps，全部 JSON String 边界）；旧 Rust UI（`src/views`、`src/ui.rs`、`src/lib.rs`、根 `Cargo.toml`/`Cargo.lock`）删除；`cargo test -j 2` 140 项全绿。

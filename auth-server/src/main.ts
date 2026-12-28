@@ -8,10 +8,14 @@
 import { createApp } from "./app";
 import { loadEnv } from "./env";
 import { GeoRulesStore } from "./geo-store";
+import { startGitHubWarmLoop } from "./github-warm";
 
 const env = loadEnv(process.env);
 const store = new GeoRulesStore(env.GEO_RULES_PATH ?? "data/geo-rules.json");
 const app = createApp(env, store);
+
+// 预热并保活到 GitHub 的长连接（HK→GitHub TLS 握手 5.1s，预热后回调/会话请求 ~0.4s）。
+startGitHubWarmLoop();
 
 const port = Number(env.PORT ?? 17090);
 
