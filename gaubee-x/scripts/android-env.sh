@@ -17,7 +17,8 @@
 # 拷过来，否则 nsh 会新建一把随机 debug key，已装用户升级会因签名不匹配被拒。
 # 查当前 APK 指纹：apksigner verify --print-certs <apk> | grep -i 'certificate SHA-256'
 #
-# 打包器硬编码找 platforms/android-35/android.jar，只装 37 会报 missing。
+# nsh 0.11.1 默认 targetSdk 36，打包器需要 platforms/android-36/android.jar（旧 0.8.1 是 android-35）；
+# 缺平台时 sdkmanager 安装：sdkmanager "platforms;android-36"。
 set -euo pipefail
 
 if [ -n "${NSH_HOME:-}" ] && [ -x "${NSH_HOME}/bin/nsh" ]; then

@@ -120,6 +120,7 @@ export AR_wasm32_unknown_unknown="$(brew --prefix llvm)/bin/llvm-ar"
 nsh package --target web -o .nsh/out/web
 # 注意：nsh 0.11.1 要求 wasm-bindgen CLI 与 Cargo.lock 的 wasm-bindgen 一致（0.2.131）：
 #   cargo install wasm-bindgen-cli --version 0.2.131 --locked
+# Android 打包需要 platforms/android-36（targetSdk 36）：sdkmanager "platforms;android-36"
 
 # Web 静态包本地走查（起本地静态服务 + Playwright 断言）
 cd gaubee-x && node tests/web-walk-local.mjs .nsh/out/web/gaubee-x 18129
