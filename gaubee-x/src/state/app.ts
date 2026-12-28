@@ -15,6 +15,7 @@ import type {
   SectionRow,
   UpdateStatus,
 } from "../api/types";
+import { applyPlatformTheme } from "./theme";
 
 export const APPEARANCE_KEY = "gaubee_x_appearance";
 export const RECENT_KEY = "gaubee_x_recent";
@@ -39,6 +40,8 @@ export function applyAppearance(next: Appearance): void {
 /** 在组件树外启动时加载一次：注入 Rust env、平台信息、应用表、偏好。 */
 export async function bootstrap(): Promise<void> {
   await configureEnvAsync();
+  // Android 上覆盖为不透明表面主题（无 backdrop blur 时半透明会透底）。
+  applyPlatformTheme();
   // 所有同步 Rust 调用都在 async 模块任务之外的 JS 宏任务里执行，
   // 避免在引擎线程触发 reactive runtime（同步模块方法直接读信号会 panic）。
   try {

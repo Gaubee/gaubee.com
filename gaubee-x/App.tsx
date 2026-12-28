@@ -2,8 +2,10 @@
 // 未登录时显示居中 Solid Glass 锁屏（SmallWindow）；解锁后进入 AppShell（侧栏 + 内容 + 状态条）。
 import { effect, mount, signal, Text, token, View } from "nsh";
 import { Window } from "nsh/desktop";
+import { BackHandler } from "nsh/mobile";
 
 import type { Appearance } from "./src/api/types";
+import { BrandMark } from "./src/components/brand";
 import { Muted } from "./src/components/common";
 import { DepsPage, activeTab as depsTab } from "./src/pages/deps";
 import { GithubPage, githubTab } from "./src/pages/github";
@@ -45,7 +47,6 @@ import {
 import {
   AppShell,
   Button,
-  Icon,
   SmallWindow,
   Spinner,
   Status,
@@ -161,24 +162,17 @@ function LockScreen() {
         <SmallWindow
           testID="lock-card"
           variant="whole"
-          brand={{ name: "gaubee-x", subtitle: "Solid Glass" }}
+          brand={{
+            name: "gaubee-x",
+            subtitle: "本地工具 · 会话登录",
+            logo: <BrandMark size={18} />,
+          }}
           title="gaubee-x"
           kindLabel="锁屏"
           style={{ minHeight: 380 }}
         >
           <View style={{ flexDirection: "column", alignItems: "center", gap: 14, paddingTop: 18 }}>
-            <View
-              style={{
-                width: 68,
-                height: 68,
-                alignItems: "center",
-                justifyContent: "center",
-                ...corners(22),
-                backgroundColor: token("primary"),
-              }}
-            >
-              <Icon name="lock" size={30} tint={token("primary-foreground")} />
-            </View>
+            <BrandMark size={68} testID="lock-brand" />
             <Text style={{ fontSize: 24, fontWeight: "700", color: token("foreground") }}>
               gaubee-x
             </Text>
@@ -257,7 +251,7 @@ function UnlockedShell() {
       activeId={active()}
       onNavigate={(id) => openApp(id)}
       renderPage={(id) => renderPage(id)}
-      brand={{ name: "gaubee-x", subtitle: "TSX · Solid Glass" }}
+      brand={{ name: "gaubee-x", subtitle: "本地工具 · 会话登录", logo: <BrandMark size={24} /> }}
       title={pageTitle(active())}
       subtitle={session().offline ? "离线模式 · 本地解锁" : "本地工具 · 会话登录"}
       toolbarLeading={
@@ -333,6 +327,19 @@ function AppRoot() {
   // （platform_name 返回 ios），导致 Web/桌面能力判断错位。
   effect(() => {
     void bootstrap().then(() => startSession());
+  });
+  // Android 返回键：子应用里先回首页，只在首页才交回系统退出 App
+  // （lock 屏 / 未就绪不改默认行为）。抽屉打开时也按返回先回首页；
+  // 抽屉内部状态由 Solid Glass AppShell 管理，见与巡检会话的讨论。
+  effect(() => {
+    const off = BackHandler.on("press", () => {
+      if (ready() && isUnlocked() && route() !== "home") {
+        route.set("home");
+        return true;
+      }
+      return false;
+    });
+    return typeof off === "function" ? off : undefined;
   });
   return (
     <View style={{ flex: 1, backgroundColor: token("background") }}>

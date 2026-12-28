@@ -977,7 +977,7 @@ fn current_version() -> String {
 
 /// 当前应用版本：与 nsh.json 的 version 同步（不依赖 TSX 传入）。
 fn cronish_version() -> String {
-    "0.2.0".to_string()
+    "0.2.1".to_string()
 }
 
 fn update_json(android: bool) -> Result<String, String> {

@@ -660,13 +660,17 @@ pub fn make_nonce() -> String {
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
+        use std::sync::atomic::{AtomicU64, Ordering};
         use std::time::{SystemTime, UNIX_EPOCH};
+        // 同一纳秒内连续调用（或时钟精度不足）时，时间戳会重复；加原子序号保证唯一。
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
+        let seq = COUNTER.fetch_add(1, Ordering::Relaxed);
         let addr = &nanos as *const u128 as usize;
-        format!("{nanos:016x}{:x}{addr:x}", std::process::id())
+        format!("{nanos:016x}{seq:x}{:x}{addr:x}", std::process::id())
     }
 }
 

@@ -1075,6 +1075,86 @@ test("会话启动：旧 token 换会话网络失败时回退旧 whoami", async 
   );
 });
 
+test("品牌标记：使用 gaubee-x 自己的图标，不出现 Solid Glass 品牌", async () => {
+  const app = await open("./App.tsx", {
+    platform: "macos",
+    width: 1180,
+    height: 760,
+    modules: { process: { default: { env: { HOME: "/tmp" } } } },
+    network: fixtures(),
+  });
+  await app.waitFor("用 GitHub 解锁");
+  expect(app.shows("id:lock-brand")).toBe(true);
+  expect(app.texts().join("\n").includes("Solid Glass")).toBe(false);
+});
+
+test("Android 主题：设置页面板为不透明实底（无 backdrop blur 依赖）", async () => {
+  const app = await open("./App.tsx", {
+    platform: "android",
+    width: 390,
+    height: 844,
+    modules: {
+      process: {
+        default: {
+          env: { HOME: "/tmp", GAUBEE_X_SKIP_LOGIN: "1", GAUBEE_X_TOKEN: "test-token" },
+        },
+      },
+    },
+    network: fixtures(),
+  });
+  await app.waitFor("text:/视频下载/");
+  await app.press("id:settings");
+  await app.waitFor("本地包");
+  const androidBg = app.viewStyle("id:settings-packages")?.backgroundColor ?? "";
+  expect(androidBg.endsWith("ff")).toBe(true);
+  expect(app.texts().join("\n").includes("Solid Glass")).toBe(false);
+});
+
+test("Android 抽屉：背景为不透明实底", async () => {
+  const app = await open("./App.tsx", {
+    platform: "android",
+    width: 390,
+    height: 844,
+    modules: {
+      process: {
+        default: {
+          env: { HOME: "/tmp", GAUBEE_X_SKIP_LOGIN: "1", GAUBEE_X_TOKEN: "test-token" },
+        },
+      },
+    },
+    network: fixtures(),
+  });
+  await app.waitFor("text:/视频下载/");
+  await app.press("label:打开菜单");
+  expect(app.shows("id:sg-shell-drawer")).toBe(true);
+  const bg = app.viewStyle("id:sg-shell-drawer")?.backgroundColor ?? "";
+  expect(bg.endsWith("ff")).toBe(true);
+});
+
+test("Android 返回键：子应用内返回首页而不是退出应用", async () => {
+  const app = await open("./App.tsx", {
+    platform: "android",
+    width: 390,
+    height: 844,
+    modules: {
+      process: {
+        default: {
+          env: { HOME: "/tmp", GAUBEE_X_SKIP_LOGIN: "1", GAUBEE_X_TOKEN: "test-token" },
+        },
+      },
+    },
+    network: fixtures(),
+  });
+  await app.waitFor("text:/视频下载/");
+  await app.press("id:settings");
+  await app.waitFor("本地包");
+  await app.back();
+  await app.waitFor("text:/个人多端工具入口/");
+  // 页面转场（退出克隆 ~200ms）结束后，旧页面卸载
+  await app.waitUntil(() => !app.shows("id:page-settings"), { timeout: 2000 });
+  expect(app.shows("id:home")).toBe(true);
+});
+
 test("注销：设置页退出登录清除本地凭据并回到锁屏", async () => {
   const routes = {
     ...fixtures(),

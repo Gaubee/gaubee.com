@@ -1,8 +1,8 @@
 {
   "name": "gaubee-x",
   "id": "com.gaubee.x",
-  "version": "0.2.0",
-  "build": 27,
+  "version": "0.2.1",
+  "build": 28,
   "entry": "App.tsx",
   "appearance": "system",
   "theme": "theme.json",
@@ -11,19 +11,34 @@
       "path": "ext/gaubee-x-native"
     }
   },
-  "schemes": ["gaubee-x"],
+  "schemes": [
+    "gaubee-x"
+  ],
   "android": {
-    "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
-    "libraries": ["android/libraries/miniapp-activity.jar"],
+    "permissions": [
+      "android.permission.REQUEST_INSTALL_PACKAGES"
+    ],
+    "libraries": [
+      "android/libraries/miniapp-activity.jar"
+    ],
     "application": [
       "<activity android:name=\"com.gaubee.x.gaubee.MiniAppActivity\" android:exported=\"false\" android:configChanges=\"orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode\" android:windowSoftInputMode=\"adjustResize\" android:label=\"gaubee-x 小程序\" />"
     ]
   },
   "window": {
     "title": "gaubee-x",
-    "defaultSize": { "width": 1180, "height": 760 },
-    "minSize": { "width": 760, "height": 560 },
-    "titleBar": { "style": "hidden", "height": 44 },
+    "defaultSize": {
+      "width": 1180,
+      "height": 760
+    },
+    "minSize": {
+      "width": 760,
+      "height": 560
+    },
+    "titleBar": {
+      "style": "hidden",
+      "height": 44
+    },
     "transparent": true
   },
   "application": {
@@ -67,5 +82,13 @@
         "GAUBEE_X_WEB_ORIGIN"
       ]
     }
+  },
+  "icon": {
+    "macos": "assets/brand/icon.png",
+    "web": "assets/brand/icon.png",
+    "windows": "assets/brand/icon.png",
+    "linux": "assets/brand/icon.png",
+    "ios": "assets/brand/icon.png",
+    "android": "assets/brand/icon.png"
   }
 }
