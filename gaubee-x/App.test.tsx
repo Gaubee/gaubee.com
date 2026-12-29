@@ -1155,6 +1155,35 @@ test("Android 返回键：子应用内返回首页而不是退出应用", async 
   expect(app.shows("id:home")).toBe(true);
 });
 
+test("Android 返回键：抽屉打开时先关抽屉，再返回首页", async () => {
+  const app = await open("./App.tsx", {
+    platform: "android",
+    width: 390,
+    height: 844,
+    modules: {
+      process: {
+        default: {
+          env: { HOME: "/tmp", GAUBEE_X_SKIP_LOGIN: "1", GAUBEE_X_TOKEN: "test-token" },
+        },
+      },
+    },
+    network: fixtures(),
+  });
+  await app.waitFor("text:/视频下载/");
+  await app.press("id:settings");
+  await app.waitFor("本地包");
+  await app.press("label:打开菜单");
+  expect(app.shows("id:sg-shell-drawer")).toBe(true);
+  await app.back();
+  await app.waitUntil(() => !app.shows("id:sg-shell-drawer"), { timeout: 2000 });
+  // 抽屉先关闭，onBack 不被调用：仍停留在设置页
+  expect(app.shows("id:page-settings")).toBe(true);
+  await app.back();
+  await app.waitFor("text:/个人多端工具入口/");
+  await app.waitUntil(() => !app.shows("id:page-settings"), { timeout: 2000 });
+  expect(app.shows("id:home")).toBe(true);
+});
+
 test("注销：设置页退出登录清除本地凭据并回到锁屏", async () => {
   const routes = {
     ...fixtures(),

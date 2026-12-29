@@ -6,7 +6,7 @@
 
 ```
 App.tsx（nsh 0.11.1 TSX 入口：Window + 锁屏 SmallWindow + AppShell）
-├── src/ui/solid-glass.ts         Solid Glass 公共层唯一入口（re-export vendor/nsh-solid-glass/src/sg/index）
+├── src/ui/solid-glass.tsx        Solid Glass 公共层唯一入口（re-export vendor/nsh-solid-glass/src/sg/index）
 ├── src/api/{index.ts,types.ts}   对 Rust nshm 的 JSON 封装（统一错误 → Error）
 ├── src/state/{app,session,data}.ts
 │                                 平台/应用表/外观/最近使用/更新、会话状态机、数据集加载状态
@@ -101,7 +101,7 @@ cd gaubee-x && nsh check
 # Rust 业务单测（engine/platform/packages/会话登录，140 项）
 cd gaubee-x/ext/gaubee-x-native && cargo test -j 2
 
-# TSX 根应用无头端到端测试（27 项：锁屏/首页/视频/收藏 8/依赖 3/X 3/GitHub/终端/LLM/设置/会话启动/回调/注销/品牌/Android 主题抽屉/返回键）
+# TSX 根应用无头端到端测试（28 项：锁屏/首页/视频/收藏 8/依赖 3/X 3/GitHub/终端/LLM/设置/会话启动/回调/注销/品牌/Android 主题抽屉/返回键）
 cd gaubee-x && nsh test App.test.tsx
 
 # 构建 JS/bytecode 产物
@@ -149,9 +149,9 @@ cd gaubee-x && ./scripts/deploy-web.sh
   Android 走 `MiniAppActivity`（`NshTrust.openPackage` + `NshView.runPackage`，编译期 root/最小能力天花板常量，
   jar 用 `cf0` 不压缩以便单测读取 class 常量；`chown 65532` 与 `sites.json` 等旧机迁移注意事项见根 AGENTS.md）；
   Web 明确不支持（nsh wasm 无 `nsh_package_*` 导出）。
-- **Android 打包**（v0.2.1）：`scripts/android-env.sh` 已适配 0.11.1（不再强制 `~/.nsh081`），`build-miniapp-activity.sh` 升级为 0.11.1 的 `nsh-embed-android.zip` 且已重建 `android/libraries/miniapp-activity.jar`；`cargo check --target aarch64-linux-android` 通过。
-  - **Android backdropFilter 内存降级**：nsh 0.11.1 的 Android `backdropFilter`/`glassEffect` 每个模糊视图使 Native Heap 暴涨（5 个 panel 约 1.8GB，设置页 1s 内 +1GB 被 lowmemorykiller 杀死；见 [longbridge/nsh#8715](https://github.com/longbridge/nsh/issues/8715)）。`src/ui/solid-glass.tsx` 在 Android 上对材质函数与组件 wrapper 强制 `backdropFilter: "none"`；`src/state/theme.ts` 用 `setTheme` 把半透明 token 覆盖为不透明 oklch（色相保留），设置页实测稳定 ~36MB、抽屉不透明。nsh 修复后可移除该降级。
-  - **返回键**：`App.tsx` 注册 `BackHandler.on("press")`，解锁且不在首页时回首页并消费，首页交还系统退出。
+- **Android 打包**（v0.2.2）：`scripts/android-env.sh` 已适配 0.11.1（不再强制 `~/.nsh081`），`build-miniapp-activity.sh` 升级为 0.11.1 的 `nsh-embed-android.zip` 且已重建 `android/libraries/miniapp-activity.jar`；`cargo check --target aarch64-linux-android` 通过。
+  - **Solid Glass sg-v2.10.0 内建 blur-gate**：Android 全 API 不 blur（[longbridge/nsh#8715](https://github.com/longbridge/nsh/issues/8715) 官方确认 NSH blur 递归引用导致 Native Heap 暴涨；SG v2.10.0 PR #179 在 Android 走 `liveBlurBlocked()`，surface 用 opaque `background` + `linear-gradient` 合成）。`src/ui/solid-glass.tsx` 仅为纯 barrel，v0.2.1 的本地 blur wrapper 与 `src/state/theme.ts` 不透明 token 覆盖已删除。
+  - **返回键**：`App.tsx` 传 `AppShell onBack`，解锁且不在首页时回首页并消费，首页交还系统退出；抽屉打开时 SG 先关闭抽屉（不调用 `onBack`）。
   - **品牌**：`src/components/brand.tsx` 的 `BrandMark`（`assets/brand/mark.png`）用于锁屏与侧栏 `brand.logo`；`nsh.json` 六平台 `icon` 指向 `assets/brand/icon.png`。
 - **Web 回调解析**：`handle_callback` 支持 query/fragment 的 `auth_token`/`auth_session`/`auth_login`/`auth_error`；
   TSX 通过 `UrlScheme.url()`（启动）/`UrlScheme.on("open")` 消费（nsh test 用 `app.openWithUrl(...)` 覆盖）；

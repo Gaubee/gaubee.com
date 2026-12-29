@@ -2,7 +2,6 @@
 // 未登录时显示居中 Solid Glass 锁屏（SmallWindow）；解锁后进入 AppShell（侧栏 + 内容 + 状态条）。
 import { effect, mount, signal, Text, token, View } from "nsh";
 import { Window } from "nsh/desktop";
-import { BackHandler } from "nsh/mobile";
 
 import type { Appearance } from "./src/api/types";
 import { BrandMark } from "./src/components/brand";
@@ -241,6 +240,14 @@ function LockScreen() {
   );
 }
 
+function handleBack(): boolean {
+  if (ready() && isUnlocked() && route() !== "home") {
+    route.set("home");
+    return true;
+  }
+  return false;
+}
+
 function UnlockedShell() {
   const active = () => route();
   const login = () => session().login ?? "未登录";
@@ -250,6 +257,7 @@ function UnlockedShell() {
       items={shellItems()}
       activeId={active()}
       onNavigate={(id) => openApp(id)}
+      onBack={handleBack}
       renderPage={(id) => renderPage(id)}
       brand={{ name: "gaubee-x", subtitle: "本地工具 · 会话登录", logo: <BrandMark size={24} /> }}
       title={pageTitle(active())}
@@ -327,19 +335,6 @@ function AppRoot() {
   // （platform_name 返回 ios），导致 Web/桌面能力判断错位。
   effect(() => {
     void bootstrap().then(() => startSession());
-  });
-  // Android 返回键：子应用里先回首页，只在首页才交回系统退出 App
-  // （lock 屏 / 未就绪不改默认行为）。抽屉打开时也按返回先回首页；
-  // 抽屉内部状态由 Solid Glass AppShell 管理，见与巡检会话的讨论。
-  effect(() => {
-    const off = BackHandler.on("press", () => {
-      if (ready() && isUnlocked() && route() !== "home") {
-        route.set("home");
-        return true;
-      }
-      return false;
-    });
-    return typeof off === "function" ? off : undefined;
   });
   return (
     <View style={{ flex: 1, backgroundColor: token("background") }}>

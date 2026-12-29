@@ -7,6 +7,12 @@
 - [x] 验证：`pnpm content:prepare`、`pnpm -w run check` 0 errors、`pnpm build` 通过、生产预览 8 篇 HTTP 200 且 67 张图零坏图、0 控制台错误。
 - [x] 发布：提交并推送 main，触发 deploy-docker.yml 构建镜像，watchtower 自动更新香港源站。
 
+## gaubee-x v0.2.2：Solid Glass sg-v2.10.0（2026-12-29）
+
+- [x] vendor `nsh-solid-glass` 升级 `sg-v2.9.12` → `sg-v2.10.0`（`b3fcc6c` → `33a7d74`）：PR #179 Android 全 API blur-less（nsh#8715 官方已确认为 NSH bug）、不透明非原生抽屉/遮罩侧栏、`onBack?: () => boolean`（AppShell/NativeShell/UnifiedShell 单 BackHandler 监听，先关自身 overlay 再调 `onBack`）；PR #181 progressive-blur 修复（移除 `rampBaseStyle`，gaubee-x 无引用）、PR #180 SmallWindow material+drag、PR #178 GitHub 链接。
+- [x] `App.tsx` 删除临时 `BackHandler` import/effect，改用 `AppShell onBack={handleBack}`（抽屉打开时 SG 先关抽屉）；`src/ui/solid-glass.tsx` 简化为纯 barrel；删除 `src/state/theme.ts`（不透明 token 覆盖）与 `app.ts` 调用，Android 不透明/blur-less 由 SG `blur-gate` 内建承担。
+- [x] 验证：`nsh check` 0 errors；`nsh test App.test.tsx` 28/28（新增「抽屉打开时先关抽屉再返回首页」）；`cargo test -j 2` 全绿；版本 bump 0.2.2 / build 29。
+
 ## gaubee-x v0.2.1：Android 稳定性 / 品牌 / 登录预热（2026-12-28）
 
 - [x] 修复 5 条用户反馈：①品牌 logo 换 gaubee-x 自有 `BrandMark` + `nsh.json` 六平台 `icon`（去 Solid Glass 品牌文案）；②Android 设置页崩溃（根因 nsh 0.11.1 Android `backdropFilter` Native Heap 暴涨，已提 issue longbridge/nsh#8715）→ Android 全量 `backdropFilter: "none"` + 运行时 `setTheme` 不透明 token；③抽屉样式→Android 不透明 sidebar/panel token；④Android 返回键→`BackHandler.on("press")` 子应用回首页、首页退出；⑤登录慢→auth-server `github-warm.ts` 启动预热+20s 保活 GitHub 连接（HK→GitHub 新建 TLS ~5.1s）。

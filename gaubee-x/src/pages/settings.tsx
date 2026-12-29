@@ -317,7 +317,7 @@ function AboutSection() {
               gaubee-x
             </Text>
             <Text style={{ fontSize: 11, color: token("muted-foreground") }}>
-              {`v${plat()?.version ?? "0.2.1"} · ${plat()?.name ?? "desktop"} · ${plat()?.os ?? ""} · TSX · Rust nshm`}
+              {`v${plat()?.version ?? "0.2.2"} · ${plat()?.name ?? "desktop"} · ${plat()?.os ?? ""} · TSX · Rust nshm`}
             </Text>
           </View>
           <Badge tone="outline" label="NSH" />

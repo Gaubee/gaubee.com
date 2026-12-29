@@ -20,11 +20,20 @@
 - [x] 回归：`nsh check` 0 errors；`nsh test App.test.tsx` 27/27（含 4 个新 Android/品牌用例）；`cargo test -j 2` 全绿；`nsh package --target android`（versionCode 28 / versionName 0.2.1）与 web 打包；APK 签名证书 SHA-256 与 v0.1.x 一致。
 - [x] 与 nsh-solid-glass 巡检会话同步 Android backdropFilter OOM 证据与 PR #179（`onBack`）讨论；SG `sg-v2.9.14` 发布后再同步 vendor 接入 `onBack`。
 
+## v0.2.2（2026-12-29，Solid Glass sg-v2.10.0 / 内建 blur-gate + onBack）
+
+- [x] vendor `nsh-solid-glass` 从 `sg-v2.9.12`（`b3fcc6c`）升级到 `sg-v2.10.0`（`33a7d74`）：Android 全 API blur-less（PR #179）、opaque non-native drawer/overlay sidebar、`onBack?: () => boolean`（AppShell/NativeShell/UnifiedShell via `nsh/mobile` BackHandler 单监听）、progressive-blur fallback、`SmallWindowTier` 移除 `"android"`（返回 `"fallback"`）、`rampBaseStyle` 移除（gaubee-x 无引用）。
+- [x] `App.tsx` 移除临时 `BackHandler.on("press")` effect 与 `nsh/mobile` import，改用 `<AppShell onBack={handleBack}>`；抽屉打开时由 SG 先关闭再调用 `onBack`。
+- [x] 删除本地 Android 降级：`src/ui/solid-glass.tsx` 简化为纯 re-export barrel（原 9 个材质函数 + 13 个组件 wrapper 的 `backdropFilter: "none"` 覆盖移除）；删除 `src/state/theme.ts`（原运行时 `setTheme` 不透明 oklch 覆盖）及 `src/state/app.ts` 的 `applyPlatformTheme()` 调用，由 SG v2.10.0 `blur-gate` 的 `surfaceStyle`/`floatingChrome`/`barSurface`/`nativeSidebarTint` 自动承担不透明合成与无 blur。
+- [x] 测试：`App.test.tsx` 增至 28 项，新增「Android 返回键：抽屉打开时先关抽屉，再返回首页」；Android 设置面板/抽屉仍为不透明实底（`#...ff`），无 Solid Glass 品牌文案。
+- [x] 版本：`nsh.json` 0.2.2 / build 29、`nsh.lock`、`ext/gaubee-x-native/Cargo.toml`、`Cargo.lock`、`src/lib.rs` `cronish_version`、`settings.tsx` fallback 同步。
+- [x] 回归：`nsh check` 0 errors；`nsh test App.test.tsx` 28/28；`cargo test -j 2` 全绿。
+
 ## 待办 / 已知限制
 
 - [ ] 桌面端本地 `.nshpkg` 运行：当前仅验签并提示暂不支持（TSX 宿主无 `--open-package` 子进程入口）；Android 走 `MiniAppActivity` 正常路径，Web 不支持。
-- [ ] Android 真机补测（v0.2.1 已用无头 `nsh test` 与模拟器内存曲线验证；真机安装/升级/本地包待实机确认）。
-- [ ] nsh 修复 Android backdropFilter Native Heap 暴涨（issue longbridge/nsh#8715）后，可移除 gaubee 的 Android 全量 `backdropFilter: "none"` 降级，恢复玻璃通透感。
+- [ ] Android 真机补测（v0.2.1 已用无头 `nsh test` 与模拟器内存曲线验证；v0.2.2 已由 SG v2.10.0 内建 blur-gate 无 blur；真机安装/升级/本地包待实机确认）。
+- [ ] nsh 修复 Android backdropFilter Native Heap 暴涨（issue longbridge/nsh#8715，官方已确认 NSH bug，修复未合入）后，可等 Solid Glass 放开 Android blur-gate 恢复玻璃通透感；当前 v0.2.2 已由 SG v2.10.0 内建 blur-less 处理。
 - [ ] 视频下载：YouTube DASH 分轨合并（MediaMuxer/ffmpeg）；X/YouTube 下载进度在 Web 不支持。
 - [ ] Web OAuth 地址栏 fragment 解析：当前通过 `UrlScheme.url()`/`open("open")` 消费；若 `nsh-platform-web` 的初始地址不带 fragment，需要在启动时读 `window.location`（wasm 侧可补）。
 - [ ] `nsh package --target web` 依赖本机 wasm-bindgen CLI 0.2.131（与锁文件对齐）和 Homebrew llvm 的 `llvm-ar`（`$(brew --prefix llvm)/bin/llvm-ar`）；可考虑写入脚本的 PATH/版本检查。

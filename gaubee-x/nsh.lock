@@ -3,7 +3,7 @@
   "packages": [
     {
       "name": "gaubee-x-native",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "path": "ext/gaubee-x-native",
       "module": "gaubee-x-native"
     }

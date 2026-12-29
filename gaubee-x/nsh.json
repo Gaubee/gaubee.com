@@ -1,8 +1,8 @@
 {
   "name": "gaubee-x",
   "id": "com.gaubee.x",
-  "version": "0.2.1",
-  "build": 28,
+  "version": "0.2.2",
+  "build": 29,
   "entry": "App.tsx",
   "appearance": "system",
   "theme": "theme.json",
